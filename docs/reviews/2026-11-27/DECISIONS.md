@@ -1,6 +1,6 @@
 # Owner decisions on the 2026-11-27 review
 
-These are the owner's answers to all 13 decisions in [SYNTHESIS.md](SYNTHESIS.md) ("Conflicts for the owner to decide"). The roadmap at the end is re-ranked to match them. Nothing here is built yet; each item is tracked as a GitHub issue.
+These are the owner's answers to all 13 decisions in [SYNTHESIS.md](SYNTHESIS.md) ("Conflicts for the owner to decide"). The roadmap at the end is re-ranked to match them. Nothing here is built yet. Each item is a GitHub issue (#47 to #96), and the build order is in the roadmap issue #97.
 
 ## Decided
 
