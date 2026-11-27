@@ -77,3 +77,7 @@ Suggested waves:
 | Agent | Model | Profile |
 |---|---|---|
 | `review-synthesizer` | opus | Chair of the CareerOS review panel. Use after other review-* agents have run: give it their reports and it merges them into one deduplicated, prioritised list with proposed GitHub issues. |
+
+## Past runs
+
+- [2026-11-27](2026-11-27/README.md): all 33 reviewers on CareerOS 0.1.1, with the synthesis.
