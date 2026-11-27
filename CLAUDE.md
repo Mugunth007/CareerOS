@@ -17,3 +17,7 @@ Labels: `owner-action` (the owner does it by hand), `roadmap` (a planned feature
 ## CI
 
 CircleCI runs on every push (`.circleci/config.yml`). On `main` it runs every unit test. On other branches it runs only the tests affected by the change.
+
+## Review panel
+
+Subagents in `.claude/agents/review-*.md` review the app from expert, domain and user-persona points of view. [docs/reviews/PANEL.md](docs/reviews/PANEL.md) lists them and how to run them; [docs/reviews/PROTOCOL.md](docs/reviews/PROTOCOL.md) is what each one follows.
