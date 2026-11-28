@@ -49,7 +49,7 @@ function Basis({
             </span>{' '}
             <Tag tone={REVIEW_TONE[r.prov.review]}>{REVIEW_WORDS[r.prov.review]}</Tag>
             {r.prov.review === 'unreviewed' && (
-              <Button variant="ghost" disabled={busy} onClick={() => onConfirm(id)}>
+              <Button variant="ghost" data-act="confirm" disabled={busy} onClick={() => onConfirm(id)}>
                 {CONFIRM}
               </Button>
             )}
@@ -122,6 +122,7 @@ export function LineEditor({
 
   return (
     <li
+      data-line={line.id}
       className={['rline', problem ? 'stale' : '', line.needsConfirm && !problem ? 'marked' : '']
         .filter(Boolean)
         .join(' ')}
@@ -159,7 +160,13 @@ export function LineEditor({
       ) : (
         <>
           <div className="rline-main">
-            <button type="button" className="rline-text" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            <button
+              type="button"
+              className="rline-text"
+              data-act="text"
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+            >
               {line.text}
             </button>
             {line.needsConfirm && <span className="sr-only">{NOT_CONFIRMED_LINE}</span>}
@@ -175,6 +182,7 @@ export function LineEditor({
               {editable && (
                 <Button
                   variant="ghost"
+                  data-act="edit"
                   disabled={busy || !!problem}
                   aria-label={actionOn(EDIT, snippet(line.text))}
                   onClick={startEdit}
@@ -184,6 +192,7 @@ export function LineEditor({
               )}
               <Button
                 variant="ghost"
+                data-act="up"
                 disabled={busy || first}
                 aria-label={actionOn(MOVE_UP, snippet(line.text))}
                 onClick={() => onMove('up')}
@@ -192,6 +201,7 @@ export function LineEditor({
               </Button>
               <Button
                 variant="ghost"
+                data-act="down"
                 disabled={busy || last}
                 aria-label={actionOn(MOVE_DOWN, snippet(line.text))}
                 onClick={() => onMove('down')}
@@ -200,6 +210,7 @@ export function LineEditor({
               </Button>
               <Button
                 variant="ghost"
+                data-act="remove"
                 disabled={busy}
                 aria-label={actionOn(REMOVE, snippet(line.text))}
                 onClick={onRemove}

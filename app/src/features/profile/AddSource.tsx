@@ -63,11 +63,7 @@ export function AddSource({
         >
           {READ_PASTED_TEXT}
         </Button>
-        {busy && !progress && (
-          <span className="hint" role="status">
-            {READING}
-          </span>
-        )}
+        {busy && !progress && <span className="hint">{READING}</span>}
       </div>
       {links && (
         <AddLink

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Rec, Source } from '../../model/types'
-import { Button, Entry, Tag } from '../../ui'
+import { Button, Entry, Tag, focusSoon } from '../../ui'
 import { RecordEditor, type PositionChoice } from './RecordEditor'
 import { labelOf, titleOf } from '../../domain/labels'
 import { metaOf, valuesOf, type Kind, type Values } from './recordFields'
@@ -126,7 +126,16 @@ export function RecordRow({
         <>
           <div className="row-start">
             {unreviewed && (
-              <Button variant="primary" disabled={busy} onClick={onConfirm} aria-label={confirmLabel(who)}>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() => {
+                  onConfirm()
+                  // Confirm goes away once the fact is confirmed: Edit, beside it, keeps the place.
+                  focusSoon(() => editButton.current)
+                }}
+                aria-label={confirmLabel(who)}
+              >
                 {CONFIRM}
               </Button>
             )}
@@ -149,7 +158,24 @@ export function RecordRow({
               </Button>
             )}
             <span className="spacer" />
-            <Button variant="danger" disabled={busy} onClick={onReject} aria-label={rejectLabel(who)}>
+            <Button
+              variant="danger"
+              disabled={busy}
+              onClick={(e) => {
+                // A rejected fact leaves the list: focus goes to the next fact, else the one before, else the heading.
+                const entry = e.currentTarget.closest('.entry')
+                const next = entry?.nextElementSibling?.querySelector<HTMLElement>('button')
+                const prev = entry?.previousElementSibling?.querySelector<HTMLElement>('button')
+                const heading = entry?.closest('section')?.querySelector<HTMLElement>('h2')
+                onReject()
+                focusSoon(
+                  () => next,
+                  () => prev,
+                  () => heading
+                )
+              }}
+              aria-label={rejectLabel(who)}
+            >
               {REJECT}
             </Button>
           </div>

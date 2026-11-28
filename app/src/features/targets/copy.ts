@@ -67,3 +67,6 @@ export const OPEN_POSTING = 'Open the posting'
 export const openPosting = (title: string) => `Open the posting for ${title}`
 export const REMOVE = 'Remove'
 export const removeJob = (title: string) => `Remove ${title}`
+
+// Said to screen readers (see ui/Announcer.tsx)
+export const JOB_ADDED = 'Claude has read the posting. The job is in your list.'

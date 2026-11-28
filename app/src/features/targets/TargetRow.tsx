@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { titleOf } from '../../domain/targets'
 import type { ReqTier, Target } from '../../model/types'
-import { Banner, Button, Entry, Field, Select, Tag } from '../../ui'
+import { Banner, Button, Entry, Field, Select, Tag, focusSoon } from '../../ui'
 import { STATUSES, type TargetEdit } from './targetLogic'
 import {
   CONTACT,
@@ -161,7 +161,26 @@ export function TargetRow({
           <Banner>
             {REMOVE_ASK}
             <div className="row-start">
-              <Button variant="danger" disabled={saving} onClick={onRemove} aria-label={yesRemove(title)}>
+              <Button
+                variant="danger"
+                disabled={saving}
+                onClick={(e) => {
+                  // The job leaves the list: focus goes to the next job, else the one before, else the headings.
+                  const entry = e.currentTarget.closest('.entry')
+                  const next = entry?.nextElementSibling?.querySelector<HTMLElement>('.entry-title')
+                  const prev = entry?.previousElementSibling?.querySelector<HTMLElement>('.entry-title')
+                  const tier = entry?.closest('section')?.querySelector<HTMLElement>('h2')
+                  const page = entry?.closest('main')?.querySelector<HTMLElement>('h1')
+                  onRemove()
+                  focusSoon(
+                    () => next,
+                    () => prev,
+                    () => tier,
+                    () => page
+                  )
+                }}
+                aria-label={yesRemove(title)}
+              >
                 {YES_REMOVE}
               </Button>
               <Button disabled={saving} onClick={() => setAsking(false)} aria-label={keep(title)}>

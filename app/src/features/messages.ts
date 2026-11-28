@@ -36,3 +36,5 @@ export const REVIEW_TONE = { confirmed: 'new', unreviewed: 'marker', rejected: '
 export const RECORD_GONE = 'A record that is no longer in your profile'
 /** Progress while a LinkedIn profile is read, from the profile screen and the LinkedIn reader. */
 export const READING_LINKEDIN = 'Reading your LinkedIn profile…'
+/** Said to screen readers when a step with Claude, a restore or a delete ends without finishing. The banner on screen says why. */
+export const STEP_FAILED = "That didn't finish. The message on the screen says why."

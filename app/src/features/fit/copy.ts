@@ -63,3 +63,7 @@ export const PASTE_POSTING = 'Paste the posting text'
 export const READ_PASTED = 'Read pasted posting'
 export const GO_TO_PROFILE = 'Go to your profile'
 export const READ_THE_FIT = 'Read the fit'
+
+// Said to screen readers (see ui/Announcer.tsx)
+export const FIT_READ_DONE = 'Claude has read the fit. The answer is under the job title.'
+export const POSTING_READ_DONE = 'Claude has read the posting.'

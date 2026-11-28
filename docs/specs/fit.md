@@ -38,6 +38,9 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 - Claude not available, declined, busy or an answer that does not fit: the screen says so in plain words, nothing is saved, and the job and the tracker are unchanged.
 - A failed save says "That didn't save. Check your connection and try again."
 
+## For a screen reader
+- Reading the fit or a pasted posting says "Claude is reading. This can take a minute." when it starts, and "Claude has read the fit. The answer is under the job title.", "Claude has read the posting." or "That didn't finish. The message on the screen says why." when it ends.
+
 ## Getting there
 - A job's row on the Jobs screen links to `#/targets/<id>`. "Back to jobs" returns to `#/targets`. An unknown id says "This job isn't here any more."
 - A "Transferable" or "Partly" requirement that rests on an achievement or position links to "Describe this in your own words" for that fact (see profile.md, Your words).

@@ -4,6 +4,7 @@ import { exportBackup } from '../../model/backup'
 import { createRepo, type Repo } from '../../model/repo'
 import { localRuntime, type LocalRuntime } from '../../runtime/local'
 import type { Runtime } from '../../runtime/types'
+import { Announcer } from '../../ui'
 import { SettingsScreen } from './index'
 
 afterEach(cleanup)
@@ -29,7 +30,12 @@ function open(over: Partial<Runtime> = {}, extra: { onBusy?: (b: boolean) => voi
   const rt: LocalRuntime = localRuntime()
   const patched = Object.assign(rt, over) as LocalRuntime
   const repo = createRepo(patched.store)
-  render(<SettingsScreen repo={repo} rt={patched} today={() => new Date('2026-11-26T12:00:00Z')} {...extra} />)
+  render(
+    <>
+      <SettingsScreen repo={repo} rt={patched} today={() => new Date('2026-11-26T12:00:00Z')} {...extra} />
+      <Announcer />
+    </>
+  )
   return { rt: patched, repo }
 }
 async function backupJson(): Promise<string> {
@@ -124,10 +130,10 @@ describe('Settings', () => {
       }
       pick(file(json))
       fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
-      expect(await screen.findByRole('status')).toHaveProperty(
-        'textContent',
-        expect.stringMatching(/^Restoring… \d+ of \d+$/)
-      )
+      expect(await screen.findByText(/^Restoring… \d+ of \d+$/)).toBeTruthy()
+      // The count is only shown. A screen reader hears that it started, once, and how it ended, once.
+      expect(screen.getByRole('status').textContent).toBe('Restoring your backup. This can take a while.')
+      expect(screen.getByText(/^Restoring… \d+ of \d+$/).closest('[aria-live], [role="status"]')).toBeNull()
       expect(busy).toEqual([true])
       await act(async () => {
         release()
@@ -135,7 +141,8 @@ describe('Settings', () => {
       await waitFor(() => expect(busy).toEqual([true, false]))
       expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
       expect((await repo.targets.all()).map((t) => t.id)).toEqual(['t1'])
-      expect(await screen.findByText('Restored.')).toBeTruthy()
+      expect(await screen.findByRole('note')).toHaveProperty('textContent', 'Restored.')
+      expect(screen.getByRole('status').textContent).toBe('Restored.')
     })
 
     it.each([
@@ -234,13 +241,14 @@ describe('Settings', () => {
       let seen = ''
       rt.store.remove = async (c, id) => {
         await new Promise((r) => setTimeout(r, 15))
-        seen ||= screen.queryByRole('status')?.textContent ?? ''
+        seen ||= screen.queryByText(/^Deleting…/)?.textContent ?? ''
         return remove(c, id)
       }
       fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } })
       fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }))
       await waitFor(() => expect(location.hash).toBe('#/start'))
       expect(seen).toMatch(/^Deleting… \d+ of \d+$/)
+      expect(screen.getByRole('status').textContent).toBe('Everything is deleted.')
     })
   })
 

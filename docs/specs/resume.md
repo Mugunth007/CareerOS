@@ -41,6 +41,8 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
   - Empty: "A line can't be empty. Remove it instead."
 - Clicking a line shows what it rests on: each record's name and its review state, with a "Confirm" action for one not yet confirmed. Confirming updates the line's mark and the count at once.
 - Edit, Move up, Move down and Remove show when the pointer is over the line or focus is inside it, so the keyboard always reaches them (always shown on touch screens).
+- Focus is never lost. After Move up or Move down it stays on the moved line's same button, or the other one when the line reached the end. After Remove it goes to the next line's Remove, else the line before's, else the heading of that part of the resume, else "Tailored resume". After Confirm it goes to the line's next Confirm, else back to the line.
+- A screen reader hears "Claude is writing. This can take a minute." when writing starts and "Claude has written your resume. Check each line before you send it." when it is done, or "That didn't finish. The message on the screen says why." when it is not.
 
 ## Download
 - "Download" opens a dialog. If any line is still marked, it says "N lines need confirming before you send this" ("1 line needs confirming before you send this"). The count is the marked lines, plus each marked position heading, plus one for a marked header. This is a count of lines, not a score.

@@ -190,11 +190,7 @@ export function FitPanel({
             {READ_AGAIN}
           </Button>
         </div>
-        {busy && (
-          <span className="hint" role="status">
-            {READING}
-          </span>
-        )}
+        {busy && <span className="hint">{READING}</span>}
         {changed && <p className="hint">{PROFILE_CHANGED}</p>}
       </section>
 

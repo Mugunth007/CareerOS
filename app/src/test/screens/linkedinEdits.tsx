@@ -5,6 +5,7 @@ import { vi } from 'vitest'
 import answer from '../../../fixtures/ai/writeLinkedInEdits.jordan.json'
 import type { Repo } from '../../model/repo'
 import type { Rec, Target } from '../../model/types'
+import { Announcer } from '../../ui'
 import { EditsPanel } from '../../features/linkedin/EditsPanel'
 import type { Snapshot, StoredEdits } from '../../features/linkedin/edits'
 import { fakeRuntime, seededRepo } from '../builders'
@@ -53,7 +54,13 @@ export async function setup(o: Opts = {}) {
     targets: o.targets ?? [T1],
     meta: o.snapshot !== null ? { linkedin: o.snapshot ?? SNAP } : {}
   })
-  const mount = () => render(<EditsPanel repo={repo} rt={rt} />)
+  const mount = () =>
+    render(
+      <>
+        <EditsPanel repo={repo} rt={rt} />
+        <Announcer />
+      </>
+    )
   return { rt, repo, prompts: rt.prompts, mount }
 }
 export const write = async () => {

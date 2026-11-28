@@ -3,7 +3,7 @@ import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Position, Rec } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { Banner, Button, Empty, Entry, EntryList, useToast } from '../../ui'
+import { Banner, Button, Empty, Entry, EntryList, focusSoon, useToast } from '../../ui'
 import { labelOf, titleOf } from '../../domain/labels'
 import { EditsPanel } from '../linkedin'
 import { AnswersPanel } from '../fit'
@@ -62,16 +62,24 @@ function Section({
   // "Confirm all" sits below the facts, so they are seen first, and never confirms a fact Claude reworded.
   const bulk = bulkConfirmable(recs).map((r) => r.id)
   const oneByOne = reworded(recs).length
+  const heading = useRef<HTMLHeadingElement>(null)
   return (
     <section className="profile-section" aria-label={title}>
       <div className="section-head">
-        <h2>{title}</h2>
+        <h2 ref={heading}>{title}</h2>
       </div>
       {children}
       {(bulk.length > 0 || oneByOne > 0) && (
         <div className="section-foot">
           {bulk.length > 0 && (
-            <Button variant="ghost" onClick={() => onConfirmAll(bulk)}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                onConfirmAll(bulk)
+                // The button goes away once they are confirmed: focus stays in this section, at its heading.
+                focusSoon(() => heading.current)
+              }}
+            >
               {confirmAll(bulk.length)}
             </Button>
           )}

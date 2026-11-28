@@ -3,15 +3,17 @@ import { checkBackup, exportBackup, importBackup } from '../../model/backup'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
-import { Banner, Button, Field } from '../../ui'
-import { SAVE_FAILED } from '../messages'
+import { Banner, Button, Field, announce } from '../../ui'
+import { SAVE_FAILED, STEP_FAILED } from '../messages'
 import {
   APP,
   BACKUP_FILE,
   BACKUP_HINT,
   BACKUP_NOT_SAVED,
   CANCEL,
+  DELETED,
   DELETE_EVERYTHING,
+  DELETE_STARTED,
   DELETE_FAILED,
   DELETE_HINT,
   EXPORT_BACKUP,
@@ -25,6 +27,7 @@ import {
   REFUSED,
   RESTORE,
   RESTORED,
+  RESTORE_STARTED,
   RESTORE_BACKUP,
   RESTORE_PARTIAL,
   RESTORE_WARNING,
@@ -104,6 +107,8 @@ export function SettingsScreen({
     job: (progress: (d: number, t: number) => void) => Promise<void>
   ): Promise<boolean> {
     setMessage(null)
+    // A screen reader hears that it started and how it ended, not every record on the way.
+    announce(kind === 'restore' ? RESTORE_STARTED : DELETE_STARTED)
     setWork({ kind, done: 0, total: 0 })
     onBusy?.(true)
     let ok = false
@@ -112,8 +117,10 @@ export function SettingsScreen({
         if (alive.current) setWork({ kind, done, total })
       })
       ok = true
+      announce(kind === 'restore' ? RESTORED : DELETED)
     } catch {
       if (alive.current) setMessage({ tone: 'error', text: failure })
+      announce(STEP_FAILED)
     } finally {
       if (alive.current) setWork(null)
       onBusy?.(false)
@@ -173,7 +180,7 @@ export function SettingsScreen({
 
       {work && (
         <div className="head-block stack-tight">
-          <p role="status">{workProgress(work.kind === 'restore', work.done, work.total)}</p>
+          <p>{workProgress(work.kind === 'restore', work.done, work.total)}</p>
           <p className="hint">{KEEP_OPEN}</p>
         </div>
       )}

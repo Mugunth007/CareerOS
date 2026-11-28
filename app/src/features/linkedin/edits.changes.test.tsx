@@ -4,7 +4,8 @@ import { AiError, aiMessage } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
 import { SAVE_FAILED } from '../../test/builders'
 import { SNAP, fresh, row, setup, stored, stubClipboard, write } from '../../test/screens/linkedinEdits'
-import { CHANGED, GONE } from './copy'
+import { WRITING } from '../messages'
+import { CHANGED, EDITS_WRITTEN, GONE } from './copy'
 
 afterEach(() => {
   cleanup()
@@ -106,7 +107,7 @@ describe('when something goes wrong', () => {
     )
     expect(screen.queryByRole('list', { name: 'LinkedIn edits' })).toBeNull()
   })
-  it('shows a status line while Claude writes, and disables the button', async () => {
+  it('says when Claude starts and finishes writing, and disables the button meanwhile', async () => {
     let release: (v: unknown) => void = () => {}
     const { mount } = await setup({
       reply: () =>
@@ -116,12 +117,14 @@ describe('when something goes wrong', () => {
     })
     mount()
     fireEvent.click(await screen.findByRole('button', { name: 'Write edits for my target jobs' }))
-    expect(await screen.findByRole('status')).toBeTruthy()
+    expect(await screen.findByText(WRITING, { selector: '.hint' })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toBe(WRITING)
     expect((screen.getByRole('button', { name: 'Write edits for my target jobs' }) as HTMLButtonElement).disabled).toBe(
       true
     )
     release(fresh())
     await screen.findByRole('list', { name: 'LinkedIn edits' })
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(EDITS_WRITTEN))
   })
 })
 

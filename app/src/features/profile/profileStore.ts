@@ -6,7 +6,8 @@ import type { Repo } from '../../model/repo'
 import type { Achievement, Id, Rec, Review, Source } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { LINK_FAILED, READING_LINKEDIN, SAVE_FAILED } from '../messages'
+import { LINK_FAILED, READING, READING_LINKEDIN, SAVE_FAILED, STEP_FAILED } from '../messages'
+import { announceStep } from '../../ui'
 import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
@@ -40,6 +41,7 @@ import {
   PASTED_RESUME,
   SCANNED_FILE,
   STOPPED,
+  READ_DONE,
   THAT_PAGE,
   TOO_LONG,
   TYPED_SOURCE,
@@ -87,7 +89,7 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
 
 export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () => Promise<void> } = {}) {
   let running: AbortController | null = null
-  return createStore<ProfileState>()((set, _get) => {
+  return createStore<ProfileState>()((set, get) => {
     const refresh = async () => {
       const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
       set({ records, sources, loaded: true, loadError: false })
@@ -106,6 +108,11 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     // Runs a write. On failure the screen is re-read so it matches what is stored.
     const write = (fn: () => Promise<void>) => runSave(ctx, fn)
 
+    // A read says when it starts and, once, what it found or that it did not finish. LinkedIn's section-by-section
+    // progress is only shown, so a screen reader is not told every step.
+    const said = (start: string, run: () => Promise<boolean>) =>
+      announceStep({ start, done: () => get().summary ?? READ_DONE, failed: STEP_FAILED }, run)
+
     // Claude's errors become a notice, and the hand form opens so the person can add it themselves.
     function aiError(e: unknown): boolean {
       if (!(e instanceof AiError)) return false
@@ -116,13 +123,15 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
 
     function read(name: string, text: string): Promise<boolean> {
       const source: Source = { id: newId('src'), kind: 'resume', name, text, addedAt: new Date().toISOString() }
-      return runSave(
-        ctx,
-        async () => {
-          const digest = await addSourceAndRead(repo, rt, source)
-          set({ summary: describeRead(name, digest), dropped: digest.dropped + digest.fields, leftOut: digest.left })
-        },
-        { start: { notice: null, summary: null, dropped: 0, leftOut: [] }, handle: aiError }
+      return said(READING, () =>
+        runSave(
+          ctx,
+          async () => {
+            const digest = await addSourceAndRead(repo, rt, source)
+            set({ summary: describeRead(name, digest), dropped: digest.dropped + digest.fields, leftOut: digest.left })
+          },
+          { start: { notice: null, summary: null, dropped: 0, leftOut: [] }, handle: aiError }
+        )
       )
     }
 
@@ -130,39 +139,42 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     async function readFromLink(
       fetch: () => Promise<Source | null>,
       finish: (source: Source) => Promise<string>,
-      unavailable: string = LINK_NEEDS_APP
+      unavailable: string = LINK_NEEDS_APP,
+      start: string = READING
     ): Promise<boolean> {
-      return runSave(
-        ctx,
-        async () => {
-          try {
-            let source: Source | null
+      return said(start, () =>
+        runSave(
+          ctx,
+          async () => {
             try {
-              source = await fetch()
-            } catch (e) {
-              const msg = e instanceof Error ? e.message : ''
-              const text =
-                e instanceof SignInError
-                  ? SIGN_IN_MESSAGE
-                  : msg === 'browser-unavailable'
-                    ? unavailable
-                    : e instanceof Stopped
-                      ? STOPPED
-                      : e instanceof PageTextError
-                        ? e.message
-                        : e instanceof LinkedInReadError
-                          ? msg
-                          : LINK_FAILED
-              set({ notice: { tone: e instanceof Stopped ? 'info' : 'error', text } })
-              return false
+              let source: Source | null
+              try {
+                source = await fetch()
+              } catch (e) {
+                const msg = e instanceof Error ? e.message : ''
+                const text =
+                  e instanceof SignInError
+                    ? SIGN_IN_MESSAGE
+                    : msg === 'browser-unavailable'
+                      ? unavailable
+                      : e instanceof Stopped
+                        ? STOPPED
+                        : e instanceof PageTextError
+                          ? e.message
+                          : e instanceof LinkedInReadError
+                            ? msg
+                            : LINK_FAILED
+                set({ notice: { tone: e instanceof Stopped ? 'info' : 'error', text } })
+                return false
+              }
+              if (!source) return false
+              set({ summary: await finish(source) })
+            } finally {
+              running = null
             }
-            if (!source) return false
-            set({ summary: await finish(source) })
-          } finally {
-            running = null
-          }
-        },
-        { start: { notice: null, summary: null, dropped: 0, leftOut: [] }, end: { progress: null }, handle: aiError }
+          },
+          { start: { notice: null, summary: null, dropped: 0, leftOut: [] }, end: { progress: null }, handle: aiError }
+        )
       )
     }
 
@@ -192,7 +204,8 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           const note = warnings.length ? someNotRead(warnings.map((w) => w.split(':')[0]).join(', ')) : ''
           return `${describeRead(YOUR_LINKEDIN, digest, YOUR_LINKEDIN)}${note} ${LINKEDIN_MAY_BE_PARTIAL}`
         },
-        LINKEDIN_NEEDS_APP
+        LINKEDIN_NEEDS_APP,
+        READING_LINKEDIN
       )
     }
 

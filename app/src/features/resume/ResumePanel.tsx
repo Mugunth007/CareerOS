@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import {
   EDITABLE,
@@ -12,7 +12,7 @@ import {
 import type { Repo } from '../../model/repo'
 import type { Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { Banner, Button, Redline, Tag, useToast } from '../../ui'
+import { Banner, Button, Redline, Tag, focusSoon, useToast, type FocusTarget } from '../../ui'
 import { DownloadDrawer } from './DownloadDrawer'
 import { LineEditor } from './LineEditor'
 import { createResumeStore, type ResumeStore } from './resumeStore'
@@ -50,6 +50,31 @@ import {
 function Lines({ store, section, lines }: { store: ResumeStore; section: ArrSection['section']; lines: ArrLine[] }) {
   const s = useStore(store)
   const toast = useToast()
+  const list = useRef<HTMLUListElement>(null)
+  /** A line's control, found again after the list is drawn: `act` is the data-act on LineEditor's buttons. */
+  const control =
+    (lineId: string | undefined, act: string): FocusTarget =>
+    () =>
+      lineId
+        ? Array.from(list.current?.querySelectorAll<HTMLElement>(`[data-act="${act}"]`) ?? []).find(
+            (el) => el.closest('[data-line]')?.getAttribute('data-line') === lineId
+          )
+        : null
+  // Move keeps focus on the moved line's button (the other one when it reached the end). Remove goes to the next
+  // line, else the one before, else the heading of the part of the resume. Confirm goes to the line's next Confirm,
+  // else back to the line.
+  const moved = (lineId: string, dir: 'up' | 'down') =>
+    focusSoon(control(lineId, dir), control(lineId, dir === 'up' ? 'down' : 'up'), control(lineId, 'text'))
+  const removed = (i: number) => {
+    const section = list.current?.closest('section')?.querySelector<HTMLElement>('h3')
+    const panel = list.current?.closest('.resume')?.querySelector<HTMLElement>('h2')
+    focusSoon(
+      control(lines[i + 1]?.line.id, 'remove'),
+      control(lines[i - 1]?.line.id, 'remove'),
+      () => section,
+      () => panel
+    )
+  }
   /** Changes the lines, then offers to put them back as they were. */
   const withUndo = async (message: string, fn: () => Promise<void>) => {
     const before = s.doc?.lines
@@ -57,7 +82,7 @@ function Lines({ store, section, lines }: { store: ResumeStore; section: ArrSect
     if (before && !store.getState().saveError) toast.show(message, { label: UNDO, run: () => void s.restore(before) })
   }
   return (
-    <ul className="plain-list rlines">
+    <ul ref={list} className="plain-list rlines">
       {lines.map((item, i) => (
         <LineEditor
           key={item.line.id}
@@ -68,9 +93,13 @@ function Lines({ store, section, lines }: { store: ResumeStore; section: ArrSect
           last={i === lines.length - 1}
           busy={s.busy}
           onEdit={(text) => s.edit(item.line.id, text)}
-          onRemove={() => void withUndo(LINE_REMOVED, () => s.remove(item.line.id))}
-          onMove={(dir) => void withUndo(LINE_MOVED, () => s.move(item.line.id, dir))}
-          onConfirm={(id) => void s.confirm(id)}
+          onRemove={() => void withUndo(LINE_REMOVED, () => s.remove(item.line.id)).then(() => removed(i))}
+          onMove={(dir) =>
+            void withUndo(LINE_MOVED, () => s.move(item.line.id, dir)).then(() => moved(item.line.id, dir))
+          }
+          onConfirm={(id) =>
+            void s.confirm(id).then(() => focusSoon(control(item.line.id, 'confirm'), control(item.line.id, 'text')))
+          }
         />
       ))}
     </ul>
@@ -151,11 +180,7 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
             <Button variant="primary" disabled={s.busy} onClick={() => void s.build()}>
               {WRITE_RESUME}
             </Button>
-            {s.busy && (
-              <span className="hint" role="status">
-                {WRITING}
-              </span>
-            )}
+            {s.busy && <span className="hint">{WRITING}</span>}
           </div>
         </div>
       ) : (
@@ -172,11 +197,7 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
                 {COMPARE}
               </Button>
             )}
-            {s.busy && (
-              <span className="hint" role="status">
-                {WRITING}
-              </span>
-            )}
+            {s.busy && <span className="hint">{WRITING}</span>}
           </div>
           {toConfirm > 0 && <p className="resume-count">{unconfirmedCount(toConfirm)}</p>}
           {yourWords > 0 && <p className="hint">{yourWordsCount(yourWords)}</p>}

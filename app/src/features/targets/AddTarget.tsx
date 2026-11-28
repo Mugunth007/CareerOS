@@ -65,11 +65,7 @@ export function AddTarget({
         >
           {READ_JOB_LINK}
         </Button>
-        {reading && (
-          <span className="hint" role="status">
-            {READING}
-          </span>
-        )}
+        {reading && <span className="hint">{READING}</span>}
       </div>
       <TextArea label={PASTE_POSTING} minRows={3} value={text} onChange={setText} hint={PASTE_POSTING_HINT} />
       <div className="row-start">

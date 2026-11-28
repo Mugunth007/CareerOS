@@ -29,28 +29,46 @@ export function useToast() {
 }
 
 function ToastItem({ item }: { item: Item }) {
-  const held = useRef(false)
+  // The pointer and focus hold the toast separately: it counts down again only when neither is on it,
+  // and then for the time it had left.
+  const hover = useRef(false)
+  const focus = useRef(false)
+  const left = useRef(item.ms)
+  const since = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const start = () => {
+  const run = () => {
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      if (!held.current) dismiss(item.id)
-    }, item.ms)
+    since.current = Date.now()
+    timer.current = setTimeout(() => dismiss(item.id), left.current)
+  }
+  const pause = () => {
+    if (timer.current === undefined) return
+    clearTimeout(timer.current)
+    timer.current = undefined
+    left.current = Math.max(0, left.current - (Date.now() - since.current))
+  }
+  const update = () => {
+    if (hover.current || focus.current) pause()
+    else if (timer.current === undefined) run()
   }
   useEffect(() => {
-    start()
+    run()
     return () => clearTimeout(timer.current)
   }, [item.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const hold = () => {
-    held.current = true
-    clearTimeout(timer.current)
-  }
-  const release = () => {
-    held.current = false
-    start()
+  const on = (which: typeof hover, value: boolean) => {
+    which.current = value
+    update()
   }
   return (
-    <div className="toast" onMouseEnter={hold} onMouseLeave={release} onFocus={hold} onBlur={release}>
+    <div
+      className="toast"
+      onMouseEnter={() => on(hover, true)}
+      onMouseLeave={() => on(hover, false)}
+      onFocus={() => on(focus, true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) on(focus, false)
+      }}
+    >
       <span>{item.message}</span>
       {item.action && (
         <button
