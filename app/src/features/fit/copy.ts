@@ -1,18 +1,7 @@
-import type { FitResult, ReqTier, Verdict } from '../../model/types'
+import type { ReqTier } from '../../model/types'
 
 // Every user-facing string the job screen and its fit read show.
 
-export const VERDICT_WORDS: Record<Verdict, string> = {
-  apply: 'Apply',
-  'apply-with-referral': 'Apply, with a referral',
-  skip: 'Skip this one'
-}
-export const RESULT_LABELS: Record<FitResult, string> = {
-  met: 'You have this',
-  partly: 'Partly',
-  transferable: 'Transferable',
-  new: 'New to you'
-}
 export const GROUPS: { tier: Exclude<ReqTier, 'boilerplate'>; heading: string }[] = [
   { tier: 'gate', heading: 'Must have' },
   { tier: 'core', heading: 'Core' },

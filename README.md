@@ -41,6 +41,7 @@ Reading job links and your LinkedIn profile works when CareerOS is open in a cha
 - **Writes a tailored resume.** Code checks every line against your profile before you can download it as Word or PDF.
 - **Suggests LinkedIn edits** for your headline, About and experience, as before-and-after text for you to copy.
 - **Looks after your data.** You can back it up, restore it, or delete everything.
+- **Shows you first.** Before you add anything, "See a sample first" opens a made-up profile and two jobs: a checked resume with the line the check left out and why, and a job it tells you to skip. Nothing is sent to Claude and nothing is saved. "What CareerOS can do" lists each permission it asks for, what uses it, and what happens if you say no.
 
 ## How it keeps its word
 

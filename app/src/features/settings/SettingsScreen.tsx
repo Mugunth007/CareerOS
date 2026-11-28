@@ -33,6 +33,8 @@ import {
   RESTORE_WARNING,
   SETTINGS,
   TYPE_DELETE,
+  SEE_SAMPLE,
+  WHAT_IT_CAN_DO,
   YOUR_DATA,
   savedAs,
   version,
@@ -259,6 +261,10 @@ export function SettingsScreen({
       <section className="settings-section stack" aria-labelledby="set-privacy">
         <h2 id="set-privacy">{PRIVACY_HEADING}</h2>
         <p>{PRIVACY}</p>
+        <div className="row-start">
+          <a href="#/permissions">{WHAT_IT_CAN_DO}</a>
+          <a href="#/sample">{SEE_SAMPLE}</a>
+        </div>
       </section>
     </main>
   )

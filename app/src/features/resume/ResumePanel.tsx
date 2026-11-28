@@ -22,7 +22,7 @@ import type { LeftOut } from '../../ai/tasks/writeResume'
 
 /** Profile with "Add by hand" open on these words (see router.ts). */
 const addToProfileHref = (text: string) => `#/profile?add=${encodeURIComponent(text)}`
-import { WRITING } from '../messages'
+import { LEFT_REASONS, WRITING } from '../messages'
 import {
   COMPARE,
   CONFIRM_BEFORE_SENDING,
@@ -37,7 +37,6 @@ import {
   droppedLines,
   ADD_TO_PROFILE,
   LEFT_OUT_INTRO,
-  LEFT_REASONS,
   addToProfileLabel,
   leftOutTitle,
   LINE_MOVED,

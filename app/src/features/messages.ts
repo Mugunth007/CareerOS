@@ -1,4 +1,5 @@
 import { MIN_CHARS } from '../ingest/pageText'
+import type { FitResult, Verdict } from '../model/types'
 
 // Copy that more than one feature shows. Copy used by one feature is in that feature's copy.ts.
 // Layers below features/ cannot import from here, so they keep their own words:
@@ -38,3 +39,32 @@ export const RECORD_GONE = 'A record that is no longer in your profile'
 export const READING_LINKEDIN = 'Reading your LinkedIn profile…'
 /** Said to screen readers when a step with Claude, a restore or a delete ends without finishing. The banner on screen says why. */
 export const STEP_FAILED = "That didn't finish. The message on the screen says why."
+
+/** A fit read's verdict and each requirement's result, on a job and in the sample. */
+export const VERDICT_WORDS: Record<Verdict, string> = {
+  apply: 'Apply',
+  'apply-with-referral': 'Apply, with a referral',
+  skip: 'Skip this one'
+}
+export const RESULT_LABELS: Record<FitResult, string> = {
+  met: 'You have this',
+  partly: 'Partly',
+  transferable: 'Transferable',
+  new: 'New to you'
+}
+/** Why the resume check left a line out, on a job's resume and in the sample. */
+export const LEFT_REASONS = {
+  term: (t?: string) =>
+    t ? `"${t}" isn't in the facts this line rests on.` : "A name in it isn't in the facts this line rests on.",
+  number: (t?: string) =>
+    t ? `"${t}" isn't in the facts this line rests on.` : "A figure in it isn't in the facts this line rests on.",
+  'posting-word': (t?: string) =>
+    t
+      ? `"${t}" is the job's word, and none of the facts this line rests on uses it.`
+      : "It uses the job's wording, and none of the facts it rests on does.",
+  basis: () => "It doesn't rest on facts that belong in this part of the resume.",
+  banned: () => 'It uses a word that says nothing your facts show.',
+  'too-long': () => 'It was too long for one line.',
+  'over-limit': () => 'There were already enough lines in this part.',
+  repeat: () => 'It repeated another line.'
+} as const
