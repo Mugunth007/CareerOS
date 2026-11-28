@@ -1,5 +1,6 @@
 import type { Id, Rec, Section } from '../model/types'
 import { checkLine, type LineContext, type LineProblem } from './checks'
+import { wordsOf } from './text'
 
 // What a resume line must rest on, beyond the figure check. None of this calls Claude.
 
@@ -20,12 +21,36 @@ export function lineContext(byId: Map<Id, Rec>, extraIds: Id[] = []): LineContex
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /**
+ * A summary line that names an employer pairs it only with what was done there: every achievement it rests on belongs
+ * to a position at an employer the line names. So "Led a team of 12 engineers at Google" cannot rest on an Acme
+ * achievement and a Google internship. A line that names no employer is not checked here.
+ */
+function pairsEmployers(text: string, recs: Rec[], byId: Map<Id, Rec>): boolean {
+  const said = ` ${wordsOf(text).join(' ')} `
+  const org = (r: Rec | undefined) => (r?.kind === 'position' ? wordsOf(r.organization).join(' ') : '')
+  const named = new Set(
+    [...byId.values()]
+      .filter((r) => r.prov.review !== 'rejected')
+      .map(org)
+      .filter((o) => o !== '' && said.includes(` ${o} `))
+  )
+  if (named.size === 0) return true
+  return recs.every(
+    (r) => r.kind !== 'achievement' || named.has(org(r.positionId ? byId.get(r.positionId) : undefined))
+  )
+}
+
+/**
  * The honesty line check plus the shape of each section:
  * an experience line names a position that is not rejected, rests only on that position or its achievements, and on at least one achievement;
  * a skills line is the name of a skill record it rests on; education and credentials lines rest only on their own kind.
  */
 export function inspectLine(line: LineShape, byId: Map<Id, Rec>): Inspected {
-  const base = checkLine(line, byId, lineContext(byId, line.positionId ? [line.positionId] : []))
+  const context = lineContext(byId, line.positionId ? [line.positionId] : [])
+  // An experience line says what was done at one job, so a tool it names must be in that job's records: the skills
+  // list says the person knows a tool, not where they used it.
+  if (line.section === 'experience') context.skills = []
+  const base = checkLine(line, byId, context)
   if (!base.ok) return base
   const recs = line.restsOn.map((id) => byId.get(id) as Rec)
   const wrong: Inspected = { ok: false, problem: 'wrong-basis' }
@@ -41,6 +66,8 @@ export function inspectLine(line: LineShape, byId: Map<Id, Rec>): Inspected {
       // It must rest on something the person did there, not on the position alone.
       return recs.some((r) => r.kind === 'achievement') ? base : { ok: false, problem: 'no-basis' }
     }
+    case 'summary':
+      return pairsEmployers(line.text, recs, byId) ? base : wrong
     case 'skills':
       return recs.some((r) => r.kind === 'skill' && same(r.name, line.text)) ? base : wrong
     case 'education':
