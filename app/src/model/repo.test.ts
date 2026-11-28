@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { localRuntime } from '../runtime/local'
+import { LIST_LIMIT } from '../runtime/limits'
 import { createRepo } from './repo'
 import { newId } from './ids'
 import type { FitRead, Rec, Source, Target, ResumeDoc } from './types'
@@ -133,6 +134,65 @@ describe('repo operations', () => {
     expect(await repo.meta.get('linkedinEdits')).toBeNull()
   })
 
+  it('removeSource leaves nothing pointing at what it removed when a removal fails partway, and a retry finishes', async () => {
+    const position: Rec = {
+      id: 'p1',
+      kind: 'position',
+      organization: 'Acme',
+      title: 'PM',
+      updatedAt: T,
+      prov: { sourceId: 's1', quote: 'PM, Acme', review: 'unreviewed' }
+    }
+    const achievement: Rec = {
+      id: 'a1',
+      kind: 'achievement',
+      positionId: 'p1',
+      text: 'Led billing',
+      numbers: [],
+      updatedAt: T,
+      prov: { sourceId: 's1', quote: 'Led billing', review: 'unreviewed' }
+    }
+    // Fail the first, second, third ... removal in turn, until removing the source succeeds without a failure.
+    for (let failAt = 1; ; failAt++) {
+      const rt = localRuntime()
+      const repo = createRepo(rt.store)
+      await repo.sources.put(src('s1'))
+      await repo.records.put(position)
+      await repo.records.put(achievement)
+      await repo.records.put(skill('k1', 's1'))
+      await repo.meta.put('linkedin', { sourceId: 's1', headline: 'h' })
+      await repo.meta.put('linkedinEdits', { edits: [{ restsOn: ['p1'] }] })
+      const remove = rt.store.remove.bind(rt.store)
+      let n = 0
+      rt.store.remove = (async (c: string, id: string) => {
+        if (++n === failAt) throw new Error('store down')
+        return remove(c, id)
+      }) as typeof rt.store.remove
+      const failed = await repo.removeSource('s1').then(
+        () => false,
+        () => true
+      )
+      const ids = new Set((await repo.records.all()).map((r) => r.id))
+      const sourceThere = (await repo.sources.get('s1')) !== null
+      for (const r of await repo.records.all()) {
+        if (r.kind === 'achievement' && r.positionId) expect(ids.has(r.positionId), `failAt ${failAt}`).toBe(true)
+        expect(sourceThere, `failAt ${failAt}: ${r.id} outlived its source`).toBe(true)
+      }
+      if (await repo.meta.get('linkedin')) expect(sourceThere, `failAt ${failAt}`).toBe(true)
+      if (await repo.meta.get('linkedinEdits')) {
+        expect(await repo.meta.get('linkedin'), `failAt ${failAt}`).not.toBeNull()
+        expect(ids.has('p1'), `failAt ${failAt}`).toBe(true)
+      }
+      rt.store.remove = remove
+      await repo.removeSource('s1')
+      expect(await repo.sources.all()).toEqual([])
+      expect(await repo.records.all()).toEqual([])
+      expect(await repo.meta.get('linkedin')).toBeNull()
+      expect(await repo.meta.get('linkedinEdits')).toBeNull()
+      if (!failed) break
+    }
+  })
+
   it('latestFit returns the newest for that target', async () => {
     const repo = mk()
     await repo.fitReads.put(fit('f1', 't1', '2026-01-01T00:00:00.000Z'))
@@ -175,5 +235,44 @@ describe('repo operations', () => {
     expect(seen.map(([d]) => d)).toEqual([...seen.map(([d]) => d)].sort((a, b) => a - b))
     expect(seen[seen.length - 1]).toEqual([total, total])
     expect(await repo.meta.get('setup')).toBeNull()
+  })
+
+  // The Claude store returns at most LIST_LIMIT items for one read (runtime/artifact.ts).
+  const capped = () => {
+    const store = localRuntime().store
+    return { ...store, list: async <T>(c: string) => (await store.list<T>(c)).slice(0, LIST_LIMIT) }
+  }
+
+  it('wipe deletes a store with more than one read of records, and reports the growing total', async () => {
+    const store = capped()
+    const repo = createRepo(store)
+    const n = LIST_LIMIT * 2 + 50
+    for (let i = 0; i < n; i++) await repo.records.put(skill(`k${i}`, 's1'))
+    await repo.targets.put(target('t1'))
+    const seen: [number, number][] = []
+    await repo.wipe((done, total) => seen.push([done, total]))
+    expect(await store.list('records')).toEqual([])
+    expect(await repo.targets.all()).toEqual([])
+    const [last] = seen.slice(-1)
+    expect(last[0]).toBe(last[1])
+    expect(last[0]).toBe(n + 1 + 5) // every record, the job, and the five named documents
+    expect(seen.map(([d]) => d)).toEqual([...seen.map(([d]) => d)].sort((a, b) => a - b))
+  })
+
+  it('wipe fails, rather than saying it worked, when a document is still there after it was removed', async () => {
+    const store = localRuntime().store
+    const repo = createRepo({ ...store, remove: async (c, id) => (c === 'records' ? undefined : store.remove(c, id)) })
+    await repo.records.put(skill('k1', 's1'))
+    await expect(repo.wipe()).rejects.toThrow(/still there/)
+  })
+
+  it('wipe fails when a named document cannot be removed', async () => {
+    const store = localRuntime().store
+    const repo = createRepo({
+      ...store,
+      remove: async (c, id) => (c === 'meta' && id === 'direction' ? undefined : store.remove(c, id))
+    })
+    await repo.setDirection({ wants: 'x', limits: 'y', skipped: true })
+    await expect(repo.wipe()).rejects.toThrow(/meta\/direction/)
   })
 })

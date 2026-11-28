@@ -3,6 +3,8 @@ import type { Repo } from './model/repo'
 import type { Runtime } from './runtime/types'
 import { FeedbackScreen } from './features/feedback'
 import { FirstRun } from './features/firstrun'
+import { PermissionsScreen } from './features/permissions'
+import { SampleScreen } from './features/sample'
 import { TargetScreen } from './features/fit'
 import { ProfileScreen } from './features/profile'
 import { SettingsScreen } from './features/settings'
@@ -19,7 +21,8 @@ import './shell.css'
 // The component gallery is for building the app. It loads on demand in development, and the release leaves it out.
 const Gallery = __RELEASE__ ? null : lazy(() => import('./ui/Gallery').then((m) => ({ default: m.Gallery })))
 
-const EXEMPT: Route['name'][] = ['start', 'gallery', 'settings']
+// The sample and the permissions screen read no data, so a new person can open them before setting anything up.
+const EXEMPT: Route['name'][] = ['start', 'gallery', 'settings', 'sample', 'permissions']
 const initials = (name: string) =>
   (
     name
@@ -108,12 +111,24 @@ export function Shell({
             <Gallery />
           </Suspense>
         ) : null
+      case 'sample':
+        return <SampleScreen />
+      case 'permissions':
+        return <PermissionsScreen />
       case 'settings':
         return <SettingsScreen repo={repo} rt={rt} onBusy={hold} />
       case 'feedback':
         return trusted && !toFlow ? <FeedbackScreen rt={rt} /> : null
       case 'profile':
-        return trusted && !toFlow ? <ProfileScreen repo={repo} rt={rt} /> : null
+        return trusted && !toFlow ? (
+          <ProfileScreen
+            key={'add' in shown ? shown.add : 'bridge' in shown ? shown.bridge.id : ''}
+            repo={repo}
+            rt={rt}
+            add={'add' in shown ? shown.add : undefined}
+            bridge={'bridge' in shown ? shown.bridge : undefined}
+          />
+        ) : null
       case 'targets':
         return trusted && !toFlow ? <TargetsScreen repo={repo} rt={rt} /> : null
       case 'target':
@@ -126,7 +141,13 @@ export function Shell({
   })()
 
   const current =
-    shown.name === 'target' ? 'targets' : shown.name === 'gallery' || shown.name === 'start' ? '' : shown.name
+    shown.name === 'target'
+      ? 'targets'
+      : shown.name === 'gallery' || shown.name === 'start' || shown.name === 'sample'
+        ? ''
+        : shown.name === 'permissions'
+          ? 'settings'
+          : shown.name
   const toContent = (e: React.MouseEvent) => {
     e.preventDefault()
     const content = document.getElementById('content')

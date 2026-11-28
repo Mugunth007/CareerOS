@@ -1,6 +1,6 @@
 # CareerOS runtime proofs: results
 
-Status: owner-account runs 1 to 3 done (recorded below); second accounts (paid and free) and publishing from Cowork not run yet. The table is filled from those runs; a cell that has not been run says "not run".
+Status: owner-account runs 1 to 3 done, and a second account on the free plan (run 4, owner-reported) works. A second paid account has not been run. The table is filled from those runs; a cell that has not been run says "not run".
 
 ## Decision table
 
@@ -9,9 +9,9 @@ Decision values: `works`, `degrades to <what>`, `blocks`. Account columns: write
 | Capability | Owner account | Second account, paid | Second account, free | Decision |
 |---|---|---|---|---|
 | publish-from-skill in Claude Code | not run | not run | not run | not run |
-| publish-from-skill in Cowork | not run | not run | not run | not run |
-| sample | granted (runs 1, 2); `maxPromptBytes` 262,144 | not run | not run | works (owner only) |
-| db | granted (runs 1, 2); largest document 261,130 bytes, 262,154 rejected (`invalid_argument`) | not run | not run | works (owner only) |
+| publish-from-skill in Cowork | not run | not run | works with plugin 0.1.3 (run 4); 0.1.2 failed copying files from the release artifact (`not found`, #116) | works |
+| sample | granted (runs 1, 2); `maxPromptBytes` 262,144 | not run | works (run 4, owner-reported) | works |
+| db | granted (runs 1, 2); largest document 261,130 bytes, 262,154 rejected (`invalid_argument`) | not run | works (run 4, owner-reported) | works |
 | user | granted (runs 1, 2); owner, can write data | not run | not run | works (owner only) |
 | desktop install | installed window: `installed`, full API (run 1); inside Claude: `install` only (run 2) | not run | not run | works (owner only) |
 | downloads | `saved` (runs 1, 2) | not run | not run | works (owner only) |
@@ -138,3 +138,12 @@ Still to run: browser reads of a LinkedIn profile, a LinkedIn job, a Greenhouse 
 Not yet tried: a LinkedIn job posting, a `myworkdayjobs.com` posting, the LinkedIn `/details/...` pages, and `read_page` (the accessibility tree the LinkedIn reader depends on).
 
 Decision so far: reading job postings by link works; reading the LinkedIn profile page works when the person is signed in to LinkedIn in Claude's browser. The LinkedIn import itself is unproven until the built app runs against the real site.
+
+## Run 4: second account, free plan, Claude desktop app (2026-11-27)
+
+Reported by the owner; the maker did not watch this run.
+
+- Plugin 0.1.2 by link: giving Claude the release artifact's link did not install anything, because the link is not the plugin. The install steps now say to upload `careeros.plugin` (#115).
+- Plugin 0.1.2 uploaded under Customize > Plugins > Add > Upload plugin: the upload worked and the skill ran, but copying `app.js` and `app.css` from the release artifact returned `not found`, although the artifact was shared with anyone with the link (#116).
+- Plugin 0.1.3 (from the v0.1.3 GitHub release) carries the app files itself (#117). "open CareerOS" published a private CareerOS, the skill confirmed the published files matched the plugin's, and the owner reports that the app and the second-account steps (`SECOND-ACCOUNT.md`) work.
+- So the free plan can add plugins, publish a CareerOS with its capabilities, and run it. Desktop link reads, LinkedIn and a second paid account were not part of this run.

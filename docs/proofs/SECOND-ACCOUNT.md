@@ -4,16 +4,16 @@ This checks that CareerOS opens for someone other than its maker: a person on an
 
 ## Before you send it (maintainer)
 
-1. Publish the release and put its URL in `SKILL.md` (see "Publishing a release" in `plugin/careeros/README.md`). Make sure the release artifact is shared so anyone with the link can open it.
+1. Build the release (see "Publishing a release" in `docs/RELEASING.md`). The plugin carries the app files itself, so nothing has to be published or shared first.
 2. In `app`, run `npm run package:plugin`. It writes `plugin/dist/careeros.plugin`.
-3. Send the tester three files: `plugin/dist/careeros.plugin`, `app/fixtures/jordan/resume.txt` and `app/fixtures/jordan/resume.pdf` (the same fictional resume for "Jordan Rivera" as text and as PDF; it contains no real person's details). The PDF step checks that the PDF reader loads inside the real page. Also send the job text in `app/fixtures/postings/acme-senior-pm.txt`, or paste it into your message.
+3. Send the tester three files: `plugin/dist/careeros.plugin` (or the link https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin), `app/fixtures/jordan/resume.txt` and `app/fixtures/jordan/resume.pdf` (the same fictional resume for "Jordan Rivera" as text and as PDF; it contains no real person's details). The PDF step checks that the PDF reader loads inside the real page. Also send the job text in `app/fixtures/postings/acme-senior-pm.txt`, or paste it into your message.
 
 ## Steps for the tester
 
 You need the Claude desktop app, signed in to your own account. Nothing here touches your files or your real job search.
 
 1. Open the Claude desktop app.
-2. Add the plugin. In Cowork, open **Customize > Plugins > Add > Upload plugin**, and choose the file `careeros.plugin` you were sent. (If you use Claude Code in a terminal instead: unzip `careeros.plugin` into a folder named `careeros`, then run `claude --plugin-dir ./careeros` from the folder that holds it.)
+2. Add the plugin. In Cowork, open **Customize > Plugins > Add > Upload plugin**, and choose the file `careeros.plugin` you were sent. Do not give Claude the release link (a page titled "CareerOS release files"): that is not the plugin, and Claude will say it cannot be installed. (If you use Claude Code in a terminal instead: unzip `careeros.plugin` into a folder named `careeros`, then run `claude --plugin-dir ./careeros` from the folder that holds it.)
 3. Start a new chat and type: `open CareerOS`
 4. Claude may ask your permission to publish a page to your account. Say yes. Claude then gives you a link.
 5. Open the link.

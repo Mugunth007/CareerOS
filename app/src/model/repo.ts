@@ -1,5 +1,5 @@
 import type { Runtime } from '../runtime/types'
-import type { Direction, FitRead, Id, Rec, Review, ResumeDoc, Source, Target } from './types'
+import type { Direction, EligibilityAnswer, FitRead, Id, Rec, Review, ResumeDoc, Source, Target } from './types'
 
 interface Col<T> {
   all(): Promise<T[]>
@@ -18,17 +18,29 @@ export interface Repo {
   meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<void>; remove(id: Id): Promise<void> }
   direction(): Promise<Direction | null>
   setDirection(d: Direction): Promise<void>
+  /** What the person said about must-haves (see EligibilityAnswer). */
+  answers(): Promise<EligibilityAnswer[]>
+  /** Saves an answer, replacing any with the same key. */
+  setAnswer(a: EligibilityAnswer): Promise<void>
+  removeAnswer(key: string): Promise<void>
   setReview(recordId: Id, review: Review): Promise<void>
-  removeSource(sourceId: Id): Promise<void> // also removes records that came from it
+  /**
+   * Also removes the records that came from it, and the LinkedIn snapshot and edits read from it. The source goes last,
+   * so after a failed write it is still there and removing it again finishes the job.
+   */
+  removeSource(sourceId: Id): Promise<void>
   latestFit(targetId: Id): Promise<FitRead | null>
   /** Keeps only the latest five fit reads and the latest five resumes for one job. */
   pruneVersions(targetId: Id): Promise<void>
-  /** Removes everything. `onProgress(done, total)` is called first with 0, then after each removal. */
+  /**
+   * Removes everything, reading each collection again until it is empty, then checks that nothing is left (it throws
+   * if anything is). `onProgress(done, total)` is called first with 0, then after each removal; `total` can grow.
+   */
   wipe(onProgress?: (done: number, total: number) => void): Promise<void>
 }
 
 // The small named documents the app keeps; `setup` remembers that first-run setup was skipped.
-const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup']
+const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup', 'eligibility']
 const KEEP_VERSIONS = 5
 const COLLECTIONS = ['sources', 'records', 'targets', 'fitReads', 'resumes', 'meta'] as const
 
@@ -44,6 +56,8 @@ export function createRepo(store: Runtime['store']): Repo {
   const targets = col<Target>('targets')
   const fitReads = col<FitRead>('fitReads')
   const resumes = col<ResumeDoc>('resumes')
+  const answersOf = async () =>
+    (await store.get<{ answers: EligibilityAnswer[] }>('meta', 'eligibility'))?.answers ?? []
 
   return {
     sources,
@@ -58,20 +72,34 @@ export function createRepo(store: Runtime['store']): Repo {
     },
     direction: () => store.get<Direction>('meta', 'direction'),
     setDirection: (d) => store.put('meta', 'direction', d),
+    answers: answersOf,
+    async setAnswer(a) {
+      const rest = (await answersOf()).filter((x) => x.key !== a.key)
+      await store.put('meta', 'eligibility', { answers: [...rest, a] })
+    },
+    async removeAnswer(key) {
+      await store.put('meta', 'eligibility', { answers: (await answersOf()).filter((x) => x.key !== key) })
+    },
     async setReview(recordId, review) {
       const rec = await records.get(recordId)
       if (!rec) return
       await records.put({ ...rec, updatedAt: new Date().toISOString(), prov: { ...rec.prov, review } })
     },
     async removeSource(sourceId) {
-      for (const r of await records.all()) if (r.prov.sourceId === sourceId) await records.remove(r.id)
-      await sources.remove(sourceId)
-      // The LinkedIn text kept for edits goes with the source it was read from.
+      // What points at something goes before what it points at, and the source goes last, so a write that fails
+      // partway leaves nothing pointing at a removed document, and removing the source again finishes the job.
+      // The LinkedIn text kept for edits goes with the source it was read from; its edits rest on its records.
       const snap = await store.get<{ sourceId?: string }>('meta', 'linkedin')
       if (snap && snap.sourceId === sourceId) {
-        await store.remove('meta', 'linkedin')
         await store.remove('meta', 'linkedinEdits')
+        await store.remove('meta', 'linkedin')
       }
+      const mine = (await records.all()).filter((r) => r.prov.sourceId === sourceId)
+      // An achievement points at its position, and "your words" at the fact it describes.
+      const pointsAt = (r: Rec) => r.kind === 'achievement' && (r.positionId !== undefined || r.bridgeOf !== undefined)
+      for (const r of mine) if (pointsAt(r)) await records.remove(r.id)
+      for (const r of mine) if (!pointsAt(r)) await records.remove(r.id)
+      await sources.remove(sourceId)
     },
     async latestFit(targetId) {
       const mine = (await fitReads.all()).filter((f) => f.targetId === targetId)
@@ -89,22 +117,44 @@ export function createRepo(store: Runtime['store']): Repo {
       await prune(resumes)
     },
     async wipe(onProgress) {
-      const docs: [string, Id][] = []
-      for (const name of COLLECTIONS) {
-        if (name === 'meta') continue
-        for (const d of await store.list<{ id?: Id }>(name)) if (d.id) docs.push([name, d.id])
+      // One read returns at most LIST_LIMIT items (runtime/limits.ts), so each collection is read again after its
+      // items are removed, until it comes back empty. The total grows as later reads find more.
+      const read = async () => {
+        const docs: [string, Id][] = []
+        for (const name of COLLECTIONS) {
+          if (name === 'meta') continue
+          for (const d of await store.list<{ id?: Id }>(name)) if (d.id) docs.push([name, d.id])
+        }
+        return docs
       }
-      const total = docs.length + META_KEYS.length
+      let docs = await read()
+      let total = docs.length + META_KEYS.length
       let done = 0
       onProgress?.(0, total)
-      for (const [name, id] of docs) {
-        await store.remove(name, id)
-        onProgress?.(++done, total)
+      const removed = new Set<string>()
+      while (docs.length > 0) {
+        for (const [name, id] of docs) {
+          const key = `${name}/${id}`
+          // A document that is still listed after it was removed would loop for ever: stop and say so.
+          if (removed.has(key)) throw new Error(`Delete everything: ${key} is still there after it was removed`)
+          removed.add(key)
+          await store.remove(name, id)
+          onProgress?.(++done, total)
+        }
+        docs = await read()
+        total += docs.length
       }
       for (const id of META_KEYS) {
         await store.remove('meta', id)
         onProgress?.(++done, total)
       }
+      // Check the result before anyone is told it worked.
+      for (const name of COLLECTIONS) {
+        if (name === 'meta') continue
+        if ((await store.list(name)).length > 0) throw new Error(`Delete everything: ${name} is not empty`)
+      }
+      for (const id of META_KEYS)
+        if ((await store.get('meta', id)) !== null) throw new Error(`Delete everything: meta/${id} is still there`)
     }
   }
 }

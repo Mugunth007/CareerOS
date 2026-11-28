@@ -1,0 +1,47 @@
+.permissions h1 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 30px;
+  margin: 12px 0 8px;
+}
+.permission-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.permission {
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+}
+.permission h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.permission p {
+  margin: 0;
+}
+.permission-facts {
+  display: grid;
+  grid-template-columns: 9em 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+.permission-facts dt {
+  color: var(--graphite);
+}
+.permission-facts dd {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .permission-facts {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .permission-facts dd + dt {
+    margin-top: 8px;
+  }
+}
+.permissions-end {
+  margin: 20px 0 0;
+}

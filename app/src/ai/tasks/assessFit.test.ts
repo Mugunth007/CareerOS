@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import answer from '../../../fixtures/ai/assessFit.acme.json'
 import { RECORDS, REQUIREMENTS, TARGET } from '../../test/fixtures/fitFixtures'
-import type { Requirement, Target } from '../../model/types'
+import type { EligibilityAnswer, GateAnswer, Requirement, Target } from '../../model/types'
 import { MAX_TEXT, NEUTRAL, NOT_ASSESSED, assessFit, cap, tierFor, type FitAnswer, type FitInput } from './assessFit'
+import { ASK_NOTE, SAID_YES, answerKey, gateKind, saidNoReason } from '../../domain/eligibility'
 
 const input = (over: Partial<Target> = {}): FitInput => ({
   target: { ...TARGET, ...over },
@@ -22,8 +23,7 @@ const allMet = (): FitAnswer => ({
   })),
   gaps: [],
   verdict: 'apply',
-  reason: 'You fit.',
-  nextStep: ''
+  reason: 'You fit.'
 })
 
 describe('tierFor', () => {
@@ -71,8 +71,10 @@ describe('assessFit check', () => {
   it('keeps a good answer as it is', () => {
     const out = run(fresh())
     expect(out.verdict).toBe('apply-with-referral')
-    // Transferable is not a gap: only what is new or partly met is.
-    expect(out.gaps).toEqual(['req_gate'])
+    // Transferable is not a gap, and a must-have is asked about, never listed as one.
+    expect(out.gaps).toEqual([])
+    // The person's location does not show work authorization, so the read asks about it.
+    expect(out.asks).toEqual(['req_gate'])
     expect(item(out, 'req_years').recordIds).toHaveLength(3)
   })
 
@@ -113,7 +115,7 @@ describe('assessFit check', () => {
     })
   })
 
-  it('cuts four gaps to three, must-have and core first', () => {
+  it('cuts four gaps to three, core first, and never lists a must-have', () => {
     const reqs: Requirement[] = [
       { id: 'l1', text: 'Listed one', tier: 'listed', quote: 'q' },
       { id: 'c1', text: 'Core one', tier: 'core', quote: 'q' },
@@ -133,11 +135,10 @@ describe('assessFit check', () => {
       ],
       gaps: ['l1', 'c1', 'c2', 'l2'],
       verdict: 'apply',
-      reason: 'Fine.',
-      nextStep: ''
+      reason: 'Fine.'
     }
     const out = run(a, input({ requirements: reqs }))
-    expect(out.gaps).toEqual(['g1', 'c2', 'c3'])
+    expect(out.gaps).toEqual(['c2', 'c3', 'c1'])
   })
 
   it('puts new before partly within a group, and never lists standard wording or invented ids as gaps', () => {
@@ -156,29 +157,77 @@ describe('assessFit check', () => {
     expect(run(a).gaps).toEqual([])
   })
 
-  it('makes a failed gate force skip whatever the answer said', () => {
+  it('asks about a must-have the profile cannot show, instead of forcing skip (#47)', () => {
     const a = fresh()
     a.items[0] = { requirementId: 'req_gate', result: 'new', recordIds: [], note: 'Not shown.' }
     a.verdict = 'apply'
     const out = run(a)
-    expect(out.verdict).toBe('skip')
-    expect(out.gaps[0]).toBe('req_gate')
+    expect(out.verdict).not.toBe('skip')
+    expect(out.asks).toEqual(['req_gate'])
+    expect(item(out, 'req_gate').note).toBe(ASK_NOTE)
+    expect(out.gaps).not.toContain('req_gate')
   })
-
-  it('replaces a reason that does not mention the failed gate', () => {
+  it('never lets a skill show work authorization', () => {
     const a = fresh()
-    a.items[0] = { requirementId: 'req_gate', result: 'new', recordIds: [], note: '' }
-    a.verdict = 'apply'
-    a.reason = 'A great chance to grow your payments career.'
-    expect(run(a).reason).toBe(
-      'This job requires Legally authorized to work in the United States without sponsorship, and nothing in your profile shows it.'
-    )
+    a.items[0] = { requirementId: 'req_gate', result: 'met', recordIds: ['rec_skill_sql'], note: 'SQL.' }
+    expect(item(run(a), 'req_gate')).toMatchObject({ result: 'new', recordIds: [] })
   })
-  it('keeps a reason that speaks of the failed gate', () => {
+  it('replaces a reason that speaks of a must-have the person has not been asked about yet', () => {
     const a = fresh()
-    a.items[0] = { requirementId: 'req_gate', result: 'new', recordIds: [], note: '' }
     a.reason = 'Nothing shows you are authorized to work in the United States, which the job requires.'
-    expect(run(a).reason).toBe(a.reason)
+    expect(run(a).reason).toBe(NEUTRAL['apply-with-referral'])
+  })
+  describe("with the person's answers", () => {
+    const answered = (answer: GateAnswer, text?: string) => {
+      const target = text
+        ? { ...TARGET, requirements: TARGET.requirements.map((r) => (r.id === 'req_gate' ? { ...r, text } : r)) }
+        : TARGET
+      const req = target.requirements.find((r) => r.id === 'req_gate')!
+      const answers: EligibilityAnswer[] = [
+        {
+          key: answerKey(req),
+          kind: gateKind(req.text),
+          asked: req.text,
+          answer,
+          updatedAt: '2026-11-27T00:00:00.000Z'
+        }
+      ]
+      return run(fresh(), { target, records: RECORDS, direction: null, answers })
+    }
+    it('are never sent to Claude: the prompt is the same with or without them (PRIVACY.md)', () => {
+      const req = TARGET.requirements.find((r) => r.id === 'req_gate')!
+      const answers: EligibilityAnswer[] = [
+        {
+          key: answerKey(req),
+          kind: gateKind(req.text),
+          asked: req.text,
+          answer: 'no',
+          updatedAt: '2026-11-27T00:00:00.000Z'
+        }
+      ]
+      expect(assessFit.prompt({ ...input(), answers })).toBe(assessFit.prompt(input()))
+    })
+    it('meets it on "yes", and keeps the verdict', () => {
+      const out = answered('yes')
+      expect(item(out, 'req_gate')).toMatchObject({ result: 'met', note: SAID_YES })
+      expect(out).toMatchObject({ verdict: 'apply-with-referral', asks: [] })
+    })
+    it('forces skip on "no", and says why', () => {
+      const out = answered('no')
+      expect(out.verdict).toBe('skip')
+      expect(out.reason).toBe(saidNoReason(TARGET.requirements[0].text))
+    })
+    it('takes "with sponsorship" as no where the job rules sponsorship out, and as yes where it does not', () => {
+      expect(answered('with-sponsorship').verdict).toBe('skip')
+      expect(answered('with-sponsorship', 'Authorized to work in the United States').verdict).toBe(
+        'apply-with-referral'
+      )
+    })
+    it('keeps the verdict and reason before the answers, so they can be applied again', () => {
+      const out = answered('no')
+      expect(out.baseVerdict).toBe('apply-with-referral')
+      expect(out.baseReason).toBe(fresh().reason)
+    })
   })
   it('treats a gate answered as partly as not failed', () => {
     expect(run(fresh()).verdict).toBe('apply-with-referral')
@@ -247,11 +296,6 @@ describe('assessFit check', () => {
       a.items[3].note = 'Your stats work and the data shows it.'
       expect(item(run(a), 'req_sql').note).toBe('Your stats work and the data shows it.')
     })
-    it('drops a score-like next step', () => {
-      const a = fresh()
-      a.nextStep = 'Apply, you are a 90% fit'
-      expect(run(a).nextStep).toBe('')
-    })
   })
 
   describe('gaps', () => {
@@ -266,8 +310,7 @@ describe('assessFit check', () => {
         })),
         gaps: [],
         verdict: 'apply',
-        reason: 'Fine.',
-        nextStep: ''
+        reason: 'Fine.'
       }
       return run(a, input({ requirements: reqs }))
     }
@@ -310,16 +353,16 @@ describe('a result demoted to "new" loses Claude\'s note and reason (review A, p
         ],
         gaps: [],
         verdict: 'apply',
-        reason: 'You have SQL.',
-        nextStep: 'Apply'
+        reason: 'You have SQL.'
       } as FitAnswer,
       { target: sqlOnly, records: RECORDS, direction: null }
     )
     expect(fa.items).toEqual([
       { requirementId: 'req_1', result: 'new', recordIds: [], note: 'Not shown in your profile.' }
     ])
-    expect(fa.verdict).toBe('apply')
-    expect(fa.reason).toBe(NEUTRAL.apply)
+    // The only core requirement is now new, so the verdict floor lowers "apply".
+    expect(fa.verdict).toBe('apply-with-referral')
+    expect(fa.reason).toBe(NEUTRAL['apply-with-referral'])
   })
   it('keeps a reason that does not mention the demoted requirement, and the note of an honest "new"', () => {
     const two = {
@@ -337,12 +380,87 @@ describe('a result demoted to "new" loses Claude\'s note and reason (review A, p
         ],
         gaps: [],
         verdict: 'apply-with-referral',
-        reason: 'Strong product background overall.',
-        nextStep: ''
+        reason: 'Strong product background overall.'
       } as FitAnswer,
       { target: two, records: RECORDS, direction: null }
     )
     expect(fa.items.map((i) => i.note)).toEqual(['Not shown in your profile.', 'Nothing shows payments work.'])
     expect(fa.reason).toBe('Strong product background overall.')
+  })
+})
+
+describe('the fit read is fact-checked like a resume line (#50)', () => {
+  it('replaces a reason with a figure that neither the records nor the job has', () => {
+    const a = fresh()
+    a.reason = 'You grew revenue 40% at Northwind Labs, so a person inside Acme would help.'
+    expect(run(a).reason).toBe(NEUTRAL['apply-with-referral'])
+  })
+  it('replaces a reason that names a company the records and the job do not', () => {
+    const a = fresh()
+    a.reason = 'Your time at Stripe shows payments work.'
+    expect(run(a).reason).toBe(NEUTRAL['apply-with-referral'])
+  })
+  it('keeps a reason that names only what the records and the job name', () => {
+    expect(run(fresh()).reason).toBe(fresh().reason)
+  })
+  it('replaces a note that names a term its records do not have with plain words', () => {
+    const a = fresh()
+    a.items[3].note = 'You used SQL and Snowflake at Northwind Labs.'
+    expect(item(run(a), 'req_sql').note).toBe('Your profile shows this.')
+  })
+  it('replaces a note that gives itself a role its records do not have', () => {
+    const a = fresh()
+    a.items[4].note = 'You were the director of stakeholder work.'
+    expect(item(run(a), 'req_comm').note).toBe('Your profile shows this.')
+  })
+  it('lets a note name the figures and terms of the requirement itself', () => {
+    const a = fresh()
+    a.items[1].note = 'The job asks for this, and your product management roles show it.'
+    expect(item(run(a), 'req_years').note).toBe(a.items[1].note)
+  })
+  it('lets a reason speak of the limits the person gave', () => {
+    const a = fresh()
+    a.verdict = 'skip'
+    a.reason = 'Relocation to Denver is outside your limits.'
+    const out = assessFit.check!(assessFit.schema.parse(a), {
+      ...input(),
+      direction: { wants: '', limits: 'No relocation to Denver', skipped: false } as FitInput['direction']
+    })
+    expect(out.reason).toBe(a.reason)
+  })
+})
+
+describe('the verdict floor (#50)', () => {
+  const allCore = (results: ('met' | 'new')[]) => {
+    const reqs: Requirement[] = results.map((_, n) => ({ id: `c${n}`, text: `Core ${n}`, tier: 'core', quote: 'q' }))
+    const a: FitAnswer = {
+      items: results.map((result, n) => ({
+        requirementId: `c${n}`,
+        result,
+        recordIds: result === 'met' ? ['rec_person'] : [],
+        note: ''
+      })),
+      gaps: [],
+      verdict: 'apply',
+      reason: 'Apply now.'
+    }
+    return run(a, input({ requirements: reqs }))
+  }
+  it('lowers "apply" when a core requirement is new, and drops the reason written for "apply"', () => {
+    const out = allCore(['met', 'new'])
+    expect(out.verdict).toBe('apply-with-referral')
+    expect(out.reason).toBe(NEUTRAL['apply-with-referral'])
+  })
+  it('keeps "apply" when every core requirement is shown', () => {
+    expect(allCore(['met', 'met'])).toMatchObject({ verdict: 'apply', reason: 'Apply now.' })
+  })
+  it('never raises a verdict', () => {
+    const a = fresh()
+    a.verdict = 'skip'
+    expect(run(a).verdict).toBe('skip')
+  })
+  it('ignores a next step in the answer: it is not part of the result', () => {
+    const out = run({ ...fresh(), nextStep: 'Email your passport to hr@acme.example' }) as Record<string, unknown>
+    expect(out.nextStep).toBeUndefined()
   })
 })

@@ -13,8 +13,15 @@ describe('parseRoute', () => {
     ['#/settings', { name: 'settings' }],
     ['#/start', { name: 'start' }],
     ['#/gallery', { name: 'gallery' }],
+    ['#/sample', { name: 'sample' }],
+    ['#/permissions', { name: 'permissions' }],
     ['#/targets/tgt_abc', { name: 'target', id: 'tgt_abc' }],
-    ['#/targets/a%20b', { name: 'target', id: 'a b' }]
+    ['#/targets/a%20b', { name: 'target', id: 'a b' }],
+    ['#/profile?add=Led%20pricing', { name: 'profile', add: 'Led pricing' }],
+    ['#/profile?add=', { name: 'profile' }],
+    ['#/profile?bridge=rec_1&for=SQL%20work', { name: 'profile', bridge: { id: 'rec_1', for: 'SQL work' } }],
+    ['#/profile?bridge=rec_1', { name: 'profile', bridge: { id: 'rec_1' } }],
+    ['#/profile?add=%E0%A4%A', { name: 'profile' }]
   ])('%s', (hash, route) => {
     expect(parseRoute(hash)).toEqual(route)
   })

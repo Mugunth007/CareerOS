@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your profile · CareerOS docs</title>
+<meta name="description" content="How CareerOS builds your profile from a resume, pasted text, links or your own LinkedIn profile, and how you confirm, reject or edit each fact.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231f6f5c'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' text-anchor='middle' fill='white'%3EC%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true">C</span>CareerOS</a>
+    <nav aria-label="Site">
+      <a href="./" aria-current="page">Docs</a>
+      <a class="hide-sm" href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a class="btn small" href="https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin">Get the plugin</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <!-- DOCS NAV: identical on every docs page; only aria-current moves. -->
+  <details class="docs-menu"><summary>Docs menu</summary>
+    <nav class="docs-nav" aria-label="Docs (menu)">
+      <p>Start</p>
+      <ul>
+        <li><a href="./">Overview</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+      </ul>
+      <p>Use</p>
+      <ul>
+        <li><a href="profile.html" aria-current="page">Your profile</a></li>
+        <li><a href="jobs.html">Jobs and fit reads</a></li>
+        <li><a href="resume.html">Tailored resumes</a></li>
+        <li><a href="linkedin.html">LinkedIn edits</a></li>
+      </ul>
+      <p>Trust</p>
+      <ul>
+        <li><a href="honesty.html">How the checks work</a></li>
+        <li><a href="privacy.html">Privacy and your data</a></li>
+      </ul>
+      <p>Help</p>
+      <ul>
+        <li><a href="help.html">Troubleshooting</a></li>
+      </ul>
+    </nav>
+  </details>
+  <nav class="docs-nav" aria-label="Docs">
+    <p>Start</p>
+    <ul>
+      <li><a href="./">Overview</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+    </ul>
+    <p>Use</p>
+    <ul>
+      <li><a href="profile.html" aria-current="page">Your profile</a></li>
+      <li><a href="jobs.html">Jobs and fit reads</a></li>
+      <li><a href="resume.html">Tailored resumes</a></li>
+      <li><a href="linkedin.html">LinkedIn edits</a></li>
+    </ul>
+    <p>Trust</p>
+    <ul>
+      <li><a href="honesty.html">How the checks work</a></li>
+      <li><a href="privacy.html">Privacy and your data</a></li>
+    </ul>
+    <p>Help</p>
+    <ul>
+      <li><a href="help.html">Troubleshooting</a></li>
+    </ul>
+  </nav>
+
+  <main id="main" class="doc">
+    <p class="eyebrow">Use</p>
+    <h1>Your profile</h1>
+    <p class="lede">Your profile is the list of facts everything else rests on: fit reads, resumes and LinkedIn edits. Claude suggests the facts from what you give it. Code keeps only the ones whose words are really there. You decide which ones are true.</p>
+
+    <h2 id="sources">Add your resume, a page or LinkedIn</h2>
+    <p>Open Profile. You can add any of these, as many times as you like:</p>
+    <ul>
+      <li><strong>A resume file.</strong> Choose "Add a resume file". CareerOS reads PDF, Word (.docx) and text files. The file is read in your browser, and its text is sent to Claude. If the file is a scan with no text in it, paste the text instead.</li>
+      <li><strong>Pasted text.</strong> Paste your resume into "Paste your resume" and choose "Read pasted text". It needs at least 200 characters. Very long text (over 200,000 characters) is refused; paste a shorter section.</li>
+      <li><strong>A link to a page of yours</strong>, such as GitHub, a blog or a certificate. Use "Add a link". Only links that start with https:// can be read. Claude reads the page in the Claude app's browser, and nothing is written to the site. From a page, CareerOS keeps only links, credentials, skills and achievements. If a page won't open, copy its text into "Paste the page text".</li>
+      <li><strong>Your own LinkedIn profile</strong>, read only. Add the link to your profile (it looks like linkedin.com/in/your-name). See <a href="#linkedin">below</a>.</li>
+    </ul>
+    <p>Reading a link or LinkedIn works only when CareerOS is open in a chat in the Claude desktop app. Anywhere else, paste the text.</p>
+    <p>Adding the same resume twice does not double your profile: a fact that is already there is not added again.</p>
+
+    <h3 id="linkedin">Reading your LinkedIn profile</h3>
+    <p>CareerOS reads only your own profile, signed in as you. It reads your intro, About, experience, education, skills, and licenses and certifications, one page at a time, a second apart. The screen says what it is reading, and "Cancel" stops it and saves nothing.</p>
+    <ul>
+      <li>If LinkedIn shows a sign-in page, you see "Sign in to LinkedIn in the Claude app's browser, then try again."</li>
+      <li>If the profile isn't yours, CareerOS stops before reading more and saves nothing.</li>
+      <li>CareerOS never clicks, types or writes anything on LinkedIn.</li>
+      <li>Afterwards it says "LinkedIn may not show everything at once. Check your positions."</li>
+    </ul>
+    <div class="callout warn">
+      <p>LinkedIn's terms restrict automated access to its site. Decide for yourself whether you are comfortable with that. You can paste your profile text instead.</p>
+    </div>
+
+    <h2 id="facts">Facts and the words they came from</h2>
+    <p>Each fact Claude finds comes with a quote: the exact words in your resume or page that it came from. Before anything is saved, code checks that the quote really is in what you gave it, and that the quote holds the fact's names, titles, dates and figures. A fact that fails is not saved.</p>
+    <p>The summary after a read tells you how many facts were added and how many were left out, for example "2 were left out because their words aren't in your resume." Choose "Show what was left out" to see them. Each has "Add by hand", if it is true and you want to add it yourself.</p>
+    <p>Your facts are grouped as Person, Experience (each position with its achievements under it), Education, Credentials, Skills and Links.</p>
+
+    <h2 id="confirm">Confirm or reject each fact</h2>
+    <p>A new fact is not confirmed yet. It carries a mark in the margin, and under it you see "The source says", with the source's name and its words. Compare the two, then:</p>
+    <ul>
+      <li><strong>"Confirm"</strong> if it is right. The mark goes.</li>
+      <li><strong>"Reject"</strong> if it is wrong. It disappears and is used nowhere. Adding the same resume again does not bring it back.</li>
+    </ul>
+    <p>Sometimes Claude rewords an achievement. Then it is tagged "Reworded by Claude" and lists "Words not in the source". Check those words closely.</p>
+    <p>To go faster, each group offers "Confirm all" (for example "Confirm all 6"), and below all the groups, "Confirm 6 from this source" does the same for one source. These confirm only the facts written in the source's own words. Facts Claude reworded are left for you to confirm one by one.</p>
+    <p>After you confirm or reject, a message offers "Undo" for ten seconds. Rejected facts are listed under "Rejected" with a count, each with "Bring back" if you rejected one by mistake.</p>
+    <div class="callout">
+      <p>Facts you haven't confirmed are still used in fit reads, resumes and LinkedIn edits, but they are marked wherever they are used. Before you send a resume, CareerOS counts the lines that rest on them.</p>
+    </div>
+    <p>To see where any fact came from later, open it and choose "Where this came from".</p>
+
+    <h2 id="edit">Edit a fact or add one by hand</h2>
+    <p>Open a fact and choose "Edit" to fix it. When you save, the fact counts as confirmed, and its source becomes "Typed by you".</p>
+    <p>"Add by hand" lets you add a fact CareerOS didn't find. Choose its kind, fill in the fields and save. Dates are written as YYYY or YYYY-MM, or "present" for an end date.</p>
+
+    <h2 id="your-words">Describe a fact in your own words</h2>
+    <p>Changing careers often means saying what you did in the words of the field you are moving to. A confirmed achievement or position offers "Describe in your own words". It shows the fact as it stands and a box, "In your own words". A position also has "Your title in plain words", which is shown beside your real title, never instead of it.</p>
+    <p>Ordinary words and the new field's vocabulary are fine. But every figure, name and title or seniority word must already be in the fact. So "Planned lessons for 120 students a term" can become "Designed training for 120 learners a term", but not "200 learners" or "Led a team". If your words add something, CareerOS says why and saves nothing.</p>
+    <p>Your words are saved as a new fact tagged "Your words", linked to the original. The original stays as it is. A fit read can send you here too: a requirement marked "Transferable" or "Partly" may offer "Describe this in your own words".</p>
+
+    <h2 id="answers">Your answers about must-haves</h2>
+    <p>When a job asks about something only you can say, such as work authorization or relocation, CareerOS asks you in the fit read. Your answers are listed on Profile under "Your answers about must-haves", each with "Forget". They decide whether CareerOS tells you to skip a job, and they never go on a resume. See <a href="jobs.html#must-haves">Jobs and fit reads</a>.</p>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="getting-started.html"><span>Previous</span>Getting started</a>
+      <a class="next" href="jobs.html"><span>Next</span>Jobs and fit reads</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>CareerOS is open source under the MIT license. It is not made by Anthropic.</p>
+    <nav aria-label="Footer">
+      <a href="../">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a href="https://github.com/kmanicka/CareerOS/issues">Feedback and help</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

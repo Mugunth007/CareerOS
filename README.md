@@ -2,9 +2,11 @@
 
 A job search tool that won't lie for you.
 
-CareerOS is free and open source. It is for professionals in a career transition, whether you were laid off or are changing careers.
+CareerOS is open source and costs nothing itself; it runs on your own Claude account, on the free plan or a paid one (see [What you need](#what-you-need)). It is for professionals in a career transition, whether you were laid off or are changing careers, and is built first for tech professionals in the US.
 
-![The CareerOS jobs list, with a fictional example profile](site/screenshot-targets.png)
+Website and user docs: **https://kmanicka.github.io/CareerOS/**
+
+![A tailored resume for a made-up person, and the line the check left out because its figure was not in the facts](site/img/resume-checked-light.png)
 
 ## Three promises
 
@@ -14,13 +16,22 @@ CareerOS is free and open source. It is for professionals in a career transition
 
 These checks are code, not a guarantee. A name written in lower case can slip past them. So can a company or product whose name is an ordinary word, such as "Scale" or "Drive". They cannot tell "led" from "helped", or see a "not". Claude is told not to write names that are not in your profile, and you see every line before you download. Please read the resume before you send it.
 
+## What you need
+
+- **A Claude account.** CareerOS runs inside Claude, and reading a resume or a job uses your Claude account's usage, like any chat.
+- **A Claude plan that can add plugins, free or paid.** CareerOS has been tested on the maker's paid plan and on a second account on the free plan. Claude's usage limits apply, and a free plan's limits are lower.
+- **The Claude desktop app** to read job links and your LinkedIn profile, in a chat. Anywhere else, paste the text instead.
+- **Built first for tech professionals in the US:** English-language resumes, on US Letter pages.
+
+CareerOS itself costs nothing and is open source (MIT). Any cost is your Claude plan's.
+
 ## Install
 
-<!-- install steps: confirm before launch -->
-
-1. Add the CareerOS plugin in Claude.
+1. Add the CareerOS plugin to Claude. Until it is listed in Claude's plugin directory, download [careeros.plugin](https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin) from the [latest release](https://github.com/kmanicka/CareerOS/releases/latest). In the Claude desktop app, open **Customize > Plugins > Add > Upload plugin** and choose that file.
 2. In a new chat, say "open CareerOS".
 3. Open the link Claude gives you. It is private to you.
+
+The CareerOS release link (a page titled "CareerOS release files") is not something you install. It only holds the app files that plugin versions up to 0.1.2 copied, so giving that link to Claude does not install anything.
 
 Reading job links and your LinkedIn profile works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window.
 
@@ -32,6 +43,7 @@ Reading job links and your LinkedIn profile works when CareerOS is open in a cha
 - **Writes a tailored resume.** Code checks every line against your profile before you can download it as Word or PDF.
 - **Suggests LinkedIn edits** for your headline, About and experience, as before-and-after text for you to copy.
 - **Looks after your data.** You can back it up, restore it, or delete everything.
+- **Shows you first.** Before you add anything, "See a sample first" opens a made-up profile and two jobs: a checked resume with the line the check left out and why, and a job it tells you to skip. Nothing is sent to Claude and nothing is saved. "What CareerOS can do" lists each permission it asks for, what uses it, and what happens if you say no.
 
 ## How it keeps its word
 
@@ -61,22 +73,23 @@ Something wrong, confusing or missing? Open the Feedback screen inside CareerOS,
 
 What is stored, what is sent to Claude, and how to delete it all: [PRIVACY.md](PRIVACY.md).
 
-Besides Claude, your browser loads fonts from Google Fonts and, when you read a PDF or Word file or download a resume, open-source code from jsDelivr. Those services see your internet address, never what you stored.
+Besides Claude, CareerOS contacts no other service: its code libraries and fonts are bundled in.
 
 ## For developers
 
-The app is React and TypeScript. The release build is three files in [release/](release): a small page (`careeros.html`), the app (`app.js`) and its styles (`app.css`). The maintainer publishes them once as a shared release artifact; the plugin ships only the small page and publishes it to your own Claude account with the two app files copied from that release. pdf.js, mammoth, docx and pdf-lib load from pinned jsDelivr URLs when first needed.
+The app is React and TypeScript. The release build is three files in [release/](release): a small page (`careeros.html`), the app (`app.js`) and its styles (`app.css`). The plugin ships all three and publishes them to your own Claude account. The small page pins the SHA-256 of the two app files, so your browser runs only those exact files. pdf.js, mammoth, docx, pdf-lib and the two typefaces are bundled into the app files, so nothing loads from another host.
 
 ```
 cd app && npm install && npm run dev    # http://localhost:5188
 npm test                                # unit tests, run in app/
 npm run e2e                             # end-to-end test, run in app/
-npm run build:artifact                  # writes release/ and plugin/careeros/app/careeros.html
+npm run build:artifact                  # writes release/ and plugin/careeros/app/
 npm run preview:release                 # serves the built release at http://localhost:5199
-npm run e2e:release                     # browser test of the built release (needs network)
+npm run e2e:release                     # browser test of the built release (no network needed)
 npm run package:plugin                  # writes plugin/dist/careeros.plugin
 ```
 
+- To contribute, start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as [SECURITY.md](SECURITY.md) says.
 - The plugin is in [plugin/careeros](plugin/careeros).
 - The behaviour specs are in [docs/specs](docs/specs). [honesty.md](docs/specs/honesty.md) lists the checks and their known limits.
 - The design document is [docs/history/2026-11-26-careeros-app-design.md](docs/history/2026-11-26-careeros-app-design.md).

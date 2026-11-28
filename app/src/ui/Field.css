@@ -48,7 +48,7 @@
 .textarea,
 .select {
   width: 100%;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control);
   background: var(--sheet);
   border-radius: var(--r-sm);
   padding: 7px 10px;

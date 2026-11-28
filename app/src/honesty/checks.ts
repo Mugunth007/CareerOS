@@ -1,5 +1,6 @@
 import type { Id, Rec } from '../model/types'
 import { LINE_RULES, type LineContext, type LineFailure } from './rules'
+import { basisRule } from './rules/basis'
 import { plain } from './text'
 
 // Deterministic honesty checks. None of these call Claude. The line rules are in rules/, one file each.
@@ -76,8 +77,27 @@ export function checkLine(
   return { ok: true, needsConfirm: recs.some((r) => r.prov.review === 'unreviewed') }
 }
 
+/**
+ * Checks prose Claude wrote about records, such as a fit read's reason or a requirement's note. It runs every line rule
+ * except the basis rule, because prose may rest on no record ("nothing shows this"). Every figure, spelled-out number,
+ * proper term and role word must be in `evidence`: the records the prose cites, plus, for a fit read, records that hold
+ * the job's own words. Returns the first problem, or undefined.
+ */
+export function checkProse(text: string, evidence: Rec[], context?: LineContext): LineFailure | undefined {
+  const line = { text, restsOn: evidence.map((r) => r.id) }
+  for (const rule of LINE_RULES) {
+    if (rule === basisRule) continue
+    const problem = rule(line, evidence, [], context)
+    if (problem) return { ok: false, ...problem }
+  }
+  return undefined
+}
+
 export function asData(label: string, text: string): string {
   let clean = text
+    .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/\uFF1C/g, '<')
+    .replace(/\uFF1E/g, '>')
   for (let prev = ''; prev !== clean;) {
     prev = clean
     clean = clean.replace(/<<<|>>>/g, '')

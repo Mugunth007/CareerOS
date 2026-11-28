@@ -52,7 +52,7 @@ describe('checkLine', () => {
     expect(checkLine({ text: 'Lead at Acme 25', restsOn: ['p1'] }, map(p)).ok).toBe(false)
   })
   it('passes a line with no figures', () => {
-    expect(checkLine({ text: 'Led the team', restsOn: ['s1'] }, map(skill('s1', 'Leadership'))).ok).toBe(true)
+    expect(checkLine({ text: 'Ran the team', restsOn: ['s1'] }, map(skill('s1', 'Leadership'))).ok).toBe(true)
   })
   it('refuses no basis, unknown and rejected records', () => {
     const m = map(ach('a1', 'x 30%', [], 'rejected'), ach('a2', 'y'))
@@ -145,5 +145,38 @@ describe('figures that used to escape the number check (review A, probe r2)', ()
       ).ok
     ).toBe(true)
     expect(numbersIn('Q3 and H2 plans')).toEqual([])
+  })
+})
+
+describe('checkLine: a figure keeps its time unit and its range', () => {
+  const ok = (line: string, fact: string, numbers: string[] = []) =>
+    checkLine({ text: line, restsOn: ['a1'] }, map(ach('a1', fact, numbers))).ok
+
+  it('keeps a time unit and how often with the figure', () => {
+    expect(ok('Cut latency 300ms', 'Cut latency 300 ms')).toBe(true)
+    expect(ok('Cut latency by 300', 'Cut latency 300 ms')).toBe(true)
+    expect(ok('Cut latency 300 s', 'Cut latency 300 ms')).toBe(false)
+    expect(ok('Saved 40 hrs per month', 'Saved 40 hours a month')).toBe(true)
+    expect(ok('Saved 40 hours', 'Saved 40 hours a month')).toBe(true)
+    expect(ok('Saved 40 hours weekly', 'Saved 40 hours a month')).toBe(false)
+    expect(ok('Saved 40 hours a month', 'Saved 40 hours')).toBe(false)
+  })
+  it('refuses "N years" unless a record says years', () => {
+    expect(ok('10 years cutting cloud costs', 'Helped 10 teams cut cloud costs')).toBe(false)
+    expect(ok('10 years cutting cloud costs', '10 years of cloud cost work')).toBe(true)
+  })
+  it('lets a range stand only whole, or by where it got to', () => {
+    expect(ok('Improved conversion 10-20%', 'Improved conversion 10-20%')).toBe(true)
+    expect(ok('Improved conversion 20%', 'Improved conversion 10-20%')).toBe(false)
+    expect(ok('Improved conversion 10%', 'Improved conversion 10-20%')).toBe(false)
+    expect(ok('Cut churn from 40% to 25%', 'Reduced churn from 40% to 25%', ['40%', '25%'])).toBe(true)
+    expect(ok('Cut churn to 25%', 'Reduced churn from 40% to 25%', ['40%', '25%'])).toBe(true)
+    expect(ok('Reduced churn by 40%', 'Reduced churn from 40% to 25%', ['40%', '25%'])).toBe(false)
+  })
+  it('still lets a figure the records also write on its own stand alone', () => {
+    expect(ok('Cut churn by 40%', 'Cut churn by 40%, from 40% to 24%')).toBe(true)
+  })
+  it('does not tie a span of years', () => {
+    expect(ok('Ran the 2022 roadmap', 'Ran the 2019-2022 roadmap')).toBe(true)
   })
 })

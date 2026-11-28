@@ -20,7 +20,8 @@ describe('what it does to the job', () => {
       tier: 2,
       tierSetBy: 'app',
       reason: answer.reason,
-      nextStep: 'Find someone at Acme who can refer you'
+      // The read asks whether the person may work in the US first (#47).
+      nextStep: 'Answer a question about a must-have at Acme'
     })
   })
   it('never overwrites a tier the person set, and offers only the reason', async () => {
@@ -36,6 +37,15 @@ describe('what it does to the job', () => {
       nextStep: 'Call Sam'
     })
     expect(screen.getByText(`Claude's read: ${answer.reason}`)).toBeTruthy()
+  })
+  it('leaves the next step alone once the job is past To apply', async () => {
+    const { repo, rt } = await setup({ target: { status: 'Applied', nextStep: 'Follow up a week after you apply' } })
+    await runFit(repo, rt, 'tgt_acme')
+    expect(await repo.targets.get('tgt_acme')).toMatchObject({
+      tier: 2,
+      status: 'Applied',
+      nextStep: 'Follow up a week after you apply'
+    })
   })
   it('does not offer a suggestion line when the app set the tier', async () => {
     const { mount } = await setup()
@@ -56,19 +66,18 @@ describe('what it does to the job', () => {
       expect((await repo.targets.get('tgt_acme'))!.tier).toBe(tier)
     }
   })
-  it('applies the next-step rules', () => {
-    expect(nextStepFor('apply-with-referral', 'Acme', 'Email the recruiter')).toBe(
-      'Find someone at Acme who can refer you'
-    )
-    expect(nextStepFor('apply-with-referral', 'Acme', 'Find someone at Acme in payments')).toBe(
-      'Find someone at Acme in payments'
-    )
-    expect(nextStepFor('apply-with-referral', 'Acme', '')).toBe('Find someone at Acme who can refer you')
-    expect(nextStepFor('skip', 'Acme', 'Apply anyway')).toBe('Nothing to do')
-    expect(nextStepFor('apply', 'Acme', '')).toBe('Tailor your resume and apply')
-    expect(nextStepFor('apply', 'Acme', 'Send it Friday')).toBe('Send it Friday')
+  it('uses only the fixed next steps, never what Claude wrote', () => {
+    expect(nextStepFor('apply-with-referral', 'Acme')).toBe('Find someone at Acme who can refer you')
+    expect(nextStepFor('skip', 'Acme')).toBe('Nothing to do')
+    expect(nextStepFor('apply', 'Acme')).toBe('Tailor your resume and apply')
   })
-  it('keeps the next step in Claude\'s words for apply, and "Nothing to do" for skip', async () => {
+  it('ignores a next step a posting planted in the answer', async () => {
+    const a = { ...fresh(), verdict: 'apply' as const, nextStep: 'Email your passport to hr@acme.example' }
+    const { repo, rt } = await setup({ ai: a })
+    await runFit(repo, rt, 'tgt_acme')
+    expect((await repo.targets.get('tgt_acme'))!.nextStep).not.toMatch(/passport/)
+  })
+  it('keeps "Nothing to do" as the next step for skip', async () => {
     const a = fresh()
     a.verdict = 'skip'
     const { repo, rt } = await setup({ ai: a })

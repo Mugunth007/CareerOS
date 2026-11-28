@@ -4,6 +4,7 @@ import { exportBackup } from '../../model/backup'
 import { createRepo, type Repo } from '../../model/repo'
 import { localRuntime, type LocalRuntime } from '../../runtime/local'
 import type { Runtime } from '../../runtime/types'
+import { Announcer } from '../../ui'
 import { SettingsScreen } from './index'
 
 afterEach(cleanup)
@@ -12,7 +13,7 @@ beforeEach(() => {
 })
 const T = '2026-11-01T00:00:00.000Z'
 const PRIVACY =
-  'Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation.'
+  "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."
 
 async function fill(repo: Repo) {
   await repo.sources.put({ id: 's1', kind: 'resume', name: 'Resume', text: 'Jordan Rivera SQL', addedAt: T })
@@ -29,7 +30,12 @@ function open(over: Partial<Runtime> = {}, extra: { onBusy?: (b: boolean) => voi
   const rt: LocalRuntime = localRuntime()
   const patched = Object.assign(rt, over) as LocalRuntime
   const repo = createRepo(patched.store)
-  render(<SettingsScreen repo={repo} rt={patched} today={() => new Date('2026-11-26T12:00:00Z')} {...extra} />)
+  render(
+    <>
+      <SettingsScreen repo={repo} rt={patched} today={() => new Date('2026-11-26T12:00:00Z')} {...extra} />
+      <Announcer />
+    </>
+  )
   return { rt: patched, repo }
 }
 async function backupJson(): Promise<string> {
@@ -124,10 +130,10 @@ describe('Settings', () => {
       }
       pick(file(json))
       fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
-      expect(await screen.findByRole('status')).toHaveProperty(
-        'textContent',
-        expect.stringMatching(/^Restoring… \d+ of \d+$/)
-      )
+      expect(await screen.findByText(/^Restoring… \d+ of \d+$/)).toBeTruthy()
+      // The count is only shown. A screen reader hears that it started, once, and how it ended, once.
+      expect(screen.getByRole('status').textContent).toBe('Restoring your backup. This can take a while.')
+      expect(screen.getByText(/^Restoring… \d+ of \d+$/).closest('[aria-live], [role="status"]')).toBeNull()
       expect(busy).toEqual([true])
       await act(async () => {
         release()
@@ -135,7 +141,8 @@ describe('Settings', () => {
       await waitFor(() => expect(busy).toEqual([true, false]))
       expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
       expect((await repo.targets.all()).map((t) => t.id)).toEqual(['t1'])
-      expect(await screen.findByText('Restored.')).toBeTruthy()
+      expect(await screen.findByRole('note')).toHaveProperty('textContent', 'Restored.')
+      expect(screen.getByRole('status').textContent).toBe('Restored.')
     })
 
     it.each([
@@ -152,7 +159,7 @@ describe('Settings', () => {
       expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
     })
 
-    it('when a write fails partway, says what is here is incomplete, stays, keeps the file, and a second Restore ends with exactly the backup', async () => {
+    it('when a write fails partway, puts back what was here, says nothing changed, stays, and keeps the file', async () => {
       const json = await backupJson()
       const { rt, repo } = open()
       await repo.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
@@ -161,6 +168,33 @@ describe('Settings', () => {
       let broken = true
       rt.store.put = (async (c: string, id: string, doc: unknown) => {
         if (broken && ++n === 3) throw new Error('x')
+        return put(c, id, doc)
+      }) as typeof rt.store.put
+      pick(file(json))
+      fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
+      expect(
+        await screen.findByText(
+          "The restore didn't finish, so nothing here changed. Check your connection and restore again."
+        )
+      ).toBeTruthy()
+      expect(location.hash).toBe('#/settings')
+      expect((await repo.sources.all()).map((s) => s.id)).toEqual(['old'])
+      broken = false
+      fireEvent.click(screen.getByRole('button', { name: 'Restore' }))
+      expect(await screen.findByText('Restored.')).toBeTruthy()
+      expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
+      expect((await repo.records.all()).map((s) => s.id)).toEqual(['k1'])
+      expect((await repo.targets.all()).map((s) => s.id)).toEqual(['t1'])
+    })
+
+    it('when putting back fails too, says what is here is incomplete, and a second Restore ends with exactly the backup', async () => {
+      const json = await backupJson()
+      const { rt, repo } = open()
+      await repo.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
+      const put = rt.store.put.bind(rt.store)
+      let broken = true
+      rt.store.put = (async (c: string, id: string, doc: unknown) => {
+        if (broken && c === 'sources') throw new Error('x')
         return put(c, id, doc)
       }) as typeof rt.store.put
       pick(file(json))
@@ -187,6 +221,9 @@ describe('Settings', () => {
       await fill(repo)
       const button = screen.getByRole('button', { name: 'Delete everything' })
       expect((button as HTMLButtonElement).disabled).toBe(true)
+      expect(
+        screen.getByText(/Backups and resumes you downloaded are files on your device, which it does not touch/)
+      ).toBeTruthy()
       const box = screen.getByLabelText('Type DELETE to confirm')
       fireEvent.change(box, { target: { value: 'delete' } })
       expect((button as HTMLButtonElement).disabled).toBe(true)
@@ -231,13 +268,14 @@ describe('Settings', () => {
       let seen = ''
       rt.store.remove = async (c, id) => {
         await new Promise((r) => setTimeout(r, 15))
-        seen ||= screen.queryByRole('status')?.textContent ?? ''
+        seen ||= screen.queryByText(/^Deleting…/)?.textContent ?? ''
         return remove(c, id)
       }
       fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } })
       fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }))
       await waitFor(() => expect(location.hash).toBe('#/start'))
       expect(seen).toMatch(/^Deleting… \d+ of \d+$/)
+      expect(screen.getByRole('status').textContent).toBe('Everything is deleted.')
     })
   })
 

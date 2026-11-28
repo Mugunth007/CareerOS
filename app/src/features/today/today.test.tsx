@@ -73,3 +73,20 @@ it('never shows a count as a score', async () => {
   await screen.findByRole('list')
   expect(document.body.textContent).not.toMatch(/\d+\s*(%|of \d+|\/ ?\d+)/)
 })
+
+it('follows up from the stored dates, counting days from the person’s today', async () => {
+  const repo = createRepo(localRuntime().store)
+  await repo.targets.put(target('a', { status: 'Applied', statusSince: '2026-11-18', requirements: [] }))
+  render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 23, 30)} />)
+  const link = await screen.findByRole('link', { name: 'Follow up with Acme: applied 8 days ago' })
+  expect(link.getAttribute('href')).toBe('#/targets/a')
+})
+
+it('keeps an Offer on Today with its deadline, and drops an accepted job', async () => {
+  const repo = createRepo(localRuntime().store)
+  await repo.targets.put(target('a', { status: 'Offer', dueOn: '2026-11-29' }))
+  await repo.targets.put(target('b', { status: 'Accepted', company: 'Globex' }))
+  render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
+  expect(await screen.findByRole('link', { name: 'Decide on the offer from Acme: 3 days left' })).toBeTruthy()
+  expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1)
+})

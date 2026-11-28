@@ -66,13 +66,26 @@ export const FIELD_LABELS = {
 // ProfileScreen
 export const PROFILE = 'Profile'
 export const INTRO =
-  'Add your resume, or a link to your LinkedIn profile or another page of yours. Claude lists what it finds, and you confirm each fact before it is used anywhere. Every fact keeps the words it came from.'
-export const CONFIRM_ALL = 'Confirm all'
+  'Add your resume, or a link to your LinkedIn profile or another page of yours. Claude lists what it finds, and you check each fact against the words it came from. Facts you have not confirmed are marked wherever they are used.'
+export const confirmAll = (n: number) => `Confirm all ${n}`
 export const toConfirm = (source: string, n: number) => `${source}: ${n} to confirm`
-export const CONFIRM_ALL_FROM_SOURCE = 'Confirm all from this source'
+export const confirmAllFromSource = (n: number) => `Confirm ${n} from this source`
+export const rewordedOneByOne = (n: number) =>
+  `${n} reworded by Claude: compare ${n === 1 ? 'it' : 'each'} with its source words and confirm ${n === 1 ? 'it' : 'them'} one by one.`
 export const ADD_BY_HAND = 'Add by hand'
+export const UNDO = 'Undo'
+export const confirmedToast = (n: number, who?: string) =>
+  n === 1 && who ? `Confirmed ${who}` : `Confirmed ${n} ${n === 1 ? 'fact' : 'facts'}`
+export const rejectedToast = (who: string) => `Rejected ${who}`
+export const rejectedList = (n: number) => `Rejected (${n})`
+export const REJECTED_HINT = 'Facts you rejected are not used anywhere. Bring one back if you rejected it by mistake.'
+export const BRING_BACK = 'Bring back'
+export const bringBackLabel = (who: string) => `Bring back ${who}`
+export const addByHandLabel = (words: string) => `Add by hand: ${words}`
+export const SHOW_LEFT_OUT = 'Show what was left out'
 export const NOTHING_YET = 'Nothing here yet'
-export const NOTHING_YET_HINT = 'Add a resume above, or add a fact by hand. Nothing counts until you confirm it.'
+export const NOTHING_YET_HINT =
+  "Add a resume above, or add a fact by hand. Facts you haven't confirmed are marked wherever they're used."
 export const PERSON = 'Person'
 export const EXPERIENCE = 'Experience'
 export const EDUCATION = 'Education'
@@ -86,7 +99,8 @@ export const ADD_RESUME_FILE = 'Add a resume file'
 export const FILE_TYPES = 'PDF, Word (.docx) or text'
 export const RESUME_FILE = 'Resume file'
 export const PASTE_RESUME = 'Paste your resume'
-export const PASTE_RESUME_HINT = 'Or paste its text here. Nothing is used until you confirm it.'
+export const PASTE_RESUME_HINT =
+  "Or paste its text here. You'll check each fact it finds; the ones you haven't confirmed are marked wherever they're used."
 export const READ_PASTED_TEXT = 'Read pasted text'
 
 // RecordEditor
@@ -100,6 +114,21 @@ export const SAVE = 'Save'
 
 // RecordRow
 export const TO_CONFIRM = 'To confirm'
+export const YOUR_WORDS = 'Your words'
+export const IN_YOUR_WORDS = 'Describe in your own words'
+export const inYourWordsLabel = (who: string) => `Describe in your own words: ${who}`
+export const describes = (what: string) => `Describes: ${what}`
+export const plainTitleMeta = (t: string) => `In plain words: ${t}`
+export const FACT_AS_IS = 'The fact as it stands'
+export const bridgeFor = (req: string) => `Written for: ${req}`
+export const BRIDGE_LABEL = 'In your own words'
+export const BRIDGE_HINT =
+  'Say what you did in the words of the field you are moving to. Add no new figures, names or titles: those must already be in the fact.'
+export const PLAIN_TITLE_LABEL = 'Your title in plain words'
+export const PLAIN_TITLE_HINT = 'Shown beside your real title, never instead of it. Leave it empty for none.'
+export const REWORDED = 'Reworded by Claude'
+export const SOURCE_SAYS = 'The source says'
+export const notInSource = (words: string) => `Words not in the source: ${words}`
 export const CONFIRM = 'Confirm'
 export const confirmLabel = (who: string) => `Confirm ${who}`
 export const EDIT = 'Edit'
@@ -109,3 +138,6 @@ export const whereFromLabel = (who: string) => `Where this came from: ${who}`
 export const REJECT = 'Reject'
 export const rejectLabel = (who: string) => `Reject ${who}`
 export const fromSource = (name: string | undefined) => `From ${name ?? 'a source that was removed'}`
+
+// Said to screen readers (see ui/Announcer.tsx)
+export const READ_DONE = 'Claude has read it. Check the new facts below.'

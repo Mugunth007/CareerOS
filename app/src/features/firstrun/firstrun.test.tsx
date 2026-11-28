@@ -57,10 +57,32 @@ describe('first run', () => {
     ])
     expect(steps[0].getAttribute('aria-current')).toBe('step')
     expect(screen.getByText('This takes about ten minutes. You can stop and come back.')).toBeTruthy()
+    expect(
+      screen.getByText(/Built first for tech professionals in the US: English-language resumes on US Letter pages/)
+    ).toBeTruthy()
     expect(screen.getByLabelText('What kind of role do you want next?')).toBeTruthy()
     expect(screen.getByLabelText("Anything you won't accept? (pay, location, hours)")).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Skip for now' })).toBeTruthy()
+  })
+
+  it('says how this differs from pasting into a chat, and offers the sample and the permissions before any upload', async () => {
+    await open()
+    await h1()
+    expect(
+      screen.getByText(
+        'Unlike pasting your resume into a chat, code checks every resume line against your own facts, and CareerOS tells you when a job is one to skip.'
+      )
+    ).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'See a sample first' }).getAttribute('href')).toBe('#/sample')
+    expect(screen.getByRole('link', { name: 'What CareerOS can do' }).getAttribute('href')).toBe('#/permissions')
+  })
+
+  it('keeps the sample and the permissions a link away on the later steps', async () => {
+    await open(GOOD, (r) => r.setDirection(D))
+    expect((await h1()).textContent).toBe('Add your resume')
+    expect(screen.getByRole('link', { name: 'See a sample first' }).getAttribute('href')).toBe('#/sample')
+    expect(screen.getByRole('link', { name: 'What CareerOS can do' }).getAttribute('href')).toBe('#/permissions')
   })
 
   it('Continue saves what was written and moves to step two', async () => {

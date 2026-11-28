@@ -4,7 +4,9 @@ import type { Repo } from '../../model/repo'
 import type { Id, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { SAVE_FAILED } from '../messages'
+import { READING, SAVE_FAILED, STEP_FAILED } from '../messages'
+import { announceStep } from '../../ui'
+import { JOB_ADDED } from './copy'
 import {
   NeedsDetails,
   TargetError,
@@ -54,27 +56,29 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
 
     function add(input: TargetInput): Promise<boolean> {
       set({ notice: null, reading: true })
-      return write(
-        async () => {
-          try {
-            await addTarget(repo, rt, input)
-            set({ pending: null })
-          } finally {
-            set({ reading: false })
+      return announceStep({ start: READING, done: JOB_ADDED, failed: STEP_FAILED }, () =>
+        write(
+          async () => {
+            try {
+              await addTarget(repo, rt, input)
+              set({ pending: null })
+            } finally {
+              set({ reading: false })
+            }
+          },
+          {
+            handle(e) {
+              if (e instanceof TargetError) set({ notice: { tone: 'error', text: e.message } })
+              else if (e instanceof NeedsDetails)
+                set({
+                  pending: { text: e.text, url: e.url },
+                  notice: aiNotice(e.code) ? { tone: 'error', text: aiNotice(e.code) as string } : null
+                })
+              else return false
+              return true
+            }
           }
-        },
-        {
-          handle(e) {
-            if (e instanceof TargetError) set({ notice: { tone: 'error', text: e.message } })
-            else if (e instanceof NeedsDetails)
-              set({
-                pending: { text: e.text, url: e.url },
-                notice: aiNotice(e.code) ? { tone: 'error', text: aiNotice(e.code) as string } : null
-              })
-            else return false
-            return true
-          }
-        }
+        )
       )
     }
 

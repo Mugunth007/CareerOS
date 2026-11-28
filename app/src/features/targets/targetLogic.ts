@@ -9,7 +9,9 @@ import type { Source, Status, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { BROWSER_UNAVAILABLE, LINK_FAILED, POSTING_TOO_SHORT } from '../messages'
 import { LINK_NEEDS_APP, checkLink } from '../links'
-import { DUPLICATE, FIRST_STEP, PASTED_POSTING } from './copy'
+import { localDay } from '../../domain/days'
+import { trimEndOf } from '../../honesty/text'
+import { DUPLICATE, FIRST_STEP, PASTED_POSTING, STATUS_STEP } from './copy'
 
 export const STATUSES: Status[] = [
   'To apply',
@@ -17,6 +19,8 @@ export const STATUSES: Status[] = [
   'Recruiter screen',
   'Interviewing',
   'Offer',
+  'Accepted',
+  'Declined',
   'Rejected',
   'Withdrawn',
   'Skipped'
@@ -57,7 +61,7 @@ export function normalizeUrl(url: string): string {
       .filter(([k]) => ID_PARAMS.has(k.toLowerCase()))
       .map(([k, v]) => `${k.toLowerCase()}=${v}`)
       .sort()
-    return `${u.hostname.toLowerCase().replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}${keep.length ? `?${keep.join('&')}` : ''}`
+    return `${u.hostname.toLowerCase().replace(/^www\./, '')}${trimEndOf(u.pathname, '/')}${keep.length ? `?${keep.join('&')}` : ''}`
   } catch {
     return url.trim().toLowerCase()
   }
@@ -88,6 +92,8 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     if ((await repo.targets.all()).some((t) => t.url && normalizeUrl(t.url) === want)) throw new TargetError(DUPLICATE)
   }
 
+  // A posting read from its page and one pasted are held to the same size limits before anything is saved.
+  const tooLong = (t: string) => t.length > MAX_CHARS || byteLength(t) > MAX_SOURCE_BYTES
   let text = input.text
   if (text === undefined) {
     if (!url) throw new TargetError(POSTING_TOO_SHORT)
@@ -103,7 +109,8 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
             : LINK_FAILED
       )
     }
-  } else if (text.length > MAX_CHARS || byteLength(text) > MAX_SOURCE_BYTES) {
+    if (tooLong(text)) throw new TargetError(new PageTextError('long').message)
+  } else if (tooLong(text)) {
     throw new TargetError(new PageTextError('long').message)
   } else if (text.trim().length < MIN_CHARS) {
     throw new TargetError(POSTING_TOO_SHORT)
@@ -128,6 +135,8 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     } catch (e) {
       throw new NeedsDetails(e instanceof AiError ? e.code : 'failed', text, url)
     }
+    // A company or role the posting does not write is left empty by the check; the person gives both.
+    if (!read.company || !read.role) throw new NeedsDetails('failed', text, url)
   }
 
   source.name = `${read.company} · ${read.role}`
@@ -147,6 +156,7 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     reason: '',
     nextStep: FIRST_STEP,
     status: 'To apply',
+    statusSince: localDay(new Date()),
     addedAt: source.addedAt
   }
   await repo.sources.put(source)
@@ -163,15 +173,31 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
   return target
 }
 
-export type TargetEdit = Partial<Pick<Target, 'tier' | 'status' | 'reason' | 'nextStep' | 'contact'>>
+export type TargetEdit = Partial<Pick<Target, 'tier' | 'status' | 'reason' | 'nextStep' | 'contact' | 'dueOn'>>
 
-/** One write. Choosing a tier marks it as set by the person. */
+const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * One write. Choosing a tier marks it as set by the person. A new status records today as the day it changed, clears
+ * the date that belonged to the old status, and, past "To apply", sets the next step that status starts with. An empty
+ * date clears it; anything that is not a 'YYYY-MM-DD' day is not saved.
+ */
 export async function editTarget(repo: Repo, id: string, edit: TargetEdit): Promise<void> {
   const t = await repo.targets.get(id)
   if (!t) return
   const next: Target = { ...t, ...edit }
   if (edit.tier !== undefined) next.tierSetBy = 'person'
+  if (edit.status !== undefined && edit.status !== t.status) {
+    next.statusSince = localDay(new Date())
+    if (edit.dueOn === undefined) delete next.dueOn
+    const step = STATUS_STEP[edit.status]
+    if (step !== undefined && edit.nextStep === undefined) next.nextStep = step
+  }
   if (next.contact === '') delete next.contact
+  if (next.dueOn !== undefined && !DAY_SHAPE.test(next.dueOn)) {
+    if (next.dueOn !== '' && t.dueOn) next.dueOn = t.dueOn
+    else delete next.dueOn
+  }
   await repo.targets.put(next)
 }
 

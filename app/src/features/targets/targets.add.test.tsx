@@ -113,6 +113,16 @@ describe('adding a target by link', () => {
     expect(await repo.sources.all()).toHaveLength(1)
   })
 
+  it('refuses a page under 200,000 characters but over 200,000 bytes, as for pasted text, and saves nothing (#9)', async () => {
+    const { repo, rt } = setup()
+    // 100,000 characters of a three-byte letter: 300,000 bytes.
+    rt.browser.readPage = async (url) => ({ url, text: `${ACME}\n${'€'.repeat(100_000)}` })
+    await addLink(ACME_URL)
+    expect(await screen.findByText("That's too long to read in one go. Paste a shorter section.")).toBeTruthy()
+    expect(await repo.targets.all()).toEqual([])
+    expect(await repo.sources.all()).toEqual([])
+  })
+
   it('treats different job ids in the query as different jobs', async () => {
     const a = 'https://boards.acme.example.test/jobs?gh_jid=1'
     const b = 'https://boards.acme.example.test/jobs?gh_jid=2'
@@ -216,6 +226,13 @@ describe('Claude unavailable', () => {
 
   it('uses the same form when an answer has no company', async () => {
     const { repo } = setup({ ai: { ...JSON.parse(JSON.stringify(acme)), company: '  ' } })
+    await addText(ACME)
+    expect(await screen.findByLabelText('Company')).toBeTruthy()
+    expect(await repo.targets.all()).toEqual([])
+  })
+
+  it('uses the same form when the answer’s company is not in the posting', async () => {
+    const { repo } = setup({ ai: { ...JSON.parse(JSON.stringify(acme)), company: 'Globex' } })
     await addText(ACME)
     expect(await screen.findByLabelText('Company')).toBeTruthy()
     expect(await repo.targets.all()).toEqual([])

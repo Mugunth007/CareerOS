@@ -1,18 +1,25 @@
 import { useState } from 'react'
-import type { FitRead, Rec, Requirement, Target } from '../../model/types'
+import type { EligibilityAnswer, FitRead, FitResult, GateAnswer, Rec, Requirement, Target } from '../../model/types'
+import { answerFor, answerKey, offersSponsorship } from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { READING } from '../messages'
+import { READING, RESULT_LABELS, REVIEW_TONE, REVIEW_WORDS, VERDICT_WORDS } from '../messages'
 import { groupRequirements } from './fit'
 import {
+  ANSWER_KEPT,
+  IN_YOUR_WORDS,
+  inYourWordsFor,
+  ANSWER_WORDS,
+  CAN_YOU_MEET,
+  CHANGE_ANSWER,
   HIDE_SUPPORTS,
+  answerLabel,
+  changeAnswerLabel,
   PROFILE_CHANGED,
   READ_AGAIN,
-  RESULT_LABELS,
   SHOW_SUPPORTS,
   STANDARD_WORDING,
   VERDICT,
-  VERDICT_WORDS,
   WORK_ON_THESE,
   claudesRead,
   readOn,
@@ -21,6 +28,18 @@ import {
 } from './copy'
 
 type Item = FitRead['items'][number]
+
+/** A met requirement reads as good news; the rest stay neutral, and their words say how close they are. */
+const resultTone = (r: FitResult) => (r === 'met' ? 'new' : 'neutral')
+
+/** The fact to describe in new words for a requirement: the first achievement it rests on, else its first position. */
+function bridgeTo(item: Item, records: Rec[]): string | undefined {
+  const mine = item.recordIds.map((id) => records.find((r) => r.id === id)).filter((r): r is Rec => !!r)
+  return (mine.find((r) => r.kind === 'achievement' && !r.bridgeOf) ?? mine.find((r) => r.kind === 'position'))?.id
+}
+/** Profile with "Describe in your own words" open on that fact (see router.ts). */
+const bridgeHref = (id: string, req: string) =>
+  `#/profile?bridge=${encodeURIComponent(id)}&for=${encodeURIComponent(req)}`
 
 function Supports({ req, item, records }: { req: Requirement; item: Item; records: Rec[] }) {
   const [open, setOpen] = useState(false)
@@ -41,8 +60,12 @@ function Supports({ req, item, records }: { req: Requirement; item: Item; record
       {open && (
         <ul className="plain-list" aria-label={recordsBehind(req.text)}>
           {mine.map((r) => (
-            <li key={r.id}>
-              {KIND_LABEL[r.kind]}: {labelOf(r)}
+            <li key={r.id} className="fit-support">
+              <span>
+                {KIND_LABEL[r.kind]}: {labelOf(r)}
+              </span>{' '}
+              <Tag tone={REVIEW_TONE[r.prov.review]}>{REVIEW_WORDS[r.prov.review]}</Tag>
+              {r.prov.quote && <blockquote className="fit-quote">{r.prov.quote}</blockquote>}
             </li>
           ))}
         </ul>
@@ -51,14 +74,71 @@ function Supports({ req, item, records }: { req: Requirement; item: Item; record
   )
 }
 
-function Line({ req, item, records }: { req: Requirement; item: Item | undefined; records: Rec[] }) {
+/** The question a must-have the profile cannot show asks: Yes, No and, for work authorization, With sponsorship. */
+function Ask({ req, busy, onAnswer }: { req: Requirement; busy: boolean; onAnswer: (a: GateAnswer) => void }) {
+  const choices: GateAnswer[] = offersSponsorship(req) ? ['yes', 'with-sponsorship', 'no'] : ['yes', 'no']
+  return (
+    <div className="fit-ask stack-tight" role="group" aria-label={`${CAN_YOU_MEET} ${req.text}`}>
+      <span>{CAN_YOU_MEET}</span>
+      <div className="row-start">
+        {choices.map((c) => (
+          <Button
+            key={c}
+            variant={c === 'yes' ? 'primary' : undefined}
+            disabled={busy}
+            aria-label={answerLabel(ANSWER_WORDS[c], req.text)}
+            onClick={() => onAnswer(c)}
+          >
+            {ANSWER_WORDS[c]}
+          </Button>
+        ))}
+      </div>
+      <span className="hint">{ANSWER_KEPT}</span>
+    </div>
+  )
+}
+
+function Line({
+  req,
+  item,
+  records,
+  asked,
+  answered,
+  busy,
+  onAnswer,
+  onForget
+}: {
+  req: Requirement
+  item: Item | undefined
+  records: Rec[]
+  asked: boolean
+  answered: EligibilityAnswer | undefined
+  busy: boolean
+  onAnswer: (a: GateAnswer) => void
+  onForget: () => void
+}) {
   return (
     <li className="fit-line">
       <div className="fit-line-head">
         <span>{req.text}</span>
-        {item && <Tag>{RESULT_LABELS[item.result]}</Tag>}
+        {item && <Tag tone={resultTone(item.result)}>{RESULT_LABELS[item.result]}</Tag>}
       </div>
       {item?.note && <p className="hint">{item.note}</p>}
+      {item && (item.result === 'transferable' || item.result === 'partly') && bridgeTo(item, records) && (
+        <a
+          className="fit-bridge"
+          href={bridgeHref(bridgeTo(item, records) as string, req.text)}
+          aria-label={inYourWordsFor(req.text)}
+        >
+          {IN_YOUR_WORDS}
+        </a>
+      )}
+      {asked && <Ask req={req} busy={busy} onAnswer={onAnswer} />}
+      {!asked && answered && (
+        <Button variant="ghost" disabled={busy} aria-label={changeAnswerLabel(req.text)} onClick={onForget}>
+          {CHANGE_ANSWER}
+        </Button>
+      )}
       {item && <Supports req={req} item={item} records={records} />}
     </li>
   )
@@ -74,14 +154,23 @@ export function FitPanel({
   records,
   changed,
   busy,
-  onAgain
+  reading,
+  answers = [],
+  onAgain,
+  onAnswer = () => undefined,
+  onForget = () => undefined
 }: {
   target: Target
   fit: FitRead
   records: Rec[]
   changed: boolean
   busy: boolean
+  /** Claude is reading the fit again (not just an answer being saved). */
+  reading: boolean
+  answers?: EligibilityAnswer[]
   onAgain: () => void
+  onAnswer?: (requirementId: string, answer: GateAnswer) => void
+  onForget?: (key: string) => void
 }) {
   const [showStandard, setShowStandard] = useState(false)
   const { groups, boilerplate } = groupRequirements(target.requirements)
@@ -102,11 +191,7 @@ export function FitPanel({
             {READ_AGAIN}
           </Button>
         </div>
-        {busy && (
-          <span className="hint" role="status">
-            {READING}
-          </span>
-        )}
+        {reading && <span className="hint">{READING}</span>}
         {changed && <p className="hint">{PROFILE_CHANGED}</p>}
       </section>
 
@@ -118,7 +203,7 @@ export function FitPanel({
               const it = item(g.id)
               return (
                 <li key={g.id}>
-                  <span>{g.text}</span> {it && <Tag>{RESULT_LABELS[it.result]}</Tag>}
+                  <span>{g.text}</span> {it && <Tag tone={resultTone(it.result)}>{RESULT_LABELS[it.result]}</Tag>}
                   {it?.note && <p className="hint">{it.note}</p>}
                 </li>
               )
@@ -132,7 +217,19 @@ export function FitPanel({
           <h2>{g.heading}</h2>
           <ul className="plain-list fit-list">
             {g.reqs.map((r) => (
-              <Line key={r.id} req={r} item={item(r.id)} records={records} />
+              <Line
+                key={r.id}
+                req={r}
+                item={item(r.id)}
+                records={records}
+                asked={fit.asks?.includes(r.id) ?? false}
+                answered={
+                  r.tier === 'gate' && (item(r.id)?.recordIds.length ?? 0) === 0 ? answerFor(r, answers) : undefined
+                }
+                busy={busy}
+                onAnswer={(a) => onAnswer(r.id, a)}
+                onForget={() => onForget(answerKey(r))}
+              />
             ))}
           </ul>
         </section>

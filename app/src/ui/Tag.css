@@ -6,9 +6,13 @@
   border-radius: 10px;
   font-size: 11.5px;
   font-weight: 550;
+  background: var(--sunk);
+  color: var(--graphite);
+  white-space: nowrap;
+}
+.tag.marker {
   background: var(--marker);
   color: var(--marker-ink);
-  white-space: nowrap;
 }
 .tag.del {
   background: var(--redline-wash);

@@ -6,7 +6,7 @@ import { AiError, aiMessage } from '../../ai/errors'
 import { createRepo } from '../../model/repo'
 import { localRuntime } from '../../runtime/local'
 import fixture from '../../../fixtures/ai/readLink.github.json'
-import { PROFILE_URL, linkedInRuntime } from '../../test/fixtures/linkedinFixtures'
+import { PROFILE_URL, linkedInRuntime, pages } from '../../test/fixtures/linkedinFixtures'
 import { ProfileScreen } from '../profile'
 
 afterEach(cleanup)
@@ -47,26 +47,29 @@ describe('adding a link', () => {
     expect(screen.queryByText('Kubernetes')).toBeNull()
     expect(screen.queryByRole('region', { name: 'Person' })).toBeNull()
     // the achievement is listed under Experience, but no position came from the page
-    expect(within(region('Experience')).getByText(/14 experiments documented/)).toBeTruthy()
+    expect(
+      within(region('Experience')).getByText(/14 experiments documented/, { selector: '.entry-title' })
+    ).toBeTruthy()
     expect((await repo.records.all()).some((r) => r.kind === 'position')).toBe(false)
   })
 
-  it('shows the page host as the source in "Where this came from"', async () => {
+  it('shows the page host as the source of a fact', async () => {
     setup()
     await addLink(URL_)
     await screen.findByText(/Added 5 records/)
-    openRow(/^TypeScript/, region('Skills'))
-    fireEvent.click(screen.getByRole('button', { name: 'Where this came from: TypeScript' }))
-    const where = screen.getByTestId('where')
+    const where = within(region('Skills'))
+      .getAllByTestId('source-words')
+      .find((w) => w.textContent?.includes('Written in TypeScript'))!
     expect(within(where).getByText('From github.com')).toBeTruthy()
-    expect(within(where).getByText('Written in TypeScript')).toBeTruthy()
   })
 
   it('shows a url from a page as text, not as a link', async () => {
     const { container } = setup()
     await addLink(URL_)
     await screen.findByText(/Added 5 records/)
-    expect(within(region('Links')).getByText('https://jordanrivera.example.test')).toBeTruthy()
+    expect(
+      within(region('Links')).getByText('https://jordanrivera.example.test', { selector: '.entry-meta span' })
+    ).toBeTruthy()
     expect(container.querySelector('a')).toBeNull()
   })
 
@@ -198,11 +201,10 @@ describe('importing from LinkedIn', () => {
     expect(recs.every((r) => r.prov.review === 'unreviewed')).toBe(true)
     expect(rt.reads).toHaveLength(7)
     expect(within(region('Person')).getByText('Jordan Rivera')).toBeTruthy()
-    openRow(/^Business Analyst/, region('Experience'))
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Where this came from: Business Analyst at Brightpath Consulting' })
-    )
-    expect(within(screen.getByTestId('where')).getByText('From LinkedIn profile')).toBeTruthy()
+    const where = within(region('Experience'))
+      .getAllByTestId('source-words')
+      .find((w) => w.textContent?.includes('Business Analyst'))!
+    expect(within(where).getByText('From LinkedIn profile')).toBeTruthy()
   })
 
   it('shows what it is reading in plain words, and Cancel stops it and saves nothing', async () => {
@@ -228,6 +230,26 @@ describe('importing from LinkedIn', () => {
     expect(await repo.records.all()).toHaveLength(0)
     expect(rt.reads.length).toBeLessThan(7)
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+  })
+
+  it("refuses someone else's profile, saving nothing", async () => {
+    const { repo, rt } = setupLinkedIn({ pages: { [PROFILE_URL]: pages.stranger } })
+    await addLink('https://www.linkedin.com/in/jordan-rivera-demo/')
+    expect(await screen.findByText(/That isn't your own LinkedIn profile, so CareerOS didn't read it/)).toBeTruthy()
+    expect(await repo.sources.all()).toHaveLength(0)
+    expect(await repo.records.all()).toHaveLength(0)
+    expect(rt.reads).toHaveLength(1)
+  })
+
+  it('says what is read and points to LinkedIn terms once a LinkedIn link is typed', async () => {
+    setupLinkedIn()
+    const note = /Claude reads only your own profile.*LinkedIn's terms restrict automated access/
+    fireEvent.change(await screen.findByLabelText('Add a link'), { target: { value: 'https://github.com/x' } })
+    expect(screen.queryByText(note)).toBeNull()
+    fireEvent.change(screen.getByLabelText('Add a link'), {
+      target: { value: 'https://www.linkedin.com/in/jordan-rivera-demo/' }
+    })
+    expect(screen.getByText(note)).toBeTruthy()
   })
 
   it('asks the person to sign in when LinkedIn shows a sign-in page', async () => {

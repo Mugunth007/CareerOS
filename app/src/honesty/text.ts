@@ -5,6 +5,16 @@ import type { Rec } from '../model/types'
 // Invisible format characters (zero-width spaces and joiners, soft hyphen, word joiner, byte-order mark) are never part of what a reader sees.
 export const plain = (s: string): string => s.normalize('NFKC').replace(/\p{Cf}/gu, '')
 
+/**
+ * The text without any of `chars` at its end. A loop, because a regex such as /\/+$/ takes quadratic time on a long
+ * run of those characters that is not at the end (seconds on page text with a few hundred thousand slashes).
+ */
+export function trimEndOf(text: string, chars: string): string {
+  let end = text.length
+  while (end > 0 && chars.includes(text[end - 1])) end--
+  return text.slice(0, end)
+}
+
 // Only descriptive fields are evidence for figures; dates, phone, email and url never are.
 const EVIDENCE_FIELDS: Record<Rec['kind'], string[]> = {
   person: ['name', 'headline', 'location'],
@@ -16,9 +26,15 @@ const EVIDENCE_FIELDS: Record<Rec['kind'], string[]> = {
   achievement: ['text']
 }
 
+// A headline that states a goal ("Aspiring engineering manager") says what the person wants, not what they have done.
+const ASPIRATION = /\b(?:aspiring|seeking|future|open to|transitioning|looking for|hoping to|wants? to|wanting to)\b/i
+
 export function recordText(r: Rec): string {
   const rec = r as unknown as Record<string, unknown>
-  const parts = EVIDENCE_FIELDS[r.kind].map((k) => rec[k]).filter((v): v is string => typeof v === 'string')
+  const parts = EVIDENCE_FIELDS[r.kind]
+    .filter((k) => !(r.kind === 'person' && k === 'headline' && ASPIRATION.test(plain(r.headline ?? ''))))
+    .map((k) => rec[k])
+    .filter((v): v is string => typeof v === 'string')
   if (r.kind === 'achievement') parts.push(...r.numbers)
   return parts.join('\n')
 }

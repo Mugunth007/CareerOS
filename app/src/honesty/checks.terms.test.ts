@@ -97,10 +97,23 @@ describe('checkLine proper terms and number words', () => {
     expect(run('Cut ticket time in two quarters', [ach('a2', 'Cut ticket time in two quarters')]).ok).toBe(true)
     expect(run('Cut ticket time in three quarters', [ach('a2', 'Cut ticket time in two quarters')]).ok).toBe(false)
   })
-  it('does not treat "one of", ordinals or other words as numbers', () => {
-    expect(run('Led one of the pricing owners', [a]).ok).toBe(true)
-    expect(run('Led the first and second pricing plans, a number of them', [a]).ok).toBe(true)
+  it('does not treat "one of" or other words as numbers', () => {
+    expect(run('Led one of the pricing teams', [a]).ok).toBe(true)
+    expect(run('Led a number of pricing plans', [a]).ok).toBe(true)
     expect(run('Led someone onto pricing and often', [a]).ok).toBe(true)
+    expect(run('Led third-party and first-party pricing data, top of funnel', [a]).ok).toBe(true)
+    expect(run('Led pricing in a quarter, for a quarter, each quarter', [a]).ok).toBe(true)
+  })
+  it.each(['first', 'second', 'third', 'tenth', 'thirds', 'largest', 'biggest', 'highest', 'fastest', 'top'])(
+    'refuses the ordinal, fraction or superlative "%s" when no record has it',
+    (w) => {
+      expect(run(`Led the ${w} pricing plan`, [a])).toMatchObject({ problem: 'number-not-in-records', term: w })
+      expect(run(`Led the ${w} pricing plan`, [ach('a2', `Led the ${w} pricing plan`)]).ok).toBe(true)
+    }
+  )
+  it('refuses "a quarter" as a fraction, but not a quarter of time', () => {
+    expect(run('Cut pricing costs by a quarter', [a])).toMatchObject({ term: 'quarter' })
+    expect(run('Cut pricing costs by a quarter', [ach('a2', 'Cut pricing costs by a quarter')]).ok).toBe(true)
   })
 })
 
@@ -124,7 +137,7 @@ describe('checkLine terms at the start of a line, sentence or after a colon', ()
     'Led the pricing migration.',
     'Built and ran the weekly review.',
     'Tools used daily.',
-    'Responsible for pricing: Owned the roadmap.',
+    'Responsible for pricing: Ran the roadmap.',
     'Own the pricing roadmap. Also drive plans. Then scale it.'
   ])('lets an ordinary starter through: %s', (text) => {
     expect(run(text).ok).toBe(true)
@@ -175,7 +188,8 @@ describe('checkLine ignores invisible characters', () => {
 })
 
 describe('checkLine openers: ordinary words, and one-word names', () => {
-  const base = () => ach('a1', 'Led pricing work for the team twice')
+  // "twice" and "top" are number words, so the record holds them for the openers below.
+  const base = () => ach('a1', 'Led pricing work for the team twice, a top priority')
   const run = (text: string, context?: Parameters<typeof checkLine>[2], rec: Rec = base()) =>
     checkLine({ text, restsOn: [rec.id] }, map(rec), context)
 
@@ -221,7 +235,6 @@ describe('checkLine openers: ordinary words, and one-word names', () => {
     'New',
     'Strong',
     'Deep',
-    'Sole',
     'Single',
     'Full',
     'Early',
@@ -230,7 +243,6 @@ describe('checkLine openers: ordinary words, and one-word names', () => {
     'Accountable',
     'Strategic',
     'Staff',
-    'Owner',
     'Consultant',
     'Specialist',
     'Associate',
@@ -254,7 +266,6 @@ describe('checkLine openers: ordinary words, and one-word names', () => {
     'Migration',
     'Implementation',
     'Co-led',
-    'Co-founded',
     'Cross-functional',
     'Cross-sold',
     'Full-stack',

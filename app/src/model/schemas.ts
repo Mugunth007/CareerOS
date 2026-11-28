@@ -2,8 +2,9 @@ import { z } from 'zod'
 
 const str = z.string()
 const opt = z.string().optional()
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const review = z.enum(['unreviewed', 'confirmed', 'rejected'])
-const prov = z.object({ sourceId: str, quote: str, review })
+const prov = z.object({ sourceId: str, quote: str, review, changed: z.boolean().optional() })
 const base = { id: str, prov, updatedAt: str }
 
 const SourceSchema = z.object({
@@ -24,13 +25,21 @@ export const RecSchema = z.discriminatedUnion('kind', [
     title: str,
     start: opt,
     end: opt,
-    location: opt
+    location: opt,
+    plainTitle: opt
   }),
   z.object({ ...base, kind: z.literal('education'), school: str, degree: opt, field: opt, end: opt }),
   z.object({ ...base, kind: z.literal('credential'), name: str, issuer: opt, issued: opt }),
   z.object({ ...base, kind: z.literal('skill'), name: str }),
   z.object({ ...base, kind: z.literal('link'), label: str, url: str }),
-  z.object({ ...base, kind: z.literal('achievement'), positionId: opt, text: str, numbers: z.array(str) })
+  z.object({
+    ...base,
+    kind: z.literal('achievement'),
+    positionId: opt,
+    text: str,
+    numbers: z.array(str),
+    bridgeOf: opt
+  })
 ])
 
 const RequirementSchema = z.object({
@@ -61,10 +70,14 @@ const TargetSchema = z.object({
     'Recruiter screen',
     'Interviewing',
     'Offer',
+    'Accepted',
+    'Declined',
     'Rejected',
     'Withdrawn',
     'Skipped'
   ]),
+  statusSince: day.optional(),
+  dueOn: day.optional(),
   contact: opt,
   addedAt: str
 })
@@ -83,7 +96,34 @@ const FitReadSchema = z.object({
   gaps: z.array(str),
   verdict: z.enum(['apply', 'apply-with-referral', 'skip']),
   reason: str,
-  createdAt: str
+  createdAt: str,
+  baseVerdict: z.enum(['apply', 'apply-with-referral', 'skip']).optional(),
+  baseReason: str.optional(),
+  asks: z.array(str).optional()
+})
+
+const GATE_KINDS = [
+  'work-authorization',
+  'relocation',
+  'onsite',
+  'location',
+  'travel',
+  'clearance',
+  'licence',
+  'language',
+  'notice',
+  'other'
+] as const
+const EligibilitySchema = z.object({
+  answers: z.array(
+    z.object({
+      key: str,
+      kind: z.enum(GATE_KINDS),
+      asked: str,
+      answer: z.enum(['yes', 'no', 'with-sponsorship']),
+      updatedAt: str
+    })
+  )
 })
 
 const ResumeLineSchema = z.object({
@@ -95,7 +135,15 @@ const ResumeLineSchema = z.object({
   needsConfirm: z.boolean()
 })
 
-const ResumeDocSchema = z.object({ id: str, targetId: str, lines: z.array(ResumeLineSchema), createdAt: str })
+const LeaveOutSchema = z.object({ records: z.array(str), dates: z.array(str), foldFrom: opt })
+
+const ResumeDocSchema = z.object({
+  id: str,
+  targetId: str,
+  lines: z.array(ResumeLineSchema),
+  createdAt: str,
+  leaveOut: LeaveOutSchema.optional()
+})
 
 const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean() })
 
@@ -123,5 +171,8 @@ export const BackupSchema = z.object({
   resumes: z.array(ResumeDocSchema),
   direction: DirectionSchema.nullable(),
   linkedin: LinkedInSnapshotSchema.optional(),
-  linkedinEdits: LinkedInEditsSchema.optional()
+  linkedinEdits: LinkedInEditsSchema.optional(),
+  eligibility: EligibilitySchema.optional(),
+  /** That first-run setup was skipped. */
+  setup: z.object({ dismissed: z.boolean() }).optional()
 })

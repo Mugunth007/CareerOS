@@ -1,7 +1,13 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { focusSoon, type FocusTarget } from './focus'
 import './Toast.css'
 
-type Item = { id: number; message: string }
+/**
+ * A button on a toast, such as Undo. The button goes away when it is used, so focus moves to `focus` (the item put
+ * back), or else to what had focus when the toast was shown.
+ */
+type ToastAction = { label: string; run: () => void; focus?: FocusTarget }
+type Item = { id: number; message: string; action?: ToastAction; ms: number; from?: HTMLElement }
 let items: Item[] = []
 let seq = 0
 const listeners = new Set<() => void>()
@@ -12,8 +18,11 @@ const subscribe = (l: () => void) => {
 }
 const snapshot = () => items
 
-function show(message: string) {
-  items = [...items, { id: ++seq, message }]
+/** Shows a message for four seconds, or ten when it has an action. It waits while the pointer or focus is on it. */
+function show(message: string, action?: ToastAction) {
+  const el = document.activeElement
+  const from = action && el instanceof HTMLElement && el !== document.body ? el : undefined
+  items = [...items, { id: ++seq, message, ...(action ? { action, from } : {}), ms: action ? 10000 : 4000 }]
   emit()
 }
 function dismiss(id: number) {
@@ -26,15 +35,74 @@ export function useToast() {
 }
 
 function ToastItem({ item }: { item: Item }) {
+  // The pointer and focus hold the toast separately: it counts down again only when neither is on it,
+  // and then for the time it had left.
+  const hover = useRef(false)
+  const focus = useRef(false)
+  const left = useRef(item.ms)
+  const since = useRef(0)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const run = () => {
+    clearTimeout(timer.current)
+    since.current = Date.now()
+    timer.current = setTimeout(() => dismiss(item.id), left.current)
+  }
+  const pause = () => {
+    if (timer.current === undefined) return
+    clearTimeout(timer.current)
+    timer.current = undefined
+    left.current = Math.max(0, left.current - (Date.now() - since.current))
+  }
+  const update = () => {
+    if (hover.current || focus.current) pause()
+    else if (timer.current === undefined) run()
+  }
   useEffect(() => {
-    const t = setTimeout(() => dismiss(item.id), 4000)
-    return () => clearTimeout(t)
-  }, [item.id])
-  return <div className="toast">{item.message}</div>
+    run()
+    return () => clearTimeout(timer.current)
+  }, [item.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const on = (which: typeof hover, value: boolean) => {
+    which.current = value
+    update()
+  }
+  return (
+    <div
+      className="toast"
+      onMouseEnter={() => on(hover, true)}
+      onMouseLeave={() => on(hover, false)}
+      onFocus={() => on(focus, true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) on(focus, false)
+      }}
+    >
+      <span>{item.message}</span>
+      {item.action && (
+        <button
+          type="button"
+          className="toast-action"
+          onClick={() => {
+            const { run, focus } = item.action!
+            run()
+            dismiss(item.id)
+            focusSoon(focus ?? (() => item.from))
+          }}
+        >
+          {item.action.label}
+        </button>
+      )}
+    </div>
+  )
 }
 
 export function ToastHost() {
   const list = useSyncExternalStore(subscribe, snapshot)
+  // Messages belong to the host that shows them: when it goes, so do they.
+  useEffect(
+    () => () => {
+      items = []
+    },
+    []
+  )
   return (
     <div className="toast-host" role="status" aria-live="polite">
       {list.map((i) => (

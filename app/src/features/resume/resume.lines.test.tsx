@@ -137,6 +137,14 @@ describe('the resume panel', () => {
       await waitFor(() => expect(screen.queryByText('SQL')).toBeNull())
       expect((await latest(repo)).lines.some((l) => l.text === 'SQL')).toBe(false)
     })
+    it('puts a removed line back from the Undo toast (#53)', async () => {
+      const { mount, repo } = await setup()
+      mount()
+      await write()
+      fireEvent.click(within(lineItem('SQL')).getByRole('button', { name: /^Remove:/ }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+      await waitFor(async () => expect((await latest(repo)).lines.some((l) => l.text === 'SQL')).toBe(true))
+    })
     it('moves a line up and down within its section, and no further', async () => {
       const { mount, repo } = await setup()
       mount()
@@ -165,7 +173,7 @@ describe('the resume panel', () => {
       a.lines.splice(2, 0, {
         section: 'experience',
         positionId: 'rec_pos_senior',
-        text: 'Owned pricing and packaging for two plans.',
+        text: 'Ran pricing and packaging for two plans.',
         restsOn: ['rec_ach_pricing']
       })
       const { mount, repo } = await setup({ ai: a })
@@ -175,7 +183,7 @@ describe('the resume panel', () => {
       await waitFor(async () => {
         const doc = await latest(repo)
         const senior = doc.lines.filter((l) => l.positionId === 'rec_pos_senior').map((l) => l.text)
-        expect(senior[0]).toBe('Owned pricing and packaging for two plans.')
+        expect(senior[0]).toBe('Ran pricing and packaging for two plans.')
       })
       expect((await latest(repo)).lines.filter((l) => l.positionId === 'rec_pos_growth')).toHaveLength(1)
     })

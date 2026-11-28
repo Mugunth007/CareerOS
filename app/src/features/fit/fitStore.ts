@@ -1,12 +1,14 @@
 import { createStore } from 'zustand'
 import { aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
-import type { FitRead, Id, Rec, Target } from '../../model/types'
+import type { EligibilityAnswer, FitRead, GateAnswer, Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { asyncSlice, runClaude, withLoad, type AsyncSlice } from '../../state/async'
-import { SAVE_FAILED } from '../messages'
+import { asyncSlice, runClaude, runSave, withLoad, type AsyncSlice } from '../../state/async'
+import { READING, SAVE_FAILED, STEP_FAILED } from '../messages'
+import { announceStep } from '../../ui'
+import { FIT_READ_DONE, POSTING_READ_DONE } from './copy'
 import { FitError, usable } from '../../domain/profile'
-import { profileChanged, readPastedPosting, runFit } from './fit'
+import { answerGate, forgetAnswer, profileChanged, readPastedPosting, runFit } from './fit'
 
 export interface FitState extends AsyncSlice {
   /** The first read failed: the screen says so and offers to try again. */
@@ -16,7 +18,13 @@ export interface FitState extends AsyncSlice {
   /** Records that are not rejected. */
   records: Rec[]
   changed: boolean
+  /** What the person has said about must-haves. */
+  answers: EligibilityAnswer[]
+  /** Claude is reading the fit or a pasted posting. Answering or forgetting a must-have does not set this. */
+  reading: boolean
   load(): Promise<void>
+  answer(requirementId: Id, answer: GateAnswer): Promise<boolean>
+  forget(key: string): Promise<boolean>
   read(): Promise<boolean>
   pastePosting(text: string): Promise<boolean>
 }
@@ -27,11 +35,28 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
       const target = await repo.targets.get(targetId)
       const fit = target ? await repo.latestFit(targetId) : null
       const records = usable(await repo.records.all())
-      set({ target, fit, records, changed: fit ? profileChanged(records, fit) : false, loaded: true, loadError: false })
+      const answers = await repo.answers()
+      set({
+        target,
+        fit,
+        records,
+        answers,
+        changed: fit ? profileChanged(records, fit) : false,
+        loaded: true,
+        loadError: false
+      })
     }
 
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, aiNotice }
-    const write = (fn: () => Promise<void>) => runClaude(ctx, fn, [FitError])
+    const write = (fn: () => Promise<void>) =>
+      runClaude(ctx, async () => {
+        set({ reading: true })
+        try {
+          await fn()
+        } finally {
+          set({ reading: false })
+        }
+      }, [FitError])
 
     return {
       ...asyncSlice(set),
@@ -40,15 +65,23 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
       fit: null,
       records: [],
       changed: false,
+      answers: [],
+      reading: false,
       load: withLoad(ctx),
+      answer: (requirementId, answer) => runSave(ctx, () => answerGate(repo, targetId, requirementId, answer)),
+      forget: (key) => runSave(ctx, () => forgetAnswer(repo, key)),
       read: () =>
-        write(async () => {
-          await runFit(repo, rt, targetId)
-        }),
+        announceStep({ start: READING, done: FIT_READ_DONE, failed: STEP_FAILED }, () =>
+          write(async () => {
+            await runFit(repo, rt, targetId)
+          })
+        ),
       pastePosting: (text) =>
-        write(async () => {
-          await readPastedPosting(repo, rt, targetId, text)
-        })
+        announceStep({ start: READING, done: POSTING_READ_DONE, failed: STEP_FAILED }, () =>
+          write(async () => {
+            await readPastedPosting(repo, rt, targetId, text)
+          })
+        )
     }
   })
 }

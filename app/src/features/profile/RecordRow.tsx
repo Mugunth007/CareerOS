@@ -1,15 +1,25 @@
 import { useRef, useState } from 'react'
 import type { Rec, Source } from '../../model/types'
-import { Button, Entry, Tag } from '../../ui'
+import { Button, Entry, Tag, focusSoon } from '../../ui'
 import { RecordEditor, type PositionChoice } from './RecordEditor'
 import { labelOf, titleOf } from '../../domain/labels'
 import { metaOf, valuesOf, type Kind, type Values } from './recordFields'
+import { wordsNotInQuote } from './review'
+import { BridgeEditor } from './BridgeEditor'
 import {
   CONFIRM,
   EDIT,
   REJECT,
+  IN_YOUR_WORDS,
+  REWORDED,
+  SOURCE_SAYS,
   TO_CONFIRM,
   WHERE_FROM,
+  YOUR_WORDS,
+  describes,
+  inYourWordsLabel,
+  notInSource,
+  plainTitleMeta,
   confirmLabel,
   editLabel,
   fromSource,
@@ -24,7 +34,11 @@ export function RecordRow({
   busy,
   onConfirm,
   onReject,
-  onSave
+  onSave,
+  original,
+  startBridge,
+  onBridge = async () => null,
+  onPlainTitle = async () => null
 }: {
   rec: Rec
   source?: Source
@@ -33,6 +47,12 @@ export function RecordRow({
   onConfirm: () => void
   onReject: () => void
   onSave: (kind: Kind, values: Values) => Promise<boolean>
+  /** For "your words": the fact they describe. */
+  original?: Rec
+  /** Open "Describe in your own words" at once; a string is the job requirement it is for. */
+  startBridge?: string | true
+  onBridge?: (text: string) => Promise<string | null>
+  onPlainTitle?: (text: string) => Promise<string | null>
 }) {
   const [editing, setEditing] = useState(false)
   const editButton = useRef<HTMLButtonElement>(null)
@@ -42,17 +62,58 @@ export function RecordRow({
     requestAnimationFrame(() => editButton.current?.focus())
   }
   const [showWhere, setShowWhere] = useState(false)
+  const [bridging, setBridging] = useState(!!startBridge)
+  const isBridge = rec.kind === 'achievement' && !!rec.bridgeOf
+  const canBridge = (rec.kind === 'achievement' || rec.kind === 'position') && !isBridge
   const unreviewed = rec.prov.review === 'unreviewed'
-  const meta = metaOf(rec)
+  const changed = unreviewed && !!rec.prov.changed
+  const meta = [
+    ...metaOf(rec),
+    ...(isBridge && original ? [describes(titleOf(original))] : []),
+    ...(rec.kind === 'position' && rec.plainTitle ? [plainTitleMeta(rec.plainTitle)] : [])
+  ]
   const who = labelOf(rec)
+  const extra = changed ? wordsNotInQuote(rec) : []
   return (
     <Entry
+      itemId={rec.id}
+      defaultOpen={!!startBridge}
       title={titleOf(rec)}
       marked={unreviewed}
-      tags={unreviewed ? <Tag>{TO_CONFIRM}</Tag> : undefined}
+      tags={
+        unreviewed ? (
+          <>
+            <Tag tone="marker">{TO_CONFIRM}</Tag>
+            {changed && <Tag tone="marker">{REWORDED}</Tag>}
+          </>
+        ) : isBridge ? (
+          <Tag>{YOUR_WORDS}</Tag>
+        ) : undefined
+      }
       meta={meta.length ? meta.map((m, i) => <span key={i}>{m}</span>) : undefined}
+      aside={
+        unreviewed ? (
+          // A fact that is not confirmed shows its source words right away, so it can be checked without opening it.
+          <div className="where" data-testid="source-words">
+            <div className="hint">
+              <span>{SOURCE_SAYS}</span> · <span>{fromSource(source?.name)}</span>
+            </div>
+            <blockquote>{rec.prov.quote}</blockquote>
+            {extra.length > 0 && <div className="hint">{notInSource(extra.join(', '))}</div>}
+          </div>
+        ) : undefined
+      }
     >
-      {editing ? (
+      {bridging ? (
+        <BridgeEditor
+          rec={rec}
+          forRequirement={typeof startBridge === 'string' ? startBridge : undefined}
+          busy={busy}
+          onBridge={onBridge}
+          onPlainTitle={onPlainTitle}
+          onClose={() => setBridging(false)}
+        />
+      ) : editing ? (
         <RecordEditor
           kind={rec.kind}
           initial={valuesOf(rec)}
@@ -66,27 +127,60 @@ export function RecordRow({
         <>
           <div className="row-start">
             {unreviewed && (
-              <Button variant="primary" disabled={busy} onClick={onConfirm} aria-label={confirmLabel(who)}>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() => {
+                  onConfirm()
+                  // Confirm goes away once the fact is confirmed: Edit, beside it, keeps the place.
+                  focusSoon(() => editButton.current)
+                }}
+                aria-label={confirmLabel(who)}
+              >
                 {CONFIRM}
               </Button>
             )}
             <Button ref={editButton} onClick={() => setEditing(true)} aria-label={editLabel(who)}>
               {EDIT}
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => setShowWhere((s) => !s)}
-              aria-expanded={showWhere}
-              aria-label={whereFromLabel(who)}
-            >
-              {WHERE_FROM}
-            </Button>
+            {canBridge && !unreviewed && (
+              <Button variant="ghost" onClick={() => setBridging(true)} aria-label={inYourWordsLabel(who)}>
+                {IN_YOUR_WORDS}
+              </Button>
+            )}
+            {!unreviewed && (
+              <Button
+                variant="ghost"
+                onClick={() => setShowWhere((s) => !s)}
+                aria-expanded={showWhere}
+                aria-label={whereFromLabel(who)}
+              >
+                {WHERE_FROM}
+              </Button>
+            )}
             <span className="spacer" />
-            <Button variant="danger" disabled={busy} onClick={onReject} aria-label={rejectLabel(who)}>
+            <Button
+              variant="danger"
+              disabled={busy}
+              onClick={(e) => {
+                // A rejected fact leaves the list: focus goes to the next fact, else the one before, else the heading.
+                const entry = e.currentTarget.closest('.entry')
+                const next = entry?.nextElementSibling?.querySelector<HTMLElement>('button')
+                const prev = entry?.previousElementSibling?.querySelector<HTMLElement>('button')
+                const heading = entry?.closest('section')?.querySelector<HTMLElement>('h2')
+                onReject()
+                focusSoon(
+                  () => next,
+                  () => prev,
+                  () => heading
+                )
+              }}
+              aria-label={rejectLabel(who)}
+            >
               {REJECT}
             </Button>
           </div>
-          {showWhere && (
+          {showWhere && !unreviewed && (
             <div className="where" data-testid="where">
               <div className="hint">{fromSource(source?.name)}</div>
               <blockquote>{rec.prov.quote}</blockquote>

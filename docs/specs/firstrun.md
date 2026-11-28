@@ -9,11 +9,14 @@ Plain-words behaviour for the cases the tests cover. A new person goes from noth
 
 ## The three steps
 - A stepper shows "What are you looking for?", "Add your resume", "Add one job", with one calm line under it: "This takes about ten minutes. You can stop and come back."
+- Step 1 also says who CareerOS is built for and what reading links needs: "Built first for tech professionals in the US: English-language resumes on US Letter pages. Reading job links and your LinkedIn profile needs a chat in the Claude desktop app; anywhere else, paste the text."
+- Step 1 opens with one line on how this differs from pasting a resume into a chat: "Unlike pasting your resume into a chat, code checks every resume line against your own facts, and CareerOS tells you when a job is one to skip." Under it, "See a sample first" goes to the sample (`#/sample`, see [sample.md](sample.md)), with the hint "A made-up person and two jobs, with nothing to upload and nothing sent to Claude."
 - Step 1 has two free-text fields, "What kind of role do you want next?" and "Anything you won't accept? (pay, location, hours)", and the buttons "Continue" and "Skip for now". Both save the direction (skipped is true for "Skip for now") and move on.
 - Step 1 is done when a direction is saved, answered or skipped.
 - Step 2 is "Add your resume": a file and a paste box, the same as on the profile screen. It is done when a resume source exists or any record that is not rejected exists.
 - Step 3 is "Add one job": a link and a paste box, the same as on the Jobs screen. It is done when a target exists.
-- Every step has a quiet "Set up later" link, in the readable grey.
+- Every step has quiet links in the readable grey: "What CareerOS can do" (`#/permissions`, see [permissions.md](permissions.md)) and "Set up later". Steps 2 and 3 also have "See a sample first".
+- The sample and "What CareerOS can do" open during a first run without the flow taking over, and opening them writes nothing, so the person is still at the same step when they come back.
 - Step 2 offers only "Add a resume file" and "Paste your resume". Links and LinkedIn are on Profile. When Claude leaves some suggestions out because their words were not in the resume, the step stays open, says how many, and offers "Add by hand"; "Continue" moves on.
 - Leaving and returning resumes at the first step that is not done.
 

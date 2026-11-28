@@ -3,12 +3,14 @@ import { BROWSER_UNAVAILABLE } from '../messages'
 // Every user-facing string the settings screen shows.
 
 export const PRIVACY =
-  'Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation.'
+  "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."
 export const RESTORE_WARNING = 'Restoring replaces everything here with the backup.'
 export const KEEP_OPEN = 'Keep this window open until it finishes.'
 export const DELETE_FAILED = 'Not everything was deleted. Check your connection and press Delete everything again.'
 export const RESTORE_PARTIAL =
   "The restore stopped partway, so what's here is incomplete. Choose the same backup file and restore again."
+export const RESTORE_UNDONE =
+  "The restore didn't finish, so nothing here changed. Check your connection and restore again."
 export const NEEDS_APP = BROWSER_UNAVAILABLE
 export const INSTALL_ELSEWHERE = 'Installing as an app works in the Claude desktop app.'
 export const REFUSED = {
@@ -33,10 +35,17 @@ export const RESTORE = 'Restore'
 export const CANCEL = 'Cancel'
 export const DELETE_EVERYTHING = 'Delete everything'
 export const DELETE_HINT =
-  'This removes your resume facts, jobs, fit reads and resumes from here. Export a backup first if you might want them back.'
+  'This removes your resume facts, jobs, fit reads, resumes and answers from here, and checks that nothing is left. Backups and resumes you downloaded are files on your device, which it does not touch: delete those yourself. Export a backup first if you might want them back.'
 export const TYPE_DELETE = 'Type DELETE to confirm'
 export const APP = 'App'
 export const INSTALL = 'Install as an app'
 export const INSTALLED = 'CareerOS is installed as an app.'
 export const version = (v: string) => `Version ${v}`
 export const PRIVACY_HEADING = 'Privacy'
+export const WHAT_IT_CAN_DO = 'What CareerOS can do'
+export const SEE_SAMPLE = 'See a sample'
+
+// Said to screen readers (see ui/Announcer.tsx): once when the work starts and once when it ends, not for every record.
+export const RESTORE_STARTED = 'Restoring your backup. This can take a while.'
+export const DELETE_STARTED = 'Deleting everything. This can take a while.'
+export const DELETED = 'Everything is deleted.'

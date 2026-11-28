@@ -59,7 +59,7 @@ Each call to Claude is one file in `ai/tasks/` that exports a `Task<Input, Outpu
 - `schema`: a zod schema for the answer, which `runTask` checks (it retries once, then fails with the `failed` code)
 - `check(out, input)`: optional. It runs the honesty gate on the answer, so code decides what is kept.
 
-Every task runs through `runTask(rt, task, input)`, the only code that calls `runtime.ai.json`. The runtime throws an `AiError` with a code, and `ai/errors.ts` turns that code into words for the person. Before `runTask`, the caller refuses a prompt that is too big with `assertFits(rt, task.prompt(input))` from `ai/size.ts`; size limits there are measured in UTF-8 bytes. Work around the call that is not about Claude, such as saving a source first (`addSourceAndRead` in `readResume.ts`) or building the input, stays in the task file or the feature, not in the `Task` type.
+Every task runs through `runTask(rt, task, input)`, the only code that calls `runtime.ai.json`. It hands each answer to `checkAnswer(task, raw, input)` (schema, then `check`), which the sample screen also uses for its answers written ahead of time, so they meet the same checks. The runtime throws an `AiError` with a code, and `ai/errors.ts` turns that code into words for the person. Before `runTask`, the caller refuses a prompt that is too big with `assertFits(rt, task.prompt(input))` from `ai/size.ts`; size limits there are measured in UTF-8 bytes. Work around the call that is not about Claude, such as saving a source first (`addSourceAndRead` in `readResume.ts`) or building the input, stays in the task file or the feature, not in the `Task` type.
 
 Records that Claude proposes (`DraftRec` in `model/types.ts`) pass the draft gate in `honesty/draftGate.ts` before they are saved. `readResume`, `readLink` and the LinkedIn import all use it.
 
@@ -84,5 +84,5 @@ The checks that keep a resume true live in `honesty/`. `checkLine` in `honesty/c
 ## Builds and outputs
 
 - `npm run dev` runs the app with the local runtime and seed data.
-- `npm run build:artifact` builds the release: `release/app.js`, `release/app.css`, `release/release.html`, and the personal page `plugin/careeros/app/careeros.html`. These are committed because the plugin and release publishing read them. Never edit them by hand.
-- CI (CircleCI) runs the checks, type check, build and lint, plus unit tests. Branches run only the tests their change affects. `main` runs all of them. A third job, `e2e`, runs `npm run e2e` on every branch in the Playwright Docker image that matches `@playwright/test`; `e2e:release` stays out of CI because it needs the network.
+- `npm run build:artifact` builds the release: `release/app.js`, `release/app.css`, `release/release.html`, and the personal page `plugin/careeros/app/careeros.html` with copies of `app.js` and `app.css` beside it. These are committed because the plugin and release publishing read them. Never edit them by hand.
+- CI (CircleCI) runs the checks, type check, build and lint, plus unit tests. Branches run only the tests their change affects. `main` runs all of them. A third job, `e2e`, runs `npm run e2e` on every branch in the Playwright Docker image that matches `@playwright/test`, then `npm run e2e:release` against the committed release, which needs no network.

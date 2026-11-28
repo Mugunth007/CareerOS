@@ -6,10 +6,13 @@ import type { Repo } from '../../model/repo'
 import type { Achievement, Id, Rec, Review, Source } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { LINK_FAILED, READING_LINKEDIN, SAVE_FAILED } from '../messages'
+import { LINK_FAILED, READING, READING_LINKEDIN, SAVE_FAILED, STEP_FAILED } from '../messages'
+import { announceStep } from '../../ui'
 import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
+import { checkBridge, checkPlainTitle } from '../../honesty/bridge'
+import { PROBLEM_WORDS, wordsFor } from '../../export/resumeModel'
 import {
   LINKEDIN_NEEDS_APP,
   LINK_NEEDS_APP,
@@ -38,6 +41,7 @@ import {
   PASTED_RESUME,
   SCANNED_FILE,
   STOPPED,
+  READ_DONE,
   THAT_PAGE,
   TOO_LONG,
   TYPED_SOURCE,
@@ -58,6 +62,8 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   /** The first read failed: the screen says so and offers to try again. */
   loadError: boolean
   summary: string | null
+  /** What the last read left out, in a few words each (see Digest.left). */
+  leftOut: string[]
   /** How many of Claude's suggestions the last read left out because their words were not in the source. */
   dropped: number
   /** Plain words about a read that is under way, such as "Reading experience…". */
@@ -71,13 +77,19 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   cancelImport(): void
   confirm(ids: Id[]): Promise<boolean>
   reject(id: Id): Promise<boolean>
+  /** Saves "your words" for a fact: null when saved, otherwise why not, in words (see honesty/bridge.ts). */
+  bridge(originalId: Id, text: string): Promise<string | null>
+  /** Saves a plain-words title beside a position's real title; empty text removes it. Null when saved, otherwise why not. */
+  plainTitle(positionId: Id, text: string): Promise<string | null>
+  /** Puts records back to the review they had (undo, or bringing back a rejected record). */
+  restore(prev: { id: Id; review: Review }[]): Promise<boolean>
   save(kind: Kind, values: Values, id?: Id): Promise<boolean>
   setHandOpen(open: boolean): void
 }
 
 export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () => Promise<void> } = {}) {
   let running: AbortController | null = null
-  return createStore<ProfileState>()((set, _get) => {
+  return createStore<ProfileState>()((set, get) => {
     const refresh = async () => {
       const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
       set({ records, sources, loaded: true, loadError: false })
@@ -96,6 +108,11 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     // Runs a write. On failure the screen is re-read so it matches what is stored.
     const write = (fn: () => Promise<void>) => runSave(ctx, fn)
 
+    // A read says when it starts and, once, what it found or that it did not finish. LinkedIn's section-by-section
+    // progress is only shown, so a screen reader is not told every step.
+    const said = (start: string, run: () => Promise<boolean>) =>
+      announceStep({ start, done: () => get().summary ?? READ_DONE, failed: STEP_FAILED }, run)
+
     // Claude's errors become a notice, and the hand form opens so the person can add it themselves.
     function aiError(e: unknown): boolean {
       if (!(e instanceof AiError)) return false
@@ -106,13 +123,15 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
 
     function read(name: string, text: string): Promise<boolean> {
       const source: Source = { id: newId('src'), kind: 'resume', name, text, addedAt: new Date().toISOString() }
-      return runSave(
-        ctx,
-        async () => {
-          const digest = await addSourceAndRead(repo, rt, source)
-          set({ summary: describeRead(name, digest), dropped: digest.dropped + digest.fields })
-        },
-        { start: { notice: null, summary: null, dropped: 0 }, handle: aiError }
+      return said(READING, () =>
+        runSave(
+          ctx,
+          async () => {
+            const digest = await addSourceAndRead(repo, rt, source)
+            set({ summary: describeRead(name, digest), dropped: digest.dropped + digest.fields, leftOut: digest.left })
+          },
+          { start: { notice: null, summary: null, dropped: 0, leftOut: [] }, handle: aiError }
+        )
       )
     }
 
@@ -120,39 +139,42 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     async function readFromLink(
       fetch: () => Promise<Source | null>,
       finish: (source: Source) => Promise<string>,
-      unavailable: string = LINK_NEEDS_APP
+      unavailable: string = LINK_NEEDS_APP,
+      start: string = READING
     ): Promise<boolean> {
-      return runSave(
-        ctx,
-        async () => {
-          try {
-            let source: Source | null
+      return said(start, () =>
+        runSave(
+          ctx,
+          async () => {
             try {
-              source = await fetch()
-            } catch (e) {
-              const msg = e instanceof Error ? e.message : ''
-              const text =
-                e instanceof SignInError
-                  ? SIGN_IN_MESSAGE
-                  : msg === 'browser-unavailable'
-                    ? unavailable
-                    : e instanceof Stopped
-                      ? STOPPED
-                      : e instanceof PageTextError
-                        ? e.message
-                        : e instanceof LinkedInReadError
-                          ? msg
-                          : LINK_FAILED
-              set({ notice: { tone: e instanceof Stopped ? 'info' : 'error', text } })
-              return false
+              let source: Source | null
+              try {
+                source = await fetch()
+              } catch (e) {
+                const msg = e instanceof Error ? e.message : ''
+                const text =
+                  e instanceof SignInError
+                    ? SIGN_IN_MESSAGE
+                    : msg === 'browser-unavailable'
+                      ? unavailable
+                      : e instanceof Stopped
+                        ? STOPPED
+                        : e instanceof PageTextError
+                          ? e.message
+                          : e instanceof LinkedInReadError
+                            ? msg
+                            : LINK_FAILED
+                set({ notice: { tone: e instanceof Stopped ? 'info' : 'error', text } })
+                return false
+              }
+              if (!source) return false
+              set({ summary: await finish(source) })
+            } finally {
+              running = null
             }
-            if (!source) return false
-            set({ summary: await finish(source) })
-          } finally {
-            running = null
-          }
-        },
-        { start: { notice: null, summary: null, dropped: 0 }, end: { progress: null }, handle: aiError }
+          },
+          { start: { notice: null, summary: null, dropped: 0, leftOut: [] }, end: { progress: null }, handle: aiError }
+        )
       )
     }
 
@@ -176,13 +198,14 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         async (source) => {
           await repo.sources.put(source)
           const digest = await applyDrafts(repo, source, linkedInDrafts(profile!))
-          set({ dropped: digest.dropped + digest.fields })
+          set({ dropped: digest.dropped + digest.fields, leftOut: digest.left })
           // What LinkedIn shows now, kept so edits can be written against it. The records are read again so each position finds its record.
           await saveSnapshot(repo, snapshotFrom(profile!, await repo.records.all(), source.id))
           const note = warnings.length ? someNotRead(warnings.map((w) => w.split(':')[0]).join(', ')) : ''
           return `${describeRead(YOUR_LINKEDIN, digest, YOUR_LINKEDIN)}${note} ${LINKEDIN_MAY_BE_PARTIAL}`
         },
-        LINKEDIN_NEEDS_APP
+        LINKEDIN_NEEDS_APP,
+        READING_LINKEDIN
       )
     }
 
@@ -192,6 +215,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
       sources: [],
       loadError: false,
       summary: null,
+      leftOut: [],
       dropped: 0,
       progress: null,
       handOpen: false,
@@ -249,7 +273,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           () => readPageSource(rt, link.url, link.host),
           async (source) => {
             const digest = await addLinkSource(repo, rt, source)
-            set({ dropped: digest.dropped + digest.fields })
+            set({ dropped: digest.dropped + digest.fields, leftOut: digest.left })
             return describeRead(source.name, digest, THAT_PAGE)
           }
         )
@@ -267,7 +291,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           async () => source,
           async (src) => {
             const digest = await addLinkSource(repo, rt, src)
-            set({ dropped: digest.dropped + digest.fields })
+            set({ dropped: digest.dropped + digest.fields, leftOut: digest.left })
             return describeRead(src.name, digest, THAT_PAGE)
           }
         )
@@ -278,6 +302,60 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           for (const id of ids) await repo.setReview(id, 'confirmed')
         }),
       reject: (id) => write(() => repo.setReview(id, 'rejected' as Review)),
+      async bridge(originalId, text) {
+        const line = text.replace(/\s+/g, ' ').trim()
+        const records = await repo.records.all()
+        const byId = new Map(records.map((r) => [r.id, r]))
+        const original = byId.get(originalId)
+        if (!original || original.prov.review === 'rejected') return PROBLEM_WORDS['unknown-record']
+        if (!line) return PROBLEM_WORDS.empty
+        const bad = checkBridge(line, original, byId)
+        if (bad) return wordsFor(bad.problem, bad.term)
+        const ok = await write(async () => {
+          const src = await typedSource(line)
+          const positionId =
+            original.kind === 'position'
+              ? original.id
+              : original.kind === 'achievement'
+                ? original.positionId
+                : undefined
+          const rec: Achievement = {
+            id: newId('rec'),
+            kind: 'achievement',
+            text: line,
+            numbers: [],
+            bridgeOf: original.id,
+            ...(positionId ? { positionId } : {}),
+            updatedAt: new Date().toISOString(),
+            prov: { sourceId: src.id, quote: line, review: 'confirmed' }
+          }
+          await repo.records.put(rec)
+        })
+        return ok ? null : SAVE_FAILED
+      },
+      async plainTitle(positionId, text) {
+        const line = text.replace(/\s+/g, ' ').trim()
+        const records = await repo.records.all()
+        const byId = new Map(records.map((r) => [r.id, r]))
+        const pos = byId.get(positionId)
+        if (!pos || pos.kind !== 'position') return PROBLEM_WORDS['unknown-record']
+        const bad = line ? checkPlainTitle(line, pos, byId) : undefined
+        if (bad) return wordsFor(bad.problem, bad.term)
+        const ok = await write(async () => {
+          const { plainTitle: _old, ...rest } = pos
+          void _old
+          await repo.records.put({
+            ...rest,
+            ...(line ? { plainTitle: line } : {}),
+            updatedAt: new Date().toISOString()
+          })
+        })
+        return ok ? null : SAVE_FAILED
+      },
+      restore: (prev) =>
+        write(async () => {
+          for (const p of prev) await repo.setReview(p.id, p.review)
+        }),
       save: (kind, values, id) =>
         write(async () => {
           const fields = fieldsOf(kind, values)
