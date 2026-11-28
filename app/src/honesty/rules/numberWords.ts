@@ -2,7 +2,7 @@ import { plain, recordText, wordsOf } from '../text'
 import type { LineRule } from './rule'
 
 const NUMBER_WORDS =
-  /(?<![\p{L}\p{N}])(one(?!\s+of(?![\p{L}]))|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds|thousands|millions|billions|dozens|zero|hundred|thousand|million|billion|dozen|half|halved|double|doubled|twice|triple|tripled|quadrupled|tenfold|\p{L}+fold)(?![\p{L}\p{N}])/giu
+  /(?<![\p{L}\p{N}])(one(?!\s+of(?![\p{L}]))|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds|thousands|millions|billions|dozens|zero|hundred|thousand|million|billion|dozen|half|halved|double|doubled|twice|triple|tripled|quadrupled|tenfold|\p{L}+fold|first(?!-(?:party|time|line|class|hand))|second|third(?!-party)|fourth|fifth|sixth|seventh|eighth|ninth|tenth|thirds|(?<=(?<!(?:in|within|for|per|each|every|over|after|than|last|next|this)\s+)(?:a|one)[\s-]+)quarter|largest|biggest|highest|lowest|fastest|top(?![-\s]+(?:of[-\s]+(?:the[-\s]+)?funnel|down|level|line)(?![\p{L}])))(?![\p{L}\p{N}])/giu
 
 /** Spelled-out numbers and multipliers in a text, lower case, in order. */
 export function numberWordsIn(text: string): string[] {

@@ -49,6 +49,40 @@ describe('readPosting task', () => {
     expect(out.requirements.some((r) => /Kubernetes/.test(r.text))).toBe(false)
   })
 
+  it('drops a requirement whose text leaves out its quote’s negation', () => {
+    const text = 'Acme\nAnalyst\nThis role is not eligible for visa sponsorship. No travel. Unpaid internship.'
+    const req = (t: string, quote: string) => ({ text: t, tier: 'gate', quote })
+    const out = run(
+      answer({
+        company: 'Acme',
+        role: 'Analyst',
+        knockouts: [],
+        requirements: [
+          req('Visa sponsorship available', 'not eligible for visa sponsorship'),
+          req('Travel', 'No travel'),
+          req('Paid internship', 'Unpaid internship'),
+          req('No visa sponsorship', 'not eligible for visa sponsorship'),
+          req('Does not involve travel', 'No travel'),
+          req('Unpaid internship', 'Unpaid internship')
+        ]
+      }),
+      text
+    )
+    expect(out.requirements.map((r) => r.text)).toEqual([
+      'No visa sponsorship',
+      'Does not involve travel',
+      'Unpaid internship'
+    ])
+  })
+
+  it('leaves a company or role the posting does not write empty', () => {
+    const out = run(answer({ company: 'Globex', role: 'Director of Product' }))
+    expect(out.company).toBe('')
+    expect(out.role).toBe('')
+    expect(out.requirements).toHaveLength(5)
+    expect(run(answer({ company: 'acme' })).company).toBe('acme')
+  })
+
   it('treats null as absent', () => {
     const out = run(answer({ location: null, pay: null, postedOn: null }))
     expect(out.location).toBeUndefined()

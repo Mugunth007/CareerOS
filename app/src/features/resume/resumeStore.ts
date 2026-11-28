@@ -36,6 +36,8 @@ export interface ResumeState extends AsyncSlice {
   dropped: number | null
   /** The lines Claude suggested that the check left out, with why, from the last build on this screen. */
   left: LeftOut[]
+  /** Claude is writing the resume. Line moves, removes, confirms and undo do not set this. */
+  writing: boolean
   load(): Promise<void>
   build(): Promise<boolean>
   /** Null when the edit was saved; otherwise the reason, in words. Nothing is saved then. */
@@ -87,12 +89,18 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       previous: null,
       dropped: null,
       left: [],
+      writing: false,
       load: refresh,
       build: () =>
         announceStep({ start: WRITING, done: RESUME_WRITTEN, failed: STEP_FAILED }, () =>
           run(async () => {
-            const r = await buildResume(repo, rt, targetId)
-            set({ dropped: r.dropped, left: r.left })
+            set({ writing: true })
+            try {
+              const r = await buildResume(repo, rt, targetId)
+              set({ dropped: r.dropped, left: r.left })
+            } finally {
+              set({ writing: false })
+            }
           })
         ),
       async edit(lineId, text) {

@@ -231,6 +231,13 @@ describe('Claude unavailable', () => {
     expect(await repo.targets.all()).toEqual([])
   })
 
+  it('uses the same form when the answer’s company is not in the posting', async () => {
+    const { repo } = setup({ ai: { ...JSON.parse(JSON.stringify(acme)), company: 'Globex' } })
+    await addText(ACME)
+    expect(await screen.findByLabelText('Company')).toBeTruthy()
+    expect(await repo.targets.all()).toEqual([])
+  })
+
   it('uses the form when Claude is busy, and a link read still works by hand', async () => {
     setup({ ai: new AiError('rate-limited') })
     await addLink(ACME_URL)

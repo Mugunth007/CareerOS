@@ -47,8 +47,8 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 - Profile opened at `#/profile?add=<words>` opens "Add by hand" on an achievement in those words.
 
 ## Undo and the Rejected list (#53)
-- After "Confirm", "Confirm all", "Confirm <n> from this source" or "Reject", a message says what was done ("Confirmed 4 facts", "Rejected SQL") with "Undo", which puts each record back to the review it had. The message stays ten seconds, and waits while the pointer or keyboard focus is on it.
-- Rejected records are listed under "Rejected (<n>)", closed until opened, each with "Bring back", which makes it unreviewed again. Rejected records are used nowhere until brought back.
+- After "Confirm", "Confirm all", "Confirm <n> from this source" or "Reject", a message says what was done ("Confirmed 4 facts", "Rejected SQL") with "Undo", which puts each record back to the review it had, and focus goes to the record put back (the first one, after a "Confirm all"). The message stays ten seconds, and waits while the pointer or keyboard focus is on it.
+- Rejected records are listed under "Rejected (<n>)", closed until opened, each with "Bring back", which makes it unreviewed again; focus goes to the record, back in its section. Rejected records are used nowhere until brought back.
 
 ## Your words (#54)
 - A confirmed achievement or position offers "Describe in your own words". It shows the fact as it stands and a box "In your own words"; a position also has "Your title in plain words". Opened from a fit read (`#/profile?bridge=<record id>&for=<requirement>`), it opens at once and says "Written for: <requirement>".

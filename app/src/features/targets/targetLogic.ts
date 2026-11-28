@@ -135,6 +135,8 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     } catch (e) {
       throw new NeedsDetails(e instanceof AiError ? e.code : 'failed', text, url)
     }
+    // A company or role the posting does not write is left empty by the check; the person gives both.
+    if (!read.company || !read.role) throw new NeedsDetails('failed', text, url)
   }
 
   source.name = `${read.company} · ${read.role}`

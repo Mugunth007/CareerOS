@@ -40,4 +40,11 @@ describe('the job list, for a screen reader and the keyboard (#67)', () => {
     await waitFor(() => expect(screen.queryByText('Initech · PM')).toBeNull())
     await focused(() => screen.getByRole('heading', { level: 1 }))
   })
+  it('moves focus to the new job once it is added (#9)', async () => {
+    const { repo } = setup()
+    await seed(repo, [{ company: 'Globex', role: 'GPM' }])
+    await addLink(ACME_URL)
+    await waitFor(() => expect(screen.queryByLabelText('Add a job link')).toBeNull())
+    await focused(() => title('Acme · Senior Product Manager, Payments'))
+  })
 })
