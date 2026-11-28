@@ -195,7 +195,9 @@ describe('addSourceAndRead', () => {
         })
       )
     )
-    await addSourceAndRead(repo, rt, source())
+    const res = await addSourceAndRead(repo, rt, source())
+    // Both dates left out are counted, so the person is told (#9).
+    expect(res.fields).toBe(2)
     const recs = await repo.records.all()
     const ba = recs.find((r) => r.kind === 'position' && r.title === 'Business Analyst') as Position
     expect(ba.start).toBeUndefined()

@@ -43,7 +43,7 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 
 ## What a read left out (#52)
 - A fact the checks leave out is counted in the read's summary as before, and listed: "Show what was left out" opens the list, each fact in a few words (its title and employer, name, school, label or text) with "Add by hand", which opens the form on an achievement in those words.
-- A date the draft gate removes (its year isn't in the quote, "present" isn't next to a start date, or it isn't on its title's line) counts as a detail left out, like an email or degree.
+- A date the read's check or the draft gate removes (its year isn't in the quote, "present" isn't next to a start date, or it isn't on its title's line) counts as a detail left out, like an email or degree.
 - Profile opened at `#/profile?add=<words>` opens "Add by hand" on an achievement in those words.
 
 ## Undo and the Rejected list (#53)
