@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import type { EligibilityAnswer, FitRead, GateAnswer, Rec, Requirement, Target } from '../../model/types'
+import type { EligibilityAnswer, FitRead, FitResult, GateAnswer, Rec, Requirement, Target } from '../../model/types'
 import { answerFor, answerKey, offersSponsorship } from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { READING, REVIEW_WORDS } from '../messages'
+import { READING, RESULT_LABELS, REVIEW_TONE, REVIEW_WORDS, VERDICT_WORDS } from '../messages'
 import { groupRequirements } from './fit'
 import {
   ANSWER_KEPT,
@@ -17,11 +17,9 @@ import {
   changeAnswerLabel,
   PROFILE_CHANGED,
   READ_AGAIN,
-  RESULT_LABELS,
   SHOW_SUPPORTS,
   STANDARD_WORDING,
   VERDICT,
-  VERDICT_WORDS,
   WORK_ON_THESE,
   claudesRead,
   readOn,
@@ -30,6 +28,9 @@ import {
 } from './copy'
 
 type Item = FitRead['items'][number]
+
+/** A met requirement reads as good news; the rest stay neutral, and their words say how close they are. */
+const resultTone = (r: FitResult) => (r === 'met' ? 'new' : 'neutral')
 
 /** The fact to describe in new words for a requirement: the first achievement it rests on, else its first position. */
 function bridgeTo(item: Item, records: Rec[]): string | undefined {
@@ -63,7 +64,7 @@ function Supports({ req, item, records }: { req: Requirement; item: Item; record
               <span>
                 {KIND_LABEL[r.kind]}: {labelOf(r)}
               </span>{' '}
-              <Tag>{REVIEW_WORDS[r.prov.review]}</Tag>
+              <Tag tone={REVIEW_TONE[r.prov.review]}>{REVIEW_WORDS[r.prov.review]}</Tag>
               {r.prov.quote && <blockquote className="fit-quote">{r.prov.quote}</blockquote>}
             </li>
           ))}
@@ -120,7 +121,7 @@ function Line({
     <li className="fit-line">
       <div className="fit-line-head">
         <span>{req.text}</span>
-        {item && <Tag>{RESULT_LABELS[item.result]}</Tag>}
+        {item && <Tag tone={resultTone(item.result)}>{RESULT_LABELS[item.result]}</Tag>}
       </div>
       {item?.note && <p className="hint">{item.note}</p>}
       {item && (item.result === 'transferable' || item.result === 'partly') && bridgeTo(item, records) && (
@@ -187,11 +188,7 @@ export function FitPanel({
             {READ_AGAIN}
           </Button>
         </div>
-        {busy && (
-          <span className="hint" role="status">
-            {READING}
-          </span>
-        )}
+        {busy && <span className="hint">{READING}</span>}
         {changed && <p className="hint">{PROFILE_CHANGED}</p>}
       </section>
 
@@ -203,7 +200,7 @@ export function FitPanel({
               const it = item(g.id)
               return (
                 <li key={g.id}>
-                  <span>{g.text}</span> {it && <Tag>{RESULT_LABELS[it.result]}</Tag>}
+                  <span>{g.text}</span> {it && <Tag tone={resultTone(it.result)}>{RESULT_LABELS[it.result]}</Tag>}
                   {it?.note && <p className="hint">{it.note}</p>}
                 </li>
               )

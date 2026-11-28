@@ -1,5 +1,5 @@
 import { loadPdfLib } from '../libs'
-import type { ResumePage } from './resumeModel'
+import { RESUME_LANG, entryLines, type ResumePage } from './resumeModel'
 
 /** `where`: the character that cannot be written is in the person's name, or somewhere else in the resume. */
 export type PdfResult =
@@ -13,8 +13,9 @@ const LEAD = 13.5
 const INDENT = 14
 
 /**
- * PDF: the same structure as the Word file, drawn as text in the standard Times fonts (never an image).
- * Pages are added as the text needs them; the caller says whether that is more than two.
+ * PDF: the same text and order as the Word file, drawn as text in the standard Times fonts (never an image).
+ * It is not tagged, so a screen reader gets no headings or list structure from it: Word is the accessible format.
+ * It does declare its language and title. Pages are added as the text needs them; the caller says whether that is more than two.
  * Returns `unsupported-characters` when any character is outside what the standard font can write.
  */
 export async function toPdf(page: ResumePage): Promise<PdfResult> {
@@ -36,12 +37,16 @@ export async function toPdf(page: ResumePage): Promise<PdfResult> {
   if (!writable(clean(page.name))) return { ok: false, reason: 'unsupported-characters', where: 'name' }
   const strings = [
     page.contact,
-    ...page.sections.flatMap((s) => [s.title, ...s.groups.flatMap((g) => [g.heading ?? '', ...g.lines])]),
+    ...page.sections.flatMap((s) => [
+      s.title,
+      ...s.groups.flatMap((g) => [...(g.entry ? entryLines(g.entry) : []), ...g.lines])
+    ]),
     '•'
   ]
   if (!strings.every((s) => writable(clean(s)))) return { ok: false, reason: 'unsupported-characters', where: 'resume' }
 
-  pdf.setTitle(`${clean(page.name)} resume`)
+  pdf.setTitle(`${clean(page.name)} resume`, { showInWindowTitleBar: true })
+  pdf.setLanguage(RESUME_LANG)
   let pg = pdf.addPage([W, H])
   let y = H - M
   const black = rgb(0, 0, 0)
@@ -102,7 +107,14 @@ export async function toPdf(page: ResumePage): Promise<PdfResult> {
   for (const s of page.sections) {
     draw(s.title, bold, 12, { before: 8, after: 3, keep: LEAD * 2 })
     for (const g of s.groups) {
-      if (g.heading) draw(g.heading, bold, BODY, { before: 3, after: 2, keep: LEAD * 2 })
+      // Title, employer and dates each on a line of their own, kept with the first bullet below them.
+      if (g.entry) {
+        const [title, ...rest] = entryLines(g.entry)
+        draw(title, bold, BODY, { before: 3, keep: LEAD * (rest.length + 1) })
+        rest.forEach((part, i) =>
+          draw(part, regular, BODY, { after: i === rest.length - 1 ? 2 : 0, keep: LEAD * (rest.length - i) })
+        )
+      }
       if (s.style === 'inline') {
         if (g.lines.length > 0) draw(g.lines.join(', '), regular, BODY, { after: 2 })
       } else {

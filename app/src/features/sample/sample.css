@@ -1,0 +1,76 @@
+.sample h1 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 30px;
+  margin: 8px 0 20px;
+}
+.sample h2 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 22px;
+  margin: 0;
+}
+.sample h3 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 18px;
+  margin: 8px 0 0;
+}
+.sample h4 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 8px 0 0;
+}
+.sample p,
+.sample .lede {
+  margin: 0;
+}
+.sample-job {
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+.sample .plain-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.sample-reqs li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.sample-verdict {
+  font-family: var(--serif);
+  font-size: 28px;
+}
+.sample-reason {
+  font-size: 17px;
+}
+.sample-doc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-md);
+  background: var(--sheet);
+}
+.sample-name {
+  font-family: var(--serif);
+  font-size: 24px;
+}
+.sample-contact,
+.sample-entry {
+  color: var(--graphite);
+  overflow-wrap: anywhere;
+}
+.sample-lines li {
+  padding: 4px 0;
+  font-family: var(--serif);
+}
+.sample-left del {
+  text-decoration-color: var(--redline);
+}
+.sample-why {
+  color: var(--redline);
+}

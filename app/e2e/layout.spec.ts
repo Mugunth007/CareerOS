@@ -113,3 +113,21 @@ test('Settings lays its buttons out apart', async ({ page }) => {
   if (exp && res && Math.abs(exp.y - res.y) < 4) expect(res.x - (exp.x + exp.width)).toBeGreaterThanOrEqual(4)
   await layoutHolds(page)
 })
+
+for (const width of [1280, 375]) {
+  test(`the sample and the permissions screen hold together at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.addInitScript({ content: seedScript('down') })
+    await page.goto('/#/sample')
+    await expect(page.getByRole('heading', { level: 1, name: 'A sample: Jordan Rivera, made up' })).toBeVisible()
+    await layoutHolds(page)
+    await page.goto('/#/permissions')
+    await expect(page.getByRole('heading', { level: 1, name: 'What CareerOS can do' })).toBeVisible()
+    // This screen has links but no buttons, so only the width is checked.
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth
+    }))
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
+  })
+}

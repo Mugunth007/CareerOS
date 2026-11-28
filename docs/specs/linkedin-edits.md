@@ -32,7 +32,8 @@ Claude can take a minute, so after it answers the snapshot, the jobs and the rec
 - Edits are saved with the time written and the time of the snapshot they were written for, so they are still there after a reload. "Write again" replaces them.
 - When the snapshot is not the one the edits were written for, the panel says "Your LinkedIn text has changed since these were written." and offers "Write again".
 - Each row shows the field in plain words ("Headline", "About", "<title> at <organisation>"), a redline of the current text against the proposed text, a "What this rests on" disclosure listing the records with their review state and "Confirm" for those not yet confirmed, a "Confirm before using" mark when any record it rests on is not confirmed, and a "Copy" button.
-- "Copy" puts the proposed text on the clipboard and the button reads "Copied" for a moment. If the clipboard refuses, the row says "Copy didn't work. Select the text and copy it yourself." and shows the proposed text in a read-only box.
+- "Copy" puts the proposed text on the clipboard and the button reads "Copied" for a moment. If the clipboard refuses, the row says "Copy didn't work. Select the text and copy it yourself." and shows the proposed text in a read-only box, and focus moves to that box. After a copy that worked, focus stays on the button. After Confirm, focus goes to the row's next Confirm, else to "What this rests on".
+- A screen reader hears when writing starts and when it ends: "Claude has written your LinkedIn edits. Check each one before you copy it.", the note that the LinkedIn text changed, or "That didn't finish. The message on the screen says why."
 - When edits were dropped the panel says how many Claude suggested that the profile does not support.
 - Under the list: "Applying these to LinkedIn for you is coming in an update."
 - A failed save shows the shared "That didn't save" banner. The busy state always clears.

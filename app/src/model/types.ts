@@ -89,7 +89,16 @@ export interface Requirement {
   quote: string
 }
 export type Status =
-  'To apply' | 'Applied' | 'Recruiter screen' | 'Interviewing' | 'Offer' | 'Rejected' | 'Withdrawn' | 'Skipped'
+  | 'To apply'
+  | 'Applied'
+  | 'Recruiter screen'
+  | 'Interviewing'
+  | 'Offer'
+  | 'Accepted'
+  | 'Declined'
+  | 'Rejected'
+  | 'Withdrawn'
+  | 'Skipped'
 export interface Target {
   id: Id
   sourceId: Id
@@ -106,6 +115,13 @@ export interface Target {
   reason: string
   nextStep: string
   status: Status
+  /** The day the status last changed, 'YYYY-MM-DD' in the person's time zone. Missing on jobs saved before it was kept. */
+  statusSince?: string
+  /**
+   * The one date that matters in the current status, 'YYYY-MM-DD', set by the person: follow up on (Applied), the
+   * screen or interview day (Recruiter screen, Interviewing), decide by (Offer). Cleared when the status changes.
+   */
+  dueOn?: string
   contact?: string
   addedAt: string
 }
@@ -157,11 +173,25 @@ export interface ResumeLine {
   restsOn: Id[]
   needsConfirm: boolean
 }
+/**
+ * What the person chose to leave off one tailored resume. It is the person's choice alone: it never changes or rejects
+ * a record, never reaches a fit read or Claude, and Claude never proposes it. Empty lists are not stored.
+ */
+export interface LeaveOut {
+  /** Positions, education and credentials left off this resume entirely. */
+  records: Id[]
+  /** Positions printed without their dates; education and credentials printed without their year. */
+  dates: Id[]
+  /** This position and every older one print under Earlier Experience as one line each, title and employer, no dates. */
+  foldFrom?: Id
+}
 export interface ResumeDoc {
   id: Id
   targetId: Id
   lines: ResumeLine[]
   createdAt: string
+  /** Missing on resumes saved before leaving out existed (#72), and when nothing is left out. */
+  leaveOut?: LeaveOut
 }
 export interface Direction {
   wants: string

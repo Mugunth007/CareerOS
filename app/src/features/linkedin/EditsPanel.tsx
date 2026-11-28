@@ -3,9 +3,9 @@ import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Id, Rec } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { Banner, Button, Field, Redline, Tag, TextArea } from '../../ui'
+import { Banner, Button, Field, Redline, Tag, TextArea, focusSoon } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { RECORD_GONE, REVIEW_WORDS, WRITING } from '../messages'
+import { RECORD_GONE, REVIEW_TONE, REVIEW_WORDS, WRITING } from '../messages'
 import { stillSupported, type Snapshot } from './edits'
 import {
   ABOUT,
@@ -78,9 +78,9 @@ function Basis({
             <span>
               {KIND_LABEL[r.kind]}: {labelOf(r)}
             </span>{' '}
-            <Tag>{REVIEW_WORDS[r.prov.review]}</Tag>
+            <Tag tone={REVIEW_TONE[r.prov.review]}>{REVIEW_WORDS[r.prov.review]}</Tag>
             {r.prov.review === 'unreviewed' && (
-              <Button variant="ghost" disabled={busy} onClick={() => onConfirm(id)}>
+              <Button variant="ghost" data-act="confirm" disabled={busy} onClick={() => onConfirm(id)}>
                 {CONFIRM}
               </Button>
             )}
@@ -111,9 +111,21 @@ function EditRow({
   restsOn: Id[]
   records: Rec[]
   busy: boolean
-  onConfirm: (id: Id) => void
+  onConfirm: (id: Id) => Promise<void>
 }) {
   const [open, setOpen] = useState(false)
+  const row = useRef<HTMLLIElement>(null)
+  const restsOnButton = useRef<HTMLButtonElement>(null)
+  const copyButton = useRef<HTMLButtonElement>(null)
+  const pasteBox = useRef<HTMLTextAreaElement>(null)
+  // A confirmed fact's button goes away: focus moves to the next Confirm here, else back to "What this rests on".
+  const confirm = async (id: Id) => {
+    await onConfirm(id)
+    focusSoon(
+      () => row.current?.querySelector<HTMLElement>('[data-act="confirm"]'),
+      () => restsOnButton.current
+    )
+  }
   const [copied, setCopied] = useState(false)
   const [failed, setFailed] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -131,16 +143,20 @@ function EditRow({
     } catch {
       setCopied(false)
       setFailed(true)
+      // The text to copy by hand is the next thing to reach for.
+      focusSoon(() => pasteBox.current)
       return
     }
     setFailed(false)
     setCopied(true)
+    // The button stays where it is and only its words change, so focus stays on it.
+    focusSoon(() => copyButton.current)
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => setCopied(false), COPIED_FOR_MS)
   }
 
   return (
-    <li className="li-edit stack-tight">
+    <li ref={row} className="li-edit stack-tight">
       <div className="li-edit-head">
         <h3>{name}</h3>
         {needsConfirm && <Tag tone="marker">{CONFIRM_BEFORE_USING}</Tag>}
@@ -148,10 +164,11 @@ function EditRow({
       <Redline before={current} after={proposed} />
       {!supported && <p className="problem">{GONE}</p>}
       <div className="li-edit-actions">
-        <Button variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Button ref={restsOnButton} variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {RESTS_ON}
         </Button>
         <Button
+          ref={copyButton}
           variant="primary"
           disabled={!supported}
           aria-label={copyLabel(copied, name)}
@@ -160,13 +177,14 @@ function EditRow({
           {copied ? COPIED : COPY}
         </Button>
       </div>
-      {open && <Basis ids={restsOn} records={records} busy={busy} onConfirm={onConfirm} />}
+      {open && <Basis ids={restsOn} records={records} busy={busy} onConfirm={(id) => void confirm(id)} />}
       {failed && (
         <div className="stack-tight">
           <p className="problem" role="alert">
             {COPY_FAILED}
           </p>
           <textarea
+            ref={pasteBox}
             className="textarea"
             readOnly
             rows={4}
@@ -259,11 +277,7 @@ export function EditsPanel({
             <Button variant="primary" disabled={s.busy} onClick={() => void s.write()}>
               {edits || s.stale ? WRITE_AGAIN : WRITE_EDITS}
             </Button>
-            {s.busy && (
-              <span className="hint" role="status">
-                {WRITING}
-              </span>
-            )}
+            {s.busy && <span className="hint">{WRITING}</span>}
           </div>
           {changed && <p className="hint">{CHANGED}</p>}
           {s.dropped !== null && s.dropped > 0 && <p className="hint">{droppedEdits(s.dropped)}</p>}
@@ -281,7 +295,7 @@ export function EditsPanel({
                     restsOn={e.restsOn}
                     records={s.records}
                     busy={s.busy}
-                    onConfirm={(id) => void confirm(id)}
+                    onConfirm={confirm}
                   />
                 ))}
               </ul>

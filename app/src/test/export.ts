@@ -63,6 +63,15 @@ export async function readBack(blob: Blob, name: string): Promise<string> {
   if (!r.ok) throw new Error(`could not read ${name}: ${r.reason}`)
   return r.text.replace(/\s+/g, ' ')
 }
+/** The file's text as the extractor gives it, one trimmed line per entry, blank lines left out. */
+export async function readLines(blob: Blob, name: string): Promise<string[]> {
+  const r = await extractText(new File([blob], name))
+  if (!r.ok) throw new Error(`could not read ${name}: ${r.reason}`)
+  return r.text
+    .split('\n')
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter((l) => l !== '')
+}
 export const flat = (s: string) => s.replace(/\s+/g, ' ')
 export const inOrder = (text: string, parts: string[]) => {
   let at = -1

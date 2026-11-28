@@ -9,7 +9,9 @@ describe('adding a source', () => {
   it('reads pasted text into unreviewed records grouped by section', async () => {
     const { repo } = setup()
     await addPasted()
-    expect(screen.getByText(new RegExp(`Added ${N} records from Pasted resume`))).toBeTruthy()
+    expect(within(screen.getByRole('main')).getByText(new RegExp(`Added ${N} records from Pasted resume`))).toBeTruthy()
+    // Said once more, to screen readers, when the read is done.
+    expect(screen.getByTestId('announcer').textContent).toMatch(new RegExp(`^Added ${N} records from Pasted resume`))
     for (const name of ['Person', 'Experience', 'Education', 'Credentials', 'Skills']) expect(region(name)).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Links' })).toBeNull()
     expect(within(region('Person')).getByText('Jordan Rivera')).toBeTruthy()
@@ -49,7 +51,9 @@ describe('adding a source', () => {
     ai.records.push({ kind: 'skill', name: 'Kubernetes', prov: { quote: 'Kubernetes expert' } })
     const { repo } = setup(ai)
     await addPasted()
-    expect(screen.getByText(/1 was left out because its words aren't in your resume/)).toBeTruthy()
+    expect(
+      within(screen.getByRole('main')).getByText(/1 was left out because its words aren't in your resume/)
+    ).toBeTruthy()
     expect(screen.queryByText('Kubernetes')).toBeNull()
     expect((await repo.records.all()).some((r) => r.kind === 'skill' && r.name === 'Kubernetes')).toBe(false)
   })

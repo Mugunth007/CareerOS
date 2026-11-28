@@ -1,7 +1,7 @@
 // Renders a screen over a runtime and its repo. Only tests import this file.
 import { render, type RenderResult } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { ToastHost } from '../ui'
+import { Announcer, ToastHost } from '../ui'
 import type { Repo } from '../model/repo'
 import type { LocalRuntime } from '../runtime/local'
 
@@ -23,6 +23,7 @@ export function renderWithStore<S extends Store>(
     <>
       {ui(s)}
       <ToastHost />
+      <Announcer />
     </>
   )
   let view = render(withHost(store))

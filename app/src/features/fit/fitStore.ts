@@ -4,7 +4,9 @@ import type { Repo } from '../../model/repo'
 import type { EligibilityAnswer, FitRead, GateAnswer, Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runClaude, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { SAVE_FAILED } from '../messages'
+import { READING, SAVE_FAILED, STEP_FAILED } from '../messages'
+import { announceStep } from '../../ui'
+import { FIT_READ_DONE, POSTING_READ_DONE } from './copy'
 import { FitError, usable } from '../../domain/profile'
 import { answerGate, forgetAnswer, profileChanged, readPastedPosting, runFit } from './fit'
 
@@ -58,13 +60,17 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
       answer: (requirementId, answer) => runSave(ctx, () => answerGate(repo, targetId, requirementId, answer)),
       forget: (key) => runSave(ctx, () => forgetAnswer(repo, key)),
       read: () =>
-        write(async () => {
-          await runFit(repo, rt, targetId)
-        }),
+        announceStep({ start: READING, done: FIT_READ_DONE, failed: STEP_FAILED }, () =>
+          write(async () => {
+            await runFit(repo, rt, targetId)
+          })
+        ),
       pastePosting: (text) =>
-        write(async () => {
-          await readPastedPosting(repo, rt, targetId, text)
-        })
+        announceStep({ start: READING, done: POSTING_READ_DONE, failed: STEP_FAILED }, () =>
+          write(async () => {
+            await readPastedPosting(repo, rt, targetId, text)
+          })
+        )
     }
   })
 }

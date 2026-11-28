@@ -1,5 +1,5 @@
-// The built release (release/ served by scripts/preview-release.mjs), with pdf.js, mammoth, docx and pdf-lib
-// loading from jsDelivr. Needs network access: run with npm run e2e:release, not part of npm run e2e.
+// The built release (release/ served by scripts/preview-release.mjs). pdf.js, mammoth, docx, pdf-lib and the fonts
+// are bundled, so the page asks no other host for anything (#61). Run with npm run e2e:release.
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { fixture, fixturePath, seedScript } from './seed'
@@ -9,15 +9,16 @@ const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, n
 
 function watch(page: Page) {
   const errors: string[] = []
-  const cdn: string[] = []
+  const elsewhere: string[] = []
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
   page.on('pageerror', (e) => errors.push(String(e)))
-  page.on('response', (r) => {
-    if (r.url().startsWith('https://cdn.jsdelivr.net/') && r.ok()) cdn.push(r.url())
+  page.on('request', (r) => {
+    const u = new URL(r.url())
+    if (!['data:', 'blob:'].includes(u.protocol) && u.host !== 'localhost:5199') elsewhere.push(r.url())
   })
-  return { errors, cdn }
+  return { errors, elsewhere }
 }
 
 test('the release boots to the first-run screen with no console errors', async ({ page }) => {
@@ -28,9 +29,7 @@ test('the release boots to the first-run screen with no console errors', async (
   expect(seen.errors).toEqual([])
 })
 
-test('the release reads a PDF and a Word file and makes Word and PDF files through the CDN libraries', async ({
-  page
-}) => {
+test('the release reads a PDF and a Word file and makes Word and PDF files, asking no other host', async ({ page }) => {
   const seen = watch(page)
   await page.addInitScript({ content: seedScript('good') })
   await page.goto('/')
@@ -66,29 +65,28 @@ test('the release reads a PDF and a Word file and makes Word and PDF files throu
 
   await page.goto('/#/profile')
   await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.docx'))
-  await expect(page.getByText(/from resume\.docx/)).toBeVisible()
+  // Scoped to the page content: the hidden live region says the same words.
+  await expect(page.locator('#content').getByText(/from resume\.docx/)).toBeVisible()
 
-  for (const lib of ['pdfjs-dist@', 'pdf.worker.min.mjs', 'mammoth@', 'docx@', 'pdf-lib@']) {
-    expect(
-      seen.cdn.some((u) => u.includes(lib)),
-      `no successful jsDelivr load of ${lib}`
-    ).toBe(true)
-  }
+  expect(seen.elsewhere).toEqual([])
   expect(seen.errors).toEqual([])
 })
 
-test('with jsDelivr blocked, reading a PDF says so plainly', async ({ page }) => {
-  await page.route('https://cdn.jsdelivr.net/**', (r) => r.abort())
-  await page.addInitScript({ content: seedScript('good') })
+test('the release uses the bundled typefaces, with every other host blocked', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost:5199)/, (r) => r.abort())
+  const seen = watch(page)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Skip for now' }).click()
-  await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.pdf'))
-  await expect(
-    page.getByText(
-      "CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead."
-    )
-  ).toBeVisible()
-  await expect(h1(page, 'Add your resume')).toBeVisible()
+  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  // Each face loads from the bundled data: URI; with every other host blocked, a font fetched from elsewhere would fail.
+  for (const face of [
+    '16px "Schibsted Grotesk Variable"',
+    'italic 16px "Newsreader Variable"',
+    '16px "Newsreader Variable"'
+  ]) {
+    const loaded = await page.evaluate((f) => document.fonts.load(f).then((fs) => fs.length), face)
+    expect(loaded, face).toBeGreaterThan(0)
+  }
+  expect(seen.elsewhere).toEqual([])
 })
 
 test('with app.js missing, the page explains after a while instead of waiting forever', async ({ page }) => {

@@ -13,6 +13,8 @@ describe('parseRoute', () => {
     ['#/settings', { name: 'settings' }],
     ['#/start', { name: 'start' }],
     ['#/gallery', { name: 'gallery' }],
+    ['#/sample', { name: 'sample' }],
+    ['#/permissions', { name: 'permissions' }],
     ['#/targets/tgt_abc', { name: 'target', id: 'tgt_abc' }],
     ['#/targets/a%20b', { name: 'target', id: 'a b' }],
     ['#/profile?add=Led%20pricing', { name: 'profile', add: 'Led pricing' }],

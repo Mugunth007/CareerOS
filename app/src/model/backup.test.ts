@@ -174,6 +174,43 @@ describe('backup', () => {
     expect(await importBackup(b, JSON.stringify(bad))).toEqual({ ok: false, reason: 'bad-json' })
   })
 
+  it('round-trips the status dates and end states, and restores an older job without them', async () => {
+    const a = await seeded()
+    const old = (await a.targets.get('t1'))!
+    await a.targets.put({ ...old, id: 't2', status: 'Offer', statusSince: '2026-11-20', dueOn: '2026-12-04' })
+    await a.targets.put({ ...old, id: 't3', status: 'Accepted', statusSince: '2026-11-25' })
+    await a.targets.put({ ...old, id: 't4', status: 'Declined' })
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, await exportBackup(a))).toEqual({ ok: true })
+    expect(await dump(b)).toEqual(await dump(a))
+    const back = await b.targets.get('t1')
+    expect(back).toEqual(old)
+    expect(back).not.toHaveProperty('statusSince')
+    expect(await b.targets.get('t2')).toMatchObject({ statusSince: '2026-11-20', dueOn: '2026-12-04' })
+  })
+  it('refuses a backup whose job date is not a day', async () => {
+    const o = JSON.parse(await exportBackup(await seeded()))
+    o.targets[0].dueOn = 'next week'
+    expect(checkBackup(JSON.stringify(o))).toEqual({ ok: false, reason: 'bad-json' })
+  })
+
+  it('round-trips what the person left off a resume, and restores an older resume without it (#72)', async () => {
+    const a = await seeded()
+    const old = (await a.resumes.get('u1'))!
+    const leaveOut = { records: ['p1'], dates: ['e1'], foldFrom: 'p2' }
+    await a.resumes.put({ ...old, id: 'u2', createdAt: '2026-11-02T00:00:00.000Z', leaveOut })
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, await exportBackup(a))).toEqual({ ok: true })
+    expect(await dump(b)).toEqual(await dump(a))
+    expect(await b.resumes.get('u1')).not.toHaveProperty('leaveOut')
+    expect((await b.resumes.get('u2'))?.leaveOut).toEqual(leaveOut)
+  })
+  it('refuses a backup whose left-out choices do not fit', async () => {
+    const o = JSON.parse(await exportBackup(await seeded()))
+    o.resumes[0].leaveOut = { records: 'p1', dates: [] }
+    expect(checkBackup(JSON.stringify(o))).toEqual({ ok: false, reason: 'bad-json' })
+  })
+
   it('reports progress through the wipe and every write, ending at the total', async () => {
     const a = await seeded()
     const json = await exportBackup(a)

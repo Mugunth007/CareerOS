@@ -138,3 +138,6 @@ export const whereFromLabel = (who: string) => `Where this came from: ${who}`
 export const REJECT = 'Reject'
 export const rejectLabel = (who: string) => `Reject ${who}`
 export const fromSource = (name: string | undefined) => `From ${name ?? 'a source that was removed'}`
+
+// Said to screen readers (see ui/Announcer.tsx)
+export const READ_DONE = 'Claude has read it. Check the new facts below.'

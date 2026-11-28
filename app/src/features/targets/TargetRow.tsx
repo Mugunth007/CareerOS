@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
+import { daysBetween, localDay } from '../../domain/days'
 import { titleOf } from '../../domain/targets'
 import type { ReqTier, Target } from '../../model/types'
-import { Banner, Button, Entry, Field, Select, Tag } from '../../ui'
+import { Banner, Button, Entry, Field, Select, Tag, focusSoon } from '../../ui'
 import { STATUSES, type TargetEdit } from './targetLogic'
 import {
   CONTACT,
   CONTACT_HINT,
+  DUE_HINT,
+  DUE_LABEL,
   KEEP,
   KNOCKOUTS,
   NEXT_STEP,
@@ -20,12 +23,14 @@ import {
   TIER_HEADINGS,
   TIER_LABEL,
   YES_REMOVE,
+  due,
   editJob,
   keep,
   nextStep,
   openPosting,
   posted,
   removeJob,
+  statusAge,
   yesRemove
 } from './copy'
 
@@ -58,18 +63,25 @@ export function TargetRow({
 }) {
   const title = titleOf(t)
   const [asking, setAsking] = useState(false)
-  const [draft, setDraft] = useState({ reason: t.reason, nextStep: t.nextStep, contact: t.contact ?? '' })
+  const [draft, setDraft] = useState({
+    reason: t.reason,
+    nextStep: t.nextStep,
+    contact: t.contact ?? '',
+    dueOn: t.dueOn ?? ''
+  })
   // When a save ends, show what is stored: the new value, or the old one if it failed.
   useEffect(() => {
-    if (!saving) setDraft({ reason: t.reason, nextStep: t.nextStep, contact: t.contact ?? '' })
-  }, [saving, t.reason, t.nextStep, t.contact])
+    if (!saving) setDraft({ reason: t.reason, nextStep: t.nextStep, contact: t.contact ?? '', dueOn: t.dueOn ?? '' })
+  }, [saving, t.reason, t.nextStep, t.contact, t.dueOn])
 
-  const commit = (key: 'reason' | 'nextStep' | 'contact') => {
+  const commit = (key: 'reason' | 'nextStep' | 'contact' | 'dueOn') => {
     const value = draft[key].trim()
     if (value !== (t[key] ?? '')) onEdit({ [key]: value })
   }
   const requirements = TIER_ORDER.flatMap((tier) => t.requirements.filter((r) => r.tier === tier))
   const old = postedLong(t.postedOn, today)
+  const age = daysBetween(t.statusSince, localDay(today))
+  const dueLabel = DUE_LABEL[t.status]
 
   return (
     <Entry
@@ -80,6 +92,12 @@ export function TargetRow({
       meta={[
         t.reason ? <span key="r">{t.reason}</span> : null,
         <span key="n">{nextStep(t.nextStep)}</span>,
+        dueLabel && t.dueOn ? <span key="d">{due(dueLabel, t.dueOn)}</span> : null,
+        age !== undefined ? (
+          <span key="a" className="dim">
+            {statusAge(age)}
+          </span>
+        ) : null,
         old ? (
           <span key="p" className="dim">
             {POSTED_LONG_AGO}
@@ -106,6 +124,17 @@ export function TargetRow({
               if (v && v !== t.status) onEdit({ status: v as Target['status'] })
             }}
           />
+          {dueLabel && (
+            <div className="span2" onBlur={() => commit('dueOn')}>
+              <Field
+                label={dueLabel}
+                type="date"
+                value={draft.dueOn}
+                onChange={(v) => setDraft((d) => ({ ...d, dueOn: v }))}
+                hint={DUE_HINT[t.status]}
+              />
+            </div>
+          )}
           <div className="span2" onBlur={() => commit('reason')}>
             <Field label={REASON} value={draft.reason} onChange={(v) => setDraft((d) => ({ ...d, reason: v }))} />
           </div>
@@ -161,7 +190,26 @@ export function TargetRow({
           <Banner>
             {REMOVE_ASK}
             <div className="row-start">
-              <Button variant="danger" disabled={saving} onClick={onRemove} aria-label={yesRemove(title)}>
+              <Button
+                variant="danger"
+                disabled={saving}
+                onClick={(e) => {
+                  // The job leaves the list: focus goes to the next job, else the one before, else the headings.
+                  const entry = e.currentTarget.closest('.entry')
+                  const next = entry?.nextElementSibling?.querySelector<HTMLElement>('.entry-title')
+                  const prev = entry?.previousElementSibling?.querySelector<HTMLElement>('.entry-title')
+                  const tier = entry?.closest('section')?.querySelector<HTMLElement>('h2')
+                  const page = entry?.closest('main')?.querySelector<HTMLElement>('h1')
+                  onRemove()
+                  focusSoon(
+                    () => next,
+                    () => prev,
+                    () => tier,
+                    () => page
+                  )
+                }}
+                aria-label={yesRemove(title)}
+              >
                 {YES_REMOVE}
               </Button>
               <Button disabled={saving} onClick={() => setAsking(false)} aria-label={keep(title)}>

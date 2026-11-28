@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { localDay } from '../../domain/days'
 import type { Repo } from '../../model/repo'
 import { Empty } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
@@ -27,7 +28,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         if (alive) {
           setFailed(false)
           setState({
-            actions: nextActions(targets, recs, resumes, today().toISOString().slice(0, 10), fits),
+            actions: nextActions(targets, recs, resumes, localDay(today()), fits),
             hasTargets: targets.length > 0
           })
         }

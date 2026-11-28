@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { toDocx } from '../../export/resumeDocx'
 import { toPdf } from '../../export/resumePdf'
-import { fileNameFor, type ResumePage } from '../../export/resumeModel'
+import { fileNameFor, pageText, type ResumePage } from '../../export/resumeModel'
 import { LibraryLoadError } from '../../libs'
 import type { Runtime } from '../../runtime/types'
 import { Button, Drawer } from '../../ui'
@@ -13,22 +13,33 @@ import {
   NO_MAKER,
   NO_PDF_LINE,
   NO_PDF_NAME,
+  PARSER_PREVIEW,
+  PDF_HINT,
+  PARSER_PREVIEW_HINT,
   TWO_PAGES,
+  WORD_HINT,
   confirmCount,
+  leftOutInDownload,
   savedAs
 } from './copy'
 
-/** Word and PDF, from the checked page. Says what it knows about the PDF before the person chooses. */
+/**
+ * Word and PDF, from the checked page. Word comes first and is the primary action: it is the accessible format.
+ * Says what it knows about the PDF before the person chooses.
+ */
 export function DownloadDrawer({
   page,
   company,
   needConfirm,
+  leftOut = [],
   rt,
   onClose
 }: {
   page: ResumePage
   company: string
   needConfirm: number
+  /** What the person left off this resume, in words, so they see it once more before the file goes. */
+  leftOut?: string[]
   rt: Runtime
   onClose: () => void
 }) {
@@ -37,6 +48,8 @@ export function DownloadDrawer({
   const [message, setMessage] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const wordHint = useId()
+  const pdfHint = useId()
 
   useEffect(() => {
     let alive = true
@@ -82,15 +95,33 @@ export function DownloadDrawer({
     <Drawer title={DOWNLOAD_TITLE} onClose={onClose}>
       <div className="stack-tight">
         {needConfirm > 0 && <p>{confirmCount(needConfirm)}</p>}
+        {leftOut.length > 0 && (
+          <div className="stack-tight">
+            <p>{leftOutInDownload(leftOut.length)}</p>
+            <ul className="download-left">
+              {leftOut.map((t, i) => (
+                <li key={i}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {noPdf && <p role="alert">{noPdf === 'name' ? NO_PDF_NAME : NO_PDF_LINE}</p>}
         {pages !== null && pages > 2 && <p role="alert">{TWO_PAGES}</p>}
-        <div className="row-start">
-          <Button variant="primary" disabled={busy} onClick={() => void save('docx')}>
+        <div className="download-choice">
+          <Button variant="primary" disabled={busy} aria-describedby={wordHint} onClick={() => void save('docx')}>
             {DOWNLOAD_WORD}
           </Button>
-          <Button disabled={busy} onClick={() => void save('pdf')}>
+          <p className="hint" id={wordHint}>
+            {WORD_HINT}
+          </p>
+        </div>
+        <div className="download-choice">
+          <Button disabled={busy} aria-describedby={pdfHint} onClick={() => void save('pdf')}>
             {DOWNLOAD_PDF}
           </Button>
+          <p className="hint" id={pdfHint}>
+            {PDF_HINT}
+          </p>
         </div>
         {message && <p role="alert">{message}</p>}
         {saved && (
@@ -98,6 +129,11 @@ export function DownloadDrawer({
             {savedAs(saved)}
           </p>
         )}
+        <details className="parser-preview">
+          <summary>{PARSER_PREVIEW}</summary>
+          <p className="hint">{PARSER_PREVIEW_HINT}</p>
+          <pre>{pageText(page)}</pre>
+        </details>
       </div>
     </Drawer>
   )

@@ -7,6 +7,7 @@ import posting from '../../../fixtures/ai/readPosting.acme.json'
 import type { FitAnswer } from '../../ai/tasks/assessFit'
 import type { Direction, Target } from '../../model/types'
 import { TargetScreen } from '../../features/fit'
+import { Announcer } from '../../ui'
 import { aSource, fakeRuntime, seededRepo } from '../builders'
 import { RECORDS, TARGET } from '../fixtures/fitFixtures'
 
@@ -41,7 +42,13 @@ export async function setup(o: Opts = {}) {
   })
   if (o.direction) await repo.setDirection(o.direction)
   await repo.sources.put(ACME_SOURCE)
-  const mount = (id = TARGET.id) => render(<TargetScreen repo={repo} rt={rt} targetId={id} />)
+  const mount = (id = TARGET.id) =>
+    render(
+      <>
+        <TargetScreen repo={repo} rt={rt} targetId={id} />
+        <Announcer />
+      </>
+    )
   return { rt, repo, prompts: rt.asked.assessFit, mount }
 }
 export const readFit = async () => {

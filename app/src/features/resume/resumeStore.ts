@@ -1,13 +1,27 @@
 import type { LeftOut } from '../../ai/tasks/writeResume'
 import { createStore } from 'zustand'
 import { aiNotice } from '../../ai/errors'
-import { PROBLEM_WORDS, applyEdit, wordsFor, moveLine, removeLine, versionsFor } from '../../export/resumeModel'
+import {
+  PROBLEM_WORDS,
+  applyEdit,
+  bringBack,
+  foldFrom,
+  leaveOutDates,
+  leaveOutRecord,
+  moveLine,
+  removeLine,
+  versionsFor,
+  wordsFor,
+  type LeftOutItem
+} from '../../export/resumeModel'
 import type { Repo } from '../../model/repo'
 import type { FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError } from '../../domain/profile'
 import { asyncSlice, runClaude, type AsyncSlice } from '../../state/async'
-import { SAVE_FAILED } from '../messages'
+import { SAVE_FAILED, STEP_FAILED, WRITING } from '../messages'
+import { announceStep } from '../../ui'
+import { RESUME_WRITTEN } from './copy'
 import { ResumeError, buildResume } from './build'
 
 export interface ResumeState extends AsyncSlice {
@@ -31,6 +45,14 @@ export interface ResumeState extends AsyncSlice {
   /** Puts the shown version's lines back as they were (undo). */
   restore(lines: ResumeDoc['lines']): Promise<void>
   confirm(recordId: Id): Promise<void>
+  /**
+   * The person's own choices about this resume: leave a position, school or credential off, leave off its dates or
+   * year, fold older roles into Earlier Experience, or bring one back. Stored on this version only; no record changes.
+   */
+  leaveOut(recordId: Id): Promise<void>
+  leaveOutDates(recordId: Id): Promise<void>
+  fold(positionId: Id): Promise<void>
+  bringBack(item: Pick<LeftOutItem, 'what' | 'id'>): Promise<void>
 }
 
 export type ResumeStore = ReturnType<typeof createResumeStore>
@@ -67,10 +89,12 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       left: [],
       load: refresh,
       build: () =>
-        run(async () => {
-          const r = await buildResume(repo, rt, targetId)
-          set({ dropped: r.dropped, left: r.left })
-        }),
+        announceStep({ start: WRITING, done: RESUME_WRITTEN, failed: STEP_FAILED }, () =>
+          run(async () => {
+            const r = await buildResume(repo, rt, targetId)
+            set({ dropped: r.dropped, left: r.left })
+          })
+        ),
       async edit(lineId, text) {
         const shown = get().doc
         try {
@@ -97,6 +121,18 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       },
       confirm: async (recordId) => {
         await run(() => repo.setReview(recordId, 'confirmed'))
+      },
+      leaveOut: async (recordId) => {
+        await change((d) => leaveOutRecord(d, recordId))
+      },
+      leaveOutDates: async (recordId) => {
+        await change((d) => leaveOutDates(d, recordId))
+      },
+      fold: async (positionId) => {
+        await change((d) => foldFrom(d, positionId))
+      },
+      bringBack: async (item) => {
+        await change((d) => bringBack(d, item))
       }
     }
   })

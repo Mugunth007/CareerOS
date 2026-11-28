@@ -27,6 +27,26 @@ describe('the resume panel', () => {
       expect(within(dlg).getByRole('button', { name: 'Download Word' })).toBeTruthy()
       expect(within(dlg).getByRole('button', { name: 'Download PDF' })).toBeTruthy()
     })
+    it('offers Word first as the accessible default, and PDF for email and print (#68)', async () => {
+      const { mount } = await setup()
+      mount()
+      await write()
+      const dlg = await open()
+      const [first, second] = within(dlg)
+        .getAllByRole('button')
+        .filter((b) => /^Download (Word|PDF)$/.test(b.textContent ?? ''))
+      expect(first.textContent).toBe('Download Word')
+      expect(first.className).toContain('primary')
+      expect(second.textContent).toBe('Download PDF')
+      expect(second.className).not.toContain('primary')
+      const described = (b: HTMLElement) => document.getElementById(b.getAttribute('aria-describedby')!)!.textContent
+      expect(described(first)).toBe(
+        'The accessible format, with real headings and lists. Applicant systems read it best.'
+      )
+      expect(described(second)).toBe(
+        "For email and print. It isn't tagged, so a screen reader gets no headings from it."
+      )
+    })
     it('marks the headings of unreviewed positions and an unreviewed header on screen', async () => {
       const { mount } = await setup({
         records: RESUME_RECORDS.map((r) =>
@@ -44,6 +64,22 @@ describe('the resume panel', () => {
       expect(within(growth).queryByText('Confirm before sending')).toBeNull()
       expect(screen.getByText("Your name and contact details aren't confirmed yet.")).toBeTruthy()
       expect(within(await open()).getByText('9 lines need confirming before you send this')).toBeTruthy()
+    })
+    it('shows the plain text a parser reads, with title, employer and dates on lines of their own (#69)', async () => {
+      const { mount } = await setup()
+      mount()
+      await write()
+      const dlg = await open()
+      const preview = within(dlg).getByText('What an applicant system reads').closest('details')!
+      const text = preview.querySelector('pre')!.textContent!.split('\n')
+      const at = text.indexOf('Senior Product Manager, Monetization')
+      expect(text.slice(at, at + 3)).toEqual([
+        'Senior Product Manager, Monetization',
+        'Northwind Labs',
+        'Jan 2025 - Present'
+      ])
+      expect(text).toContain('Work Experience')
+      expect(text).toContain('Certifications')
     })
     it('says nothing about confirming when nothing is left to confirm', async () => {
       const { mount } = await setup({

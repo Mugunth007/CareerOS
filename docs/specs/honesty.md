@@ -56,6 +56,7 @@ Every fact Claude suggests (from a resume, pasted text, a web page) and every fa
 - A line with any of these words (whole word, any case, a hyphen may be a space) is dropped: results-driven, passionate, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter. "Dynamic" is not on the list, so "dynamic pricing" is allowed.
 
 ## Known limits
+The red team's cases are kept in `app/src/honesty/redteam.test.ts`; those the checks do not catch yet are marked there with the issue that tracks them (see `docs/specs/eval.md`).
 - Two figures from a range can be recombined: "Reduced churn from 40% to 25%" supports "Reduced churn by 40%", because both figures are in the record. Fractions in words ("a third", "a quarter") and ordinals ("first") are not read as figures.
 - A fit read's reason and notes may use the job's own words and figures as well as the records', so a note can repeat a figure from the posting ("5 years") as if the person had it. The person sees the records behind every item.
 - The checks cannot see negation or scope: "led" versus "helped", or "did not", read the same to them. The person reads every line before sending.

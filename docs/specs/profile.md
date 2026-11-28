@@ -38,6 +38,8 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 - Given Claude cannot read the resume (unavailable, declined, busy or failed), when it is added, then the source stays saved, the matching message from `aiMessage` is shown, and the "Add by hand" form is open.
 - The paste box hint says "Or paste its text here. You'll check each fact it finds; the ones you haven't confirmed are marked wherever they're used." The empty profile says "Facts you haven't confirmed are marked wherever they're used." Facts that aren't confirmed yet are used in fit reads, resumes and LinkedIn edits, and each use marks them (see fit.md, resume.md), so the copy never says they are unused.
 - Opening a record's editor, or "Add by hand", moves focus into the form; closing it returns focus to the button that opened it.
+- After a record's "Confirm", focus goes to its "Edit" button. After "Reject", to the next record in the section, else the one before, else the section heading. After "Confirm all", to the section heading.
+- Reading a resume, a pasted page or a link says "Claude is reading. This can take a minute." (for LinkedIn, "Reading your LinkedIn profile…") to a screen reader when it starts, and once when it ends: what the read found, as shown on the screen, or "That didn't finish. The message on the screen says why." LinkedIn's section-by-section progress is only shown.
 
 ## What a read left out (#52)
 - A fact the checks leave out is counted in the read's summary as before, and listed: "Show what was left out" opens the list, each fact in a few words (its title and employer, name, school, label or text) with "Add by hand", which opens the form on an achievement in those words.

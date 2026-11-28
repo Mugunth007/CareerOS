@@ -1,4 +1,4 @@
-// Browser test of the built release (npm run e2e:release). Needs network access for jsDelivr and Google Fonts.
+// Browser test of the built release (npm run e2e:release). The release asks no other host for anything (#61).
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({

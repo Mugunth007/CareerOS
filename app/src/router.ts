@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
 export type Route =
-  | { name: 'today' | 'profile' | 'targets' | 'feedback' | 'settings' | 'start' | 'gallery' }
+  | { name: 'today' | 'profile' | 'targets' | 'feedback' | 'settings' | 'start' | 'gallery' | 'sample' | 'permissions' }
   | { name: 'target'; id: string }
   /** Profile with "Add by hand" open on an achievement in these words (from a line the resume check left out). */
   | { name: 'profile'; add: string }
@@ -15,7 +15,9 @@ const FIXED: Record<string, Route['name']> = {
   '#/feedback': 'feedback',
   '#/settings': 'settings',
   '#/start': 'start',
-  '#/gallery': 'gallery'
+  '#/gallery': 'gallery',
+  '#/sample': 'sample',
+  '#/permissions': 'permissions'
 }
 
 /**

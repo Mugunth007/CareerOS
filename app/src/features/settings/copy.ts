@@ -40,3 +40,10 @@ export const INSTALL = 'Install as an app'
 export const INSTALLED = 'CareerOS is installed as an app.'
 export const version = (v: string) => `Version ${v}`
 export const PRIVACY_HEADING = 'Privacy'
+export const WHAT_IT_CAN_DO = 'What CareerOS can do'
+export const SEE_SAMPLE = 'See a sample'
+
+// Said to screen readers (see ui/Announcer.tsx): once when the work starts and once when it ends, not for every record.
+export const RESTORE_STARTED = 'Restoring your backup. This can take a while.'
+export const DELETE_STARTED = 'Deleting everything. This can take a while.'
+export const DELETED = 'Everything is deleted.'

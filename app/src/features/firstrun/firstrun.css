@@ -9,6 +9,21 @@
 }
 .firstrun-skip {
   margin: 36px 0 0;
+  gap: 20px;
+}
+.firstrun-try {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--pine);
+  background: var(--sheet);
+}
+.firstrun-try p {
+  margin: 0;
+}
+.firstrun-why {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.55;
 }
 .quiet-link {
   padding: 4px 0;

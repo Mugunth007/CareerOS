@@ -49,7 +49,14 @@ export async function buildResume(
   let createdAt = new Date().toISOString()
   if (earlier && createdAt <= earlier.createdAt) createdAt = new Date(Date.parse(earlier.createdAt) + 1).toISOString()
   const lines = again.lines.map((l) => ({ ...l, id: newId('line') }))
-  const doc: ResumeDoc = { id: newId('res'), targetId, lines, createdAt }
+  // What the person left off the resume for this job is their choice, so a new version keeps it. Claude never sees it.
+  const doc: ResumeDoc = {
+    id: newId('res'),
+    targetId,
+    lines,
+    createdAt,
+    ...(earlier?.leaveOut ? { leaveOut: earlier.leaveOut } : {})
+  }
   await repo.resumes.put(doc)
   await repo.pruneVersions(targetId)
   return { doc, dropped, left }

@@ -50,3 +50,6 @@ export const WRITE_EDITS = 'Write edits for my target jobs'
 export const droppedEdits = (n: number) =>
   `${n} ${n === 1 ? 'edit' : 'edits'} Claude suggested ${n === 1 ? 'was' : 'were'} left out because your profile doesn't support ${n === 1 ? 'it' : 'them'}.`
 export const EDITS_LIST = 'LinkedIn edits'
+
+// Said to screen readers (see ui/Announcer.tsx)
+export const EDITS_WRITTEN = 'Claude has written your LinkedIn edits. Check each one before you copy it.'

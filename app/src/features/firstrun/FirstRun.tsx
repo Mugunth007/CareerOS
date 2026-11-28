@@ -19,7 +19,11 @@ import {
   STEPS,
   TAKES_TEN_MINUTES,
   BUILT_FOR,
-  WANTS_LABEL
+  SAMPLE_HINT,
+  SEE_SAMPLE,
+  WANTS_LABEL,
+  WHAT_IT_CAN_DO,
+  WHY_NOT_CHAT
 } from './copy'
 import './firstrun.css'
 
@@ -217,11 +221,30 @@ export function FirstRun({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdd
       </h1>
       {error && <Banner tone="error">{SAVE_FAILED}</Banner>}
       {loadError && <LoadFailed onRetry={() => void where()} />}
+      {step === 0 && (
+        <div className="stack-tight firstrun-try">
+          <p className="firstrun-why">{WHY_NOT_CHAT}</p>
+          <div className="row-start">
+            <a className="btn" href="#/sample">
+              {SEE_SAMPLE}
+            </a>
+            <span className="hint">{SAMPLE_HINT}</span>
+          </div>
+        </div>
+      )}
       {step === 0 && <p className="hint">{BUILT_FOR}</p>}
       {step === 0 && <DirectionStep repo={repo} onDone={() => void where()} />}
       {step === 1 && <ResumeStep key="resume" repo={repo} rt={rt} onDone={() => void where()} />}
       {step === 2 && <JobStep key="job" repo={repo} rt={rt} onAdded={finish} />}
-      <p className="firstrun-skip">
+      <p className="firstrun-skip row-start">
+        {step !== 0 && (
+          <a className="quiet-link" href="#/sample">
+            {SEE_SAMPLE}
+          </a>
+        )}
+        <a className="quiet-link" href="#/permissions">
+          {WHAT_IT_CAN_DO}
+        </a>
         <button type="button" className="quiet-link" onClick={() => void skip()}>
           {SET_UP_LATER}
         </button>

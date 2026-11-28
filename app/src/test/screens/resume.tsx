@@ -1,6 +1,6 @@
 // Shared setup for the resume tests: the job screen for Jordan and the Acme job, with Claude's resume answer.
 // Only tests import this file.
-import { ToastHost } from '../../ui'
+import { Announcer, ToastHost } from '../../ui'
 import { fireEvent, render, screen } from '@testing-library/react'
 import answer from '../../../fixtures/ai/writeResume.acme.json'
 import type { WriteAnswer } from '../../ai/tasks/writeResume'
@@ -33,6 +33,7 @@ export async function setup(o: Opts = {}) {
       <>
         <TargetScreen repo={repo} rt={rt} targetId={TARGET.id} />
         <ToastHost />
+        <Announcer />
       </>
     )
   return { rt, repo, prompts: rt.prompts, mount }
@@ -44,7 +45,7 @@ export const latest = async (repo: Repo) => {
 }
 export const write = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Write resume' }))
-  await screen.findByRole('region', { name: 'Experience' })
+  await screen.findByRole('region', { name: 'Work Experience' })
 }
 export const lineItem = (text: string | RegExp) => screen.getByText(text).closest('li') as HTMLElement
 export const asBlob = (data: Blob | string): Blob => (typeof data === 'string' ? new Blob([data]) : data)

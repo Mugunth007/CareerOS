@@ -28,7 +28,7 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 - The screen shows the latest read with "Read on <date>" and a "Read again" button. Only the latest five reads are kept for each job; older ones are removed when a new one is saved. When any record changed after the read (confirming or rejecting a record counts as a change), or a record the read rests on was removed or rejected, the screen says "Your profile has changed since this read." A rejected record is never listed under "What supports this". Each record listed there shows whether it is confirmed ("Confirmed" or "Not confirmed yet") and its source words, so a verdict that rests on facts nobody has confirmed is plain to see.
 
 ## What it does to the job
-- Claude can take a minute, so after it answers the job is read again. If it was removed meanwhile, nothing is saved. Otherwise the read is saved, and the job is changed only if its stored tier was set by the app, and then only its tier, reason and next step; anything the person changed meanwhile (status, contact, tier) stays. Reading pasted posting text likewise changes only requirements, questions and empty company, role, location, pay and date.
+- Claude can take a minute, so after it answers the job is read again. If it was removed meanwhile, nothing is saved. Otherwise the read is saved, and the job is changed only if its stored tier was set by the app, and then only its tier, reason and next step (the next step only while the status is To apply: past it, the next step follows the status); anything the person changed meanwhile (status, contact, tier) stays. Reading pasted posting text likewise changes only requirements, questions and empty company, role, location, pay and date.
 - When the app set the tier: the tier becomes 1 (apply), 2 (apply with a referral) or 4 (skip), the reason is the fit's reason, and the next step is always one of three fixed steps: "Tailor your resume and apply", "Find someone at <company> who can refer you" or "Nothing to do". Claude is not asked for a next step, and any it gives is ignored, because its prompt holds the posting and a posting must never be able to put an instruction on the person's Today list.
 - When the person set the tier, nothing on the job is changed. Claude's reason is shown as "Claude's read: <reason>".
 
@@ -37,6 +37,9 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 - A job with no requirements (added by hand): "Paste the posting text to get a fit read." with a paste box that reads the posting into the same job.
 - Claude not available, declined, busy or an answer that does not fit: the screen says so in plain words, nothing is saved, and the job and the tracker are unchanged.
 - A failed save says "That didn't save. Check your connection and try again."
+
+## For a screen reader
+- Reading the fit or a pasted posting says "Claude is reading. This can take a minute." when it starts, and "Claude has read the fit. The answer is under the job title.", "Claude has read the posting." or "That didn't finish. The message on the screen says why." when it ends.
 
 ## Getting there
 - A job's row on the Jobs screen links to `#/targets/<id>`. "Back to jobs" returns to `#/targets`. An unknown id says "This job isn't here any more."
