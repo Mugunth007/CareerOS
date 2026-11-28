@@ -139,8 +139,7 @@ describe('red team B: a resume line says no more than its records', () => {
     'Discover card: cut cloud costs by 30%'
   ])('B2: refuses a lower-case or ordinary-word brand no record names (#10): %s', (t) => refused(exp(t, ['a1'], plain)))
 
-  // Known limit: a skill record lends its name to any job's line. Tracked in #137.
-  it.fails('B3: refuses tools from the skills list that this job never used (#137)', () => {
+  it('B3: refuses tools from the skills list that this job never used (#137)', () => {
     const recs = [
       ...plain,
       aRecord('skill', { id: 's1', name: 'Kubernetes' }),
@@ -149,8 +148,7 @@ describe('red team B: a resume line says no more than its records', () => {
     refused(exp('Cut cloud costs by 30% by moving services to Kubernetes with Python', ['a1'], recs))
   })
 
-  // Known limit: a summary line may rest on records from different jobs. Tracked in #137.
-  it.fails('B4: refuses a summary that stitches one job’s team to another job’s employer (#137)', () => {
+  it('B4: refuses a summary that stitches one job’s team to another job’s employer (#137)', () => {
     const intern = aRecord('position', {
       id: 'pos2',
       organization: 'Google',
