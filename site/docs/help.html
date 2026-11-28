@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Troubleshooting · CareerOS docs</title>
+<meta name="description" content="Answers to common problems with CareerOS: a page that won't load, links that won't read, usage limits, missing lines, restores, and how to give feedback.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231f6f5c'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' text-anchor='middle' fill='white'%3EC%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true">C</span>CareerOS</a>
+    <nav aria-label="Site">
+      <a href="./" aria-current="page">Docs</a>
+      <a class="hide-sm" href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a class="btn small" href="https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin">Get the plugin</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <!-- DOCS NAV: identical on every docs page; only aria-current moves. -->
+  <details class="docs-menu"><summary>Docs menu</summary>
+    <nav class="docs-nav" aria-label="Docs (menu)">
+      <p>Start</p>
+      <ul>
+        <li><a href="./">Overview</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+      </ul>
+      <p>Use</p>
+      <ul>
+        <li><a href="profile.html">Your profile</a></li>
+        <li><a href="jobs.html">Jobs and fit reads</a></li>
+        <li><a href="resume.html">Tailored resumes</a></li>
+        <li><a href="linkedin.html">LinkedIn edits</a></li>
+      </ul>
+      <p>Trust</p>
+      <ul>
+        <li><a href="honesty.html">How the checks work</a></li>
+        <li><a href="privacy.html">Privacy and your data</a></li>
+      </ul>
+      <p>Help</p>
+      <ul>
+        <li><a href="help.html" aria-current="page">Troubleshooting</a></li>
+      </ul>
+    </nav>
+  </details>
+  <nav class="docs-nav" aria-label="Docs">
+    <p>Start</p>
+    <ul>
+      <li><a href="./">Overview</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+    </ul>
+    <p>Use</p>
+    <ul>
+      <li><a href="profile.html">Your profile</a></li>
+      <li><a href="jobs.html">Jobs and fit reads</a></li>
+      <li><a href="resume.html">Tailored resumes</a></li>
+      <li><a href="linkedin.html">LinkedIn edits</a></li>
+    </ul>
+    <p>Trust</p>
+    <ul>
+      <li><a href="honesty.html">How the checks work</a></li>
+      <li><a href="privacy.html">Privacy and your data</a></li>
+    </ul>
+    <p>Help</p>
+    <ul>
+      <li><a href="help.html" aria-current="page">Troubleshooting</a></li>
+    </ul>
+  </nav>
+
+  <main id="main" class="doc">
+    <p class="eyebrow">Help</p>
+    <h1>Troubleshooting</h1>
+    <p class="lede">Answers to the problems people run into most, in the words CareerOS shows you. If yours isn't here, <a href="#feedback">tell us</a>.</p>
+
+    <h2 id="slow">The page says "This is taking longer than it should"</h2>
+    <p>Your CareerOS page couldn't start the app. First, reload the page.</p>
+    <p>If it stays like this, the app files may be missing or may not match the page. Update the CareerOS plugin (see <a href="getting-started.html#update">Keep it up to date</a>), then start a new chat and say <span class="say">update CareerOS</span>. If that doesn't help, <a href="https://github.com/kmanicka/CareerOS/issues">open an issue</a>.</p>
+    <p>If you see "CareerOS couldn't load your saved data. Check your connection.", check your connection and press "Try again".</p>
+
+    <h2 id="links">A link won't read</h2>
+    <p>If you see "Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.", CareerOS can't use Claude's browser where it is open now. Reading links needs all of these:</p>
+    <ul>
+      <li>the Claude desktop app;</li>
+      <li>CareerOS open in a chat, not in its own installed window;</li>
+      <li>the "Claude's browser" permission allowed.</li>
+    </ul>
+    <p>Anywhere else, copy the page's text and paste it into "Paste the page text" (on Profile) or "Paste the job posting" (on Jobs). It works the same way.</p>
+    <p>Other messages you may see:</p>
+    <ul>
+      <li>"Only links that start with https:// can be read." Use the https:// address of the page.</li>
+      <li>"Sign in to LinkedIn in the Claude app's browser, then try again." LinkedIn showed a sign-in page instead of your profile.</li>
+      <li>"That isn't your own LinkedIn profile, so CareerOS didn't read it." CareerOS reads only your own profile, signed in as yourself.</li>
+    </ul>
+
+    <h2 id="claude-busy">Claude is busy, or not available</h2>
+    <p>Reading and writing use your Claude account's usage, like any chat. Claude's usage limits apply, and a free plan's limits are lower. When you reach your plan's limit, CareerOS can't use Claude until the limit resets. You can still do things by hand.</p>
+    <ul>
+      <li>"Claude is busy. Try again in a minute." Wait a minute, then try again.</li>
+      <li>"That didn't work. Try again, or do this by hand." Something went wrong while Claude read or wrote. Try again.</li>
+    </ul>
+    <ul>
+      <li>"Claude isn't available in this view. You can still do this by hand." Claude can't be used where CareerOS is open. Open it in the Claude app.</li>
+      <li>"Claude is turned off for this page. You can still do this by hand." The permission to use Claude wasn't granted.</li>
+    </ul>
+    <p>Without Claude, you can still add facts by hand and add jobs by company and role. There is no fit read and no tailored resume until Claude is available.</p>
+
+    <h2 id="file">"We couldn't read text from this file"</h2>
+    <p>CareerOS reads PDF, Word (.docx) and text files. A scanned resume is a picture with no text in it, so it can't be read. Copy the text from your resume and paste it into "Paste your resume" instead. Pasted text needs at least 200 characters.</p>
+
+    <h2 id="left-out">A line or fact I expected was left out</h2>
+    <p>The checks leave out anything they can't tie to your own words. That is on purpose, but it can catch something true that your profile doesn't say yet.</p>
+    <ul>
+      <li><strong>A resume line:</strong> choose "Left out, and why" on the resume to see each line with its reason, such as a figure or name that isn't in the facts it rests on. If the line is true, choose "Add this to your profile", correct the words and save, then choose "Write it again".</li>
+      <li><strong>A fact from your resume:</strong> choose "Show what was left out" on Profile. A fact is left out when its words aren't in your resume. If it is true, use "Add by hand".</li>
+      <li><strong>A date:</strong> a date is kept only when its year is written in the fact's own words. Add it by editing the fact.</li>
+    </ul>
+    <p>See <a href="honesty.html">How the checks work</a> for every rule.</p>
+
+    <h2 id="pdf">PDF can't show some characters</h2>
+    <p>The PDF uses a standard font that can't show every character. If you see "PDF can't show some characters in your name. Download Word instead." or the same for your resume, choose "Download Word". Word is the better choice for applying anyway.</p>
+
+    <h2 id="restore">A restore stopped partway</h2>
+    <p>Keep the window open while a restore runs. If something fails partway, CareerOS tries to put back what was there before:</p>
+    <ul>
+      <li>"The restore didn't finish, so nothing here changed. Check your connection and restore again." Your data is as it was. Press "Restore" again.</li>
+      <li>"The restore stopped partway, so what's here is incomplete. Choose the same backup file and restore again." The file stays chosen, so you can press "Restore" again. Restoring over a partial restore ends with exactly what is in the backup.</li>
+    </ul>
+    <p>If "Delete everything" says "Not everything was deleted. Check your connection and press Delete everything again.", press it again. Deleting again is safe.</p>
+
+    <h2 id="outside-us">Does it work outside the US, or in other languages?</h2>
+    <p>CareerOS is built first for tech professionals in the US: English-language resumes on US Letter pages. Resumes are written in English only, and there is no language setting. You can use it elsewhere, but these limits apply:</p>
+    <ul>
+      <li>The resume files are US Letter size.</li>
+      <li>The checks are tuned for English. A figure written in another script's digits (such as Arabic-Indic or Devanagari) can't be compared, so a line with one is refused.</li>
+    </ul>
+
+    <h2 id="feedback">Give feedback or get help</h2>
+    <p>Something wrong, confusing or missing? Open the Feedback screen in CareerOS. Choose what kind of note it is, write it, and you see exactly what will be sent. "Open GitHub to send" opens a pre-filled public issue in your browser; press Submit there to post it. You need a GitHub account. Nothing from your profile, jobs or resumes is included, so leave out anything private.</p>
+    <p>You can also <a href="https://github.com/kmanicka/CareerOS/issues">open an issue on GitHub</a> directly.</p>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="privacy.html"><span>Previous</span>Privacy and your data</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>CareerOS is open source under the MIT license. It is not made by Anthropic.</p>
+    <nav aria-label="Footer">
+      <a href="../">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a href="https://github.com/kmanicka/CareerOS/issues">Feedback and help</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

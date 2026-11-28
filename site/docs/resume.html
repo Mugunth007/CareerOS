@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tailored resumes · CareerOS docs</title>
+<meta name="description" content="How CareerOS writes a resume for one job, what the marks mean, how to edit or leave things out, and how to download it as Word or PDF.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231f6f5c'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' text-anchor='middle' fill='white'%3EC%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true">C</span>CareerOS</a>
+    <nav aria-label="Site">
+      <a href="./" aria-current="page">Docs</a>
+      <a class="hide-sm" href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a class="btn small" href="https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin">Get the plugin</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <!-- DOCS NAV: identical on every docs page; only aria-current moves. -->
+  <details class="docs-menu"><summary>Docs menu</summary>
+    <nav class="docs-nav" aria-label="Docs (menu)">
+      <p>Start</p>
+      <ul>
+        <li><a href="./">Overview</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+      </ul>
+      <p>Use</p>
+      <ul>
+        <li><a href="profile.html">Your profile</a></li>
+        <li><a href="jobs.html">Jobs and fit reads</a></li>
+        <li><a href="resume.html" aria-current="page">Tailored resumes</a></li>
+        <li><a href="linkedin.html">LinkedIn edits</a></li>
+      </ul>
+      <p>Trust</p>
+      <ul>
+        <li><a href="honesty.html">How the checks work</a></li>
+        <li><a href="privacy.html">Privacy and your data</a></li>
+      </ul>
+      <p>Help</p>
+      <ul>
+        <li><a href="help.html">Troubleshooting</a></li>
+      </ul>
+    </nav>
+  </details>
+  <nav class="docs-nav" aria-label="Docs">
+    <p>Start</p>
+    <ul>
+      <li><a href="./">Overview</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+    </ul>
+    <p>Use</p>
+    <ul>
+      <li><a href="profile.html">Your profile</a></li>
+      <li><a href="jobs.html">Jobs and fit reads</a></li>
+      <li><a href="resume.html" aria-current="page">Tailored resumes</a></li>
+      <li><a href="linkedin.html">LinkedIn edits</a></li>
+    </ul>
+    <p>Trust</p>
+    <ul>
+      <li><a href="honesty.html">How the checks work</a></li>
+      <li><a href="privacy.html">Privacy and your data</a></li>
+    </ul>
+    <p>Help</p>
+    <ul>
+      <li><a href="help.html">Troubleshooting</a></li>
+    </ul>
+  </nav>
+
+  <main id="main" class="doc">
+    <p class="eyebrow">Use</p>
+    <h1>Tailored resumes</h1>
+    <p class="lede">CareerOS writes a resume for one job at a time. Claude suggests the lines. Code keeps a line only if it rests on facts in your profile and every figure and name in it is in those facts. You see every line before you download.</p>
+
+    <h2 id="write">Write a resume for a job</h2>
+    <p>Open a job and read its fit first (see <a href="jobs.html#fit">the fit read</a>). Then choose "Write resume" under "Tailored resume". Without a fit read, it says "Read the fit first."</p>
+    <p>Claude is given your profile (every fact you haven't rejected), the job, and the fit read. It is told to write only from your facts, keep your own wording and numbers, use the job's terms only where a fact supports them, put the lines that answer the core requirements first, and avoid empty adjectives. Claude writes only the summary, the experience lines and the skills. Your name, contact details, job titles, employers, dates, education and certifications come straight from your profile.</p>
+    <p>Each time you choose "Write it again", CareerOS saves a new version. "Compare with the previous version" shows what changed. The latest five versions are kept for each job.</p>
+
+    <h2 id="page">What's on the page</h2>
+    <p>The header is your name, then your location, email and phone, and your first two confirmed links. Then come these sections, empty ones left out, under the names applicant systems expect:</p>
+    <ul>
+      <li>Professional Summary</li>
+      <li>Work Experience, by position, current first. Each position shows its title, employer and dates on separate lines.</li>
+      <li>Earlier Experience, if you fold older roles (see <a href="#leave-out">below</a>)</li>
+      <li>Skills</li>
+      <li>Education</li>
+      <li>Certifications</li>
+    </ul>
+    <p>Education and certifications are written fresh from your profile each time, so a change you make there shows at once.</p>
+
+    <h2 id="marks">What the marks mean</h2>
+    <ul>
+      <li><strong>A mark in the margin</strong> means the line rests on a fact you haven't confirmed. A screen reader reads it as "Rests on a fact you haven't confirmed." The top of the resume counts these lines.</li>
+      <li><strong>"Confirm before sending"</strong> on a position heading or on the header means that position, or your name and contact details, aren't confirmed yet.</li>
+      <li><strong>"Your words"</strong> marks a line resting on a fact you described in your own words. Read those once more before you send.</li>
+    </ul>
+    <p>Click a line to see what it rests on: each fact and whether it is confirmed, with "Confirm" for one that isn't. Confirming updates the mark and the count at once.</p>
+
+    <h2 id="left-out">Lines the check left out</h2>
+    <p>When the check refuses some of Claude's lines, the resume says how many, for example "2 lines Claude suggested were left out because your profile doesn't support them." Choose "Left out, and why" to see each one with its reason. The reasons are:</p>
+    <ul>
+      <li>A name, figure or term in it isn't in the facts the line rests on. The word is named.</li>
+      <li>It uses the job's word, and none of the facts it rests on uses it.</li>
+      <li>It doesn't rest on facts that belong in that part of the resume.</li>
+      <li>It uses a word that says nothing your facts show, such as "results-driven".</li>
+      <li>It was too long, there were already enough lines in that part, or it repeated another line.</li>
+    </ul>
+    <p>If a left-out line is true, choose "Add this to your profile". Profile opens "Add by hand" with the line's words, for you to correct and save. Then write the resume again.</p>
+
+    <figure class="shot">
+      <div class="frame">
+        <picture>
+          <source srcset="../img/resume-checked-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="../img/resume-checked-light.png" width="1456" height="1827" loading="lazy" alt="A tailored resume for Jordan Rivera with a professional summary, three positions, skills and education. Below it, under Left out by the check, Claude's line about $3M ARR in one quarter is struck through, with the reason: a figure in it isn't in the facts this line rests on.">
+        </picture>
+      </div>
+      <figcaption>From the sample, where this list is called "Left out by the check": the fact said $2.4M in two quarters, so a line saying $3M in one quarter was refused.</figcaption>
+    </figure>
+
+    <h2 id="edit">Edit, move or remove lines</h2>
+    <p>Point at a line, or move keyboard focus into it, to see "Edit", "Move up", "Move down" and "Remove". On a touch screen they are always shown. After a move or a removal, a message offers "Undo".</p>
+    <p>An edit is checked when you leave the field. If it adds something your profile doesn't have, it isn't saved, and CareerOS says why, for example "This number isn't in your profile. Add the achievement first, or change the number." "Change it back" restores the last saved text.</p>
+    <p>Skills are names from your profile: you can remove or move them, not retype them. Education and certifications come from your profile and are changed there.</p>
+
+    <h2 id="leave-out">Leave things off this resume</h2>
+    <p>You may not want everything on every resume: an old role, a school, or a year that dates you. On one resume you can:</p>
+    <ul>
+      <li>"Leave out" a role, a school or a credential.</li>
+      <li>"Leave out dates" of a role, or "Leave out year" of a school or credential.</li>
+      <li>"Fold this and older roles": that role and every older one print under Earlier Experience, one line each ("Title, Employer"), with no dates and none of their lines.</li>
+    </ul>
+    <p>These are your choices only. Claude is never told about them, and nothing on the screen suggests what to leave out. Your profile and your fit reads stay exactly as they are; only how this resume prints changes. "Left out by you" lists each choice, with "Bring back". "Write it again" keeps the same choices.</p>
+
+    <h2 id="download">Download as Word or PDF</h2>
+    <p>Choose "Download". If any line is still marked, the dialog says how many need confirming before you send, for example "3 lines need confirming before you send this". It also lists anything you left off.</p>
+    <ul>
+      <li><strong>"Download Word"</strong> is the one to use. "The accessible format, with real headings and lists. Applicant systems read it best." It is one column on US Letter pages, with no tables, text boxes, images, headers or footers.</li>
+      <li><strong>"Download PDF"</strong> is for email and print. It has the same text, as real text, but it isn't tagged, so a screen reader gets no headings from it.</li>
+    </ul>
+    <p>The file is named after you and the company, such as <code>Jordan-Rivera-Harbor-Pay-resume.docx</code>. If the resume runs over two pages, the dialog says "This runs over two pages. Remove a few lines." You can still download it. If the PDF can't show a character in your resume, it says so and suggests Word.</p>
+    <p>Resumes are written in English only.</p>
+
+    <h3 id="parser">What an applicant system reads</h3>
+    <p>The download dialog has a closed section, "What an applicant system reads". Open it to see the text in both files, line by line, the way a resume parser takes it in: the header, each section name, each position's title, employer and dates on lines of their own, and your lines.</p>
+
+    <div class="callout warn">
+      <p>The checks are code, not a guarantee. Read every line before you send it. <a href="honesty.html#limits">What the checks can't catch</a>.</p>
+    </div>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="jobs.html"><span>Previous</span>Jobs and fit reads</a>
+      <a class="next" href="linkedin.html"><span>Next</span>LinkedIn edits</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>CareerOS is open source under the MIT license. It is not made by Anthropic.</p>
+    <nav aria-label="Footer">
+      <a href="../">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a href="https://github.com/kmanicka/CareerOS/issues">Feedback and help</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

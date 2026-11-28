@@ -4,7 +4,9 @@ A job search tool that won't lie for you.
 
 CareerOS is open source and costs nothing itself; it runs on your own Claude account, on the free plan or a paid one (see [What you need](#what-you-need)). It is for professionals in a career transition, whether you were laid off or are changing careers, and is built first for tech professionals in the US.
 
-![The CareerOS jobs list, with a fictional example profile](site/screenshot-targets.png)
+Website and user docs: **https://kmanicka.github.io/CareerOS/**
+
+![A tailored resume for a made-up person, and the line the check left out because its figure was not in the facts](site/img/resume-checked-light.png)
 
 ## Three promises
 
