@@ -70,6 +70,12 @@ test('the plugin page is a small shell page, and the release holds app.js, app.c
   assert.ok(!/opacity/.test(html), 'the late paragraph must be hidden, not transparent, so it is not read out at once')
   assert.ok(!/<html|<head|<body|<!doctype/i.test(html), 'the host adds the skeleton')
 
+  // The plugin ships the same app files as the release, and the skill publishes them from there (#116).
+  for (const f of ['app.js', 'app.css'])
+    assert.ok(
+      readFileSync(join(repo, 'plugin/careeros/app', f)).equals(readFileSync(join(release, f))),
+      `plugin/careeros/app/${f} differs from release/${f}`
+    )
   for (const f of ['app.js', 'app.css', 'release.html', 'app.js.sha256'])
     assert.ok(existsSync(join(release, f)), `release/${f} is missing`)
   assert.ok(!existsSync(join(release, 'careeros.html')), 'the personal page must not be in release/')
