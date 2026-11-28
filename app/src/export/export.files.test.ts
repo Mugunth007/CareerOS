@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { PDFDocument, PDFName, PDFString } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 import { FIT, RESUME_RECORDS } from '../test/fixtures/resumeFixtures'
 import type { Rec, ResumeDoc } from '../model/types'
@@ -47,6 +48,35 @@ describe('Word file', () => {
     expect(styles).toContain('Georgia')
     const numbering = await zip.file('word/numbering.xml')!.async('string')
     expect(numbering).toContain('w:val="bullet"')
+  })
+})
+
+describe('document language (#68)', () => {
+  it('Word declares en-US on the default run, so every paragraph inherits it, and in the core properties', async () => {
+    const zip = await JSZip.loadAsync(await bytesOf(await toDocx(layout(DOC, RESUME_RECORDS))))
+    const styles = await zip.file('word/styles.xml')!.async('string')
+    const defaults = styles.match(/<w:docDefaults>[\s\S]*?<\/w:docDefaults>/)![0]
+    expect(defaults).toMatch(/<w:rPrDefault>[\s\S]*<w:lang w:val="en-US"\/>/)
+    expect(await zip.file('word/document.xml')!.async('string')).not.toMatch(/<w:lang w:val="(?!en-US)/)
+    const core = await zip.file('docProps/core.xml')!.async('string')
+    expect(core).toContain('<dc:language>en-US</dc:language>')
+    expect(core).toContain('<dc:title>Jordan Rivera resume</dc:title>')
+    expect(core).toContain('<dc:creator>Jordan Rivera</dc:creator>')
+    expect(core).toMatch(/<dcterms:created xsi:type="dcterms:W3CDTF">\d{4}-\d\d-\d\dT[\d:]+Z<\/dcterms:created>/)
+  })
+  it('Word escapes a name with markup characters in the core properties', async () => {
+    const zip = await JSZip.loadAsync(await bytesOf(await toDocx({ name: 'Ann & <Bo>', contact: '', sections: [] })))
+    const core = await zip.file('docProps/core.xml')!.async('string')
+    expect(core).toContain('<dc:title>Ann &amp; &lt;Bo&gt; resume</dc:title>')
+  })
+  it('PDF sets /Lang (en-US) in the catalog and shows its title', async () => {
+    const res = await toPdf(layout(DOC, RESUME_RECORDS))
+    if (!res.ok) throw new Error('expected a pdf')
+    const pdf = await PDFDocument.load(await bytesOf(res.blob))
+    const lang = pdf.catalog.lookup(PDFName.of('Lang'), PDFString)
+    expect(lang.decodeText()).toBe('en-US')
+    expect(pdf.getTitle()).toBe('Jordan Rivera resume')
+    expect(pdf.catalog.getOrCreateViewerPreferences().getDisplayDocTitle()).toBe(true)
   })
 })
 

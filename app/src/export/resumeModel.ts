@@ -6,6 +6,12 @@ import type { Id, Position, Rec, ResumeDoc, ResumeLine, Section } from '../model
 // Section titles are the ones applicant tracking systems map, and a position's title, employer and dates are three
 // separate strings, so a parser never has to split a fused heading.
 
+/**
+ * The language both files declare, so a screen reader and a spell checker read them as English.
+ * CareerOS writes resumes in English only and has no language setting, so this is fixed.
+ */
+export const RESUME_LANG = 'en-US'
+
 const SECTIONS: Section[] = ['summary', 'experience', 'skills', 'education', 'credentials']
 /** @internal test seam */
 export const SECTION_TITLES: Record<Section, string> = {

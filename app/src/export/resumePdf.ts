@@ -1,5 +1,5 @@
 import { loadPdfLib } from '../libs'
-import { entryLines, type ResumePage } from './resumeModel'
+import { RESUME_LANG, entryLines, type ResumePage } from './resumeModel'
 
 /** `where`: the character that cannot be written is in the person's name, or somewhere else in the resume. */
 export type PdfResult =
@@ -13,8 +13,9 @@ const LEAD = 13.5
 const INDENT = 14
 
 /**
- * PDF: the same structure as the Word file, drawn as text in the standard Times fonts (never an image).
- * Pages are added as the text needs them; the caller says whether that is more than two.
+ * PDF: the same text and order as the Word file, drawn as text in the standard Times fonts (never an image).
+ * It is not tagged, so a screen reader gets no headings or list structure from it: Word is the accessible format.
+ * It does declare its language and title. Pages are added as the text needs them; the caller says whether that is more than two.
  * Returns `unsupported-characters` when any character is outside what the standard font can write.
  */
 export async function toPdf(page: ResumePage): Promise<PdfResult> {
@@ -44,7 +45,8 @@ export async function toPdf(page: ResumePage): Promise<PdfResult> {
   ]
   if (!strings.every((s) => writable(clean(s)))) return { ok: false, reason: 'unsupported-characters', where: 'resume' }
 
-  pdf.setTitle(`${clean(page.name)} resume`)
+  pdf.setTitle(`${clean(page.name)} resume`, { showInWindowTitleBar: true })
+  pdf.setLanguage(RESUME_LANG)
   let pg = pdf.addPage([W, H])
   let y = H - M
   const black = rgb(0, 0, 0)
