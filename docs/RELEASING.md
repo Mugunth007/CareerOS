@@ -23,7 +23,7 @@ For the maintainer. A release is a new plugin version: the plugin carries the pa
 1. Raise `version` in `app/package.json` and in `plugin/careeros/.claude-plugin/plugin.json` together.
 2. In `app`, run `npm run build:artifact`. It writes `release/app.js`, `release/app.css`, `release/app.js.sha256` and `release/release.html`, and writes the personal page, `app.js` and `app.css` to `plugin/careeros/app/`.
 3. Check it locally: `npm run preview:release` serves the release at http://localhost:5199, and `npm run e2e:release` tests it (no network needed; CI runs it too).
-4. Run `node plugin/check.mjs` from the repo root, then `npm run package:plugin` in `app`. It writes `plugin/dist/careeros.plugin`.
+4. Run `node plugin/check.mjs` from the repo root, then `npm run package:plugin` in `app`. It writes `plugin/dist/careeros.plugin`. A release publishes no artifact of its own: each person's page is published by the skill, which passes the capabilities in its SKILL.md block. If you ever republish the old release artifact (step 6), for example to fix its page, pass `capabilities: {}`. On a republish the Artifact tool keeps the declaration already stored when `capabilities` is left out, and `{}` clears it; the release artifact must declare none, since `release/release.html` is a plain page with no script.
 5. Merge, tag the merge commit `v<version>` and create a GitHub release with `plugin/dist/careeros.plugin` attached (`gh release create v<version> plugin/dist/careeros.plugin --target main`). The README and site link to `releases/latest/download/careeros.plugin`, so they follow each new release. Until the directory listing, people upload that file under Customize > Plugins > Add > Upload plugin.
 6. The old release artifact (the `Release:` line in SKILL.md) is no longer needed for setup. Keep it as it is, shared and with its 0.1.2 files, so nobody's list shows a broken page, and never publish `careeros.html` to it.
 7. Never open the release page's URL as your own CareerOS. Open your own copy by saying "open CareerOS" in a chat, like anyone else.
@@ -40,7 +40,7 @@ Three rules for every release:
 
 | File | Why it is committed |
 |---|---|
-| `release/release.html`, `release/app.js`, `release/app.css` | Publishing a release reads them (step 4 above), and `npm run e2e:release` tests them |
+| `release/release.html`, `release/app.js`, `release/app.css` | `plugin/check.mjs` checks the plugin page pins the SHA-256 of `app.js` and `app.css`, and `npm run e2e:release` tests them. `release/release.html` is the old release artifact's page (step 6) |
 | `release/app.js.sha256` | `plugin/check.mjs` compares it with `app.js`, so a bundle that is out of date with the source fails the check |
 | `plugin/careeros/app/careeros.html` | The plugin ships it. The skill publishes it as each person's own page. It pins the SHA-256 of `app.js` and `app.css` |
 | `plugin/careeros/app/app.js`, `plugin/careeros/app/app.css` | The plugin ships them, and the skill publishes them beside the page. Identical to `release/` (`plugin/check.mjs` checks) |

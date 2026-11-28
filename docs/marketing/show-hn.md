@@ -1,4 +1,4 @@
-Before posting: read Hacker News's Show HN guidelines (not checked), confirm the install wording, and make sure the repository is public and the README is current.
+Before posting: read Hacker News's Show HN guidelines (not checked), confirm the install wording, and make sure the README is current.
 
 Title: Show HN: CareerOS, a job search tool that won't lie for you
 
