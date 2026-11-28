@@ -386,6 +386,16 @@ export function pageText(page: ResumePage): string {
 }
 
 /**
+ * How many of the resume's lines rest on something the person has not confirmed, for the count on the screen. A
+ * position heading or the header is not a line: each carries its own "Confirm before sending" mark, so neither is
+ * counted here. The download still counts them (see needConfirming).
+ */
+export function unconfirmedLines(doc: ResumeDoc, records: Rec[]): number {
+  const groups = arrange(doc, records).sections.flatMap((s) => s.groups)
+  return groups.flatMap((g) => g.lines).filter((l) => !l.problem && l.line.needsConfirm).length
+}
+
+/**
  * How many lines that will be downloaded rest on something the person has not confirmed: the lines themselves, each
  * position heading built from an unconfirmed position, and the header (one item) when the person record is unconfirmed.
  */

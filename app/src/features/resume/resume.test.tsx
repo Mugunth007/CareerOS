@@ -193,7 +193,9 @@ describe('the resume panel', () => {
       expect(within(row).getByText("Rests on a fact you haven't confirmed.")).toBeTruthy()
       expect(within(row).queryByText('Confirm before sending')).toBeNull()
       expect(lineItem(/Raised trial-to-active/).classList.contains('marked')).toBe(false)
-      expect(screen.getByText("8 lines rest on facts you haven't confirmed")).toBeTruthy()
+      // Lines only: the two headings built from unconfirmed positions carry their own mark and are not counted (#9).
+      expect(screen.getByText("6 lines rest on facts you haven't confirmed")).toBeTruthy()
+      expect(screen.getAllByText('Confirm before sending').length).toBeGreaterThanOrEqual(2)
       fireEvent.click(within(row).getAllByRole('button')[0])
       const basis = within(row).getByRole('list', { name: 'What this line rests on' })
       expect(within(basis).getByText(/Led the migration to usage-based pricing: added/)).toBeTruthy()
@@ -202,7 +204,7 @@ describe('the resume panel', () => {
       await waitFor(() =>
         expect(lineItem(/Led the migration to usage-based pricing and added/).classList.contains('marked')).toBe(false)
       )
-      expect(screen.getByText("7 lines rest on facts you haven't confirmed")).toBeTruthy()
+      expect(screen.getByText("5 lines rest on facts you haven't confirmed")).toBeTruthy()
       expect((await repo.records.get('rec_ach_pricing'))!.prov.review).toBe('confirmed')
     })
     it('names a confirmed record as confirmed, with nothing to confirm', async () => {

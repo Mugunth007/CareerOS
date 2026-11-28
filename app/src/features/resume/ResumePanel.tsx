@@ -5,6 +5,7 @@ import {
   arrange,
   layout,
   needConfirming,
+  unconfirmedLines,
   pageText,
   type ArrLine,
   type ArrSection,
@@ -281,7 +282,9 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
   const arranged = useMemo(() => (doc ? arrange(doc, records) : null), [doc, records])
   const page = useMemo(() => (doc ? layout(doc, records) : null), [doc, records])
   const before = useMemo(() => (previous ? pageText(layout(previous, records)) : ''), [previous, records])
+  // The download counts every printed item to confirm; the screen counts lines, as its words say.
   const toConfirm = useMemo(() => (doc ? needConfirming(doc, records) : 0), [doc, records])
+  const linesToConfirm = useMemo(() => (doc ? unconfirmedLines(doc, records) : 0), [doc, records])
   const yourWords = useMemo(() => {
     const bridges = new Set(records.filter((r) => r.kind === 'achievement' && r.bridgeOf).map((r) => r.id))
     return doc ? doc.lines.filter((l) => l.restsOn.some((id) => bridges.has(id))).length : 0
@@ -348,7 +351,7 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
             )}
             {s.busy && <span className="hint">{WRITING}</span>}
           </div>
-          {toConfirm > 0 && <p className="resume-count">{unconfirmedCount(toConfirm)}</p>}
+          {linesToConfirm > 0 && <p className="resume-count">{unconfirmedCount(linesToConfirm)}</p>}
           {yourWords > 0 && <p className="hint">{yourWordsCount(yourWords)}</p>}
           {s.dropped !== null && s.dropped > 0 && <p className="hint">{droppedLines(s.dropped)}</p>}
           {s.left.length > 0 && <LeftOutList left={s.left} />}
