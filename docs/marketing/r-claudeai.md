@@ -16,6 +16,6 @@ The checks have known limits. A name in lower case, or a company whose name is a
 
 It does not apply to jobs for you, find jobs, or run mock interviews yet.
 
-It is MIT licensed and costs nothing itself; it needs a Claude account with a plan that can add plugins (tested so far on a paid plan only), and the desktop app to read links. I would like to hear what breaks or confuses you, especially the install.
+It is MIT licensed and costs nothing itself; it needs a Claude account with a plan that can add plugins (free or paid), and the desktop app to read links. I would like to hear what breaks or confuses you, especially the install.
 
 https://github.com/kmanicka/CareerOS
