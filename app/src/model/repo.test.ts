@@ -134,6 +134,65 @@ describe('repo operations', () => {
     expect(await repo.meta.get('linkedinEdits')).toBeNull()
   })
 
+  it('removeSource leaves nothing pointing at what it removed when a removal fails partway, and a retry finishes', async () => {
+    const position: Rec = {
+      id: 'p1',
+      kind: 'position',
+      organization: 'Acme',
+      title: 'PM',
+      updatedAt: T,
+      prov: { sourceId: 's1', quote: 'PM, Acme', review: 'unreviewed' }
+    }
+    const achievement: Rec = {
+      id: 'a1',
+      kind: 'achievement',
+      positionId: 'p1',
+      text: 'Led billing',
+      numbers: [],
+      updatedAt: T,
+      prov: { sourceId: 's1', quote: 'Led billing', review: 'unreviewed' }
+    }
+    // Fail the first, second, third ... removal in turn, until removing the source succeeds without a failure.
+    for (let failAt = 1; ; failAt++) {
+      const rt = localRuntime()
+      const repo = createRepo(rt.store)
+      await repo.sources.put(src('s1'))
+      await repo.records.put(position)
+      await repo.records.put(achievement)
+      await repo.records.put(skill('k1', 's1'))
+      await repo.meta.put('linkedin', { sourceId: 's1', headline: 'h' })
+      await repo.meta.put('linkedinEdits', { edits: [{ restsOn: ['p1'] }] })
+      const remove = rt.store.remove.bind(rt.store)
+      let n = 0
+      rt.store.remove = (async (c: string, id: string) => {
+        if (++n === failAt) throw new Error('store down')
+        return remove(c, id)
+      }) as typeof rt.store.remove
+      const failed = await repo.removeSource('s1').then(
+        () => false,
+        () => true
+      )
+      const ids = new Set((await repo.records.all()).map((r) => r.id))
+      const sourceThere = (await repo.sources.get('s1')) !== null
+      for (const r of await repo.records.all()) {
+        if (r.kind === 'achievement' && r.positionId) expect(ids.has(r.positionId), `failAt ${failAt}`).toBe(true)
+        expect(sourceThere, `failAt ${failAt}: ${r.id} outlived its source`).toBe(true)
+      }
+      if (await repo.meta.get('linkedin')) expect(sourceThere, `failAt ${failAt}`).toBe(true)
+      if (await repo.meta.get('linkedinEdits')) {
+        expect(await repo.meta.get('linkedin'), `failAt ${failAt}`).not.toBeNull()
+        expect(ids.has('p1'), `failAt ${failAt}`).toBe(true)
+      }
+      rt.store.remove = remove
+      await repo.removeSource('s1')
+      expect(await repo.sources.all()).toEqual([])
+      expect(await repo.records.all()).toEqual([])
+      expect(await repo.meta.get('linkedin')).toBeNull()
+      expect(await repo.meta.get('linkedinEdits')).toBeNull()
+      if (!failed) break
+    }
+  })
+
   it('latestFit returns the newest for that target', async () => {
     const repo = mk()
     await repo.fitReads.put(fit('f1', 't1', '2026-01-01T00:00:00.000Z'))

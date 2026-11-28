@@ -24,7 +24,11 @@ export interface Repo {
   setAnswer(a: EligibilityAnswer): Promise<void>
   removeAnswer(key: string): Promise<void>
   setReview(recordId: Id, review: Review): Promise<void>
-  removeSource(sourceId: Id): Promise<void> // also removes records that came from it
+  /**
+   * Also removes the records that came from it, and the LinkedIn snapshot and edits read from it. The source goes last,
+   * so after a failed write it is still there and removing it again finishes the job.
+   */
+  removeSource(sourceId: Id): Promise<void>
   latestFit(targetId: Id): Promise<FitRead | null>
   /** Keeps only the latest five fit reads and the latest five resumes for one job. */
   pruneVersions(targetId: Id): Promise<void>
@@ -82,14 +86,20 @@ export function createRepo(store: Runtime['store']): Repo {
       await records.put({ ...rec, updatedAt: new Date().toISOString(), prov: { ...rec.prov, review } })
     },
     async removeSource(sourceId) {
-      for (const r of await records.all()) if (r.prov.sourceId === sourceId) await records.remove(r.id)
-      await sources.remove(sourceId)
-      // The LinkedIn text kept for edits goes with the source it was read from.
+      // What points at something goes before what it points at, and the source goes last, so a write that fails
+      // partway leaves nothing pointing at a removed document, and removing the source again finishes the job.
+      // The LinkedIn text kept for edits goes with the source it was read from; its edits rest on its records.
       const snap = await store.get<{ sourceId?: string }>('meta', 'linkedin')
       if (snap && snap.sourceId === sourceId) {
-        await store.remove('meta', 'linkedin')
         await store.remove('meta', 'linkedinEdits')
+        await store.remove('meta', 'linkedin')
       }
+      const mine = (await records.all()).filter((r) => r.prov.sourceId === sourceId)
+      // An achievement points at its position, and "your words" at the fact it describes.
+      const pointsAt = (r: Rec) => r.kind === 'achievement' && (r.positionId !== undefined || r.bridgeOf !== undefined)
+      for (const r of mine) if (pointsAt(r)) await records.remove(r.id)
+      for (const r of mine) if (!pointsAt(r)) await records.remove(r.id)
+      await sources.remove(sourceId)
     },
     async latestFit(targetId) {
       const mine = (await fitReads.all()).filter((f) => f.targetId === targetId)
