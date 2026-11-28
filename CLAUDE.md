@@ -18,6 +18,6 @@ Labels: `owner-action` (the owner does it by hand), `roadmap` (a planned feature
 
 CircleCI runs on every push (`.circleci/config.yml`). On `main` it runs every unit test. On other branches it runs only the tests affected by the change.
 
-## Review panel
+## Personas
 
-Subagents in `.claude/agents/review-*.md` review the app from expert, domain and user-persona points of view. [docs/reviews/PANEL.md](docs/reviews/PANEL.md) lists them and how to run them; [docs/reviews/PROTOCOL.md](docs/reviews/PROTOCOL.md) is what each one follows.
+Subagents in `.claude/agents/<group>/` are reusable personas: experts, career specialists, hiring managers and job seekers. They can review the app, review a resume, coach, or role-play. [docs/personas/README.md](docs/personas/README.md) lists them and how to use them; [docs/reviews/PROTOCOL.md](docs/reviews/PROTOCOL.md) is what each one follows when it reviews CareerOS.

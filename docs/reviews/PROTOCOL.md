@@ -1,6 +1,6 @@
 # Review protocol for the CareerOS review panel
 
-Every reviewer in `.claude/agents/review-*.md` follows this protocol. Read it in full before you start.
+Every persona in `.claude/agents/` follows this protocol when it is asked to review CareerOS. Read it in full before you start. The roster is in [docs/personas/README.md](../personas/README.md).
 
 ## What CareerOS is
 
