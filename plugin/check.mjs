@@ -66,16 +66,9 @@ test('the plugin page pins the SHA-256 of release/app.js and release/app.css', (
 test('the committed release bundle is current', () => {
   const js = read(join(repo, 'release/app.js'))
   assert.ok(js.includes('`' + appVersion + '`') || js.includes(`"${appVersion}"`), `release/app.js does not contain version ${appVersion}: rebuild with npm run build:artifact`)
-  const lock = json(join(repo, 'app/package-lock.json'))
-  const v = (name) => lock.packages[`node_modules/${name}`].version
-  const urls = [
-    `https://cdn.jsdelivr.net/npm/pdfjs-dist@${v('pdfjs-dist')}/build/pdf.min.mjs`,
-    `https://cdn.jsdelivr.net/npm/pdfjs-dist@${v('pdfjs-dist')}/build/pdf.worker.min.mjs`,
-    `https://cdn.jsdelivr.net/npm/mammoth@${v('mammoth')}/mammoth.browser.min.js`,
-    `https://cdn.jsdelivr.net/npm/docx@${v('docx')}/dist/index.mjs`,
-    `https://cdn.jsdelivr.net/npm/pdf-lib@${v('pdf-lib')}/dist/pdf-lib.esm.min.js`
-  ]
-  for (const u of urls) assert.ok(js.includes(u), `release/app.js does not load ${u}`)
+  // The libraries and fonts are bundled (#61): the app loads nothing from another host.
+  assert.ok(!js.includes('cdn.jsdelivr.net/npm/'), 'release/app.js still loads code from jsDelivr: rebuild with npm run build:artifact')
+  for (const host of ['fonts.googleapis.com', 'fonts.gstatic.com']) assert.ok(!read(htmlPath).includes(host), `the plugin page still asks ${host}`)
   // The build records the SHA-256 of app.js. A bundle committed without the build that made it fails here.
   const shaFile = join(repo, 'release/app.js.sha256')
   assert.ok(existsSync(shaFile), 'release/app.js.sha256 is missing: rebuild with npm run build:artifact')
@@ -110,7 +103,8 @@ test('the plugin carries app.js and app.css equal to release/, and no other larg
     assert.ok(readFileSync(p).equals(readFileSync(join(repo, 'release', f))), `plugin/careeros/app/${f} differs from release/${f}: rebuild with npm run build:artifact`)
   }
   for (const f of all()) {
-    if (f === join(plugin, 'app/app.js')) continue // the app itself; the directory holds files over 256 KB for a reviewer
+    // The app itself, with its libraries and fonts bundled; the directory holds files over 256 KB for a reviewer.
+    if (f === join(plugin, 'app/app.js') || f === join(plugin, 'app/app.css')) continue
     assert.ok(statSync(f).size <= 256 * 1024, `${relative(repo, f)} is over 256 KB`)
   }
 })
