@@ -3,7 +3,7 @@ import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Position, Rec } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { Banner, Button, Empty, Entry, EntryList, focusSoon, useToast } from '../../ui'
+import { Banner, Button, Empty, Entry, EntryList, focusSoon, useToast, type FocusTarget } from '../../ui'
 import { labelOf, titleOf } from '../../domain/labels'
 import { EditsPanel } from '../linkedin'
 import { AnswersPanel } from '../fit'
@@ -111,6 +111,14 @@ export function ProfileScreen({
   const [showLeft, setShowLeft] = useState(false)
   const [showRejected, setShowRejected] = useState(false)
   const toast = useToast()
+  const page = useRef<HTMLElement>(null)
+  /** A record's row in its section, found again after the list is drawn: where focus goes when it is put back. */
+  const recordRow =
+    (id: string | undefined): FocusTarget =>
+    () =>
+      Array.from(page.current?.querySelectorAll<HTMLElement>('[data-item]') ?? [])
+        .find((el) => el.getAttribute('data-item') === id)
+        ?.querySelector<HTMLElement>('.entry-row')
   /** Confirms records, then offers to undo: each goes back to the review it had. */
   const confirmWithUndo = async (ids: string[]) => {
     const prev = ids.flatMap((id) => {
@@ -119,13 +127,18 @@ export function ProfileScreen({
     })
     const one = ids.length === 1 ? s.records.find((x) => x.id === ids[0]) : undefined
     if (await s.confirm(ids))
-      toast.show(confirmedToast(ids.length, one && labelOf(one)), { label: UNDO, run: () => void s.restore(prev) })
+      toast.show(confirmedToast(ids.length, one && labelOf(one)), {
+        label: UNDO,
+        run: () => void s.restore(prev),
+        focus: recordRow(ids[0])
+      })
   }
   const rejectWithUndo = async (r: Rec) => {
     if (await s.reject(r.id))
       toast.show(rejectedToast(labelOf(r)), {
         label: UNDO,
-        run: () => void s.restore([{ id: r.id, review: r.prov.review }])
+        run: () => void s.restore([{ id: r.id, review: r.prov.review }]),
+        focus: recordRow(r.id)
       })
   }
   const s = useStore(store)
@@ -194,7 +207,7 @@ export function ProfileScreen({
     .filter((x) => x.ids.length > 0)
 
   return (
-    <main className="page profile">
+    <main ref={page} className="page profile">
       <h1>{PROFILE}</h1>
       {s.loadError && <LoadFailed onRetry={() => void s.load()} />}
       <p className="lede">{INTRO}</p>
@@ -309,7 +322,11 @@ export function ProfileScreen({
                       <Button
                         aria-label={bringBackLabel(labelOf(r))}
                         disabled={s.busy}
-                        onClick={() => void s.restore([{ id: r.id, review: 'unreviewed' }])}
+                        onClick={() => {
+                          // The fact leaves this list and goes back to its section: focus goes with it.
+                          void s.restore([{ id: r.id, review: 'unreviewed' }])
+                          focusSoon(recordRow(r.id))
+                        }}
                       >
                         {BRING_BACK}
                       </Button>

@@ -86,7 +86,7 @@ export function TargetScreen({
           >
             {READ_PASTED}
           </Button>
-          {s.busy && <span className="hint">{READING}</span>}
+          {s.reading && <span className="hint">{READING}</span>}
         </div>
       </div>
     )
@@ -108,7 +108,7 @@ export function TargetScreen({
           <Button variant="primary" disabled={s.busy} onClick={() => void s.read()}>
             {READ_THE_FIT}
           </Button>
-          {s.busy && <span className="hint">{READING}</span>}
+          {s.reading && <span className="hint">{READING}</span>}
         </div>
         <ResumeNeedsFit />
       </div>
@@ -122,6 +122,7 @@ export function TargetScreen({
           records={s.records}
           changed={s.changed}
           busy={s.busy}
+          reading={s.reading}
           answers={s.answers}
           onAgain={() => void s.read()}
           onAnswer={(id, a) => void s.answer(id, a)}

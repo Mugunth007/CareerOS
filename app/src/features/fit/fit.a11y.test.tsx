@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AiError } from '../../ai/errors'
 import { ACME_TEXT, setup } from '../../test/screens/fit'
@@ -31,5 +31,18 @@ describe('the fit, for a screen reader (#67)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Read pasted posting' }))
     expect(said()).toBe(READING)
     await waitFor(() => expect(said()).toBe(POSTING_READ_DONE))
+  })
+  it('says Claude is reading only while it reads, not while an answer is saved (#126)', async () => {
+    const { mount } = await setup()
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Read the fit' }))
+    expect(screen.getByText(READING, { selector: '.hint' })).toBeTruthy()
+    await screen.findByRole('heading', { name: /Apply|Skip this one/ })
+    await waitFor(() => expect(screen.queryByText(READING, { selector: '.hint' })).toBeNull())
+    const must = within(screen.getByRole('region', { name: 'Must have' }))
+    fireEvent.click(must.getByRole('button', { name: /^No: / }))
+    expect((screen.getByRole('button', { name: 'Read again' }) as HTMLButtonElement).disabled).toBe(true) // saving
+    expect(screen.queryByText(READING, { selector: '.hint' })).toBeNull()
+    await screen.findByRole('heading', { name: 'Skip this one' })
   })
 })
