@@ -1,9 +1,9 @@
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 import { FIT, RESUME_RECORDS } from '../test/fixtures/resumeFixtures'
-import type { ResumeDoc } from '../model/types'
-import { DOC, L, LINES, bytesOf, flat, inOrder, readBack, withRec } from '../test/export'
-import { layout } from './resumeModel'
+import type { Rec, ResumeDoc } from '../model/types'
+import { DOC, L, LINES, bytesOf, flat, inOrder, readBack, readLines, withRec } from '../test/export'
+import { entryLines, layout } from './resumeModel'
 import { toDocx } from './resumeDocx'
 import { toPdf } from './resumePdf'
 
@@ -19,7 +19,10 @@ describe('Word file', () => {
       ...page.sections
         .flatMap((s) => [
           s.title,
-          ...s.groups.flatMap((g) => [g.heading ?? '', ...(s.style === 'inline' ? [g.lines.join(', ')] : g.lines)])
+          ...s.groups.flatMap((g) => [
+            ...(g.entry ? entryLines(g.entry) : []),
+            ...(s.style === 'inline' ? [g.lines.join(', ')] : g.lines)
+          ])
         ])
         .filter(Boolean)
     ]
@@ -56,21 +59,27 @@ describe('PDF file', () => {
     const text = await readBack(res.blob, 'resume.pdf')
     const parts = [
       'Jordan Rivera',
-      'Summary',
+      'Professional Summary',
       LINES[0].text,
-      'Experience',
-      'Senior Product Manager, Monetization · Northwind Labs · Jan 2025 – Present',
+      'Work Experience',
+      'Senior Product Manager, Monetization',
+      'Northwind Labs',
+      'Jan 2025 - Present',
       LINES[1].text,
-      'Product Manager, Growth · Northwind Labs · Mar 2023 – Dec 2024',
+      'Product Manager, Growth',
+      'Northwind Labs',
+      'Mar 2023 - Dec 2024',
       LINES[2].text,
-      'Product Manager, Dashboards · Acme Analytics · Jan 2022 – Feb 2023',
+      'Product Manager, Dashboards',
+      'Acme Analytics',
+      'Jan 2022 - Feb 2023',
       LINES[3].text,
       'Skills',
       'SQL, Pricing and packaging',
       'Education',
       LINES[6].text,
       LINES[7].text,
-      'Credentials',
+      'Certifications',
       LINES[8].text
     ]
     inOrder(text, parts)
@@ -107,7 +116,7 @@ describe('PDF file', () => {
     if (!three.ok) throw new Error('expected a pdf')
     expect(three.pages).toBeGreaterThan(2)
     const text = await readBack(three.blob, 'resume.pdf')
-    expect(text).toContain('Credentials') // nothing is cut off
+    expect(text).toContain('Certifications') // nothing is cut off
   })
   it('says unsupported-characters for a name the standard font cannot write', async () => {
     const records = withRec('rec_person', { name: 'Nguyễn Văn 王' })
@@ -161,5 +170,60 @@ describe('the Word file takes any name', () => {
   it('writes the name that the PDF cannot', async () => {
     const page = layout(DOC, withRec('rec_person', { name: 'Nguyễn Văn 王' }))
     expect(await readBack(await toDocx(page), 'resume.docx')).toContain('Nguyễn Văn 王')
+  })
+})
+
+// What a parser reads back (#69): each position's title, employer and dates come out of both files as lines of their
+// own, exactly as written, with the standard section names.
+describe('a parser reads title, employer and dates as separate lines', () => {
+  const pos = (id: string, title: string, organization: string, start?: string, end?: string): Rec => ({
+    id,
+    kind: 'position',
+    organization,
+    title,
+    start,
+    end,
+    prov: { sourceId: 's', quote: 'x', review: 'confirmed' },
+    updatedAt: 'x'
+  })
+  // The fixture's positions, plus one with only a start year, one with only an end month and one with years only.
+  const RECORDS: Rec[] = [
+    ...RESUME_RECORDS,
+    pos('p_years', 'Analyst', 'Harbor Bank', '2015', '2018-06'),
+    pos('p_start', 'Volunteer Coordinator', 'Food Share', '2014'),
+    pos('p_end', 'Intern', 'City Hall', undefined, '2013-08')
+  ]
+  const EXPECTED = [
+    ['Senior Product Manager, Monetization', 'Northwind Labs', 'Jan 2025 - Present'],
+    ['Product Manager, Growth', 'Northwind Labs', 'Mar 2023 - Dec 2024'],
+    ['Product Manager, Dashboards', 'Acme Analytics', 'Jan 2022 - Feb 2023'],
+    ['Analyst', 'Harbor Bank', '2015 - 2018'],
+    ['Volunteer Coordinator', 'Food Share', '2014'],
+    ['Intern', 'City Hall', 'Aug 2013']
+  ]
+  const SECTIONS = ['Professional Summary', 'Work Experience', 'Skills', 'Education', 'Certifications']
+  const check = (lines: string[]) => {
+    for (const [title, org, dates] of EXPECTED) {
+      const at = lines.indexOf(title)
+      expect(at, `"${title}" should be a line of its own`).toBeGreaterThan(-1)
+      expect(lines.slice(at, at + 3)).toEqual([title, org, dates])
+    }
+    let at = -1
+    for (const t of SECTIONS) {
+      const i = lines.indexOf(t)
+      expect(i, `"${t}" should be a line of its own, after the section before it`).toBeGreaterThan(at)
+      at = i
+    }
+    // No fused heading, no "From" or "Until" and no en dash anywhere below the contact line.
+    const body = lines.slice(lines.indexOf('Professional Summary')).join('\n')
+    expect(body).not.toMatch(/·|–|\bFrom \d|\bUntil \d|Credentials/)
+  }
+  it('in the Word file', async () => {
+    check(await readLines(await toDocx(layout(DOC, RECORDS)), 'resume.docx'))
+  })
+  it('in the PDF', async () => {
+    const res = await toPdf(layout(DOC, RECORDS))
+    if (!res.ok) throw new Error('expected a pdf')
+    check(await readLines(res.blob, 'resume.pdf'))
   })
 })

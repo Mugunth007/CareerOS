@@ -133,12 +133,18 @@ describe('the resume panel', () => {
     expect(screen.getByText('Jordan Rivera')).toBeTruthy()
     expect(screen.getByText(/Austin, TX · jordan.rivera@example.com/)).toBeTruthy()
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
-    expect(headings).toEqual(['Summary', 'Experience', 'Skills', 'Education', 'Credentials'])
+    expect(headings).toEqual(['Professional Summary', 'Work Experience', 'Skills', 'Education', 'Certifications'])
     const positions = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
     expect(positions).toEqual([
-      'Senior Product Manager, Monetization · Northwind Labs · Jan 2025 – Present',
-      'Product Manager, Growth · Northwind Labs · Mar 2023 – Dec 2024',
-      'Product Manager, Dashboards · Acme Analytics · Jan 2022 – Feb 2023'
+      'Senior Product Manager, Monetization',
+      'Product Manager, Growth',
+      'Product Manager, Dashboards'
+    ])
+    // Employer and dates sit on lines of their own under the title, as in the files.
+    const growth = screen.getByRole('heading', { level: 4, name: 'Product Manager, Growth' }).closest('.rentry')!
+    expect([...growth.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+      'Northwind Labs',
+      'Mar 2023 - Dec 2024'
     ])
     expect(screen.getByText('Master of Business Administration, Lakeshore University, 2023')).toBeTruthy()
   })
@@ -162,7 +168,7 @@ describe('the resume panel', () => {
     const { mount, repo, rt } = await setup()
     await buildResume(repo, rt, TARGET.id)
     mount()
-    expect(await screen.findByRole('region', { name: 'Experience' })).toBeTruthy()
+    expect(await screen.findByRole('region', { name: 'Work Experience' })).toBeTruthy()
   })
   it('shows a banner when a build cannot be saved', async () => {
     const { mount, repo } = await setup()
@@ -238,7 +244,7 @@ describe('the resume panel', () => {
         return el
       })
       expect(red.querySelector('del')?.textContent).toContain('and added')
-      expect(red.textContent).toContain('Senior Product Manager, Monetization · Northwind Labs · Jan 2025 – Present')
+      expect(red.textContent).toContain('Senior Product Manager, Monetization\nNorthwind Labs\nJan 2025 - Present')
       expect(red.textContent).toContain('Jordan Rivera')
     })
   })

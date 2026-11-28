@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { toDocx } from '../../export/resumeDocx'
 import { toPdf } from '../../export/resumePdf'
-import { fileNameFor, type ResumePage } from '../../export/resumeModel'
+import { fileNameFor, pageText, type ResumePage } from '../../export/resumeModel'
 import { LibraryLoadError } from '../../libs'
 import type { Runtime } from '../../runtime/types'
 import { Button, Drawer } from '../../ui'
@@ -13,6 +13,8 @@ import {
   NO_MAKER,
   NO_PDF_LINE,
   NO_PDF_NAME,
+  PARSER_PREVIEW,
+  PARSER_PREVIEW_HINT,
   TWO_PAGES,
   confirmCount,
   savedAs
@@ -98,6 +100,11 @@ export function DownloadDrawer({
             {savedAs(saved)}
           </p>
         )}
+        <details className="parser-preview">
+          <summary>{PARSER_PREVIEW}</summary>
+          <p className="hint">{PARSER_PREVIEW_HINT}</p>
+          <pre>{pageText(page)}</pre>
+        </details>
       </div>
     </Drawer>
   )

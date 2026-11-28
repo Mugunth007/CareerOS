@@ -1,12 +1,12 @@
 import { loadDocx } from '../libs'
-import type { ResumePage } from './resumeModel'
+import { entryLines, type ResumePage } from './resumeModel'
 
 const FONT = 'Georgia'
 const MARGIN = 1080 // 0.75 inch, in twentieths of a point
 const BULLETS = 'bullets'
 
 /**
- * Word: Letter, one column, real heading paragraphs, a real bullet list for experience lines, one serif font.
+ * Word: Letter, one column, real heading paragraphs, each position's title, employer and dates on lines of their own, a real bullet list for experience lines, one serif font.
  * No tables, text boxes, columns, images, headers or footers: applicant systems misread them.
  */
 export async function toDocx(page: ResumePage): Promise<Blob> {
@@ -21,8 +21,13 @@ export async function toDocx(page: ResumePage): Promise<Blob> {
   for (const s of page.sections) {
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(s.title)] }))
     for (const g of s.groups) {
-      if (g.heading)
-        children.push(new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun(clean(g.heading))] }))
+      // Title, employer and dates each in a paragraph of its own, so a parser reads three strings, not one to split.
+      if (g.entry) {
+        const [title, ...rest] = entryLines(g.entry)
+        children.push(new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun(clean(title))] }))
+        for (const part of rest)
+          children.push(new Paragraph({ keepNext: true, spacing: { after: 20 }, children: [new TextRun(clean(part))] }))
+      }
       if (s.style === 'inline') {
         if (g.lines.length > 0) children.push(para(g.lines.join(', ')))
       } else if (s.style === 'bullets') {

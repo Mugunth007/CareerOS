@@ -218,10 +218,14 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
                 <h3>{sec.title}</h3>
                 {sec.groups.map((g, i) => (
                   <div key={g.positionId ?? i} className="stack-tight">
-                    {g.heading && (
-                      <div className="rheading">
-                        <h4>{g.heading}</h4>
-                        {g.needsConfirm && <Tag tone="marker">{CONFIRM_BEFORE_SENDING}</Tag>}
+                    {g.entry && (
+                      <div className="rentry">
+                        <div className="rheading">
+                          <h4>{g.entry.title}</h4>
+                          {g.needsConfirm && <Tag tone="marker">{CONFIRM_BEFORE_SENDING}</Tag>}
+                        </div>
+                        {g.entry.organization && <p className="rentry-org">{g.entry.organization}</p>}
+                        {g.entry.dates && <p className="rentry-dates">{g.entry.dates}</p>}
                       </div>
                     )}
                     <Lines store={store} section={sec.section} lines={g.lines} />
