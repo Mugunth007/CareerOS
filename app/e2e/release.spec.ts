@@ -65,7 +65,8 @@ test('the release reads a PDF and a Word file and makes Word and PDF files, aski
 
   await page.goto('/#/profile')
   await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.docx'))
-  await expect(page.getByText(/from resume\.docx/)).toBeVisible()
+  // Scoped to the page content: the hidden live region says the same words.
+  await expect(page.locator('#content').getByText(/from resume\.docx/)).toBeVisible()
 
   expect(seen.elsewhere).toEqual([])
   expect(seen.errors).toEqual([])
