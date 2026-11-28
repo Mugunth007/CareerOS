@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Getting started · CareerOS docs</title>
+<meta name="description" content="What you need for CareerOS, how to install the plugin, open CareerOS, go through the first run and keep it up to date.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231f6f5c'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' text-anchor='middle' fill='white'%3EC%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true">C</span>CareerOS</a>
+    <nav aria-label="Site">
+      <a href="./" aria-current="page">Docs</a>
+      <a class="hide-sm" href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a class="btn small" href="https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin">Get the plugin</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <!-- DOCS NAV: identical on every docs page; only aria-current moves. -->
+  <details class="docs-menu"><summary>Docs menu</summary>
+    <nav class="docs-nav" aria-label="Docs (menu)">
+      <p>Start</p>
+      <ul>
+        <li><a href="./">Overview</a></li>
+        <li><a href="getting-started.html" aria-current="page">Getting started</a></li>
+      </ul>
+      <p>Use</p>
+      <ul>
+        <li><a href="profile.html">Your profile</a></li>
+        <li><a href="jobs.html">Jobs and fit reads</a></li>
+        <li><a href="resume.html">Tailored resumes</a></li>
+        <li><a href="linkedin.html">LinkedIn edits</a></li>
+      </ul>
+      <p>Trust</p>
+      <ul>
+        <li><a href="honesty.html">How the checks work</a></li>
+        <li><a href="privacy.html">Privacy and your data</a></li>
+      </ul>
+      <p>Help</p>
+      <ul>
+        <li><a href="help.html">Troubleshooting</a></li>
+      </ul>
+    </nav>
+  </details>
+  <nav class="docs-nav" aria-label="Docs">
+    <p>Start</p>
+    <ul>
+      <li><a href="./">Overview</a></li>
+      <li><a href="getting-started.html" aria-current="page">Getting started</a></li>
+    </ul>
+    <p>Use</p>
+    <ul>
+      <li><a href="profile.html">Your profile</a></li>
+      <li><a href="jobs.html">Jobs and fit reads</a></li>
+      <li><a href="resume.html">Tailored resumes</a></li>
+      <li><a href="linkedin.html">LinkedIn edits</a></li>
+    </ul>
+    <p>Trust</p>
+    <ul>
+      <li><a href="honesty.html">How the checks work</a></li>
+      <li><a href="privacy.html">Privacy and your data</a></li>
+    </ul>
+    <p>Help</p>
+    <ul>
+      <li><a href="help.html">Troubleshooting</a></li>
+    </ul>
+  </nav>
+
+  <main id="main" class="doc">
+    <p class="eyebrow">Start</p>
+    <h1>Getting started</h1>
+    <p class="lede">CareerOS comes as a plugin for Claude. You add the plugin once, then ask Claude to open CareerOS. It puts a private CareerOS page in your own Claude account and gives you the link.</p>
+
+    <h2 id="what-you-need">What you need</h2>
+    <ul>
+      <li><strong>A Claude account.</strong> CareerOS runs inside Claude. Reading a resume or a job uses your Claude account's usage, like any chat.</li>
+      <li><strong>A Claude plan that can add plugins, free or paid.</strong> CareerOS has been tested on a paid plan and on the free plan. Claude's usage limits apply, and a free plan's limits are lower.</li>
+      <li><strong>The Claude desktop app</strong>, if you want CareerOS to read job links and your LinkedIn profile. That works in a chat in the desktop app. Anywhere else, you paste the text instead.</li>
+    </ul>
+    <p>CareerOS is built first for tech professionals in the US: English-language resumes, on US Letter pages. CareerOS itself costs nothing and is open source. Any cost is your Claude plan's.</p>
+
+    <h2 id="install">Install the plugin</h2>
+    <ol>
+      <li>Download <a href="https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin"><code>careeros.plugin</code></a> from the latest release on GitHub.</li>
+      <li>In the Claude desktop app, open Customize &gt; Plugins &gt; Add &gt; Upload plugin.</li>
+      <li>Choose the file you downloaded.</li>
+    </ol>
+
+    <h2 id="open">Open CareerOS</h2>
+    <p>Start a new chat and say <span class="say">open CareerOS</span>.</p>
+    <p>Claude puts CareerOS in your own Claude account and gives you a link. The link is private to you. Claude may ask before it publishes the page to your account: read what it asks and decide. Next time, open the same link.</p>
+    <div class="callout">
+      <p>Reading job links and your LinkedIn profile works when CareerOS is open in a chat in the Claude desktop app. It does not work in CareerOS's own installed window, or outside the desktop app. There, paste the text instead.</p>
+    </div>
+
+    <h2 id="permissions">The permissions it asks for</h2>
+    <p>When CareerOS opens, Claude asks you to allow a few permissions: using Claude to read and write, storage in your account, your account id, installing as an app, downloads, and Claude's browser for reading pages. Each one is used only for what it is listed for, and you can say no to any of them. Without storage or your account id, CareerOS can't open, because it has nowhere to keep your data.</p>
+    <p>The full list, with what happens if you say no, is in <a href="privacy.html#permissions">Privacy and your data</a>. Inside CareerOS, the same list is on the "What CareerOS can do" screen, linked from the first screen and from Settings.</p>
+
+    <h2 id="first-run">The first run</h2>
+    <p>The first time, CareerOS takes you through three steps: "What are you looking for?", "Add your resume" and "Add one job". It says "This takes about ten minutes. You can stop and come back."</p>
+    <ol>
+      <li><strong>What are you looking for?</strong> Two boxes: "What kind of role do you want next?" and "Anything you won't accept? (pay, location, hours)". Fill them in and press "Continue", or press "Skip for now". What you write here is given to Claude when it reads how well a job fits you.</li>
+      <li><strong>Add your resume.</strong> Choose "Add a resume file" (PDF, Word or text) or "Paste your resume". Claude lists the facts it finds, and you check each one. If some were left out because their words were not in your resume, the step says how many and offers "Add by hand". You can add links and your LinkedIn profile later, on the Profile screen. See <a href="profile.html">Your profile</a>.</li>
+      <li><strong>Add one job.</strong> Add a link to a job posting, or paste its text. See <a href="jobs.html">Jobs and fit reads</a>.</li>
+    </ol>
+    <p>After you add the job, CareerOS takes you to it and starts the fit read once by itself. When the fit read is done, it offers "Write resume".</p>
+    <p>If you leave and come back, you return to the first step that isn't done. Every step also has "Set up later". If you choose it, the first run does not come back, and you can do each part from its own screen.</p>
+
+    <h2 id="sample">See a sample first</h2>
+    <p>Not ready to upload anything? Choose "See a sample first" on the first screen. It shows a made-up person, Jordan Rivera, and two made-up jobs: a checked resume with the line the check left out and why, and a job CareerOS tells Jordan to skip. Nothing is sent to Claude and nothing is saved. When you come back, you are at the same step.</p>
+
+    <h2 id="install-app">Install it as an app</h2>
+    <p>To give CareerOS its own window, open Settings in CareerOS and choose "Install as an app". This works in the Claude desktop app. Once it is done, Settings says "CareerOS is installed as an app."</p>
+    <p>In its own window, CareerOS can't read links. To add a job link or your LinkedIn profile, open CareerOS in a chat in the desktop app, or paste the text.</p>
+
+    <h2 id="update">Keep it up to date</h2>
+    <p>New versions of the plugin are on the <a href="https://github.com/kmanicka/CareerOS/releases">releases page</a>. When you have a new version of the plugin, start a new chat and say <span class="say">update CareerOS</span>. You keep the same link, and your data is still there.</p>
+    <p>To check, say <span class="say">is CareerOS up to date?</span> Claude compares your CareerOS page with the plugin's version and offers to update only if the plugin is newer. It updates only when you say yes. The running app also shows its version under App in Settings.</p>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="./"><span>Previous</span>Overview</a>
+      <a class="next" href="profile.html"><span>Next</span>Your profile</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>CareerOS is open source under the MIT license. It is not made by Anthropic.</p>
+    <nav aria-label="Footer">
+      <a href="../">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a href="https://github.com/kmanicka/CareerOS/issues">Feedback and help</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

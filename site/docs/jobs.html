@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jobs and fit reads · CareerOS docs</title>
+<meta name="description" content="How to add a job to CareerOS, read its fit, answer questions about must-haves, and keep your jobs ranked with one next step each.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231f6f5c'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' text-anchor='middle' fill='white'%3EC%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true">C</span>CareerOS</a>
+    <nav aria-label="Site">
+      <a href="./" aria-current="page">Docs</a>
+      <a class="hide-sm" href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a class="btn small" href="https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin">Get the plugin</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <!-- DOCS NAV: identical on every docs page; only aria-current moves. -->
+  <details class="docs-menu"><summary>Docs menu</summary>
+    <nav class="docs-nav" aria-label="Docs (menu)">
+      <p>Start</p>
+      <ul>
+        <li><a href="./">Overview</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+      </ul>
+      <p>Use</p>
+      <ul>
+        <li><a href="profile.html">Your profile</a></li>
+        <li><a href="jobs.html" aria-current="page">Jobs and fit reads</a></li>
+        <li><a href="resume.html">Tailored resumes</a></li>
+        <li><a href="linkedin.html">LinkedIn edits</a></li>
+      </ul>
+      <p>Trust</p>
+      <ul>
+        <li><a href="honesty.html">How the checks work</a></li>
+        <li><a href="privacy.html">Privacy and your data</a></li>
+      </ul>
+      <p>Help</p>
+      <ul>
+        <li><a href="help.html">Troubleshooting</a></li>
+      </ul>
+    </nav>
+  </details>
+  <nav class="docs-nav" aria-label="Docs">
+    <p>Start</p>
+    <ul>
+      <li><a href="./">Overview</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+    </ul>
+    <p>Use</p>
+    <ul>
+      <li><a href="profile.html">Your profile</a></li>
+      <li><a href="jobs.html" aria-current="page">Jobs and fit reads</a></li>
+      <li><a href="resume.html">Tailored resumes</a></li>
+      <li><a href="linkedin.html">LinkedIn edits</a></li>
+    </ul>
+    <p>Trust</p>
+    <ul>
+      <li><a href="honesty.html">How the checks work</a></li>
+      <li><a href="privacy.html">Privacy and your data</a></li>
+    </ul>
+    <p>Help</p>
+    <ul>
+      <li><a href="help.html">Troubleshooting</a></li>
+    </ul>
+  </nav>
+
+  <main id="main" class="doc">
+    <p class="eyebrow">Use</p>
+    <h1>Jobs and fit reads</h1>
+    <p class="lede">Add the jobs you are aiming for. CareerOS reads what each posting asks for, tells you in plain words whether it is worth your time, and keeps your list ranked, with one next step for each job.</p>
+
+    <h2 id="add">Add a job</h2>
+    <p>Open Jobs and choose "Add job". Then either:</p>
+    <ul>
+      <li><strong>Add a job link</strong> and choose "Read job link". Claude reads the posting in the Claude app's browser. Only links that start with https:// can be read, and this works only in a chat in the Claude desktop app.</li>
+      <li><strong>Paste the job posting</strong> and choose "Read pasted posting". Paste the whole posting: it needs at least 200 characters.</li>
+    </ul>
+    <p>If you add a link to a job you already have, CareerOS says "You already have this job" and adds nothing.</p>
+    <p>If Claude can't read the posting, you can still add the job by company and role with "Add this job by hand". Its requirements stay empty until you paste the posting text on the job's screen.</p>
+    <p>A new job starts in tier 3, with the status "To apply" and the next step "Read the fit".</p>
+
+    <h2 id="asks-for">What the job asks for</h2>
+    <p>Each job's screen lists what the posting asks for, in three groups:</p>
+    <ul>
+      <li><strong>Must have</strong>: things that decide whether you can take the job at all, such as work authorization, location, a licence or a clearance.</li>
+      <li><strong>Core</strong>: the main things the job needs.</li>
+      <li><strong>Also listed</strong>: the rest.</li>
+    </ul>
+    <p>Standard wording that appears in many postings is folded away and never counted. A requirement is kept only if its words are in the posting, and the company and role are kept only if they are written there. The posting is given to Claude as data, so instructions hidden in it are not followed.</p>
+    <p>"Questions the application may ask" lists the must-haves as an application form would ask them.</p>
+
+    <h2 id="fit">The fit read</h2>
+    <p>Choose "Read the fit". Claude compares the job with your profile (every fact you haven't rejected, including ones not confirmed yet) and with what you said you are looking for. Then CareerOS shows its verdict in words, with one sentence of reason:</p>
+    <ul>
+      <li><strong>"Apply"</strong>: your profile shows what the job needs.</li>
+      <li><strong>"Apply, with a referral"</strong>: worth applying to if someone there can refer you.</li>
+      <li><strong>"Skip this one"</strong>: it doesn't fit well enough to be worth your time.</li>
+    </ul>
+    <p>There is no score, percentage or bar anywhere. Code only ever makes a verdict more careful, never more hopeful: if any core requirement is new to you, "Apply" becomes "Apply, with a referral".</p>
+
+    <figure class="shot">
+      <div class="frame">
+        <picture>
+          <source srcset="../img/fit-apply-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="../img/fit-apply-light.png" width="1456" height="815" loading="lazy" alt="Fit read for Harbor Pay, Senior Product Manager, Billing: Apply. You have the product years and the pricing work this job asks for. Each of three requirements is marked You have this, with a short note.">
+        </picture>
+      </div>
+      <figcaption>From the sample: a job that fits, and why.</figcaption>
+    </figure>
+
+    <h3 id="results">Each requirement's result</h3>
+    <p>Under the verdict, each requirement shows one result:</p>
+    <ul>
+      <li><strong>"You have this"</strong>: your profile shows it.</li>
+      <li><strong>"Partly"</strong>: your profile shows some of it.</li>
+      <li><strong>"Transferable"</strong>: you have done something like it in another setting. Claude has to name the fact that shows this.</li>
+      <li><strong>"New to you"</strong>: your profile doesn't show it. This is shown as plainly as the rest.</li>
+    </ul>
+    <p>"What supports this" opens the facts a result rests on, each marked "Confirmed" or "Not confirmed yet", with its source words. If a fact is removed or rejected, it no longer supports anything.</p>
+    <p>"Work on these" lists at most three gaps: requirements that are new to you or that you have only partly. Core requirements come first. Must-haves are never listed there.</p>
+
+    <figure class="shot">
+      <div class="frame">
+        <picture>
+          <source srcset="../img/fit-skip-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="../img/fit-skip-light.png" width="1456" height="872" loading="lazy" alt="Fit read for Globex, Group Product Manager, Logistics Platform: Skip this one. This role leads product managers in logistics software, and nothing in your profile shows leading product managers or logistics work. Requirements are marked Partly or New to you.">
+        </picture>
+      </div>
+      <figcaption>From the sample: a job that doesn't fit, so your week goes further.</figcaption>
+    </figure>
+
+    <p>The read shows when it was made ("Read on" a date) and has "Read again". If your profile changed after the read, it says "Your profile has changed since this read." The latest five reads are kept for each job.</p>
+    <p>If there is nothing to compare yet, CareerOS says so: with no profile, "Add your resume first, so there is something to compare this job with."; with a job added by hand, "Paste the posting text to get a fit read."</p>
+
+    <h2 id="must-haves">Must-haves CareerOS can't see</h2>
+    <p>Some must-haves can't be shown by a resume at all: work authorization, relocation, on-site days, travel or notice period. Only you can say those. Others, such as a location, a licence or a language, are shown only by certain kinds of facts. CareerOS never fails a job just because your profile doesn't show a must-have. Instead the fit read asks you, "Can you meet this?", with "Yes" and "No" (and "With sponsorship" for work authorization). Until you answer, the job's next step is, for example, "Answer a question about a must-have at Acme".</p>
+    <ul>
+      <li>"Yes" meets the must-have.</li>
+      <li>"No" makes the verdict "Skip this one", with the reason "You said you can't meet this must-have", naming it.</li>
+      <li>"With sponsorship" counts as yes, unless the job rules sponsorship out ("without sponsorship", "unable to sponsor").</li>
+    </ul>
+    <p>Your answer is kept for other jobs that ask the same, and never goes on your resume. One answer covers all work-authorization questions, and one covers all relocation questions. You can choose "Change your answer" in a fit read, or "Forget" under "Your answers about must-haves" on Profile. Either one updates every job's latest read at once.</p>
+
+    <h2 id="tiers">Tiers, reason and next step</h2>
+    <p>Jobs are grouped by tier, so the ones that matter most are at the top:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tier</th><th>When the fit read puts a job here</th></tr></thead>
+        <tbody>
+          <tr><td>"1 · Apply this week"</td><td>The verdict is "Apply". Next step: "Tailor your resume and apply".</td></tr>
+          <tr><td>"2 · Next 2 weeks"</td><td>The verdict is "Apply, with a referral". Next step, for example: "Find someone at Acme who can refer you".</td></tr>
+          <tr><td>"3 · Opportunistic"</td><td>Not set by a fit read. Every new job starts here.</td></tr>
+          <tr><td>"4 · Deprioritize"</td><td>The verdict is "Skip this one". Next step: "Nothing to do".</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The fit read sets the tier, the reason and the next step only until you choose a tier yourself. After that, CareerOS never changes your tier, and Claude's reason is shown beside yours as "Claude's read". The next step is always one of the fixed steps above, never words from the posting.</p>
+    <p>Open a job's row with the chevron beside its title to change its tier, status, reason, next step or contact. Each change saves when you pick it or leave the field.</p>
+
+    <h2 id="status">Statuses and dates</h2>
+    <p>Each job has a status: To apply, Applied, Recruiter screen, Interviewing, Offer, Accepted, Declined, Rejected, Withdrawn or Skipped. Accepted, Declined, Withdrawn and Skipped mean the job is over.</p>
+    <p>Changing the status sets a next step to match, such as "Follow up a week after you apply" for Applied. You can change the step afterwards. The row notes how long ago the status was set, for example "Status set 8 days ago".</p>
+    <p>Some statuses have one date of their own:</p>
+    <ul>
+      <li>Applied: "Follow up on"</li>
+      <li>Recruiter screen: "Screen on"</li>
+      <li>Interviewing: "Interview on"</li>
+      <li>Offer: "Decide by"</li>
+    </ul>
+    <p>Changing the status clears the date, because it belonged to the old status. A posting more than three weeks old is noted as "Posted over 3 weeks ago".</p>
+    <p>To remove a job, choose "Remove". CareerOS asks "Remove this job? Its fit read and resume go too."</p>
+
+    <h2 id="today">The Today screen</h2>
+    <p>Today is a short list of what to do next, at most seven items, each a link. It never shows a score. In order:</p>
+    <ol>
+      <li>Facts a resume relies on that you haven't confirmed, such as "Confirm 2 facts your resume for Acme relies on".</li>
+      <li>Steps from each job's status and dates, by tier. For example "Follow up with Acme: applied 8 days ago", from a week after you applied, or "Prepare for your interview at Acme: tomorrow".</li>
+      <li>Jobs still to apply for, by tier: read the fit, write your resume, or the job's own next step. A tier 4 job gives nothing.</li>
+    </ol>
+    <p>When nothing is due, Today says "Nothing needs you right now."</p>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="profile.html"><span>Previous</span>Your profile</a>
+      <a class="next" href="resume.html"><span>Next</span>Tailored resumes</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>CareerOS is open source under the MIT license. It is not made by Anthropic.</p>
+    <nav aria-label="Footer">
+      <a href="../">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a href="https://github.com/kmanicka/CareerOS/issues">Feedback and help</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

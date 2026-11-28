@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LinkedIn edits · CareerOS docs</title>
+<meta name="description" content="How CareerOS suggests new wording for your LinkedIn headline, About and positions, as before-and-after text for you to copy.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231f6f5c'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' text-anchor='middle' fill='white'%3EC%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true">C</span>CareerOS</a>
+    <nav aria-label="Site">
+      <a href="./" aria-current="page">Docs</a>
+      <a class="hide-sm" href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a class="btn small" href="https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin">Get the plugin</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <!-- DOCS NAV: identical on every docs page; only aria-current moves. -->
+  <details class="docs-menu"><summary>Docs menu</summary>
+    <nav class="docs-nav" aria-label="Docs (menu)">
+      <p>Start</p>
+      <ul>
+        <li><a href="./">Overview</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+      </ul>
+      <p>Use</p>
+      <ul>
+        <li><a href="profile.html">Your profile</a></li>
+        <li><a href="jobs.html">Jobs and fit reads</a></li>
+        <li><a href="resume.html">Tailored resumes</a></li>
+        <li><a href="linkedin.html" aria-current="page">LinkedIn edits</a></li>
+      </ul>
+      <p>Trust</p>
+      <ul>
+        <li><a href="honesty.html">How the checks work</a></li>
+        <li><a href="privacy.html">Privacy and your data</a></li>
+      </ul>
+      <p>Help</p>
+      <ul>
+        <li><a href="help.html">Troubleshooting</a></li>
+      </ul>
+    </nav>
+  </details>
+  <nav class="docs-nav" aria-label="Docs">
+    <p>Start</p>
+    <ul>
+      <li><a href="./">Overview</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+    </ul>
+    <p>Use</p>
+    <ul>
+      <li><a href="profile.html">Your profile</a></li>
+      <li><a href="jobs.html">Jobs and fit reads</a></li>
+      <li><a href="resume.html">Tailored resumes</a></li>
+      <li><a href="linkedin.html" aria-current="page">LinkedIn edits</a></li>
+    </ul>
+    <p>Trust</p>
+    <ul>
+      <li><a href="honesty.html">How the checks work</a></li>
+      <li><a href="privacy.html">Privacy and your data</a></li>
+    </ul>
+    <p>Help</p>
+    <ul>
+      <li><a href="help.html">Troubleshooting</a></li>
+    </ul>
+  </nav>
+
+  <main id="main" class="doc">
+    <p class="eyebrow">Use</p>
+    <h1>LinkedIn edits</h1>
+    <p class="lede">CareerOS can suggest new wording for your LinkedIn headline, About and position descriptions, aimed at the jobs you want most. You see each suggestion as before-and-after text and copy what you want into LinkedIn yourself.</p>
+
+    <h2 id="where">Where to find it</h2>
+    <p>LinkedIn edits are in the "LinkedIn" section on the Profile screen. Nothing there opens, clicks, types into or writes to LinkedIn.</p>
+
+    <h2 id="current">Your current LinkedIn text</h2>
+    <p>CareerOS needs to know what your LinkedIn says now. There are two ways:</p>
+    <ul>
+      <li><strong>Import your LinkedIn profile</strong> on Profile (see <a href="profile.html#linkedin">Reading your LinkedIn profile</a>). CareerOS keeps a copy of your headline, About and each position's description as they were read. Importing again replaces it.</li>
+      <li><strong>Paste them.</strong> Without an import, the section says "Import your LinkedIn profile first, or paste your current headline and About here." Paste them and choose "Save". Pasted text has no position descriptions, so only the headline and About get suggestions.</li>
+    </ul>
+
+    <h2 id="write">Write the edits</h2>
+    <p>Choose "Write edits for my target jobs". Claude is given:</p>
+    <ul>
+      <li>your profile (every fact you haven't rejected),</li>
+      <li>your current LinkedIn text,</li>
+      <li>the jobs you are going for: every job in tier 1, "Apply this week". If no job is in tier 1, every job.</li>
+    </ul>
+    <p>With no jobs at all, it says "Add a job you're aiming for first." and asks Claude nothing.</p>
+    <p>Claude is told to write only from your facts, keep your own wording and numbers, use the jobs' terms only where a fact supports them, change only the parts that need it, and keep within these lengths: a headline of at most 220 characters, an About of at most 2,600, and a position description of at most 2,000.</p>
+
+    <h2 id="checked">How the edits are checked</h2>
+    <p>Each suggestion goes through the same checks as a resume line (see <a href="honesty.html">How the checks work</a>). Every figure, name, tool and title in it must be in the facts it rests on.</p>
+    <ul>
+      <li>A headline is kept or dropped whole. Each part of it, between separators such as | or commas, is checked on its own.</li>
+      <li>In an About or a position description, each sentence is checked. Sentences that fail are cut, and the rest are kept in order. If every sentence fails, the edit is dropped.</li>
+      <li>A suggestion that is the same as your current text is dropped.</li>
+    </ul>
+    <p>When suggestions were dropped, the section says how many, for example "1 edit Claude suggested was left out because your profile doesn't support it."</p>
+
+    <h2 id="list">Read and copy each edit</h2>
+    <p>Each edit shows:</p>
+    <ul>
+      <li>which part it is for: "Headline", "About", or a position such as "Product Manager at Acme";</li>
+      <li>a redline: your current text against the suggested text, so you can see exactly what changes;</li>
+      <li>"What this rests on": the facts behind it, each with whether it is confirmed, and "Confirm" for those that aren't;</li>
+      <li>"Confirm before using", when any of those facts isn't confirmed yet;</li>
+      <li>"Copy", which puts the suggested text on your clipboard. If copying doesn't work, CareerOS shows the text in a box for you to select and copy.</li>
+    </ul>
+    <p>Then paste it into LinkedIn yourself. The edits are saved, so they are still there next time. If your LinkedIn text changes after they were written, the section says "Your LinkedIn text has changed since these were written." and offers "Write again".</p>
+
+    <div class="callout">
+      <p>CareerOS does not change LinkedIn for you. You copy each edit and paste it in. The section says "Applying these to LinkedIn for you is coming in an update."</p>
+    </div>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="resume.html"><span>Previous</span>Tailored resumes</a>
+      <a class="next" href="honesty.html"><span>Next</span>How the checks work</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>CareerOS is open source under the MIT license. It is not made by Anthropic.</p>
+    <nav aria-label="Footer">
+      <a href="../">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a href="https://github.com/kmanicka/CareerOS/issues">Feedback and help</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

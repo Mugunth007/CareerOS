@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy and your data · CareerOS docs</title>
+<meta name="description" content="Where CareerOS keeps your data, what is sent to Claude and when, the permissions it asks for, and how to back up, restore or delete everything.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231f6f5c'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' text-anchor='middle' fill='white'%3EC%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true">C</span>CareerOS</a>
+    <nav aria-label="Site">
+      <a href="./" aria-current="page">Docs</a>
+      <a class="hide-sm" href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a class="btn small" href="https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin">Get the plugin</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <!-- DOCS NAV: identical on every docs page; only aria-current moves. -->
+  <details class="docs-menu"><summary>Docs menu</summary>
+    <nav class="docs-nav" aria-label="Docs (menu)">
+      <p>Start</p>
+      <ul>
+        <li><a href="./">Overview</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+      </ul>
+      <p>Use</p>
+      <ul>
+        <li><a href="profile.html">Your profile</a></li>
+        <li><a href="jobs.html">Jobs and fit reads</a></li>
+        <li><a href="resume.html">Tailored resumes</a></li>
+        <li><a href="linkedin.html">LinkedIn edits</a></li>
+      </ul>
+      <p>Trust</p>
+      <ul>
+        <li><a href="honesty.html">How the checks work</a></li>
+        <li><a href="privacy.html" aria-current="page">Privacy and your data</a></li>
+      </ul>
+      <p>Help</p>
+      <ul>
+        <li><a href="help.html">Troubleshooting</a></li>
+      </ul>
+    </nav>
+  </details>
+  <nav class="docs-nav" aria-label="Docs">
+    <p>Start</p>
+    <ul>
+      <li><a href="./">Overview</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+    </ul>
+    <p>Use</p>
+    <ul>
+      <li><a href="profile.html">Your profile</a></li>
+      <li><a href="jobs.html">Jobs and fit reads</a></li>
+      <li><a href="resume.html">Tailored resumes</a></li>
+      <li><a href="linkedin.html">LinkedIn edits</a></li>
+    </ul>
+    <p>Trust</p>
+    <ul>
+      <li><a href="honesty.html">How the checks work</a></li>
+      <li><a href="privacy.html" aria-current="page">Privacy and your data</a></li>
+    </ul>
+    <p>Help</p>
+    <ul>
+      <li><a href="help.html">Troubleshooting</a></li>
+    </ul>
+  </nav>
+
+  <main id="main" class="doc">
+    <p class="eyebrow">Trust</p>
+    <h1>Privacy and your data</h1>
+    <p class="lede">What you add to CareerOS stays in your own Claude account. The people who made CareerOS receive none of it. This page says where your data lives, what is sent to Claude and when, and how to back it up or delete it.</p>
+
+    <h2 id="where">Where your data lives</h2>
+    <p>Everything you add is stored in your own Claude account, in storage that belongs to your CareerOS page: your profile, your sources, the jobs you add, fit reads, resumes, notes, what you are looking for, your LinkedIn text and edits, and your answers about must-haves.</p>
+    <p>There is no CareerOS server and no CareerOS account. Claude will not read your data back or summarise it in chat unless you ask.</p>
+
+    <h2 id="claude">What is sent to Claude, and when</h2>
+    <p>When you ask CareerOS to read a resume, read a job, read the fit, write a resume or suggest LinkedIn edits, the text that task needs is sent to Claude. Only that text is sent, and only when you ask. It is sent from your CareerOS page in your own Claude account, and Claude's own privacy terms apply to it.</p>
+    <p>We have not checked whether Claude handles this text exactly as it handles a message you type in a chat, for example in your history or your data settings. If that matters to you, read Claude's terms and settings.</p>
+    <p>Your answers about must-haves, such as work authorization or relocation, are not sent to Claude. They never go on a resume or into LinkedIn edits.</p>
+    <p>Rejected facts are never sent to Claude.</p>
+
+    <h2 id="nothing-else">Nothing else is collected</h2>
+    <ul>
+      <li>No telemetry, no analytics, no tracking.</li>
+      <li>Apart from Claude, CareerOS contacts no other service. Its code libraries (for reading and making PDF and Word files) and its typefaces are bundled into CareerOS itself, so nothing is loaded from another site.</li>
+      <li>The only other sites your browser opens are ones you choose: a job posting or page you add as a link, and GitHub when you send feedback.</li>
+      <li>A resume file you add is read in your browser from the file you pick.</li>
+    </ul>
+
+    <h2 id="links">Links and LinkedIn</h2>
+    <p>When you add a link, Claude reads that page in the Claude desktop app's browser. Nothing is written to the site.</p>
+    <p>For LinkedIn, CareerOS reads only your own profile, as you, when you ask. It checks first that the page shows the controls LinkedIn shows only to the profile's owner, and refuses anyone else's profile before reading more or saving anything. It never writes to LinkedIn. LinkedIn's terms restrict automated access to its site, so decide whether you are comfortable with that. You can paste your profile text instead.</p>
+
+    <h2 id="permissions">The permissions CareerOS asks for</h2>
+    <p>When CareerOS opens, Claude asks you to allow these permissions (Claude calls them capabilities). Each one is used only for what is listed with it, and you can say no to any of them. The same list is on the "What CareerOS can do" screen inside CareerOS, linked from Settings and from the first screen.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Permission</th><th>What uses it</th><th>If you say no</th></tr></thead>
+        <tbody>
+          <tr><td>Claude</td><td>Reading your resume, a job posting, a link or your LinkedIn profile into facts you check; the fit read for a job; writing tailored resume lines and LinkedIn edits. Only the text for that task is sent, when you ask for it. It uses your Claude account's usage.</td><td>Claude reads and writes nothing. You can still add facts and jobs by hand and see the sample, but there is no fit read and no tailored resume.</td></tr>
+          <tr><td>Storage</td><td>Keeping your profile, jobs, fit reads, resumes, notes and answers in your own Claude account, so they are there next time.</td><td>CareerOS can't open, because it has nowhere to keep your data.</td></tr>
+          <tr><td>Your account id</td><td>Keeping your data under your own account, apart from anyone else. CareerOS uses only the id.</td><td>CareerOS can't open, because it can't tell which data is yours.</td></tr>
+          <tr><td>Install as an app</td><td>"Install as an app" in Settings, which opens CareerOS in its own window of the Claude desktop app.</td><td>CareerOS stays a page in Claude. Everything else works the same.</td></tr>
+          <tr><td>Downloads</td><td>Saving a resume as a Word or PDF file, and saving a backup file, to your device.</td><td>Files don't save. Your resumes and data stay in CareerOS, where you can still read them.</td></tr>
+          <tr><td>Claude's browser</td><td>Opening a job link or a page you add and reading its text, and reading your own LinkedIn profile when you ask. It only opens and reads pages; it never writes to a site. It works in a chat in the Claude desktop app.</td><td>Paste the page text instead. Everything else works the same.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>CareerOS asks for nothing else.</p>
+
+    <h2 id="backup">Back up and restore</h2>
+    <p>Open Settings. Under "Your data":</p>
+    <ul>
+      <li><strong>"Export backup"</strong> saves one file, named like <code>careeros-backup-2026-11-28.json</code>, with everything you have added.</li>
+      <li><strong>"Restore backup"</strong> takes a backup file. CareerOS checks the file first, without touching your data. Then it says "Restoring replaces everything here with the backup." and asks you to confirm. Keep the window open until it finishes.</li>
+    </ul>
+    <div class="callout warn">
+      <p>A backup is a plain-text file, not encrypted. It holds every source text you gave CareerOS, your facts, jobs, fit reads, resumes, your limits, your LinkedIn text and your answers about must-haves such as work authorization. Anyone who can open the file can read all of it. Keep it somewhere only you can open. A downloaded resume is not encrypted either.</p>
+    </div>
+
+    <h2 id="delete">Delete everything</h2>
+    <p>In Settings, type DELETE and choose "Delete everything". This removes your resume facts, jobs, fit reads, resumes and answers from your Claude account. CareerOS keeps removing until each part of its storage is empty, then checks that nothing is left before it says "Everything is deleted." If it says not everything was deleted, press it again.</p>
+    <p>Delete everything can't reach files on your device. Backups and resumes you downloaded are ordinary files: delete those yourself. Export a backup first if you might want your data back.</p>
+
+    <h3 id="remove">Remove CareerOS</h3>
+    <ol>
+      <li>Export a backup if you want to keep your data.</li>
+      <li>In Settings, use "Delete everything".</li>
+      <li>Delete any backups and downloaded resumes you no longer want.</li>
+      <li>Remove the CareerOS page from your Claude account, and remove the plugin from Claude.</li>
+    </ol>
+
+    <h2 id="feedback">Feedback sent through GitHub</h2>
+    <p>The Feedback screen shows you exactly what will be sent, then opens a pre-filled GitHub issue in your browser. Your note is part of that page's address, so GitHub receives it as soon as the page opens, even if you never press Submit. It becomes a public issue only when you press Submit. Only your note, its kind, the CareerOS version and where it is running are included. Nothing from your profile, jobs or resumes is. Leave out anything private.</p>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="honesty.html"><span>Previous</span>How the checks work</a>
+      <a class="next" href="help.html"><span>Next</span>Troubleshooting</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>CareerOS is open source under the MIT license. It is not made by Anthropic.</p>
+    <nav aria-label="Footer">
+      <a href="../">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/kmanicka/CareerOS">GitHub</a>
+      <a href="https://github.com/kmanicka/CareerOS/issues">Feedback and help</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
