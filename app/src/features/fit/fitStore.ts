@@ -20,6 +20,8 @@ export interface FitState extends AsyncSlice {
   changed: boolean
   /** What the person has said about must-haves. */
   answers: EligibilityAnswer[]
+  /** Claude is reading the fit or a pasted posting. Answering or forgetting a must-have does not set this. */
+  reading: boolean
   load(): Promise<void>
   answer(requirementId: Id, answer: GateAnswer): Promise<boolean>
   forget(key: string): Promise<boolean>
@@ -46,7 +48,15 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
     }
 
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, aiNotice }
-    const write = (fn: () => Promise<void>) => runClaude(ctx, fn, [FitError])
+    const write = (fn: () => Promise<void>) =>
+      runClaude(ctx, async () => {
+        set({ reading: true })
+        try {
+          await fn()
+        } finally {
+          set({ reading: false })
+        }
+      }, [FitError])
 
     return {
       ...asyncSlice(set),
@@ -56,6 +66,7 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
       records: [],
       changed: false,
       answers: [],
+      reading: false,
       load: withLoad(ctx),
       answer: (requirementId, answer) => runSave(ctx, () => answerGate(repo, targetId, requirementId, answer)),
       forget: (key) => runSave(ctx, () => forgetAnswer(repo, key)),

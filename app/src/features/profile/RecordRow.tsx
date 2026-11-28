@@ -76,6 +76,7 @@ export function RecordRow({
   const extra = changed ? wordsNotInQuote(rec) : []
   return (
     <Entry
+      itemId={rec.id}
       defaultOpen={!!startBridge}
       title={titleOf(rec)}
       marked={unreviewed}

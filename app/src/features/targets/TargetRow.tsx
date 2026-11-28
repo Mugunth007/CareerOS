@@ -85,6 +85,7 @@ export function TargetRow({
 
   return (
     <Entry
+      itemId={t.id}
       title={title}
       href={`#/targets/${encodeURIComponent(t.id)}`}
       toggleLabel={editJob(title)}

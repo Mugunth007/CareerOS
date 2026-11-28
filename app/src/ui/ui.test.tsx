@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
@@ -200,6 +200,49 @@ describe('Toast', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(undone).toBe(1)
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  })
+  it('moves focus after Undo to what was put back, else to what had focus when the toast was shown (#126)', async () => {
+    function WithFocus() {
+      const toast = useToast()
+      return (
+        <>
+          <button onClick={() => toast.show('Removed', { label: 'Undo', run: () => {} })}>Remove</button>
+          <button
+            onClick={() =>
+              toast.show('Moved', {
+                label: 'Undo',
+                run: () => {},
+                focus: () => screen.getByRole('button', { name: 'Back' })
+              })
+            }
+          >
+            Move
+          </button>
+          <button>Back</button>
+        </>
+      )
+    }
+    render(
+      <>
+        <ToastHost />
+        <WithFocus />
+      </>
+    )
+    const focused = (name: string) =>
+      waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name })))
+    act(() => {
+      screen.getByRole('button', { name: 'Remove' }).focus()
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    })
+    screen.getByRole('button', { name: 'Undo' }).focus()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await focused('Remove')
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+    })
+    screen.getByRole('button', { name: 'Undo' }).focus()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await focused('Back')
   })
 })
 

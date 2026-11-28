@@ -1,9 +1,13 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { focusSoon, type FocusTarget } from './focus'
 import './Toast.css'
 
-/** A button on a toast, such as Undo. */
-type ToastAction = { label: string; run: () => void }
-type Item = { id: number; message: string; action?: ToastAction; ms: number }
+/**
+ * A button on a toast, such as Undo. The button goes away when it is used, so focus moves to `focus` (the item put
+ * back), or else to what had focus when the toast was shown.
+ */
+type ToastAction = { label: string; run: () => void; focus?: FocusTarget }
+type Item = { id: number; message: string; action?: ToastAction; ms: number; from?: HTMLElement }
 let items: Item[] = []
 let seq = 0
 const listeners = new Set<() => void>()
@@ -16,7 +20,9 @@ const snapshot = () => items
 
 /** Shows a message for four seconds, or ten when it has an action. It waits while the pointer or focus is on it. */
 function show(message: string, action?: ToastAction) {
-  items = [...items, { id: ++seq, message, ...(action ? { action } : {}), ms: action ? 10000 : 4000 }]
+  const el = document.activeElement
+  const from = action && el instanceof HTMLElement && el !== document.body ? el : undefined
+  items = [...items, { id: ++seq, message, ...(action ? { action, from } : {}), ms: action ? 10000 : 4000 }]
   emit()
 }
 function dismiss(id: number) {
@@ -75,8 +81,10 @@ function ToastItem({ item }: { item: Item }) {
           type="button"
           className="toast-action"
           onClick={() => {
-            item.action?.run()
+            const { run, focus } = item.action!
+            run()
             dismiss(item.id)
+            focusSoon(focus ?? (() => item.from))
           }}
         >
           {item.action.label}

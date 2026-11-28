@@ -99,11 +99,12 @@ function Lines({
       () => panel
     )
   }
-  /** Changes the lines, then offers to put them back as they were. */
-  const withUndo = async (message: string, fn: () => Promise<void>) => {
+  /** Changes the lines, then offers to put them back as they were. After Undo, focus goes to the line put back. */
+  const withUndo = async (message: string, fn: () => Promise<void>, focus: FocusTarget) => {
     const before = s.doc?.lines
     await fn()
-    if (before && !store.getState().saveError) toast.show(message, { label: UNDO, run: () => void s.restore(before) })
+    if (before && !store.getState().saveError)
+      toast.show(message, { label: UNDO, run: () => void s.restore(before), focus })
   }
   return (
     <ul ref={list} className="plain-list rlines">
@@ -117,9 +118,15 @@ function Lines({
           last={i === lines.length - 1}
           busy={s.busy}
           onEdit={(text) => s.edit(item.line.id, text)}
-          onRemove={() => void withUndo(LINE_REMOVED, () => s.remove(item.line.id)).then(() => removed(i))}
+          onRemove={() =>
+            void withUndo(LINE_REMOVED, () => s.remove(item.line.id), control(item.line.id, 'text')).then(() =>
+              removed(i)
+            )
+          }
           onMove={(dir) =>
-            void withUndo(LINE_MOVED, () => s.move(item.line.id, dir)).then(() => moved(item.line.id, dir))
+            void withUndo(LINE_MOVED, () => s.move(item.line.id, dir), control(item.line.id, 'text')).then(() =>
+              moved(item.line.id, dir)
+            )
           }
           onConfirm={(id) =>
             void s.confirm(id).then(() => focusSoon(control(item.line.id, 'confirm'), control(item.line.id, 'text')))
@@ -329,7 +336,7 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
             <Button variant="primary" disabled={s.busy} onClick={() => void s.build()}>
               {WRITE_RESUME}
             </Button>
-            {s.busy && <span className="hint">{WRITING}</span>}
+            {s.writing && <span className="hint">{WRITING}</span>}
           </div>
         </div>
       ) : (
@@ -346,7 +353,7 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
                 {COMPARE}
               </Button>
             )}
-            {s.busy && <span className="hint">{WRITING}</span>}
+            {s.writing && <span className="hint">{WRITING}</span>}
           </div>
           {toConfirm > 0 && <p className="resume-count">{unconfirmedCount(toConfirm)}</p>}
           {yourWords > 0 && <p className="hint">{yourWordsCount(yourWords)}</p>}

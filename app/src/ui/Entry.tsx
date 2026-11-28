@@ -15,9 +15,12 @@ export function Entry({
   aside,
   href,
   toggleLabel,
+  itemId,
   children
 }: {
   title: string
+  /** Set as `data-item`, so a screen can find this row again, for example to move focus to it. */
+  itemId?: string
   /** When set, the title is a link to this address and a separate chevron button opens the body. */
   href?: string
   /** The chevron button's name when `href` is set. */
@@ -47,7 +50,7 @@ export function Entry({
   const cls = ['entry', open ? 'open' : '', marked ? 'marked' : ''].filter(Boolean).join(' ')
   if (href) {
     return (
-      <div className={cls}>
+      <div className={cls} data-item={itemId}>
         <div className="entry-row linked">
           <div className="entry-main">
             <a className="entry-title" href={href}>
@@ -76,7 +79,7 @@ export function Entry({
     )
   }
   return (
-    <div className={cls}>
+    <div className={cls} data-item={itemId}>
       {expandable ? (
         <button type="button" className="entry-row" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
           {head}

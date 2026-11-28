@@ -79,6 +79,6 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - Both files carry exactly the checked lines and the headings from the profile, in the order shown. Read back with a text extractor (mammoth for Word, pdf.js for PDF), each position's title, employer and dates come out as three separate lines, as written.
 - The dialog has a closed "What an applicant system reads" section. Opened, it shows the text in both files, line by line, the way a resume parser takes it in: the header, each section name, each position's title, employer and dates on lines of their own, and the lines (skills joined by commas). It is the same text the comparison between versions uses.
 
-- After "Remove" or "Move up" / "Move down" on a line, a message ("Line removed", "Line moved") offers "Undo", which puts the version's lines back as they were.
+- After "Remove" or "Move up" / "Move down" on a line, a message ("Line removed", "Line moved") offers "Undo", which puts the version's lines back as they were, and focus goes to that line. "Claude is writing" shows beside the buttons only while Claude writes, not while a line is moved, removed, confirmed or put back.
 - A position's title line shows a plain-words title in brackets after the real title: "First Sergeant (operations and logistics lead for 140 staff)", with "US Army" and the dates on the lines below.
 - A line resting on a fact in the person's own words is tagged "Your words", and the panel counts them before download ("2 lines rest on facts in your own words. Read them once more before you send.").

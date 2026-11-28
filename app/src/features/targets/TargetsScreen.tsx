@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
-import { Button, Empty, EntryList } from '../../ui'
+import { Button, Empty, EntryList, focusSoon } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { AddTarget } from './AddTarget'
@@ -23,19 +23,29 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
   // The list comes first. The add form opens from "Add job", and is open from the start when there are no jobs yet.
   const [adding, setAdding] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
+  const page = useRef<HTMLElement>(null)
   const open = adding || (s.loaded && s.targets.length === 0)
+  // The form closes once a job is added: focus goes to the new job, else back to "Add job".
   const added = async (read: Promise<boolean>) => {
+    const before = new Set(s.targets.map((t) => t.id))
     const ok = await read
-    if (ok && adding) {
+    if (ok) {
       setAdding(false)
-      opener.current?.focus()
+      const id = store.getState().targets.find((t) => !before.has(t.id))?.id
+      focusSoon(
+        () =>
+          Array.from(page.current?.querySelectorAll<HTMLElement>('[data-item]') ?? [])
+            .find((el) => el.getAttribute('data-item') === id)
+            ?.querySelector<HTMLElement>('.entry-title'),
+        () => opener.current
+      )
     }
     return ok
   }
 
   const now = today()
   return (
-    <main className="page targets">
+    <main ref={page} className="page targets">
       <div className="targets-head">
         <h1>{JOBS}</h1>
         {!open && (

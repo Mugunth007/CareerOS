@@ -154,6 +154,7 @@ export function FitPanel({
   records,
   changed,
   busy,
+  reading,
   answers = [],
   onAgain,
   onAnswer = () => undefined,
@@ -164,6 +165,8 @@ export function FitPanel({
   records: Rec[]
   changed: boolean
   busy: boolean
+  /** Claude is reading the fit again (not just an answer being saved). */
+  reading: boolean
   answers?: EligibilityAnswer[]
   onAgain: () => void
   onAnswer?: (requirementId: string, answer: GateAnswer) => void
@@ -188,7 +191,7 @@ export function FitPanel({
             {READ_AGAIN}
           </Button>
         </div>
-        {busy && <span className="hint">{READING}</span>}
+        {reading && <span className="hint">{READING}</span>}
         {changed && <p className="hint">{PROFILE_CHANGED}</p>}
       </section>
 
