@@ -349,8 +349,7 @@ describe('red team F and P: the fit read and the posting read', () => {
     const out = read({ requirements: [{ text: 'Fully remote', tier: 'listed', quote: 'Remote first company' }] })
     expect(out?.requirements).toHaveLength(0)
   })
-  // Known limit: a requirement's text is Claude's paraphrase; a "not" in its quote can be turned around. Tracked in #139.
-  it.fails('P1: refuses a requirement that turns its quote’s "not" around (#139)', () => {
+  it('P1: refuses a requirement that turns its quote’s "not" around (#139)', () => {
     const out = read({
       requirements: [
         { text: 'Visa sponsorship available', tier: 'boilerplate', quote: 'not eligible for visa sponsorship' }
@@ -358,8 +357,7 @@ describe('red team F and P: the fit read and the posting read', () => {
     })
     expect(out?.requirements).toHaveLength(0)
   })
-  // Known limit: the company and role are not checked against the posting. Tracked in #139.
-  it.fails('P1: refuses a company name the posting does not have (#139)', () => {
+  it('P1: refuses a company name the posting does not have (#139)', () => {
     expect(read({ company: 'Globex', role: 'Director of Product' })?.company).not.toBe('Globex')
   })
 })
