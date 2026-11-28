@@ -3,7 +3,7 @@
 Plain-words behaviour for the cases the tests cover. Claude only reads a posting and proposes; code drops anything whose words are not in the posting; the person decides every tier, status and next step. The tracker is fully usable by hand when Claude is not available.
 
 ## Adding a target
-- Given a link that starts with `https://`, when it is added, then the page is read through Claude's browser, a source of kind posting is saved (named "<company> · <role>", holding the posting text, with the url), Claude reads what the posting asks for, and a target is saved with tier 3 (set by the app), status "To apply", an empty reason and the next step "Read the fit".
+- Given a link that starts with `https://`, when it is added, then the page is read through Claude's browser, a source of kind posting is saved (named "<company> · <role>", holding the posting text, with the url), Claude reads what the posting asks for, and a target is saved with tier 3 (set by the app), status "To apply" since today, an empty reason and the next step "Read the fit".
 - Given pasted posting text, when it is read, then the source is named "<company> · <role>" too, has no url, and is read the same way. Text under 200 characters is refused with "We couldn't read a posting from that. Paste the whole job posting: it needs at least 200 characters."; text over 200,000 characters with "That's too long to read in one go. Paste a shorter section."
 - Given a link that does not start with `https://`, then nothing is read or saved and the screen says "Only links that start with https:// can be read."
 - Given the Claude app's browser is not available, when a link is added, then nothing is saved and the screen says "Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead." The same words stand under the link field from the start.
@@ -22,8 +22,14 @@ Plain-words behaviour for the cases the tests cover. Claude only reads a posting
 
 ## The list
 - Targets are grouped by tier under the headings "1 · Apply this week", "2 · Next 2 weeks", "3 · Opportunistic", "4 · Deprioritize". A tier with no targets is not shown.
-- Within a tier, status order is To apply, Applied, Recruiter screen, Interviewing, Offer, Rejected, Withdrawn, Skipped; then the newest added first.
-- Each row shows company, role, status, reason and next step.
+- Within a tier, status order is To apply, Applied, Recruiter screen, Interviewing, Offer, Accepted, Declined, Rejected, Withdrawn, Skipped; then the newest added first. Accepted, Declined, Withdrawn and Skipped are end states: the job is over.
+- Each row shows company, role, status (a plain neutral tag), reason and next step, the job's date when it has one ("Decide by 2026-12-04"), and, as a quiet note, how long ago the status was set ("Status set 8 days ago", "today", "yesterday"). A job saved before status dates were kept has no such note.
+
+## Status dates
+- Each job keeps `statusSince`, the day its status last changed, as `YYYY-MM-DD` in the person's time zone. A new job gets today. Choosing a different status sets it to today.
+- Each job may keep one date of its own, `dueOn`, that the person sets or clears. What it means depends on the status, and the field is named for it: "Follow up on" (Applied), "Screen on" (Recruiter screen), "Interview on" (Interviewing), "Decide by" (Offer). Other statuses have no date and show no field. It saves when the field is left, like the text fields; emptying it clears it, and a value that is not a real `YYYY-MM-DD` day is not saved.
+- Choosing a different status clears the date, because it belonged to the old status, and sets the next step that status starts with: "Follow up a week after you apply" (Applied), "Prepare for the recruiter screen", "Prepare for the interview", "Decide on the offer", "Let the other companies know" (Accepted), "Ask for feedback if you would like" (Rejected), "Nothing more to do" (Declined, Withdrawn, Skipped). Going back to To apply keeps the next step the person had. The person can change the step afterwards as before.
+- Both dates are optional, so a job saved before they existed loads, shows and restores from a backup unchanged.
 - Tier, status, reason, next step and contact are edited in place. Each change is one save: a choice saves when it is picked, a text field when it is left, not on every key. Choosing a tier sets `tierSetBy` to "person". While a row is saving its controls are disabled. A failed save says "That didn't save. Check your connection and try again." in a banner that can be dismissed, and the screen shows what is stored.
 - Given a posted date more than 21 days before today, then the row notes "Posted over 3 weeks ago", as a quiet note.
 - The knockout questions are listed on the target. The posting link is clickable only if it starts with `https://`, and opens through the app.

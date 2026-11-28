@@ -36,6 +36,7 @@ Plain-words behaviour for the cases the tests cover.
 - Given a CareerOS file whose contents do not fit the model, then the result is bad-json and nothing changes.
 - Given unknown extra fields, they are dropped, not an error.
 - Given a LinkedIn snapshot and written edits, when exported and imported, then both are restored (they are optional top-level fields `linkedin` and `linkedinEdits`, validated on import; schema stays 1). A backup without them restores as before and leaves none. A snapshot or edits that do not fit the model make the result bad-json and nothing changes.
+- Given jobs with `statusSince`, `dueOn` and the statuses Accepted and Declined, when exported and imported, then they are restored as they were. Both dates are optional `YYYY-MM-DD` days, so a job saved before they existed restores without them; schema stays 1. A date that is not a `YYYY-MM-DD` day makes the result bad-json and nothing changes. An older version of the app, which does not know Accepted or Declined, refuses a backup holding them as bad-json.
 
 ## Reading and size limits
 - A list asks the store for at most 1,000 items. If exactly 1,000 come back, it is logged once and the app shows "CareerOS has more saved items than it can show at once. Export a backup and tell us."

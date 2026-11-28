@@ -70,7 +70,8 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
       ...now,
       tier: tierFor(fit.verdict),
       reason: fit.reason,
-      nextStep: nextStepFor(fit.verdict, now.company, fit.asks?.length ?? 0)
+      // Past "To apply" the next step follows the status, so a fit read leaves it alone.
+      nextStep: now.status === 'To apply' ? nextStepFor(fit.verdict, now.company, fit.asks?.length ?? 0) : now.nextStep
     })
   }
   return fit
@@ -85,7 +86,10 @@ async function keepApplied(repo: Repo, target: Target, fit: FitRead, answers: El
       ...target,
       tier: tierFor(next.verdict),
       reason: next.reason,
-      nextStep: nextStepFor(next.verdict, target.company, next.asks?.length ?? 0)
+      nextStep:
+        target.status === 'To apply'
+          ? nextStepFor(next.verdict, target.company, next.asks?.length ?? 0)
+          : target.nextStep
     })
   }
 }
