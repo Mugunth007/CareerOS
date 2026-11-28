@@ -38,7 +38,7 @@ Fonts are bundled: `ui/fonts.css` declares the Latin, variable-weight files of S
 4px base. Field gap 5px; stack gap 20px; grid gap 18 by 20px; entry row padding 16px; drawer padding 24px. Page gutter 40px on desktop, 16px at 375px wide. No horizontal page scroll at 375px.
 
 ## Components
-`Button` (primary, ghost, danger, size lg), `Field`, `TextArea`, `Select`, `Check`, `Switch`, `EntryList` and `Entry`, `Tag` (default neutral, marker, new, del), `Redline`, `Drawer`, `Menu`, `Toast` and `useToast`, `Empty`, `Banner`, `Stepper`, `wordDiff`.
+`Button` (primary, ghost, danger, size lg), `Field`, `TextArea`, `Select`, `Check`, `Switch`, `EntryList` and `Entry`, `Tag` (default neutral, marker, new, del), `Redline`, `Drawer`, `Menu`, `Toast` and `useToast`, `Announcer` with `announce` and `announceStep`, `focusSoon`, `Empty`, `Banner`, `Stepper`, `wordDiff`.
 
 - `Tag` tones each mean one thing. The default is neutral (`--graphite` on `--sunk`) for plain facts such as a status or a tier. `marker` is only for "not confirmed" or "changed" (Not confirmed yet, To confirm, Reworded, Confirm before sending). `new` (pine) is good news (Confirmed, You have this). `del` (red) is removed or a problem (Rejected, Not in the download). The words always say the state too; colour is never the only cue.
 - The page title receives focus after navigation. A keyboard user sees the pine focus ring; a pointer user sees a pine underline. Its outline is never removed with nothing in its place.
@@ -48,6 +48,8 @@ Fonts are bundled: `ui/fonts.css` declares the Latin, variable-weight files of S
 - `Menu`: Escape closes and returns focus to the trigger; arrow keys move between items.
 - `Stepper`: a quiet numbered row. Current step in `--ink`, done steps with a small check, upcoming in `--faint`. No progress bar, no fills.
 - `Toast`: `useToast().show(message)`; one `<ToastHost />` rendered once in `App`.
+- `Announcer`: one visually hidden polite live region (`role="status"`), rendered once in `App` beside the toast host and always on the page. `announce(message)` says a message; each message is a new node, so the same words said twice are read twice. `announceStep({ start, done, failed }, run)` says `start`, runs the step and says `done` when it returns true, `failed` when it returns false or throws. Every step with Claude says it starts and how it ended through it; a "Claude is reading…" line beside the button is only shown, never a live region of its own. Progress that counts (a restore, a LinkedIn read section by section) is only shown: a screen reader hears the start and the end once each.
+- `focusSoon(...targets)`: after an action that disables, moves or removes the focused control, moves focus to the first target that is on the page and enabled, once the screen is drawn again. It gives up when the person has moved focus meanwhile. A heading target gets `tabindex="-1"`.
 
 ## Gallery
 `#/gallery` renders every component in every state, with a light/dark toggle that sets `data-theme` on `<html>`.
@@ -66,4 +68,4 @@ Fonts are bundled: `ui/fonts.css` declares the Latin, variable-weight files of S
 - Setting markup from strings (`dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`).
 - Layout helpers `.row-start`, `.row-end`, `.stack-tight` and `.head-block` are defined once in `base.css` for every screen. Borders use `--rule`. `.btn` is never underlined, also on a link. A field's hint is tied to its input with `aria-describedby`.
 
-- Toast: a message for four seconds, or ten with an action button such as Undo; it waits while hovered or focused. Messages go when their host unmounts. Entry: an optional `aside` shows under the row whether or not the body is open.
+- Toast: a message for four seconds, or ten with an action button such as Undo; it waits while hovered or while focus is inside it, the pointer and focus each holding it, and then counts down only the time it had left. Messages go when their host unmounts. Entry: an optional `aside` shows under the row whether or not the body is open.

@@ -5,7 +5,9 @@ import type { Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError } from '../../domain/profile'
 import { asyncSlice, runClaude, type AsyncSlice } from '../../state/async'
-import { SAVE_FAILED } from '../messages'
+import { SAVE_FAILED, STEP_FAILED, WRITING } from '../messages'
+import { announceStep } from '../../ui'
+import { CHANGED, EDITS_WRITTEN } from './copy'
 import {
   EditsError,
   buildEdits,
@@ -36,7 +38,7 @@ export interface EditsState extends AsyncSlice {
 export type EditsStore = ReturnType<typeof createEditsStore>
 
 export function createEditsStore(repo: Repo, rt: Runtime) {
-  return createStore<EditsState>()((set) => {
+  return createStore<EditsState>()((set, get) => {
     const refresh = async () => {
       const [snapshot, edits, targets, records] = await Promise.all([
         readSnapshot(repo),
@@ -61,10 +63,12 @@ export function createEditsStore(repo: Repo, rt: Runtime) {
       stale: false,
       load: refresh,
       write: () =>
-        run(async () => {
-          const r = await buildEdits(repo, rt)
-          set({ dropped: r.stale ? null : r.dropped, stale: r.stale })
-        }),
+        announceStep({ start: WRITING, done: () => (get().stale ? CHANGED : EDITS_WRITTEN), failed: STEP_FAILED }, () =>
+          run(async () => {
+            const r = await buildEdits(repo, rt)
+            set({ dropped: r.stale ? null : r.dropped, stale: r.stale })
+          })
+        ),
       savePasted: (headline, about) =>
         run(async () => {
           await saveSnapshot(repo, pastedSnapshot(headline, about))

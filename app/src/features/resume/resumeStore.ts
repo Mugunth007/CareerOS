@@ -7,7 +7,9 @@ import type { FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError } from '../../domain/profile'
 import { asyncSlice, runClaude, type AsyncSlice } from '../../state/async'
-import { SAVE_FAILED } from '../messages'
+import { SAVE_FAILED, STEP_FAILED, WRITING } from '../messages'
+import { announceStep } from '../../ui'
+import { RESUME_WRITTEN } from './copy'
 import { ResumeError, buildResume } from './build'
 
 export interface ResumeState extends AsyncSlice {
@@ -67,10 +69,12 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       left: [],
       load: refresh,
       build: () =>
-        run(async () => {
-          const r = await buildResume(repo, rt, targetId)
-          set({ dropped: r.dropped, left: r.left })
-        }),
+        announceStep({ start: WRITING, done: RESUME_WRITTEN, failed: STEP_FAILED }, () =>
+          run(async () => {
+            const r = await buildResume(repo, rt, targetId)
+            set({ dropped: r.dropped, left: r.left })
+          })
+        ),
       async edit(lineId, text) {
         const shown = get().doc
         try {

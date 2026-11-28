@@ -86,11 +86,7 @@ export function TargetScreen({
           >
             {READ_PASTED}
           </Button>
-          {s.busy && (
-            <span className="hint" role="status">
-              {READING}
-            </span>
-          )}
+          {s.busy && <span className="hint">{READING}</span>}
         </div>
       </div>
     )
@@ -112,11 +108,7 @@ export function TargetScreen({
           <Button variant="primary" disabled={s.busy} onClick={() => void s.read()}>
             {READ_THE_FIT}
           </Button>
-          {s.busy && (
-            <span className="hint" role="status">
-              {READING}
-            </span>
-          )}
+          {s.busy && <span className="hint">{READING}</span>}
         </div>
         <ResumeNeedsFit />
       </div>

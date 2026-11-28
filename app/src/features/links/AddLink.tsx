@@ -56,11 +56,7 @@ export function AddLink({
             {CANCEL}
           </Button>
         )}
-        {busy && progress && (
-          <span className="hint" role="status">
-            {progress}
-          </span>
-        )}
+        {busy && progress && <span className="hint">{progress}</span>}
       </div>
       <TextArea label={PASTE_PAGE} minRows={3} value={page} onChange={setPage} hint={PASTE_PAGE_HINT} />
       <div className="row-start">

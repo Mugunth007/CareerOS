@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Shell } from './Shell'
 import { createRepo, type Repo } from './model/repo'
 import { getRuntime, type Runtime } from './runtime'
-import { Button, Empty, ToastHost } from './ui'
+import { Announcer, Button, Empty, ToastHost } from './ui'
 import { watchStore } from './watchStore'
 
 type Boot = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; rt: Runtime; repo: Repo }
@@ -64,6 +64,7 @@ export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
     <>
       {body}
       <ToastHost />
+      <Announcer />
     </>
   )
 }
