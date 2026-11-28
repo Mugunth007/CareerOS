@@ -10,3 +10,4 @@ app/playwright-report/
 # CircleCI testsuite: local impact data and state
 .circleci/impact-*.json
 .circleci/state-*/
+app/eval/results/
