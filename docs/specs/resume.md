@@ -26,8 +26,15 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 
 ## The page
 - The header is the name from the profile's person record, then one line of location, email and phone from that record and the first two confirmed links (in the order they were saved), each only if present. Links that are not confirmed are never shown. When the person record is not confirmed, the header is marked "Confirm before sending" ("Your name and contact details aren't confirmed yet.") and counts as one item in the download count.
-- Sections in this order, empty ones left out: Summary, Experience, Skills, Education, Credentials.
-- Experience is grouped by position, current first, then by end date, newest first. Each heading is "title · organization · start – end" taken only from the position record, dates as "Jan 2025" or "2025", "Present" for a current role. A position with no lines still shows its heading. Every position that is not rejected shows. A heading built from a position that is not confirmed is marked "Confirm before sending" and counts in the download count.
+- Sections in this order, empty ones left out, under the names applicant tracking systems map: Professional Summary (summary lines), Work Experience (experience), Skills, Education, Certifications (credentials). The screen and both files use the same names. The profile keeps its own names (Experience, Credentials).
+- Experience is grouped by position, current first, then by end date, newest first. Each position's heading is three separate lines taken only from the position record: the title, then the employer, then the dates. They are never joined into one string, so a parser does not have to split them. A position with no lines still shows its heading.
+- Dates use a plain hyphen between spaces, never an en dash, and never the words "From" or "Until":
+  - Both months known: "Mar 2023 - Dec 2024"; a current role: "Jan 2025 - Present".
+  - Either side known only to the year: both sides as years, so they match: "2018 - 2021" (from 2018-03 to 2021), "2019 - Present".
+  - Only the start known: the start alone ("Mar 2023", "2014"). A start with no end is not taken to be current; only an end of "present" makes a role current.
+  - Only the end known: the end alone ("Dec 2024"); "Present" alone for a current role with no start.
+  - Neither known: no dates line.
+  - A date the profile holds in some other form is shown as it is written. Every position that is not rejected shows. A heading built from a position that is not confirmed is marked "Confirm before sending" and counts in the download count.
 - Education and credentials lines are not stored in the document. They are written from the current records each time the page is shown, compared or downloaded: degree, field, school and the year; name, issuer and the year. A record changed or added after the resume was built shows at once; a rejected or removed one disappears. They have no edit, move or remove here.
 - Whenever the page is shown or downloaded every line is checked again against the records as they are now. A line that no longer passes (its record was rejected or removed, or its position no longer matches) is shown with the reason, marked as not in the download, and left out of the download.
 
@@ -48,12 +55,13 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - "Download" opens a dialog. If any line is still marked, it says "N lines need confirming before you send this" ("1 line needs confirming before you send this"). The count is the marked lines, plus each marked position heading, plus one for a marked header. This is a count of lines, not a score.
 - "Download Word" and "Download PDF" save `<Name>-<Company>-resume.docx` / `.pdf`. Every character outside letters, digits and hyphen in the name and company becomes a hyphen; runs of hyphens collapse; hyphens at either end go. An empty part is left out.
 - If the save does not start the dialog says "The download didn't start. Try again."
-- Word: Letter size, 0.75 inch margins, one column, real heading paragraphs, a real bullet list for experience lines, body in Georgia. No tables, text boxes, columns, images, headers or footers.
-- PDF: the same structure as text (never an image), standard Times fonts, page breaks added as needed. Over two pages, the dialog says "This runs over two pages. Remove a few lines." and the download is still allowed.
+- Word: Letter size, 0.75 inch margins, one column, real heading paragraphs, each position's title as a heading paragraph with the employer and the dates in paragraphs of their own below it, a real bullet list for experience lines, body in Georgia. No tables, text boxes, columns, images, headers or footers.
+- PDF: the same structure as text (never an image), the title, employer and dates each on a line of its own, standard Times fonts, page breaks added as needed. Over two pages, the dialog says "This runs over two pages. Remove a few lines." and the download is still allowed.
 - If a character cannot be written in the PDF's standard font, no PDF is made. When the character is in the name the screen says "PDF can't show some characters in your name. Download Word instead."; anywhere else it says "PDF can't show some characters in this resume. Download Word instead."
 - Only the latest five versions for each job are kept; older ones are removed when a new one is saved.
-- Both files carry exactly the checked lines and the headings from the profile, in the order shown.
+- Both files carry exactly the checked lines and the headings from the profile, in the order shown. Read back with a text extractor (mammoth for Word, pdf.js for PDF), each position's title, employer and dates come out as three separate lines, as written.
+- The dialog has a closed "What an applicant system reads" section. Opened, it shows the text in both files, line by line, the way a resume parser takes it in: the header, each section name, each position's title, employer and dates on lines of their own, and the lines (skills joined by commas). It is the same text the comparison between versions uses.
 
 - After "Remove" or "Move up" / "Move down" on a line, a message ("Line removed", "Line moved") offers "Undo", which puts the version's lines back as they were.
-- A position's heading shows a plain-words title in brackets after the real title: "First Sergeant (operations and logistics lead for 140 staff) · US Army · …".
+- A position's title line shows a plain-words title in brackets after the real title: "First Sergeant (operations and logistics lead for 140 staff)", with "US Army" and the dates on the lines below.
 - A line resting on a fact in the person's own words is tagged "Your words", and the panel counts them before download ("2 lines rest on facts in your own words. Read them once more before you send.").

@@ -2,7 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { FIT, RESUME_RECORDS } from '../test/fixtures/resumeFixtures'
 import type { Rec } from '../model/types'
 import { DOC, L, LINES, rejected, withRec } from '../test/export'
-import { arrange, codeLines, fileNameFor, layout, needConfirming, pageText, SECTION_TITLES } from './resumeModel'
+import {
+  arrange,
+  codeLines,
+  datesOf,
+  fileNameFor,
+  layout,
+  needConfirming,
+  pageText,
+  SECTION_TITLES,
+  type ResumePage
+} from './resumeModel'
+
+/** A group's entry as [title, employer, dates]. */
+const entryOf = (g: ResumePage['sections'][number]['groups'][number]) =>
+  g.entry && [g.entry.title, g.entry.organization, g.entry.dates]
 
 void FIT
 
@@ -42,8 +56,14 @@ describe('layout', () => {
     expect(layout(DOC, records).name).toBe('J. Rivera')
   })
   it('lists sections in order and omits empty ones', () => {
-    expect(page.sections.map((s) => s.title)).toEqual(['Summary', 'Experience', 'Skills', 'Education', 'Credentials'])
-    expect(SECTION_TITLES.summary).toBe('Summary')
+    expect(page.sections.map((s) => s.title)).toEqual([
+      'Professional Summary',
+      'Work Experience',
+      'Skills',
+      'Education',
+      'Certifications'
+    ])
+    expect(SECTION_TITLES.summary).toBe('Professional Summary')
     const small = layout(
       { ...DOC, lines: LINES.filter((l) => l.section === 'skills') },
       RESUME_RECORDS.filter((r) => !['position', 'education', 'credential'].includes(r.kind))
@@ -51,15 +71,15 @@ describe('layout', () => {
     expect(small.sections.map((s) => s.title)).toEqual(['Skills'])
   })
   it('groups experience by position, current first, then newest end, with headings from the position record only', () => {
-    const exp = page.sections.find((s) => s.title === 'Experience')!
-    expect(exp.groups.map((g) => g.heading)).toEqual([
-      'Senior Product Manager, Monetization · Northwind Labs · Jan 2025 – Present',
-      'Product Manager, Growth · Northwind Labs · Mar 2023 – Dec 2024',
-      'Product Manager, Dashboards · Acme Analytics · Jan 2022 – Feb 2023'
+    const exp = page.sections.find((s) => s.title === 'Work Experience')!
+    expect(exp.groups.map(entryOf)).toEqual([
+      ['Senior Product Manager, Monetization', 'Northwind Labs', 'Jan 2025 - Present'],
+      ['Product Manager, Growth', 'Northwind Labs', 'Mar 2023 - Dec 2024'],
+      ['Product Manager, Dashboards', 'Acme Analytics', 'Jan 2022 - Feb 2023']
     ])
     expect(exp.groups[1].lines).toEqual(['Raised trial-to-active conversion from 31% to 37% across 14 experiments.'])
   })
-  it('orders by end date, "present" first, then start, and shows year-only dates as a year', () => {
+  it('orders by end date, "present" first, then start, and shows both dates as years when either has only a year', () => {
     const pos = (id: string, title: string, start?: string, end?: string): Rec => ({
       id,
       kind: 'position',
@@ -79,26 +99,26 @@ describe('layout', () => {
       pos('p5', 'Same end later start', '2020', '2018')
     ]
     const exp = layout({ ...DOC, lines: [] }, records).sections[0]
-    expect(exp.groups.map((g) => g.heading)).toEqual([
-      'Now late start · Org · Jun 2024 – Present',
-      'Now early start · Org · 2019 – Present',
-      'Mid · Org · Mar 2018 – 2021',
-      'Same end later start · Org · 2020 – 2018',
-      'Older · Org · 2015 – 2018'
+    expect(exp.groups.map((g) => g.entry?.title + ' | ' + g.entry?.dates)).toEqual([
+      'Now late start | Jun 2024 - Present',
+      'Now early start | 2019 - Present',
+      'Mid | 2018 - 2021',
+      'Same end later start | 2020 - 2018',
+      'Older | 2015 - 2018'
     ])
   })
   it('shows a position with no lines as a heading', () => {
     const only = layout({ ...DOC, lines: LINES.filter((l) => l.id === 'l2') }, RESUME_RECORDS)
-    const exp = only.sections.find((s) => s.title === 'Experience')!
+    const exp = only.sections.find((s) => s.title === 'Work Experience')!
     expect(exp.groups).toHaveLength(3)
-    expect(exp.groups[1]).toMatchObject({
-      heading: 'Product Manager, Growth · Northwind Labs · Mar 2023 – Dec 2024',
+    expect(exp.groups[1]).toEqual({
+      entry: { title: 'Product Manager, Growth', organization: 'Northwind Labs', dates: 'Mar 2023 - Dec 2024' },
       lines: []
     })
   })
   it('does not show a rejected position, nor its lines', () => {
-    const exp = layout(DOC, rejected('rec_pos_dash')).sections.find((s) => s.title === 'Experience')!
-    expect(exp.groups.map((g) => g.heading).join('|')).not.toContain('Dashboards')
+    const exp = layout(DOC, rejected('rec_pos_dash')).sections.find((s) => s.title === 'Work Experience')!
+    expect(exp.groups.map((g) => g.entry?.title).join('|')).not.toContain('Dashboards')
     expect(pageText(layout(DOC, rejected('rec_pos_dash')))).not.toContain('analyst ticket')
   })
   it('never takes a heading from a line: a line cannot rename its position', () => {
@@ -114,17 +134,17 @@ describe('layout', () => {
         )
       ]
     }
-    const exp = layout(sneaky, RESUME_RECORDS).sections.find((s) => s.title === 'Experience')!
-    expect(exp.groups[0].heading).toContain('Senior Product Manager, Monetization')
+    const exp = layout(sneaky, RESUME_RECORDS).sections.find((s) => s.title === 'Work Experience')!
+    expect(exp.groups[0].entry?.title).toBe('Senior Product Manager, Monetization')
   })
   it('puts skills in one inline run, summary as paragraphs, experience as bullets', () => {
     const styles = Object.fromEntries(page.sections.map((s) => [s.title, s.style]))
     expect(styles).toEqual({
-      Summary: 'paragraphs',
-      Experience: 'bullets',
+      'Professional Summary': 'paragraphs',
+      'Work Experience': 'bullets',
       Skills: 'inline',
       Education: 'paragraphs',
-      Credentials: 'paragraphs'
+      Certifications: 'paragraphs'
     })
   })
 
@@ -201,11 +221,11 @@ describe('education and credentials are written from the records every time', ()
       prov: { sourceId: 's', quote: 'x', review: 'confirmed' },
       updatedAt: 'x'
     }
-    expect(section([...RESUME_RECORDS, added], 'Credentials')!.groups[0].lines).toEqual([
+    expect(section([...RESUME_RECORDS, added], 'Certifications')!.groups[0].lines).toEqual([
       'Pricing Certificate, Guild, 2026',
       'Certified Product Owner, Product Practice Council, 2025'
     ])
-    expect(section(rejected('rec_cred_cpo'), 'Credentials')).toBeUndefined()
+    expect(section(rejected('rec_cred_cpo'), 'Certifications')).toBeUndefined()
     expect(
       section(
         RESUME_RECORDS.filter((r) => r.id !== 'rec_edu_bsc'),
@@ -297,9 +317,45 @@ describe('a title in plain words (#54)', () => {
     const recs = RESUME_RECORDS.map((r) =>
       r.id === 'rec_pos_growth' && r.kind === 'position' ? { ...r, plainTitle: 'growth and pricing lead' } : r
     ) as Rec[]
-    const exp = layout(DOC, recs).sections.find((s) => s.title === 'Experience')!
-    expect(exp.groups[1].heading).toBe(
-      'Product Manager, Growth (growth and pricing lead) · Northwind Labs · Mar 2023 – Dec 2024'
-    )
+    const exp = layout(DOC, recs).sections.find((s) => s.title === 'Work Experience')!
+    expect(entryOf(exp.groups[1])).toEqual([
+      'Product Manager, Growth (growth and pricing lead)',
+      'Northwind Labs',
+      'Mar 2023 - Dec 2024'
+    ])
+  })
+})
+
+describe('dates a parser can read (#69)', () => {
+  it.each([
+    ['2025-01', 'present', 'Jan 2025 - Present'],
+    ['2023-03', '2024-12', 'Mar 2023 - Dec 2024'],
+    ['2019', '2021', '2019 - 2021'],
+    ['2018-03', '2021', '2018 - 2021'],
+    ['2018', '2021-06', '2018 - 2021'],
+    ['2019', 'Present', '2019 - Present'],
+    ['2023-03', undefined, 'Mar 2023'],
+    ['2023', undefined, '2023'],
+    [undefined, '2024', '2024'],
+    [undefined, '2024-12', 'Dec 2024'],
+    [undefined, 'present', 'Present'],
+    [undefined, undefined, ''],
+    [' 2023-03 ', ' ', 'Mar 2023']
+  ] as const)('%s to %s is "%s"', (start, end, expected) => {
+    expect(datesOf(start, end)).toBe(expected)
+  })
+  it('never says "From" or "Until", and joins with a plain hyphen between spaces', () => {
+    const all = [datesOf('2023', undefined), datesOf(undefined, '2024'), datesOf('2023-01', '2024-02')].join(' ')
+    expect(all).not.toMatch(/From|Until|–|—|·/)
+    expect(datesOf('2023-01', '2024-02')).toContain(' - ')
+  })
+  it('puts title, employer and dates on lines of their own in the plain text', () => {
+    const lines = pageText(layout(DOC, RESUME_RECORDS)).split('\n')
+    const at = lines.indexOf('Senior Product Manager, Monetization')
+    expect(lines.slice(at, at + 3)).toEqual([
+      'Senior Product Manager, Monetization',
+      'Northwind Labs',
+      'Jan 2025 - Present'
+    ])
   })
 })

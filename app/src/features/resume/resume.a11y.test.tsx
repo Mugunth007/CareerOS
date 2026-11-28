@@ -21,7 +21,7 @@ describe('the resume panel, for a screen reader and the keyboard (#67)', () => {
     mount()
     fireEvent.click(await screen.findByRole('button', { name: 'Write resume' }))
     expect(said()).toBe(WRITING)
-    await screen.findByRole('region', { name: 'Experience' })
+    await screen.findByRole('region', { name: 'Work Experience' })
     await waitFor(() => expect(said()).toBe(RESUME_WRITTEN))
   })
   it('says when the writing did not finish', async () => {

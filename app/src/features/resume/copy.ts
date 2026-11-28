@@ -73,6 +73,8 @@ export const DOWNLOAD_TITLE = 'Download your resume'
 export const DOWNLOAD_WORD = 'Download Word'
 export const DOWNLOAD_PDF = 'Download PDF'
 export const savedAs = (name: string) => `Saved ${name}`
+export const PARSER_PREVIEW = 'What an applicant system reads'
+export const PARSER_PREVIEW_HINT = 'The text in both files, line by line, the way a resume parser takes it in.'
 
 // Said to screen readers (see ui/Announcer.tsx)
 export const RESUME_WRITTEN = 'Claude has written your resume. Check each line before you send it.'

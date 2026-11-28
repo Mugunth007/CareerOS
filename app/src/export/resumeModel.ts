@@ -3,15 +3,17 @@ import type { Id, Position, Rec, ResumeDoc, ResumeLine, Section } from '../model
 
 // The resume as a page: headings come from the profile records, lines from the document.
 // Every line is checked again against the records each time the page is made, so a stale line never reaches a file.
+// Section titles are the ones applicant tracking systems map, and a position's title, employer and dates are three
+// separate strings, so a parser never has to split a fused heading.
 
 const SECTIONS: Section[] = ['summary', 'experience', 'skills', 'education', 'credentials']
 /** @internal test seam */
 export const SECTION_TITLES: Record<Section, string> = {
-  summary: 'Summary',
-  experience: 'Experience',
+  summary: 'Professional Summary',
+  experience: 'Work Experience',
   skills: 'Skills',
   education: 'Education',
-  credentials: 'Credentials'
+  credentials: 'Certifications'
 }
 /** Lines whose words the person may retype. The others are names from the profile. */
 export const EDITABLE: Section[] = ['summary', 'experience']
@@ -43,10 +45,16 @@ export interface ArrLine {
   term?: string
   generated?: boolean
 }
+/** A position's heading as three separate strings: the title, the employer and the dates. `dates` may be empty. */
+export interface Entry {
+  title: string
+  organization: string
+  dates: string
+}
 /** `needsConfirm` on a group: its heading comes from a position record the person has not confirmed. */
 interface ArrGroup {
   positionId?: Id
-  heading?: string
+  entry?: Entry
   needsConfirm?: boolean
   lines: ArrLine[]
 }
@@ -69,11 +77,13 @@ const live = <T extends Rec['kind']>(records: Rec[], kind: T) =>
   records.filter((r): r is Extract<Rec, { kind: T }> => r.kind === kind && r.prov.review !== 'rejected')
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-function dateWords(d: string): string {
-  const t = d.trim()
-  if (t.toLowerCase() === 'present') return 'Present'
-  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(t)
-  return m ? `${MONTHS[+m[2] - 1]} ${m[1]}` : t
+type When = { year: string; month?: string } | 'present' | { other: string }
+function whenOf(d: string | undefined): When | null {
+  const t = (d ?? '').trim()
+  if (t === '') return null
+  if (t.toLowerCase() === 'present') return 'present'
+  const m = /^(\d{4})(?:-(0[1-9]|1[0-2]))?$/.exec(t)
+  return m ? { year: m[1], ...(m[2] ? { month: MONTHS[+m[2] - 1] } : {}) } : { other: t }
 }
 const monthKey = (d: string | undefined, edge: 'start' | 'end'): string => {
   const t = (d ?? '').trim()
@@ -83,16 +93,39 @@ const monthKey = (d: string | undefined, edge: 'start' | 'end'): string => {
 const endKey = (p: Position): string =>
   p.end?.trim().toLowerCase() === 'present' ? '9999-99' : monthKey(p.end ?? p.start, 'end')
 
-/** "Title · Organization · Jan 2025 – Present", from the position record alone. */
-function headingOf(p: Position): string {
-  const start = p.start?.trim() ? dateWords(p.start) : ''
-  const end = p.end?.trim() ? dateWords(p.end) : ''
-  const dates =
-    start && end ? `${start} – ${end}` : start ? `From ${start}` : end === 'Present' ? end : end ? `Until ${end}` : ''
+/**
+ * A position's dates as parsers read them: "Jan 2025 - Present", "Mar 2023 - Dec 2024", or "2019 - 2021" when either
+ * side has only a year (both sides then show the year, so the two match), with a plain hyphen between spaces.
+ * Only one side known: that side alone, with no "From" or "Until" ("Mar 2023", "2024"); "Present" alone for a
+ * current role with no start. Nothing is invented: a start with no end is not taken to be current.
+ * @internal test seam
+ */
+export function datesOf(start: string | undefined, end: string | undefined): string {
+  const s = whenOf(start)
+  const e = whenOf(end)
+  const yearOnly = [s, e].some((w) => w && w !== 'present' && 'year' in w && !w.month)
+  const words = (w: When | null): string =>
+    !w
+      ? ''
+      : w === 'present'
+        ? 'Present'
+        : 'other' in w
+          ? w.other
+          : yearOnly || !w.month
+            ? w.year
+            : `${w.month} ${w.year}`
+  return [words(s), words(e)].filter(Boolean).join(' - ')
+}
+
+/** Title, employer and dates, from the position record alone. */
+function entryOf(p: Position): Entry {
   // A plain-words title the person typed sits beside the real title, never instead of it.
   const title = p.plainTitle?.trim() ? `${p.title} (${p.plainTitle.trim()})` : p.title
-  return [title, p.organization, dates].filter(Boolean).join(' · ')
+  return { title: title.trim(), organization: p.organization.trim(), dates: datesOf(p.start, p.end) }
 }
+
+/** The entry's non-empty strings, one per line: title, employer, dates. */
+export const entryLines = (e: Entry): string[] => [e.title, e.organization, e.dates].filter((x) => x !== '')
 
 /** Positions that are not rejected: a current role first, then the newest end, then the newest start. */
 function positionsOf(records: Rec[]): Position[] {
@@ -152,7 +185,7 @@ export function arrange(doc: ResumeDoc, records: Rec[]): Arranged {
       if (positions.length === 0) continue
       const groups = positions.map((p) => ({
         positionId: p.id,
-        heading: headingOf(p),
+        entry: entryOf(p),
         needsConfirm: p.prov.review === 'unreviewed',
         lines: mine.filter((j) => j.line.positionId === p.id)
       }))
@@ -173,7 +206,7 @@ export interface ResumePage {
   sections: {
     title: string
     style: 'paragraphs' | 'bullets' | 'inline'
-    groups: { heading?: string; lines: string[] }[]
+    groups: { entry?: Entry; lines: string[] }[]
   }[]
 }
 const STYLE: Record<Section, ResumePage['sections'][number]['style']> = {
@@ -190,7 +223,7 @@ export function layout(doc: ResumeDoc, records: Rec[]): ResumePage {
   const sections: ResumePage['sections'] = []
   for (const s of a.sections) {
     const groups = s.groups.map((g) => ({
-      ...(g.heading ? { heading: g.heading } : {}),
+      ...(g.entry ? { entry: g.entry } : {}),
       lines: g.lines.filter((l) => !l.problem).map((l) => l.line.text)
     }))
     if (s.section !== 'experience' && groups.every((g) => g.lines.length === 0)) continue
@@ -199,13 +232,13 @@ export function layout(doc: ResumeDoc, records: Rec[]): ResumePage {
   return { name: a.name, contact: a.contact, sections }
 }
 
-/** The page as plain text, for the redline between versions. */
+/** The page as plain text, one string per line in the order the files hold them: for the redline between versions and the preview of what a parser reads. */
 export function pageText(page: ResumePage): string {
   const out: string[] = [page.name, page.contact].filter(Boolean)
   for (const s of page.sections) {
     out.push('', s.title)
     for (const g of s.groups) {
-      if (g.heading) out.push(g.heading)
+      if (g.entry) out.push(...entryLines(g.entry))
       if (s.style === 'inline') out.push(g.lines.join(', '))
       else out.push(...g.lines)
     }

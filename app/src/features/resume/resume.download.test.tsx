@@ -45,6 +45,22 @@ describe('the resume panel', () => {
       expect(screen.getByText("Your name and contact details aren't confirmed yet.")).toBeTruthy()
       expect(within(await open()).getByText('9 lines need confirming before you send this')).toBeTruthy()
     })
+    it('shows the plain text a parser reads, with title, employer and dates on lines of their own (#69)', async () => {
+      const { mount } = await setup()
+      mount()
+      await write()
+      const dlg = await open()
+      const preview = within(dlg).getByText('What an applicant system reads').closest('details')!
+      const text = preview.querySelector('pre')!.textContent!.split('\n')
+      const at = text.indexOf('Senior Product Manager, Monetization')
+      expect(text.slice(at, at + 3)).toEqual([
+        'Senior Product Manager, Monetization',
+        'Northwind Labs',
+        'Jan 2025 - Present'
+      ])
+      expect(text).toContain('Work Experience')
+      expect(text).toContain('Certifications')
+    })
     it('says nothing about confirming when nothing is left to confirm', async () => {
       const { mount } = await setup({
         records: RESUME_RECORDS.map((r) => ({ ...r, prov: { ...r.prov, review: 'confirmed' as const } }))

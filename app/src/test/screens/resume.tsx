@@ -45,7 +45,7 @@ export const latest = async (repo: Repo) => {
 }
 export const write = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Write resume' }))
-  await screen.findByRole('region', { name: 'Experience' })
+  await screen.findByRole('region', { name: 'Work Experience' })
 }
 export const lineItem = (text: string | RegExp) => screen.getByText(text).closest('li') as HTMLElement
 export const asBlob = (data: Blob | string): Blob => (typeof data === 'string' ? new Blob([data]) : data)
