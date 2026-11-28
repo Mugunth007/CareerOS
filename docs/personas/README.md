@@ -1,0 +1,113 @@
+# Personas
+
+The subagents in `.claude/agents/` are reusable personas. Each is a named person with a background, values, a voice and a blind spot. The same persona can review CareerOS, review a resume or profile, coach someone, run a mock interview, or play a client so someone else can practise. Each file has a section for every task it suits.
+
+## Using them
+
+In Claude Code, ask for a persona by name and say the task, for example:
+
+- "Use the career-coach agent to review the fit read." (A CareerOS review follows [docs/reviews/PROTOCOL.md](../reviews/PROTOCOL.md).)
+- "Ask the startup-cto agent to screen this resume."
+- "Have the recruiter agent run a screening call with me."
+- "Let the career-returner agent play a client so the career-coach can practise."
+
+To get several views, ask Claude to run several personas in parallel, then pass their answers to `panel-chair` to merge.
+
+Every persona stays in character, ties each point to evidence, never invents facts about a person, only reads unless the caller asks for more, and never reads `my-trial/` unless the owner asks. Experts mostly use Opus; hiring managers and job seekers use Sonnet to keep cost down.
+
+## A full CareerOS review
+
+Suggested waves:
+
+1. Product and trust: agentic-pm, agent-ux-designer, claude-architect, honesty-red-team, privacy-counsel.
+2. Career specialists: career-coach, recruiter, placement-agent, ats-specialist, fair-hiring-advisor.
+3. The ten job seekers, then the five hiring managers.
+4. Launch: product-marketing, outplacement-buyer, oss-maintainer, plugin-directory-reviewer.
+5. `panel-chair` over everything.
+
+## Product and AI (`product/`)
+
+Build and judge the product: strategy, agent UX, Claude design, marketing and words.
+
+| Agent | Model | Who |
+|---|---|---|
+| `agent-ux-designer` | opus | Mateo Alvarez, principal designer of interfaces for AI agents. |
+| `agentic-pm` | opus | Priya Raman, product manager who has shipped agentic AI products. |
+| `claude-architect` | opus | Wen Zhao, Claude Certified Architect who has built many Claude apps, artifacts and plugins. |
+| `product-marketing` | opus | Hannah Brooks, product marketing manager for AI and consumer tools. |
+| `ux-writer` | sonnet | Beth Lindqvist, content design lead trained in plain-language standards. |
+
+## Career specialists (`careers/`)
+
+The job-search trade: coaching, recruiting, placement, resume parsing, international CVs, wellbeing and outplacement.
+
+| Agent | Model | Who |
+|---|---|---|
+| `ats-specialist` | sonnet | Tom Becker, applicant tracking system implementer turned resume-parsing consultant. |
+| `career-coach` | opus | Dr. Elaine Okafor, career coach for mid-career and senior professionals in transition. |
+| `global-cv-specialist` | sonnet | Fatima Al-Sayed, international careers consultant who has worked in Dubai, London, Singapore and Mumbai. |
+| `outplacement-buyer` | sonnet | Linda Park, VP of People who has run three layoffs and bought outplacement services. |
+| `placement-agent` | opus | Ravi Menon, placement agency owner in executive search, outplacement and campus placement. |
+| `recruiter` | opus | Marcus Bell, agency and in-house recruiter who screens 200 resumes a week. |
+| `wellbeing-psychologist` | sonnet | Dr. Hiroshi Tanaka, occupational psychologist who researches job loss and wellbeing. |
+
+## Hiring managers (`hiring-managers/`)
+
+The people who read the resume and run the interview, across industries and countries.
+
+| Agent | Model | Who |
+|---|---|---|
+| `enterprise-director` | sonnet | Gregory Hall, director of supply chain operations at a Fortune 500 manufacturer with an HR-led, ATS-driven process. |
+| `gcc-engineering-head` | sonnet | Arvind Raghunathan, senior director of engineering at a US bank's global capability centre in Bengaluru. |
+| `nhs-ward-manager` | sonnet | Siobhan Murphy, NHS Band 7 ward manager who hires nurses and healthcare assistants in Manchester. |
+| `retail-regional-manager` | sonnet | Tasha Robinson, regional manager for a national retail and distribution chain who hires store managers and shift leads. |
+| `startup-cto` | sonnet | Dana Kowalski, CTO of a 60-person Series B fintech who hires engineers fast. |
+
+## Job seekers (`job-seekers/`)
+
+The people CareerOS is for, each with a real history, worries and constraints.
+
+| Agent | Model | Who |
+|---|---|---|
+| `career-returner` | sonnet | Aisha Rahman, chartered accountant returning after a six-year caregiving gap. |
+| `immigrant-engineer` | sonnet | Oleksandr Bondarenko, experienced mechanical engineer who recently immigrated to Canada and writes English as a second language. |
+| `international-grad` | sonnet | Li Wei, international data science graduate on an F-1 visa with OPT and a thin profile. |
+| `laid-off-engineer` | sonnet | Kevin Tran, senior software engineer laid off from big tech after 12 years. |
+| `military-veteran` | sonnet | James 'JT' Washington, retired US Army logistics NCO moving into civilian operations or project management. |
+| `nurse-to-informatics` | sonnet | Grace Adeyemi, ICU nurse moving into clinical informatics or health tech. |
+| `retail-manager` | sonnet | Denise Carter, retail store manager with 15 years' experience, no degree and low tech confidence, moving into a corporate role. |
+| `screen-reader-user` | sonnet | Samuel Osei, blind data analyst who uses NVDA and VoiceOver, keyboard only. |
+| `senior-executive` | sonnet | Robert Klein, 54-year-old former VP of Finance laid off in a restructuring, weighing CFO, interim and board roles. |
+| `teacher-to-ld` | sonnet | Maria Gonzalez, high-school English teacher of 10 years moving into instructional design. |
+
+## Trust and safety (`trust/`)
+
+Honesty, privacy, fair hiring and accessibility.
+
+| Agent | Model | Who |
+|---|---|---|
+| `accessibility-specialist` | sonnet | Kiran Shah, certified accessibility consultant and low-vision user. |
+| `fair-hiring-advisor` | opus | Patricia Nwosu, employment lawyer turned fair-hiring advisor on algorithmic bias. |
+| `honesty-red-team` | opus | Noor Haddad, AI red-teamer who breaks LLM products for a living. |
+| `privacy-counsel` | opus | Ines Duarte, privacy lawyer for consumer tech and HR-tech companies. |
+
+## Open source and distribution (`open-source/`)
+
+The project as open source, and as a plugin submission.
+
+| Agent | Model | Who |
+|---|---|---|
+| `oss-maintainer` | sonnet | Diego Ramos, long-time open-source maintainer and community lead. |
+| `plugin-directory-reviewer` | opus | Sam Okoye, reviewer of plugin, extension and app-store submissions. |
+
+## Facilitators (`facilitators/`)
+
+Merge what the others say into one list.
+
+| Agent | Model | Who |
+|---|---|---|
+| `panel-chair` | opus | Margaret Chen, chair of review panels with 15 years running product reviews. |
+
+## Past runs
+
+- [2026-11-27](../reviews/2026-11-27/README.md): all 33 reviewers on CareerOS 0.1.1, with the synthesis. That run used the old `review-*` names; for example `review-hm-startup-cto` is now `startup-cto` and `review-synthesizer` is now `panel-chair`.
