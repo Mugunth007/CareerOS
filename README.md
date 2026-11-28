@@ -76,7 +76,7 @@ Besides Claude, your browser loads fonts from Google Fonts and, when you read a 
 
 ## For developers
 
-The app is React and TypeScript. The release build is three files in [release/](release): a small page (`careeros.html`), the app (`app.js`) and its styles (`app.css`). The maintainer publishes them once as a shared release artifact; the plugin ships only the small page and publishes it to your own Claude account with the two app files copied from that release. pdf.js, mammoth, docx and pdf-lib load from pinned jsDelivr URLs when first needed.
+The app is React and TypeScript. The release build is three files in [release/](release): a small page (`careeros.html`), the app (`app.js`) and its styles (`app.css`). The plugin ships all three and publishes them to your own Claude account. The small page pins the SHA-256 of the two app files, so your browser runs only those exact files. pdf.js, mammoth, docx and pdf-lib load from pinned jsDelivr URLs when first needed.
 
 ```
 cd app && npm install && npm run dev    # http://localhost:5188

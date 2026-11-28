@@ -6,7 +6,7 @@
 //   (the personal page pins the SHA-256 of both with integrity attributes, so it runs only the files it was built with)
 //   release/app.js.sha256   the SHA-256 of app.js and the system it was built on (plugin/check.mjs compares them)
 // It writes the personal page (the artifact host adds the <html>/<head>/<body> skeleton) to
-// plugin/careeros/app/careeros.html (the plugin ships only that page)
+// plugin/careeros/app/careeros.html, with app.js and app.css beside it (the skill publishes all three)
 // and keeps the capabilities block in SKILL.md equal to src/runtime/capabilities.json.
 //
 //   npm run build:artifact                    pdf.js, mammoth, docx and pdf-lib load from jsDelivr
@@ -117,7 +117,7 @@ const releasePage = `<title>CareerOS release files</title>
 </style>
 <main>
 <h1>CareerOS release files</h1>
-<p>These are the app files that the CareerOS plugin copies when it sets up your own private copy. To use CareerOS, add the plugin in Claude and say: open CareerOS.</p>
+<p>These are the app files that CareerOS plugin versions up to 0.1.2 copied when setting up a private copy. Newer versions carry the files in the plugin. To use CareerOS, add the plugin in Claude and say: open CareerOS.</p>
 <p>Version ${version}</p>
 <p><a href="https://github.com/kmanicka/CareerOS">github.com/kmanicka/CareerOS</a></p>
 </main>
@@ -144,11 +144,16 @@ const sha = createHash('sha256')
 writeFileSync(join(releaseDir, 'app.js.sha256'), `${sha}  app.js  built-on ${process.platform}\n`)
 console.log(`release/app.js.sha256  ${sha}`)
 
-// The plugin ships only the personal page; app.js and app.css are copied from the release artifact when published.
+// The plugin ships the personal page and the app files it pins.
 const target = join(repo, 'plugin/careeros/app')
 mkdirSync(target, { recursive: true })
 writeFileSync(join(target, 'careeros.html'), page)
 console.log(`plugin/careeros/app/careeros.html  ${kb(page)}`)
+// The plugin also ships the app files, and the skill publishes them from here with the page (#116): copying them from
+// the release artifact on the server fails for other accounts.
+writeFileSync(join(target, 'app.js'), appJs)
+writeFileSync(join(target, 'app.css'), appCss)
+console.log(`plugin/careeros/app/app.js  ${kb(appJs)}\nplugin/careeros/app/app.css  ${kb(appCss)}`)
 
 // Keep the capabilities in the skill identical to the ones the app declares.
 const skillFile = join(repo, 'plugin/careeros/skills/careeros/SKILL.md')

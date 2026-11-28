@@ -8,7 +8,7 @@ Manual check, done by a person after each release:
 
 1. Package the plugin: `npm run package:plugin` in `app` (writes `plugin/dist/careeros.plugin`). Or load the folder in Claude Code with `claude --plugin-dir plugin/careeros`.
 2. In the Claude desktop app, open Customize > Plugins > Add > Upload plugin, and choose `plugin/dist/careeros.plugin`.
-3. Start a new chat and say "open CareerOS". Confirm Claude reads the small page, publishes it with `app.js` and `app.css` copied from the release page, and gives a link.
+3. Start a new chat and say "open CareerOS". Confirm Claude reads the small page, checks the hashes of `app.js` and `app.css`, publishes all three from the plugin, and gives a link.
 4. Open the link. Confirm the first screen ("What are you looking for?") appears. Complete the first-run flow with the Jordan fixture files (in `app/fixtures/jordan`).
 5. Raise the version (see "Publishing a release"), publish the new release, and update the plugin.
 6. Say "update CareerOS". Confirm the link is the same and the data from step 4 is still there.
@@ -18,20 +18,19 @@ Manual check, done by a person after each release:
 
 ## Publishing a release
 
-For the maintainer. Each release is one artifact in the maintainer's account, shared so anyone with the link can open it.
+For the maintainer. A release is a new plugin version: the plugin carries the page and both app files, and the skill publishes them from the plugin (#116). Copying the app files from a shared release artifact, as versions up to 0.1.2 did, fails for other accounts.
 
 1. Raise `version` in `app/package.json` and in `plugin/careeros/.claude-plugin/plugin.json` together.
-2. In `app`, run `npm run build:artifact`. It writes `release/release.html` (the release artifact's own page), `release/app.js`, `release/app.css` and `release/app.js.sha256`, and writes the personal page to `plugin/careeros/app/careeros.html`.
+2. In `app`, run `npm run build:artifact`. It writes `release/app.js`, `release/app.css`, `release/app.js.sha256` and `release/release.html`, and writes the personal page, `app.js` and `app.css` to `plugin/careeros/app/`.
 3. Check it locally: `npm run preview:release` serves the release at http://localhost:5199, and `npm run e2e:release` tests it (needs network).
-4. Publish `release/release.html` with `release/app.js` and `release/app.css` as its supporting files (published at the paths `app.js` and `app.css`) to the release artifact's URL, with NO capabilities. For the first release, publish without a URL and keep the link it gives. Never publish `careeros.html` to the release artifact: it must stay a plain page titled "CareerOS release files", with no version tag and no script, so the skill can never take it for someone's CareerOS.
-5. Share the release artifact so anyone with the link can open it. Without this, other people's publishes cannot copy its files.
-6. Put its URL in `plugin/careeros/skills/careeros/SKILL.md` on the `Release:` line between `<!-- release:start -->` and `<!-- release:end -->`.
-7. Run `node plugin/check.mjs` from the repo root. It fails while the placeholder URL is still there.
-8. Never open the release page's URL as your own CareerOS. Open your own copy by saying "open CareerOS" in a chat, like anyone else.
+4. Run `node plugin/check.mjs` from the repo root, then `npm run package:plugin` in `app`. It writes `plugin/dist/careeros.plugin`.
+5. Merge, and share the new `careeros.plugin` (until the directory listing, people upload it under Customize > Plugins > Add > Upload plugin).
+6. The old release artifact (the `Release:` line in SKILL.md) is no longer needed for setup. Keep it as it is, shared and with its 0.1.2 files, so nobody's list shows a broken page, and never publish `careeros.html` to it.
+7. Never open the release page's URL as your own CareerOS. Open your own copy by saying "open CareerOS" in a chat, like anyone else.
 
 Three rules for every release:
 
-- Every app change needs a new plugin version. The plugin's page pins the SHA-256 of the `app.js` and `app.css` it was built with (`integrity` attributes, written by `npm run build:artifact`), and the browser refuses to run any other files. So the release artifact cannot change what runs without a new, reviewed plugin. Publish the release and the plugin from the same build. Someone whose plugin is older than the release gets a page that does not start, and it tells them to update the plugin and then ask Claude to update CareerOS. `node plugin/check.mjs` fails if the page's hashes differ from `release/`, and `npm run e2e:release` checks that a changed `app.js` does not run.
+- Every app change needs a new plugin version. The plugin's page pins the SHA-256 of the `app.js` and `app.css` it was built with (`integrity` attributes, written by `npm run build:artifact`), and the browser refuses to run any other files. Nothing outside the plugin can change what runs. The plugin ships the files the page pins, so a page and its files always come from the same build. `node plugin/check.mjs` fails if the page's hashes differ from `release/`, and `npm run e2e:release` checks that a changed `app.js` does not run.
 - A release must not need capabilities beyond those the plugin of the same version passes.
 - A release must never be rolled back to an older data format. Once a newer app has stored data in someone's CareerOS, an older `app.js` may not read it.
 
@@ -44,6 +43,7 @@ Three rules for every release:
 | `release/release.html`, `release/app.js`, `release/app.css` | Publishing a release reads them (step 4 above), and `npm run e2e:release` tests them |
 | `release/app.js.sha256` | `plugin/check.mjs` compares it with `app.js`, so a bundle that is out of date with the source fails the check |
 | `plugin/careeros/app/careeros.html` | The plugin ships it. The skill publishes it as each person's own page. It pins the SHA-256 of `app.js` and `app.css` |
+| `plugin/careeros/app/app.js`, `plugin/careeros/app/app.css` | The plugin ships them, and the skill publishes them beside the page. Identical to `release/` (`plugin/check.mjs` checks) |
 | The capabilities block in `plugin/careeros/skills/careeros/SKILL.md` | The skill tells Claude which capabilities to declare |
 
 After any change in `app/src`, run `npm run build:artifact` and commit its output with the change. CI rebuilds and fails if the committed pages, styles or skill block differ from what it builds. `.gitattributes` marks these files as generated, so PR diffs collapse them. `app/out/` and `app/test-results/` are build scratch and are ignored.

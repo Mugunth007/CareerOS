@@ -14,24 +14,31 @@ Publish only when the person asks to open, set up or update CareerOS. If they on
 ## Fixed inputs
 
 - **Page file:** `${CLAUDE_PLUGIN_ROOT}/app/careeros.html`. It is a small page (under 4 KB) that starts the app. Read it in full before publishing it: the Artifact tool requires that, and here it is quick.
-- **Release artifact:** the app itself (`app.js` and `app.css`) is published once by the makers of CareerOS in a release artifact that anyone with the link can open. Its URL is called `RELEASE_URL` below and is this one:
+- **App files:** `${CLAUDE_PLUGIN_ROOT}/app/app.js` (the app, about 500 KB) and `${CLAUDE_PLUGIN_ROOT}/app/app.css` (its styles). The makers build them, and the page pins the SHA-256 of each one (the `integrity` attributes on its `<script>` and `<link rel="stylesheet">` tags), so the person's browser runs them only if they are exactly the files the page was built with. Do not read them in full. Instead, before every publish, check each one against the page:
+
+  ```
+  printf 'sha256-%s\n' "$(openssl dgst -sha256 -binary "${CLAUDE_PLUGIN_ROOT}/app/app.js" | base64)"
+  printf 'sha256-%s\n' "$(openssl dgst -sha256 -binary "${CLAUDE_PLUGIN_ROOT}/app/app.css" | base64)"
+  ```
+
+  Each line must equal the matching `integrity` value in the page. If either differs or a file is missing, stop and tell the person: "This copy of the CareerOS plugin is incomplete. Please remove the plugin and add it again." If you cannot run a command here, say so and stop.
+- **Icon:** `briefcase`
+- **Description:** `Your job search in one private place.`
+- **Files map:** every publish of the page passes this `files` value, with `${CLAUDE_PLUGIN_ROOT}` replaced by the plugin's folder:
+
+```
+{
+  "app.js": "${CLAUDE_PLUGIN_ROOT}/app/app.js",
+  "app.css": "${CLAUDE_PLUGIN_ROOT}/app/app.css"
+}
+```
+
+  If the Artifact tool refuses these sources because they must be in the working directory or your scratchpad directory, copy both files, byte for byte (for example with `cp`), into a new folder in your scratchpad directory, check them again as above, and pass those copies instead. Publish the page itself from `${CLAUDE_PLUGIN_ROOT}/app/careeros.html` as usual, or from the same scratchpad folder if that is refused too.
+- **Release artifact:** plugin versions up to 0.1.2 copied the app files from a release artifact the makers published. This plugin does not use it, but people may still have it in their artifacts list. Its URL is:
 
 <!-- release:start -->
 Release: https://claude.ai/artifact/9aFnj3BDiNiX5o4WrH1m4M
 <!-- release:end -->
-
-- **Icon:** `briefcase`
-- **Description:** `Your job search in one private place.`
-- **Files map:** every publish of the page passes this `files` value, so the platform copies the two app files from the release artifact into the person's artifact, on the server, without downloading them:
-
-```
-{
-  "app.js": {"artifact": RELEASE_URL, "path": "app.js"},
-  "app.css": {"artifact": RELEASE_URL, "path": "app.css"}
-}
-```
-
-  Replace `RELEASE_URL` with the URL on the `Release:` line above, as a string.
 
 - **Capabilities:** exactly this object. It is the same one the app declares. The Artifact tool requires the `artifact-capabilities` skill to be loaded before it is passed `capabilities`, so load that skill first whenever you pass them.
 
@@ -73,11 +80,10 @@ A CareerOS page is titled exactly "CareerOS" and its page contains `<meta name="
    - `icon`: `briefcase`
    - `description`: `Your job search in one private place.`
    - `capabilities`: exactly the object in the capabilities block above
-   - `files`: the files map above, with `RELEASE_URL` filled in
+   - `files`: the files map above
    - no `url`
    Then follow "Checking the app files", then "After publishing".
-4. **If the publish is refused because the release artifact cannot be opened** (the person's account cannot open `RELEASE_URL`), stop. Tell the person plainly: "CareerOS's release page can't be reached from your account, so I couldn't set CareerOS up. Please tell the makers at https://github.com/kmanicka/CareerOS/issues." Do not try any other way of hosting or fetching the app files.
-5. If the publish fails for any other reason, give the exact error text and stop.
+4. If the publish fails, and copying the files into your scratchpad (see the files map) does not help, give the exact error text and stop. Tell the person: "I couldn't set CareerOS up. Please tell the makers at https://github.com/kmanicka/CareerOS/issues, with the error above." Do not try any other way of hosting or fetching the app files.
 
 ## Updating CareerOS
 
@@ -88,10 +94,10 @@ A CareerOS page is titled exactly "CareerOS" and its page contains `<meta name="
 5. Publish it to that copy's URL with the Artifact tool:
    - `file_path`: `${CLAUDE_PLUGIN_ROOT}/app/careeros.html`
    - `url`: the copy's URL
-   - `files`: the files map above, with `RELEASE_URL` filled in
+   - `files`: the files map above
    - `capabilities`: pass the block above only if the stored declaration shown by your read of the copy differs from it. If the read does not show the stored declaration, pass the block. If it shows the same declaration, leave `capabilities` out.
    - Leave out `icon` and `description`, so they stay as they are.
-6. If the publish is refused because the release artifact cannot be opened (the person's account cannot open `RELEASE_URL`), stop. Tell the person plainly: "CareerOS's release page can't be reached from your account, so I couldn't update CareerOS. Please tell the makers at https://github.com/kmanicka/CareerOS/issues." Do not try any other way of hosting or fetching the app files. If it fails for any other reason, give the exact error text and stop.
+6. If the publish is refused because the copy's `app.js` or `app.css` are files you have not read, list the copy's files (Artifact tool, `action: "list"`, `scope: "files"`, its URL) and publish again: they are the older app files this update replaces. If it fails for any other reason, and copying the files into your scratchpad does not help, give the exact error text and stop.
 7. Follow "Checking the app files", then "After publishing", and also say: "Your data is still there."
 
 ## "Is CareerOS up to date?"
@@ -104,7 +110,7 @@ A CareerOS page is titled exactly "CareerOS" and its page contains `<meta name="
 
 ## Checking the app files
 
-After every publish, first time and update alike, check that the app files were copied. List the artifact's files (Artifact tool, `action: "list"`, `scope: "files"`, `url`: the CareerOS artifact's URL) and look for both `app.js` and `app.css`. If either is missing, stop. Tell the person: "CareerOS was published, but its app files did not copy, so it will not open yet. Please tell the makers at https://github.com/kmanicka/CareerOS/issues." Do not try any other way of hosting or fetching the files.
+After every publish, first time and update alike, check that the app files arrived. List the artifact's files (Artifact tool, `action: "list"`, `scope: "files"`, `url`: the CareerOS artifact's URL) and look for both `app.js` and `app.css`, each with the same SHA-256 as the plugin's file. If either is missing or differs, stop. Tell the person: "CareerOS was published, but its app files did not arrive whole, so it will not open yet. Please tell the makers at https://github.com/kmanicka/CareerOS/issues." Do not try any other way of hosting or fetching the files.
 
 ## After publishing
 
@@ -124,7 +130,7 @@ Tell the person, in plain words:
 - Never publish the page as public and never change who it is shared with. It is private to the person.
 - Never delete an artifact.
 - Never read back, summarise or move what the person has stored in CareerOS unless they ask.
-- Never rebuild, search for, download or host the app files another way. They come only from the release artifact, through the files map.
+- Never rebuild, edit, search for, download or host the app files another way. They come only from this plugin's `app` folder, through the files map, and only after the hash check.
 - If `${CLAUDE_PLUGIN_ROOT}/app/careeros.html` cannot be read, stop. Tell the person: "CareerOS did not install fully. Please remove the plugin and add it again."
 
 ## "Remove CareerOS"

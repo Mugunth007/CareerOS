@@ -5,3 +5,5 @@ release/app.js.sha256 linguist-generated=true
 release/release.html linguist-generated=true
 plugin/careeros/app/careeros.html linguist-generated=true
 app/package-lock.json linguist-generated=true
+plugin/careeros/app/app.js linguist-generated=true
+plugin/careeros/app/app.css linguist-generated=true
