@@ -57,6 +57,19 @@ describe('adding a source', () => {
     expect(screen.queryByText('Kubernetes')).toBeNull()
     expect((await repo.records.all()).some((r) => r.kind === 'skill' && r.name === 'Kubernetes')).toBe(false)
   })
+
+  it('says so when a date that is not in its quote is left out of a kept record (#9)', async () => {
+    const ai = JSON.parse(JSON.stringify(fixture))
+    const pos = ai.records.find((r: { kind: string }) => r.kind === 'position')
+    pos.start = '1999'
+    const { repo } = setup(ai)
+    await addPasted()
+    expect(
+      within(screen.getByRole('main')).getByText(/1 detail was left out because its words aren't in your resume/)
+    ).toBeTruthy()
+    const saved = (await byKind(repo, 'position')).find((r) => r.kind === 'position' && r.title === pos.title)
+    expect(saved).not.toHaveProperty('start')
+  })
 })
 
 describe('reading the profile', () => {

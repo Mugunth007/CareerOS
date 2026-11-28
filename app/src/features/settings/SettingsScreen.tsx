@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { checkBackup, exportBackup, importBackup } from '../../model/backup'
+import { RestoreError, checkBackup, exportBackup, importBackup } from '../../model/backup'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
@@ -30,6 +30,7 @@ import {
   RESTORE_STARTED,
   RESTORE_BACKUP,
   RESTORE_PARTIAL,
+  RESTORE_UNDONE,
   RESTORE_WARNING,
   SETTINGS,
   TYPE_DELETE,
@@ -105,7 +106,7 @@ export function SettingsScreen({
   /** Runs a long write. Says whether it finished; on failure `failure` is shown and the screen stays as it is. */
   async function run(
     kind: 'restore' | 'delete',
-    failure: string,
+    failure: string | ((e: unknown) => string),
     job: (progress: (d: number, t: number) => void) => Promise<void>
   ): Promise<boolean> {
     setMessage(null)
@@ -120,8 +121,8 @@ export function SettingsScreen({
       })
       ok = true
       announce(kind === 'restore' ? RESTORED : DELETED)
-    } catch {
-      if (alive.current) setMessage({ tone: 'error', text: failure })
+    } catch (e) {
+      if (alive.current) setMessage({ tone: 'error', text: typeof failure === 'string' ? failure : failure(e) })
       announce(STEP_FAILED)
     } finally {
       if (alive.current) setWork(null)
@@ -158,7 +159,8 @@ export function SettingsScreen({
   // The chosen file stays chosen after a failure, so Restore can be pressed again.
   const restore = async () => {
     const json = pending as string
-    const ok = await run('restore', RESTORE_PARTIAL, async (progress) => {
+    const failure = (e: unknown) => (e instanceof RestoreError && e.undone ? RESTORE_UNDONE : RESTORE_PARTIAL)
+    const ok = await run('restore', failure, async (progress) => {
       const r = await importBackup(repo, json, progress)
       if (!r.ok) throw new Error(r.reason)
     })

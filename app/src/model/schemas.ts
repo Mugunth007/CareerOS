@@ -172,5 +172,7 @@ export const BackupSchema = z.object({
   direction: DirectionSchema.nullable(),
   linkedin: LinkedInSnapshotSchema.optional(),
   linkedinEdits: LinkedInEditsSchema.optional(),
-  eligibility: EligibilitySchema.optional()
+  eligibility: EligibilitySchema.optional(),
+  /** That first-run setup was skipped. */
+  setup: z.object({ dismissed: z.boolean() }).optional()
 })

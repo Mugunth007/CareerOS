@@ -5,6 +5,16 @@ import type { Rec } from '../model/types'
 // Invisible format characters (zero-width spaces and joiners, soft hyphen, word joiner, byte-order mark) are never part of what a reader sees.
 export const plain = (s: string): string => s.normalize('NFKC').replace(/\p{Cf}/gu, '')
 
+/**
+ * The text without any of `chars` at its end. A loop, because a regex such as /\/+$/ takes quadratic time on a long
+ * run of those characters that is not at the end (seconds on page text with a few hundred thousand slashes).
+ */
+export function trimEndOf(text: string, chars: string): string {
+  let end = text.length
+  while (end > 0 && chars.includes(text[end - 1])) end--
+  return text.slice(0, end)
+}
+
 // Only descriptive fields are evidence for figures; dates, phone, email and url never are.
 const EVIDENCE_FIELDS: Record<Rec['kind'], string[]> = {
   person: ['name', 'headline', 'location'],

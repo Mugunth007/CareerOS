@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { localRuntime } from '../runtime/local'
 import { createRepo, type Repo } from './repo'
-import { checkBackup, exportBackup, importBackup } from './backup'
+import { RestoreError, checkBackup, exportBackup, importBackup } from './backup'
 import type { Rec } from './types'
 
 const T = '2026-01-01T00:00:00.000Z'
@@ -240,5 +240,74 @@ describe('backup', () => {
     expect(checkBackup('{"app":"x"}')).toEqual({ ok: false, reason: 'not-careeros' })
     expect(checkBackup('{"app":"careeros","schema":99}')).toEqual({ ok: false, reason: 'newer-schema' })
     expect(checkBackup('{"app":"careeros","schema":1}')).toEqual({ ok: false, reason: 'bad-json' })
+  })
+
+  it('puts back what was here when a write fails, and says nothing changed', async () => {
+    const json = await exportBackup(await seeded())
+    const rt = localRuntime()
+    const b = createRepo(rt.store)
+    await b.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
+    await b.meta.put('setup', { id: 'setup', dismissed: true })
+    const before = await dump(b)
+    const put = rt.store.put.bind(rt.store)
+    let n = 0
+    rt.store.put = (async (c: string, id: string, doc: unknown) => {
+      if (++n === 4) throw new Error('store down')
+      return put(c, id, doc)
+    }) as typeof rt.store.put
+    const err = await importBackup(b, json).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(RestoreError)
+    expect((err as RestoreError).undone).toBe(true)
+    expect(await dump(b)).toEqual(before)
+    expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true })
+  })
+
+  it('says the data is partial when putting it back fails too, and a second import ends in exactly the backup', async () => {
+    const a = await seeded()
+    const json = await exportBackup(a)
+    const rt = localRuntime()
+    const b = createRepo(rt.store)
+    await b.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
+    const put = rt.store.put.bind(rt.store)
+    let broken = true
+    rt.store.put = (async (c: string, id: string, doc: unknown) => {
+      if (broken && c === 'sources') throw new Error('store down')
+      return put(c, id, doc)
+    }) as typeof rt.store.put
+    const err = await importBackup(b, json).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(RestoreError)
+    expect((err as RestoreError).undone).toBe(false)
+    broken = false
+    expect(await importBackup(b, json)).toEqual({ ok: true })
+    expect(await dump(b)).toEqual(await dump(a))
+  })
+
+  it('changes nothing when what is here cannot be read first', async () => {
+    const json = await exportBackup(await seeded())
+    const rt = localRuntime()
+    const b = createRepo(rt.store)
+    await b.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
+    const list = rt.store.list.bind(rt.store)
+    rt.store.list = (async () => {
+      throw new Error('store down')
+    }) as typeof rt.store.list
+    const err = await importBackup(b, json).catch((e: unknown) => e)
+    expect((err as RestoreError).undone).toBe(true)
+    rt.store.list = list
+    expect((await b.sources.all()).map((s) => s.id)).toEqual(['old'])
+  })
+
+  it('round-trips that setup was skipped, and a backup without it leaves it unset', async () => {
+    const a = await seeded()
+    await a.meta.put('setup', { id: 'setup', dismissed: true })
+    const json = await exportBackup(a)
+    expect(JSON.parse(json).setup).toEqual({ dismissed: true })
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, json)).toEqual({ ok: true })
+    expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true })
+    const older = JSON.parse(json)
+    delete older.setup
+    expect(await importBackup(b, JSON.stringify(older))).toEqual({ ok: true })
+    expect(await b.meta.get('setup')).toBeNull()
   })
 })

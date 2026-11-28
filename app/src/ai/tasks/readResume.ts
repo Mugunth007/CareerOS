@@ -62,27 +62,36 @@ const RULES = [
   'Answer with JSON only, in this shape: {"records":[{"kind":"skill","name":"SQL","prov":{"quote":"SQL"}}]}. No other text.'
 ].join('\n')
 
+/** Claude's records after the task check. `datesLeftOut[i]` counts the dates the check removed from record i. */
+export type ReadAnswer = { records: DraftRec[]; datesLeftOut?: number[] }
+
 /** @internal test seam */
-export const readResume: Task<{ source: Source }, { records: DraftRec[] }> = {
+export const readResume: Task<{ source: Source }, ReadAnswer> = {
   name: 'readResume',
   tier: 'default',
   prompt: ({ source }) => `${RULES}\n\n${asData('resume', source.text)}`,
-  schema: AnswerSchema as unknown as z.ZodType<{ records: DraftRec[] }>,
+  schema: AnswerSchema as unknown as z.ZodType<ReadAnswer>,
   check: cleanDrafts
 }
 
-/** Dates are checked against the quote (see cleanDates), and achievement figures not in the quote are left out of the numbers list. */
-export function cleanDrafts(out: { records: DraftRec[] }): { records: DraftRec[] } {
+/**
+ * Dates are checked against the quote (see cleanDates), and achievement figures not in the quote are left out of the
+ * numbers list. Each date left out is counted in `datesLeftOut`, so the person is told about it.
+ */
+export function cleanDrafts(out: { records: DraftRec[] }): ReadAnswer {
+  const datesLeftOut: number[] = []
   const records = out.records.map((d) => {
     const rec = { ...d } as Record<string, unknown>
-    cleanDates(rec, d.prov.quote)
+    const removed: string[] = []
+    cleanDates(rec, d.prov.quote, removed)
+    datesLeftOut.push(removed.length)
     if (d.kind === 'achievement') {
       const q = d.prov.quote.toLowerCase()
       rec.numbers = d.numbers.filter((n) => n.trim() !== '' && q.includes(n.trim().toLowerCase()))
     }
     return rec as unknown as DraftRec
   })
-  return { records }
+  return { records, datesLeftOut }
 }
 
 /**
@@ -94,7 +103,7 @@ export async function addSourceAndRead(
   repo: Repo,
   rt: Runtime,
   source: Source,
-  task: Task<{ source: Source }, { records: DraftRec[] }> = readResume
+  task: Task<{ source: Source }, ReadAnswer> = readResume
 ): Promise<Digest> {
   if (byteLength(source.text) > MAX_SOURCE_BYTES) throw new AiError('too-long')
   let limit: number
@@ -107,15 +116,21 @@ export async function addSourceAndRead(
   if (byteLength(task.prompt({ source })) > limit) throw new AiError('too-long')
   await repo.sources.put(source)
   const out = await runTask(rt, task, { source })
-  return applyDrafts(repo, source, out.records)
+  return applyDrafts(repo, source, out.records, out.datesLeftOut)
 }
 
 /**
  * Keeps only drafts whose quote is in the source text and whose fields that quote holds (see gateDraft), and adds them
  * as unreviewed, skipping records that are already saved or were rejected. The source must already be saved.
- * Every draft left out is counted in `dropped`; every detail removed from a kept draft is counted in `fields`.
+ * Every draft left out is counted in `dropped`; every detail removed from a kept draft is counted in `fields`, with
+ * the dates the task check already removed from it (`datesLeftOut`, by draft).
  */
-export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]): Promise<Digest> {
+export async function applyDrafts(
+  repo: Repo,
+  source: Source,
+  drafts: DraftRec[],
+  datesLeftOut: number[] = []
+): Promise<Digest> {
   const items = drafts.map((draft, index) => ({ draft, index, prov: draft.prov }))
   const sourced = keepSourced(items, source.text)
   const kept: typeof items = []
@@ -126,7 +141,7 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
     const draft = gateDraft(item.draft, source, removed)
     if (draft) {
       kept.push({ ...item, draft })
-      fields += removed.length
+      fields += removed.length + (datesLeftOut[item.index] ?? 0)
     } else left.push(draftWords(item.draft))
   }
   const dropped = left.length

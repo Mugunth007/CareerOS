@@ -9,6 +9,8 @@ export const KEEP_OPEN = 'Keep this window open until it finishes.'
 export const DELETE_FAILED = 'Not everything was deleted. Check your connection and press Delete everything again.'
 export const RESTORE_PARTIAL =
   "The restore stopped partway, so what's here is incomplete. Choose the same backup file and restore again."
+export const RESTORE_UNDONE =
+  "The restore didn't finish, so nothing here changed. Check your connection and restore again."
 export const NEEDS_APP = BROWSER_UNAVAILABLE
 export const INSTALL_ELSEWHERE = 'Installing as an app works in the Claude desktop app.'
 export const REFUSED = {

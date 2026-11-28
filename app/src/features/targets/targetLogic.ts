@@ -10,6 +10,7 @@ import type { Runtime } from '../../runtime/types'
 import { BROWSER_UNAVAILABLE, LINK_FAILED, POSTING_TOO_SHORT } from '../messages'
 import { LINK_NEEDS_APP, checkLink } from '../links'
 import { localDay } from '../../domain/days'
+import { trimEndOf } from '../../honesty/text'
 import { DUPLICATE, FIRST_STEP, PASTED_POSTING, STATUS_STEP } from './copy'
 
 export const STATUSES: Status[] = [
@@ -60,7 +61,7 @@ export function normalizeUrl(url: string): string {
       .filter(([k]) => ID_PARAMS.has(k.toLowerCase()))
       .map(([k, v]) => `${k.toLowerCase()}=${v}`)
       .sort()
-    return `${u.hostname.toLowerCase().replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}${keep.length ? `?${keep.join('&')}` : ''}`
+    return `${u.hostname.toLowerCase().replace(/^www\./, '')}${trimEndOf(u.pathname, '/')}${keep.length ? `?${keep.join('&')}` : ''}`
   } catch {
     return url.trim().toLowerCase()
   }
@@ -91,6 +92,8 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     if ((await repo.targets.all()).some((t) => t.url && normalizeUrl(t.url) === want)) throw new TargetError(DUPLICATE)
   }
 
+  // A posting read from its page and one pasted are held to the same size limits before anything is saved.
+  const tooLong = (t: string) => t.length > MAX_CHARS || byteLength(t) > MAX_SOURCE_BYTES
   let text = input.text
   if (text === undefined) {
     if (!url) throw new TargetError(POSTING_TOO_SHORT)
@@ -106,7 +109,8 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
             : LINK_FAILED
       )
     }
-  } else if (text.length > MAX_CHARS || byteLength(text) > MAX_SOURCE_BYTES) {
+    if (tooLong(text)) throw new TargetError(new PageTextError('long').message)
+  } else if (tooLong(text)) {
     throw new TargetError(new PageTextError('long').message)
   } else if (text.trim().length < MIN_CHARS) {
     throw new TargetError(POSTING_TOO_SHORT)

@@ -9,6 +9,7 @@ import {
   fileNameFor,
   layout,
   needConfirming,
+  unconfirmedLines,
   pageText,
   SECTION_TITLES,
   type ResumePage
@@ -247,6 +248,15 @@ describe('education and credentials are written from the records every time', ()
     expect(needConfirming(noStored, RESUME_RECORDS)).toBe(lines + headings + (a.headerNeedsConfirm ? 1 : 0))
     const confirmed = withRec('rec_edu_mba', { prov: { sourceId: 's', quote: 'x', review: 'confirmed' } })
     expect(needConfirming(noStored, confirmed)).toBe(needConfirming(noStored, RESUME_RECORDS) - 1)
+  })
+  it('counts only lines for the screen, not the headings or the header (#9)', () => {
+    const recs = withRec('rec_person', { prov: { sourceId: 's', quote: 'x', review: 'unreviewed' } })
+    const a = arrange(noStored, recs)
+    const lines = a.sections.flatMap((x) => x.groups.flatMap((g) => g.lines)).filter((l) => l.line.needsConfirm).length
+    const headings = a.sections.flatMap((x) => x.groups).filter((g) => g.needsConfirm).length
+    expect(headings).toBeGreaterThan(0)
+    expect(unconfirmedLines(noStored, recs)).toBe(lines)
+    expect(needConfirming(noStored, recs)).toBe(lines + headings + 1)
   })
 })
 
