@@ -24,7 +24,7 @@ For the maintainer. A release is a new plugin version: the plugin carries the pa
 2. In `app`, run `npm run build:artifact`. It writes `release/app.js`, `release/app.css`, `release/app.js.sha256` and `release/release.html`, and writes the personal page, `app.js` and `app.css` to `plugin/careeros/app/`.
 3. Check it locally: `npm run preview:release` serves the release at http://localhost:5199, and `npm run e2e:release` tests it (needs network).
 4. Run `node plugin/check.mjs` from the repo root, then `npm run package:plugin` in `app`. It writes `plugin/dist/careeros.plugin`.
-5. Merge, and share the new `careeros.plugin` (until the directory listing, people upload it under Customize > Plugins > Add > Upload plugin).
+5. Merge, tag the merge commit `v<version>` and create a GitHub release with `plugin/dist/careeros.plugin` attached (`gh release create v<version> plugin/dist/careeros.plugin --target main`). The README and site link to `releases/latest/download/careeros.plugin`, so they follow each new release. Until the directory listing, people upload that file under Customize > Plugins > Add > Upload plugin.
 6. The old release artifact (the `Release:` line in SKILL.md) is no longer needed for setup. Keep it as it is, shared and with its 0.1.2 files, so nobody's list shows a broken page, and never publish `careeros.html` to it.
 7. Never open the release page's URL as your own CareerOS. Open your own copy by saying "open CareerOS" in a chat, like anyone else.
 

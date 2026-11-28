@@ -6,7 +6,7 @@ This checks that CareerOS opens for someone other than its maker: a person on an
 
 1. Build the release (see "Publishing a release" in `docs/RELEASING.md`). The plugin carries the app files itself, so nothing has to be published or shared first.
 2. In `app`, run `npm run package:plugin`. It writes `plugin/dist/careeros.plugin`.
-3. Send the tester three files: `plugin/dist/careeros.plugin`, `app/fixtures/jordan/resume.txt` and `app/fixtures/jordan/resume.pdf` (the same fictional resume for "Jordan Rivera" as text and as PDF; it contains no real person's details). The PDF step checks that the PDF reader loads inside the real page. Also send the job text in `app/fixtures/postings/acme-senior-pm.txt`, or paste it into your message.
+3. Send the tester three files: `plugin/dist/careeros.plugin` (or the link https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin), `app/fixtures/jordan/resume.txt` and `app/fixtures/jordan/resume.pdf` (the same fictional resume for "Jordan Rivera" as text and as PDF; it contains no real person's details). The PDF step checks that the PDF reader loads inside the real page. Also send the job text in `app/fixtures/postings/acme-senior-pm.txt`, or paste it into your message.
 
 ## Steps for the tester
 
