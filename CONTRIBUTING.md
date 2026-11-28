@@ -35,6 +35,7 @@ From `app/`:
 | `npm run e2e` | Browser tests (Playwright) |
 | `npm run build:artifact` | Rebuilds `release/` and the plugin's app files |
 | `node ../plugin/check.mjs` | The plugin folder |
+| `npm run eval` | Owner only: every Claude task on fictional fixtures against the real API, compared with a baseline (needs `ANTHROPIC_API_KEY`; see [docs/specs/eval.md](docs/specs/eval.md)) |
 
 After any change under `app/src`, run `npm run build:artifact` and commit what it writes (see [docs/RELEASING.md](docs/RELEASING.md)). A change to a feature's behaviour updates its spec in `docs/specs/` in the same pull request.
 
