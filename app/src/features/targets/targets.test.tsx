@@ -44,6 +44,12 @@ describe('normalizeUrl', () => {
     expect(n('https://acme.example.test/jobs?id=1')).not.toBe(n('https://acme.example.test/jobs?id=2'))
     expect(n('https://acme.example.test/jobs?ref=1')).toBe(n('https://acme.example.test/jobs'))
   })
+  it('strips a long run of trailing slashes quickly (#11)', () => {
+    const t0 = performance.now()
+    expect(normalizeUrl(`https://acme.example.test/jobs/1${'/'.repeat(100_000)}`)).toBe('acme.example.test/jobs/1')
+    expect(normalizeUrl(`https://acme.example.test/${'/'.repeat(100_000)}x`)).toMatch(/x$/)
+    expect(performance.now() - t0).toBeLessThan(1000)
+  })
 })
 
 describe('the list comes first', () => {

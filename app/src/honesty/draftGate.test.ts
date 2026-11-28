@@ -7,6 +7,8 @@ import { emptyProfile } from '../features/linkedin/folio/types'
 import { checkLines } from '../ai/tasks/writeResume'
 import { layout } from '../export/resumeModel'
 import { readLink } from '../ai/tasks/readLink'
+import { urlWritten } from './draftGate'
+import { trimEndOf } from './text'
 import { addSourceAndRead, applyDrafts, cleanDrafts } from '../ai/tasks/readResume'
 
 // Review A, probe r1: Claude's fields say something its quotes do not.
@@ -370,6 +372,22 @@ describe('readLink: a link must be written on the page, or be the page itself (p
   it("keeps the page's own url, written or not", () => {
     expect(run('https://github.com/jordan')).toHaveLength(1)
     expect(run('https://www.github.com/jordan-demo/', 'https://github.com/jordan-demo')).toHaveLength(1)
+  })
+  it('reads page text with a long run of slashes or dots quickly (#11)', () => {
+    const text = `${'/'.repeat(200_000)}x ${'.'.repeat(200_000)}x https://github.com/jordan/// `
+    const t0 = performance.now()
+    expect(urlWritten('https://github.com/jordan', text)).toBe(true)
+    expect(urlWritten('https://github.com/other', text)).toBe(false)
+    expect(performance.now() - t0).toBeLessThan(1000)
+  })
+})
+
+describe('trimEndOf', () => {
+  it('strips only the given characters, only at the end', () => {
+    expect(trimEndOf('a/b///', '/')).toBe('a/b')
+    expect(trimEndOf('///', '/')).toBe('')
+    expect(trimEndOf('a.b!?.', '.,;:!?')).toBe('a.b')
+    expect(trimEndOf('/a', '/')).toBe('/a')
   })
 })
 

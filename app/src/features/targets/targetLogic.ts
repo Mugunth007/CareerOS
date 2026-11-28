@@ -10,6 +10,7 @@ import type { Runtime } from '../../runtime/types'
 import { BROWSER_UNAVAILABLE, LINK_FAILED, POSTING_TOO_SHORT } from '../messages'
 import { LINK_NEEDS_APP, checkLink } from '../links'
 import { localDay } from '../../domain/days'
+import { trimEndOf } from '../../honesty/text'
 import { DUPLICATE, FIRST_STEP, PASTED_POSTING, STATUS_STEP } from './copy'
 
 export const STATUSES: Status[] = [
@@ -60,7 +61,7 @@ export function normalizeUrl(url: string): string {
       .filter(([k]) => ID_PARAMS.has(k.toLowerCase()))
       .map(([k, v]) => `${k.toLowerCase()}=${v}`)
       .sort()
-    return `${u.hostname.toLowerCase().replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}${keep.length ? `?${keep.join('&')}` : ''}`
+    return `${u.hostname.toLowerCase().replace(/^www\./, '')}${trimEndOf(u.pathname, '/')}${keep.length ? `?${keep.join('&')}` : ''}`
   } catch {
     return url.trim().toLowerCase()
   }

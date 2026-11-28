@@ -2,7 +2,7 @@ import type { DraftRec, Rec, Source } from '../model/types'
 import { fieldIn, numbersIn, properTerms, wordsOf } from './checks'
 import { numberWordsIn } from './rules/numberWords'
 import { rolesOf } from './rules/roleWords'
-import { plain } from './text'
+import { plain, trimEndOf } from './text'
 
 // The draft gate: what a record Claude proposes (or one built from a LinkedIn profile) must show before it is saved.
 // None of this calls Claude.
@@ -72,12 +72,7 @@ export function cleanDates(rec: Record<string, unknown>, quote: string, removed:
 const URLS = /https?:\/\/[^\s"'<>)\]]+/gi
 /** A url as compared: lower case, no trailing punctuation or slash, no "www.". */
 const plainUrl = (u: string) =>
-  u
-    .trim()
-    .toLowerCase()
-    .replace(/[.,;:!?]+$/, '')
-    .replace(/^(https?:\/\/)www\./, '$1')
-    .replace(/\/+$/, '')
+  trimEndOf(trimEndOf(u.trim().toLowerCase(), '.,;:!?').replace(/^(https?:\/\/)www\./, '$1'), '/')
 const bareUrl = (u: string) =>
   plainUrl(u)
     .replace(/^https?:\/\//, '')
