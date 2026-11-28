@@ -83,7 +83,7 @@ npm test                                # unit tests, run in app/
 npm run e2e                             # end-to-end test, run in app/
 npm run build:artifact                  # writes release/ and plugin/careeros/app/
 npm run preview:release                 # serves the built release at http://localhost:5199
-npm run e2e:release                     # browser test of the built release (needs network)
+npm run e2e:release                     # browser test of the built release (no network needed)
 npm run package:plugin                  # writes plugin/dist/careeros.plugin
 ```
 
