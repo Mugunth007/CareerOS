@@ -44,6 +44,6 @@ Open the Feedback screen inside CareerOS, or open an issue at https://github.com
 
 ## What the plugin contains and fetches
 
-The plugin holds one skill, one small page (`app/careeros.html`, under 4 KB) and the app's two files (`app/app.js` and `app/app.css`). When you say "open CareerOS", Claude checks that the two app files match the fingerprints (SHA-256) the small page names, then publishes all three to your account. Your browser refuses to run any app file that doesn't match, so only the files from this plugin version can run. Nothing is downloaded to your computer. When you first read a PDF or Word file or download a resume, the page loads the open-source libraries pdf.js, mammoth, docx and pdf-lib, at fixed versions, from cdn.jsdelivr.net.
+The plugin holds one skill, one small page (`app/careeros.html`, under 4 KB) and the app's two files (`app/app.js` and `app/app.css`). When you say "open CareerOS", Claude checks that the two app files match the fingerprints (SHA-256) the small page names, then publishes all three to your account. Your browser refuses to run any app file that doesn't match, so only the files from this plugin version can run. Nothing is downloaded to your computer. The open-source libraries it uses (pdf.js, mammoth, docx, pdf-lib) and its two typefaces are bundled into those files, so the page fetches nothing from any other site.
 
 Maintainers: how releases are made and tested is in `docs/RELEASING.md` in the CareerOS repository.

@@ -1,23 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { CDN_URLS, LibraryLoadError, loadDocx, loadMammoth, loadPdfjs, loadPdfLib } from './libs'
-
-const lock = JSON.parse(readFileSync(join(__dirname, '../package-lock.json'), 'utf8'))
-const version = (name: string) => lock.packages[`node_modules/${name}`].version as string
+import { LibraryLoadError, loadDocx, loadMammoth, loadPdfjs, loadPdfLib } from './libs'
 
 describe('libs', () => {
-  it('pins each CDN file to the version in package-lock.json', () => {
-    expect(CDN_URLS).toEqual({
-      pdfjs: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${version('pdfjs-dist')}/build/pdf.min.mjs`,
-      pdfjsWorker: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${version('pdfjs-dist')}/build/pdf.worker.min.mjs`,
-      mammoth: `https://cdn.jsdelivr.net/npm/mammoth@${version('mammoth')}/mammoth.browser.min.js`,
-      docx: `https://cdn.jsdelivr.net/npm/docx@${version('docx')}/dist/index.mjs`,
-      pdfLib: `https://cdn.jsdelivr.net/npm/pdf-lib@${version('pdf-lib')}/dist/pdf-lib.esm.min.js`
-    })
+  it('loads nothing from another host: no URL in the loader (#61)', () => {
+    const src = readFileSync(join(__dirname, 'libs.ts'), 'utf8')
+    expect(src).not.toMatch(/https?:\/\//)
   })
 
-  it('loads the npm packages outside the release build', async () => {
+  it('loads the bundled packages', async () => {
     expect(typeof (await loadPdfjs()).getDocument).toBe('function')
     expect((globalThis as { pdfjsWorker?: unknown }).pdfjsWorker).toBeTruthy()
     expect(typeof (await loadMammoth()).extractRawText).toBe('function')

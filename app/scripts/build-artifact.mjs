@@ -9,8 +9,7 @@
 // plugin/careeros/app/careeros.html, with app.js and app.css beside it (the skill publishes all three)
 // and keeps the capabilities block in SKILL.md equal to src/runtime/capabilities.json.
 //
-//   npm run build:artifact                    pdf.js, mammoth, docx and pdf-lib load from jsDelivr
-//   BUNDLE_LIBS=1 npm run build:artifact      the four libraries are bundled into app.js
+//   npm run build:artifact                    pdf.js, mammoth, docx, pdf-lib and the fonts are bundled into the app files
 //   npm run build:artifact -- --out <dir>     writes careeros.html, release.html, app.js and app.css to <dir> (no plugin or SKILL.md change)
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -78,8 +77,6 @@ const page = `<title>CareerOS</title>
   Source: https://github.com/kmanicka/CareerOS
 -->
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Schibsted+Grotesk:wght@400..900&display=swap">
 <link rel="stylesheet" href="app.css" integrity="${sri(appCss)}">
 <style>
   body { margin: 0; background: #f2f3f1; color: #1b2421; }

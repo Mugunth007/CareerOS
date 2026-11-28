@@ -2,27 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, existsSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..')
 const repo = join(app, '..')
 const release = join(repo, 'release')
-const lock = JSON.parse(readFileSync(join(app, 'package-lock.json'), 'utf8'))
-const v = (name) => lock.packages[`node_modules/${name}`].version
-
-// The four libraries load from these pinned files on jsDelivr, at the versions in package-lock.json.
-const CDN = 'https://cdn.jsdelivr.net/npm/'
-const URLS = [
-  `${CDN}pdfjs-dist@${v('pdfjs-dist')}/build/pdf.min.mjs`,
-  `${CDN}pdfjs-dist@${v('pdfjs-dist')}/build/pdf.worker.min.mjs`,
-  `${CDN}mammoth@${v('mammoth')}/mammoth.browser.min.js`,
-  `${CDN}docx@${v('docx')}/dist/index.mjs`,
-  `${CDN}pdf-lib@${v('pdf-lib')}/dist/pdf-lib.esm.min.js`
-]
-// One string found only inside each library's own code: present when it is bundled, absent when it loads from the CDN.
+// One string found only inside each library's own code: present because each is bundled into app.js (#61).
 const MARKERS = {
   'pdfjs-dist': 'Setting up fake worker',
   mammoth: 'Could not find file in options',
@@ -98,27 +85,14 @@ test('the plugin page is a small shell page, and the release holds app.js, app.c
   )
 
   const js = readFileSync(join(release, 'app.js'), 'utf8')
-  for (const u of URLS) assert.ok(js.includes(u), `app.js does not load ${u}`)
-  for (const [lib, m] of Object.entries(MARKERS)) assert.ok(!js.includes(m), `app.js bundles ${lib}`)
-})
-
-test('BUNDLE_LIBS=1 bundles the four libraries instead', () => {
-  const out = mkdtempSync(join(tmpdir(), 'careeros-bundled-'))
-  try {
-    execSync(`npm run build:artifact -- --out "${out}"`, {
-      cwd: app,
-      stdio: 'pipe',
-      env: { ...process.env, BUNDLE_LIBS: '1' }
-    })
-    const js = readFileSync(join(out, 'app.js'), 'utf8')
-    for (const u of URLS) assert.ok(!js.includes(u), `bundled app.js still names ${u}`)
-    for (const [lib, m] of Object.entries(MARKERS)) assert.ok(js.includes(m), `bundled app.js lacks ${lib}`)
-    assert.ok(
-      existsSync(join(out, 'careeros.html')) &&
-        existsSync(join(out, 'app.css')) &&
-        existsSync(join(out, 'release.html'))
-    )
-  } finally {
-    rmSync(out, { recursive: true, force: true })
+  for (const [lib, m] of Object.entries(MARKERS)) assert.ok(js.includes(m), `app.js does not bundle ${lib}`)
+  // Nothing loads from another host: no CDN in the code, and no font host in the page or the styles.
+  assert.ok(!js.includes('cdn.jsdelivr.net/npm/'), 'app.js still loads code from jsDelivr')
+  const css = readFileSync(join(release, 'app.css'), 'utf8')
+  for (const host of ['fonts.googleapis.com', 'fonts.gstatic.com']) {
+    assert.ok(!html.includes(host), `the page still asks ${host}`)
+    assert.ok(!css.includes(host), `app.css still asks ${host}`)
   }
+  assert.match(css, /font-family:\s*["']?Newsreader Variable/, 'app.css lacks the bundled Newsreader face')
+  assert.match(css, /src:\s*url\(["']?data:font\/woff2/, 'the fonts are not inlined as data URIs')
 })

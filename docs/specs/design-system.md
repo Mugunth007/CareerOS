@@ -22,7 +22,7 @@ Names and values are Folio's. Light values on `:root`; dark under `@media (prefe
 | `--serif` | Newsreader | titles, prose, entries |
 | `--r-sm` / `--r-md` / `--r-lg` | 6 / 10 / 14 px | radii |
 
-Fonts load from the Google Fonts stylesheet (added by the artifact build; `index.html` for local dev). No font files are bundled.
+Fonts are bundled: `ui/fonts.css` declares the Latin, variable-weight files of Schibsted Grotesk and Newsreader (normal and italic) from `@fontsource-variable`, and the artifact build inlines them into `app.css` as data URIs. No font host is asked for anything (#61).
 
 ## Type scale
 - Interface: 14px / 1.5 `--ui`. Labels 12.5px, hints and meta 12px, tags 11.5px.
