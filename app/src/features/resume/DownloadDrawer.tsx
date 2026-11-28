@@ -19,6 +19,7 @@ import {
   TWO_PAGES,
   WORD_HINT,
   confirmCount,
+  leftOutInDownload,
   savedAs
 } from './copy'
 
@@ -30,12 +31,15 @@ export function DownloadDrawer({
   page,
   company,
   needConfirm,
+  leftOut = [],
   rt,
   onClose
 }: {
   page: ResumePage
   company: string
   needConfirm: number
+  /** What the person left off this resume, in words, so they see it once more before the file goes. */
+  leftOut?: string[]
   rt: Runtime
   onClose: () => void
 }) {
@@ -91,6 +95,16 @@ export function DownloadDrawer({
     <Drawer title={DOWNLOAD_TITLE} onClose={onClose}>
       <div className="stack-tight">
         {needConfirm > 0 && <p>{confirmCount(needConfirm)}</p>}
+        {leftOut.length > 0 && (
+          <div className="stack-tight">
+            <p>{leftOutInDownload(leftOut.length)}</p>
+            <ul className="download-left">
+              {leftOut.map((t, i) => (
+                <li key={i}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {noPdf && <p role="alert">{noPdf === 'name' ? NO_PDF_NAME : NO_PDF_LINE}</p>}
         {pages !== null && pages > 2 && <p role="alert">{TWO_PAGES}</p>}
         <div className="download-choice">

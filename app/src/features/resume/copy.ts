@@ -30,6 +30,36 @@ export const CONFIRM_BEFORE_SENDING = 'Confirm before sending'
 export const HEADER_UNCONFIRMED = "Your name and contact details aren't confirmed yet."
 export const ORPHANS = "Lines that can't be sent"
 
+// Leaving things off one resume (#72). The person's choice only: nothing here suggests what to leave out.
+export const LEAVE_OUT = 'Leave out'
+export const LEAVE_OUT_DATES = 'Leave out dates'
+export const LEAVE_OUT_YEAR = 'Leave out year'
+export const FOLD_EARLIER = 'Fold this and older roles'
+export const BRING_BACK = 'Bring back'
+export const LEFT_OUT_BY_YOU = 'Left out by you'
+export const LEFT_OUT_BY_YOU_HINT =
+  'These stay in your profile and in fit reads, exactly as they are. Only this resume leaves them out.'
+/** One choice in the "Left out by you" list, in the record's own words. */
+export const leftOutItem = (item: {
+  what: 'record' | 'dates' | 'fold'
+  kind: 'position' | 'education' | 'credential'
+  label: string
+  count?: number
+}): string => {
+  if (item.what === 'fold') {
+    const n = item.count ?? 0
+    return `${n} ${n === 1 ? 'role' : 'roles'} from ${item.label} on, shown under Earlier Experience without dates`
+  }
+  if (item.what === 'dates') return item.kind === 'position' ? `Dates of ${item.label}` : `Year of ${item.label}`
+  const kind = { position: 'Role', education: 'Education', credential: 'Certification' }[item.kind]
+  return `${kind}: ${item.label}`
+}
+/** Said to screen readers after a choice, and in the download dialog. */
+export const LEFT_OFF = 'Left off this resume. It stays in your profile.'
+export const BROUGHT_BACK = 'Back on this resume.'
+export const leftOutInDownload = (n: number) =>
+  `You left ${n} ${n === 1 ? 'thing' : 'things'} off this resume. Bring ${n === 1 ? 'it' : 'them'} back on the resume screen.`
+
 // LineEditor
 /** Read out for a line with the margin mark: it rests on a fact the person has not confirmed. */
 export const NOT_CONFIRMED_LINE = "Rests on a fact you haven't confirmed."

@@ -19,6 +19,8 @@
 /* Edit, Move and Remove show on hover, and whenever focus is inside the line, so the keyboard always reaches them. */
 .rline:hover .rline-actions, .rline:focus-within .rline-actions { opacity: 1; }
 @media (hover: none) { .rline-actions { opacity: 1; } }
+/* A position's Leave out, Leave out dates and Fold show the same way, on hover or focus inside its heading. */
+.rentry:hover .rline-actions, .rentry:focus-within .rline-actions { opacity: 1; }
 .rline.stale .rline-text { text-decoration: line-through; text-decoration-color: var(--redline); }
 .resume-basis { padding-left: 12px; }
 .resume .problem { color: var(--redline); }
@@ -32,3 +34,4 @@
 /* Each download button with the line that says what its file is for. Word first: it is the accessible format. */
 .download-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .download-choice .hint { margin: 0; }
+.download-left { margin: 0; padding-left: 20px; }

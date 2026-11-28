@@ -194,6 +194,23 @@ describe('backup', () => {
     expect(checkBackup(JSON.stringify(o))).toEqual({ ok: false, reason: 'bad-json' })
   })
 
+  it('round-trips what the person left off a resume, and restores an older resume without it (#72)', async () => {
+    const a = await seeded()
+    const old = (await a.resumes.get('u1'))!
+    const leaveOut = { records: ['p1'], dates: ['e1'], foldFrom: 'p2' }
+    await a.resumes.put({ ...old, id: 'u2', createdAt: '2026-11-02T00:00:00.000Z', leaveOut })
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, await exportBackup(a))).toEqual({ ok: true })
+    expect(await dump(b)).toEqual(await dump(a))
+    expect(await b.resumes.get('u1')).not.toHaveProperty('leaveOut')
+    expect((await b.resumes.get('u2'))?.leaveOut).toEqual(leaveOut)
+  })
+  it('refuses a backup whose left-out choices do not fit', async () => {
+    const o = JSON.parse(await exportBackup(await seeded()))
+    o.resumes[0].leaveOut = { records: 'p1', dates: [] }
+    expect(checkBackup(JSON.stringify(o))).toEqual({ ok: false, reason: 'bad-json' })
+  })
+
   it('reports progress through the wipe and every write, ending at the total', async () => {
     const a = await seeded()
     const json = await exportBackup(a)
