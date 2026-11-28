@@ -159,7 +159,7 @@ describe('Settings', () => {
       expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
     })
 
-    it('when a write fails partway, says what is here is incomplete, stays, keeps the file, and a second Restore ends with exactly the backup', async () => {
+    it('when a write fails partway, puts back what was here, says nothing changed, stays, and keeps the file', async () => {
       const json = await backupJson()
       const { rt, repo } = open()
       await repo.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
@@ -168,6 +168,33 @@ describe('Settings', () => {
       let broken = true
       rt.store.put = (async (c: string, id: string, doc: unknown) => {
         if (broken && ++n === 3) throw new Error('x')
+        return put(c, id, doc)
+      }) as typeof rt.store.put
+      pick(file(json))
+      fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
+      expect(
+        await screen.findByText(
+          "The restore didn't finish, so nothing here changed. Check your connection and restore again."
+        )
+      ).toBeTruthy()
+      expect(location.hash).toBe('#/settings')
+      expect((await repo.sources.all()).map((s) => s.id)).toEqual(['old'])
+      broken = false
+      fireEvent.click(screen.getByRole('button', { name: 'Restore' }))
+      expect(await screen.findByText('Restored.')).toBeTruthy()
+      expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
+      expect((await repo.records.all()).map((s) => s.id)).toEqual(['k1'])
+      expect((await repo.targets.all()).map((s) => s.id)).toEqual(['t1'])
+    })
+
+    it('when putting back fails too, says what is here is incomplete, and a second Restore ends with exactly the backup', async () => {
+      const json = await backupJson()
+      const { rt, repo } = open()
+      await repo.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
+      const put = rt.store.put.bind(rt.store)
+      let broken = true
+      rt.store.put = (async (c: string, id: string, doc: unknown) => {
+        if (broken && c === 'sources') throw new Error('x')
         return put(c, id, doc)
       }) as typeof rt.store.put
       pick(file(json))

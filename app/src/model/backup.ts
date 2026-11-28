@@ -1,12 +1,19 @@
+import type { z } from 'zod'
 import type { Repo } from './repo'
 import { BackupSchema } from './schemas'
 import { SCHEMA_VERSION } from './types'
 
-export async function exportBackup(repo: Repo): Promise<string> {
-  const snap = await repo.meta.get('linkedin')
-  const edits = await repo.meta.get('linkedinEdits')
+type Backup = z.infer<typeof BackupSchema>
+
+const SETUP_ID = 'setup'
+
+/** Everything that is stored, as a backup holds it. */
+async function snapshot(repo: Repo): Promise<Backup> {
+  const snap = await repo.meta.get<Backup['linkedin']>('linkedin')
+  const edits = await repo.meta.get<Backup['linkedinEdits']>('linkedinEdits')
+  const setup = await repo.meta.get<{ dismissed?: unknown }>(SETUP_ID)
   const answers = await repo.answers()
-  return JSON.stringify({
+  return {
     app: 'careeros',
     schema: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
@@ -18,8 +25,13 @@ export async function exportBackup(repo: Repo): Promise<string> {
     direction: await repo.direction(),
     ...(snap ? { linkedin: snap } : {}),
     ...(edits ? { linkedinEdits: edits } : {}),
-    ...(answers.length ? { eligibility: { answers } } : {})
-  })
+    ...(answers.length ? { eligibility: { answers } } : {}),
+    ...(setup?.dismissed === true ? { setup: { dismissed: true } } : {})
+  }
+}
+
+export async function exportBackup(repo: Repo): Promise<string> {
+  return JSON.stringify(await snapshot(repo))
 }
 
 type Refused = { ok: false; reason: 'not-careeros' | 'newer-schema' | 'bad-json' }
@@ -47,18 +59,18 @@ export function checkBackup(json: string): { ok: true } | Refused {
 }
 
 /**
- * Replaces everything with the backup: a wipe, then every write. There is no staging, so a failure partway leaves
- * partial data; running it again with the same file ends in exactly the backup's contents.
+ * A restore that did not finish. `undone` is true when what was here before was put back, so nothing changed; false
+ * when putting it back failed too, so what is here is partial (restoring the same file again ends in exactly the backup).
  */
-export async function importBackup(
-  repo: Repo,
-  json: string,
-  onProgress?: (done: number, total: number) => void
-): Promise<{ ok: true } | Refused> {
-  const r = parseBackup(json)
-  if (!r.ok) return r
-  const d = r.data
-  const extra = [d.direction, d.linkedin, d.linkedinEdits, d.eligibility].filter(Boolean).length
+export class RestoreError extends Error {
+  constructor(public undone: boolean) {
+    super(undone ? 'restore-undone' : 'restore-partial')
+  }
+}
+
+/** A wipe, then every write of `d`. */
+async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, total: number) => void): Promise<void> {
+  const extra = [d.direction, d.linkedin, d.linkedinEdits, d.eligibility, d.setup].filter(Boolean).length
   const writes = d.sources.length + d.records.length + d.targets.length + d.fitReads.length + d.resumes.length + extra
   let wiped = 0
   await repo.wipe((done, total) => {
@@ -79,5 +91,36 @@ export async function importBackup(
   if (d.linkedin) await step(repo.meta.put('linkedin', d.linkedin))
   if (d.linkedinEdits) await step(repo.meta.put('linkedinEdits', d.linkedinEdits))
   if (d.eligibility) await step(repo.meta.put('eligibility', d.eligibility))
+  if (d.setup) await step(repo.meta.put(SETUP_ID, { id: SETUP_ID, dismissed: d.setup.dismissed }))
+}
+
+/**
+ * Replaces everything with the backup: a wipe, then every write. What is here is read first; if a write fails, it is
+ * put back and RestoreError(true) is thrown, so nothing changed. If putting it back fails too, RestoreError(false):
+ * what is here is partial, and running it again with the same file ends in exactly the backup's contents.
+ */
+export async function importBackup(
+  repo: Repo,
+  json: string,
+  onProgress?: (done: number, total: number) => void
+): Promise<{ ok: true } | Refused> {
+  const r = parseBackup(json)
+  if (!r.ok) return r
+  let before: Backup
+  try {
+    before = await snapshot(repo)
+  } catch {
+    throw new RestoreError(true)
+  }
+  try {
+    await replaceWith(repo, r.data, onProgress)
+  } catch {
+    try {
+      await replaceWith(repo, before)
+    } catch {
+      throw new RestoreError(false)
+    }
+    throw new RestoreError(true)
+  }
   return { ok: true }
 }
