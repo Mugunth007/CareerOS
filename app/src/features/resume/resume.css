@@ -29,3 +29,6 @@
 /* The plain text of the files, in the Download drawer. */
 .parser-preview summary { cursor: pointer; }
 .parser-preview pre { margin: 8px 0 0; padding: 8px; border: 1px solid var(--rule); border-radius: var(--r-sm); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875em; }
+/* Each download button with the line that says what its file is for. Word first: it is the accessible format. */
+.download-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.download-choice .hint { margin: 0; }

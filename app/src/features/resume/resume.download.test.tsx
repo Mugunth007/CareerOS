@@ -27,6 +27,26 @@ describe('the resume panel', () => {
       expect(within(dlg).getByRole('button', { name: 'Download Word' })).toBeTruthy()
       expect(within(dlg).getByRole('button', { name: 'Download PDF' })).toBeTruthy()
     })
+    it('offers Word first as the accessible default, and PDF for email and print (#68)', async () => {
+      const { mount } = await setup()
+      mount()
+      await write()
+      const dlg = await open()
+      const [first, second] = within(dlg)
+        .getAllByRole('button')
+        .filter((b) => /^Download (Word|PDF)$/.test(b.textContent ?? ''))
+      expect(first.textContent).toBe('Download Word')
+      expect(first.className).toContain('primary')
+      expect(second.textContent).toBe('Download PDF')
+      expect(second.className).not.toContain('primary')
+      const described = (b: HTMLElement) => document.getElementById(b.getAttribute('aria-describedby')!)!.textContent
+      expect(described(first)).toBe(
+        'The accessible format, with real headings and lists. Applicant systems read it best.'
+      )
+      expect(described(second)).toBe(
+        "For email and print. It isn't tagged, so a screen reader gets no headings from it."
+      )
+    })
     it('marks the headings of unreviewed positions and an unreviewed header on screen', async () => {
       const { mount } = await setup({
         records: RESUME_RECORDS.map((r) =>
