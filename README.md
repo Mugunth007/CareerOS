@@ -80,12 +80,13 @@ The app is React and TypeScript. The release build is three files in [release/](
 cd app && npm install && npm run dev    # http://localhost:5188
 npm test                                # unit tests, run in app/
 npm run e2e                             # end-to-end test, run in app/
-npm run build:artifact                  # writes release/ and plugin/careeros/app/careeros.html
+npm run build:artifact                  # writes release/ and plugin/careeros/app/
 npm run preview:release                 # serves the built release at http://localhost:5199
 npm run e2e:release                     # browser test of the built release (needs network)
 npm run package:plugin                  # writes plugin/dist/careeros.plugin
 ```
 
+- To contribute, start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as [SECURITY.md](SECURITY.md) says.
 - The plugin is in [plugin/careeros](plugin/careeros).
 - The behaviour specs are in [docs/specs](docs/specs). [honesty.md](docs/specs/honesty.md) lists the checks and their known limits.
 - The design document is [docs/history/2026-11-26-careeros-app-design.md](docs/history/2026-11-26-careeros-app-design.md).

@@ -1,6 +1,6 @@
 name: Feedback or idea
 description: Tell us what worked, or what you would like CareerOS to do.
-labels: [idea]
+labels: [enhancement]
 body:
   - type: markdown
     attributes:
