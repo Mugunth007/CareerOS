@@ -19,10 +19,25 @@ After you add this plugin, start a new chat and say:
 
 > open CareerOS
 
-Claude puts CareerOS in your own Claude account and gives you a link. The link is private to you. The first time, Claude may ask your permission; say yes.
+Claude puts CareerOS in your own Claude account and gives you a link. The link is private to you. Claude may ask before it publishes the page to your account; read what it asks and decide. When CareerOS opens, it asks for the permissions listed under "What CareerOS asks for" below. Each one is explained there, with what happens if you say no.
 
 - Reading job links and your LinkedIn profile works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window.
 - To give it its own window, open Settings inside CareerOS and choose "Install as an app".
+
+## What CareerOS asks for
+
+CareerOS declares these permissions (Claude calls them capabilities). Each one is used only for what is listed with it, and you can say no to any of them. The same list, with what happens if you say no, is on the "What CareerOS can do" screen inside the app, linked from Settings and from the first screen.
+
+| Permission | Declared as | What uses it | If you say no |
+|---|---|---|---|
+| Claude | `sample` | Reading your resume, a job posting, a link or your LinkedIn profile into facts you check; the fit read for a job; writing tailored resume lines and LinkedIn edits. Only the text for that task is sent, when you ask for it. It uses your Claude account's usage. | Claude reads and writes nothing. You can still add facts and jobs by hand and see the sample, but there is no fit read and no tailored resume. |
+| Storage | `db` | Keeping your profile, jobs, fit reads, resumes, notes and answers in your own Claude account, so they are there next time. | CareerOS can't open, because it has nowhere to keep your data. |
+| Your account id | `user` | Keeping your data under your own account, apart from anyone else. CareerOS uses only the id. | CareerOS can't open, because it can't tell which data is yours. |
+| Install as an app | `desktop` | "Install as an app" in Settings, which opens CareerOS in its own window of the Claude desktop app. | CareerOS stays a page in Claude. Everything else works the same. |
+| Downloads | `downloads` | Saving a resume as a Word or PDF file, and saving a backup file, to your device. | Files don't save. Your resumes and data stay in CareerOS, where you can still read them. |
+| Claude's browser | `mcp`, the `navigate`, `get_page_text` and `read_page` tools of `host:claude_browser` | Opening a job link or a page you add and reading its text, and reading your own LinkedIn profile when you ask. It only opens and reads pages; it never writes to a site. It works in a chat in the Claude desktop app. | Paste the page text instead. Everything else works the same. |
+
+CareerOS asks for nothing else. It has no server of its own, sends no telemetry, and loads nothing from any other site: its typefaces and libraries are bundled into its own files. A resume file you add is read in your browser from the file you pick.
 
 ## Update
 

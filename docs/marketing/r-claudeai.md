@@ -1,10 +1,10 @@
-Before posting: the install wording is still being finalised, so settle it first; also read r/ClaudeAI's current rules on self-promotion and flair (not checked), and make sure the repository is public.
+Before posting: check the install wording matches the README and what Claude actually shows; also read r/ClaudeAI's current rules on self-promotion and flair (not checked).
 
 Title: Built with Claude: an open-source job search app that checks its own resume lines in code
 
 During my own career transition I spent two days rebuilding my resume and LinkedIn profile with Claude. The part that helped most was a rule: nothing about me goes in unless it came from me. I wanted that rule enforced by something other than a prompt, so I built CareerOS.
 
-It is a plugin that publishes a private app into your own Claude account. The app is one HTML file with no server. It stores your data in storage that belongs to the page and calls Claude from the page to read resumes and job postings.
+It is a plugin that publishes a private app into your own Claude account. The plugin carries the app: a small page and its two files, the app and its styles, checked against fingerprints the page pins. There is no server, and the page loads nothing from other sites. It stores your data in storage that belongs to the page and calls Claude from the page to read resumes and job postings.
 
 How the honesty checks work. Claude writes the first draft, then plain code checks it:
 - A fact is dropped unless the words it quotes appear in the source you gave it.
