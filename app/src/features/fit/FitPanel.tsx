@@ -3,7 +3,7 @@ import type { EligibilityAnswer, FitRead, FitResult, GateAnswer, Rec, Requiremen
 import { answerFor, answerKey, offersSponsorship } from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { READING, REVIEW_TONE, REVIEW_WORDS } from '../messages'
+import { READING, RESULT_LABELS, REVIEW_TONE, REVIEW_WORDS, VERDICT_WORDS } from '../messages'
 import { groupRequirements } from './fit'
 import {
   ANSWER_KEPT,
@@ -17,11 +17,9 @@ import {
   changeAnswerLabel,
   PROFILE_CHANGED,
   READ_AGAIN,
-  RESULT_LABELS,
   SHOW_SUPPORTS,
   STANDARD_WORDING,
   VERDICT,
-  VERDICT_WORDS,
   WORK_ON_THESE,
   claudesRead,
   readOn,

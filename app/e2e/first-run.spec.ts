@@ -63,3 +63,28 @@ test('with Claude unavailable, every step says so and can be finished by hand', 
   await expect(h1(page, 'Acme · Senior Product Manager, Payments')).toBeVisible()
   await expect(page.getByText('Paste the posting text to get a fit read.')).toBeVisible()
 })
+
+test('a new person sees a checked resume and a Skip in the sample, with Claude off and nothing uploaded', async ({
+  page
+}) => {
+  await page.addInitScript({ content: seedScript('down') })
+  await page.goto('/')
+
+  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await expect(page.getByText('Unlike pasting your resume into a chat, code checks every resume line')).toBeVisible()
+  await page.getByRole('link', { name: 'See a sample first' }).click()
+
+  await expect(page).toHaveURL(/#\/sample$/)
+  await expect(h1(page, 'A sample: Jordan Rivera, made up')).toBeVisible()
+  const left = page.getByRole('region', { name: 'Left out by the check' })
+  await expect(left.getByText('Added $3M ARR in one quarter by moving customers to usage-based pricing.')).toBeVisible()
+  await expect(left.getByText("A figure in it isn't in the facts this line rests on.")).toBeVisible()
+  const globex = page.getByRole('region', { name: 'Globex · Group Product Manager, Logistics Platform' })
+  await expect(globex.getByText('Skip this one')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Start with your own resume' }).first().click()
+  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await page.getByRole('link', { name: 'What CareerOS can do' }).click()
+  await expect(h1(page, 'What CareerOS can do')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: "Claude's browser" })).toBeVisible()
+})

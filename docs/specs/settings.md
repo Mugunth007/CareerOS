@@ -19,3 +19,4 @@
 
 ## Privacy
 - "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."
+- Under it, links to "What CareerOS can do" (`#/permissions`) and "See a sample" (`#/sample`).
