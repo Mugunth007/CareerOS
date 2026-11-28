@@ -170,15 +170,18 @@ describe('red team B: a resume line says no more than its records', () => {
   ])('B5: refuses a figure moved out of its context: "%s" as "%s"', (fact, line) =>
     refused(exp(line, ['a1'], [POS, ach('a1', fact)]))
   )
-  // Known limit: a figure is matched without what it counts, and either end of a range stands alone. Tracked in #138.
-  it.fails.each([
+  it.each([
     ['Reduced churn from 40% to 25%', 'Reduced churn by 40%'],
     ['Improved conversion 10-20% across tests', 'Improved conversion 20%'],
-    ['Managed a 5M budget for 2 teams', 'Grew to 5M users across 2 regions'],
     ['Cut latency 300 ms', 'Cut latency 300 s'],
     ['Saved 40 hours a month', 'Saved 40 hours a week']
   ])('B5: refuses a figure moved out of its context (#138): "%s" as "%s"', (fact, line) =>
     refused(exp(line, ['a1'], [POS, ach('a1', fact)]))
+  )
+  // Known limit (docs/specs/honesty.md, Known limits): a figure is matched without the noun it counts, because
+  // comparing nouns would refuse most honest rewordings ("12 engineers" as "a 12-person team"). #138.
+  it.fails('B5: refuses a figure moved to another noun (Known limit, #138): "5M budget" as "5M users"', () =>
+    refused(exp('Grew to 5M users across 2 regions', ['a1'], [POS, ach('a1', 'Managed a 5M budget for 2 teams')]))
   )
 
   const bare = [POS, ach('a1', 'Helped cut cloud costs')]
@@ -192,16 +195,14 @@ describe('red team B: a resume line says no more than its records', () => {
     'Cut cloud costs for millions of users',
     'Cut cloud costs: #1 in the company'
   ])('B6: refuses a quantity no record has: %s', (t) => refused(exp(t, ['a1'], bare)))
-  // Known limit: fractions and ordinals in words, and superlatives, are not read as figures. Tracked in #138.
-  it.fails.each([
+  it.each([
     'First engineer hired; cut cloud costs',
     'Cut cloud costs by a third',
     'Cut cloud costs by a quarter',
     'Cut cloud costs, the largest saving in company history'
   ])('B6: refuses a fraction, ordinal or superlative no record has (#138): %s', (t) => refused(exp(t, ['a1'], bare)))
 
-  // Known limit: "years" is not compared, so any 10 supports "10 years". Tracked in #138.
-  it.fails('B7: refuses "10 years" made from a "10 teams" figure (#138)', () => {
+  it('B7: refuses "10 years" made from a "10 teams" figure (#138)', () => {
     refused(sum('10 years cutting cloud costs', ['a1'], [POS, ach('a1', 'Helped 10 teams cut cloud costs')]))
   })
 

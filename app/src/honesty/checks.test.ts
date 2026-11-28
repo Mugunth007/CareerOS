@@ -76,8 +76,26 @@ describe('numbersIn', () => {
     expect(numbersIn('2,024 users')).toEqual(['2024'])
   })
   it('does not read unit letters that start a word', () => {
-    expect(numbersIn('12 months, 5 bosses, 3 kids, 2 xrays')).toEqual(['12', '5', '3', '2'])
-    expect(numbersIn('12months')).toEqual(['12'])
+    expect(numbersIn('5 bosses, 3 kids, 2 xrays, 4 mice')).toEqual(['5', '3', '2', '4'])
+    expect(numbersIn('12 mbps')).toEqual(['12'])
+  })
+  it('reads a time unit and how often, and the figure without them', () => {
+    expect(numbersIn('12 months')).toEqual(['12mo', '12'])
+    expect(numbersIn('Cut latency 300 ms, then 2 s')).toEqual(['300ms', '300', '2s', '2'])
+    expect(numbersIn('Saved 40 hours a month')).toEqual(['40h/mo', '40h', '40'])
+    expect(numbersIn('40 hrs/wk, 3 days per week, 2 hours weekly')).toEqual([
+      '40h/wk',
+      '40h',
+      '40',
+      '3d/wk',
+      '3d',
+      '3',
+      '2h/wk',
+      '2h',
+      '2'
+    ])
+    expect(numbersIn('10 years')).toEqual(['10yr', '10'])
+    expect(numbersIn('in the 1990s, 300s')).toEqual(['1990', '300'])
   })
   it('reads spelled units', () => {
     expect(numbersIn('$1.2 million')).toEqual(['1.2m'])
