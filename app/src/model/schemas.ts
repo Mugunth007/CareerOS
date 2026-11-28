@@ -135,7 +135,15 @@ const ResumeLineSchema = z.object({
   needsConfirm: z.boolean()
 })
 
-const ResumeDocSchema = z.object({ id: str, targetId: str, lines: z.array(ResumeLineSchema), createdAt: str })
+const LeaveOutSchema = z.object({ records: z.array(str), dates: z.array(str), foldFrom: opt })
+
+const ResumeDocSchema = z.object({
+  id: str,
+  targetId: str,
+  lines: z.array(ResumeLineSchema),
+  createdAt: str,
+  leaveOut: LeaveOutSchema.optional()
+})
 
 const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean() })
 

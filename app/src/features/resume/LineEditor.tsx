@@ -16,6 +16,8 @@ import {
   NOT_CONFIRMED_LINE,
   NOT_IN_DOWNLOAD,
   REMOVE,
+  LEAVE_OUT,
+  LEAVE_OUT_YEAR,
   actionOn
 } from './copy'
 const snippet = (t: string) => (t.length > 60 ? `${t.slice(0, 59)}…` : t)
@@ -71,7 +73,9 @@ export function LineEditor({
   onEdit,
   onRemove,
   onMove,
-  onConfirm
+  onConfirm,
+  onLeaveOut,
+  onLeaveOutYear
 }: {
   item: ArrLine
   records: Rec[]
@@ -83,8 +87,11 @@ export function LineEditor({
   onRemove: () => void
   onMove: (dir: 'up' | 'down') => void
   onConfirm: (recordId: Id) => void
+  /** For an education or credentials line: leave it, or its year, off this resume. */
+  onLeaveOut?: () => void
+  onLeaveOutYear?: () => void
 }) {
-  const { line, problem, term, generated } = item
+  const { line, problem, term, generated, leavable } = item
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(line.text)
@@ -177,6 +184,32 @@ export function LineEditor({
           </div>
           {problem && <p className="hint">{wordsFor(problem, term)}</p>}
           {open && <Basis ids={line.restsOn} records={records} busy={busy} onConfirm={onConfirm} />}
+          {generated && leavable && (onLeaveOut || onLeaveOutYear) && (
+            <div className="rline-actions">
+              {onLeaveOut && (
+                <Button
+                  variant="ghost"
+                  data-act="leave-out"
+                  disabled={busy}
+                  aria-label={actionOn(LEAVE_OUT, snippet(line.text))}
+                  onClick={onLeaveOut}
+                >
+                  {LEAVE_OUT}
+                </Button>
+              )}
+              {onLeaveOutYear && leavable.hasYear && (
+                <Button
+                  variant="ghost"
+                  data-act="leave-out-year"
+                  disabled={busy}
+                  aria-label={actionOn(LEAVE_OUT_YEAR, snippet(line.text))}
+                  onClick={onLeaveOutYear}
+                >
+                  {LEAVE_OUT_YEAR}
+                </Button>
+              )}
+            </div>
+          )}
           {!generated && (
             <div className="rline-actions">
               {editable && (

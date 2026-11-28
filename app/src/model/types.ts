@@ -173,11 +173,25 @@ export interface ResumeLine {
   restsOn: Id[]
   needsConfirm: boolean
 }
+/**
+ * What the person chose to leave off one tailored resume. It is the person's choice alone: it never changes or rejects
+ * a record, never reaches a fit read or Claude, and Claude never proposes it. Empty lists are not stored.
+ */
+export interface LeaveOut {
+  /** Positions, education and credentials left off this resume entirely. */
+  records: Id[]
+  /** Positions printed without their dates; education and credentials printed without their year. */
+  dates: Id[]
+  /** This position and every older one print under Earlier Experience as one line each, title and employer, no dates. */
+  foldFrom?: Id
+}
 export interface ResumeDoc {
   id: Id
   targetId: Id
   lines: ResumeLine[]
   createdAt: string
+  /** Missing on resumes saved before leaving out existed (#72), and when nothing is left out. */
+  leaveOut?: LeaveOut
 }
 export interface Direction {
   wants: string
