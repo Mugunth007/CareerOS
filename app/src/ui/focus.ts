@@ -17,6 +17,8 @@ export function focusSoon(...targets: FocusTarget[]): void {
   const from = document.activeElement
   let tries = 0
   const attempt = () => {
+    // The page (or a test's DOM) may be gone by the time the timer fires.
+    if (typeof document === 'undefined') return
     const now = document.activeElement
     if (now && now !== from && now !== document.body) return
     const el = targets.map((t) => t()).find(usable)
