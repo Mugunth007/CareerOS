@@ -13,7 +13,7 @@ This checks that CareerOS opens for someone other than its maker: a person on an
 You need the Claude desktop app, signed in to your own account. Nothing here touches your files or your real job search.
 
 1. Open the Claude desktop app.
-2. Add the plugin. In Cowork, open **Customize > Plugins > Add > Upload plugin**, and choose the file `careeros.plugin` you were sent. (If you use Claude Code in a terminal instead: unzip `careeros.plugin` into a folder named `careeros`, then run `claude --plugin-dir ./careeros` from the folder that holds it.)
+2. Add the plugin. In Cowork, open **Customize > Plugins > Add > Upload plugin**, and choose the file `careeros.plugin` you were sent. Do not give Claude the release link (a page titled "CareerOS release files"): that is not the plugin, and Claude will say it cannot be installed. (If you use Claude Code in a terminal instead: unzip `careeros.plugin` into a folder named `careeros`, then run `claude --plugin-dir ./careeros` from the folder that holds it.)
 3. Start a new chat and type: `open CareerOS`
 4. Claude may ask your permission to publish a page to your account. Say yes. Claude then gives you a link.
 5. Open the link.

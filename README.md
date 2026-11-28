@@ -27,9 +27,11 @@ CareerOS itself costs nothing and is open source (MIT). Any cost is your Claude 
 
 <!-- install steps: confirm before launch -->
 
-1. Add the CareerOS plugin in Claude.
+1. Add the CareerOS plugin to Claude. Until it is listed in Claude's plugin directory, get the file `careeros.plugin` (from the makers, or build it with `npm run package:plugin` in `app/`). In the Claude desktop app, open **Customize > Plugins > Add > Upload plugin** and choose that file.
 2. In a new chat, say "open CareerOS".
 3. Open the link Claude gives you. It is private to you.
+
+The CareerOS release link (a page titled "CareerOS release files") is not something you install. It only holds the app files the plugin copies, so giving that link to Claude does not install anything.
 
 Reading job links and your LinkedIn profile works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window.
 
