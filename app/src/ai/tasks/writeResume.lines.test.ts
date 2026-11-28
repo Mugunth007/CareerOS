@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { RESUME_RECORDS } from '../../test/fixtures/resumeFixtures'
 import type { Rec } from '../../model/types'
 import { input, only, texts, type Line } from '../../test/writeResume'
-import { type ResumeInput } from './writeResume'
+import { aRecord } from '../../test/builders'
+import { checkLines, type DraftLine, type ResumeInput } from './writeResume'
 
 describe('writeResume check', () => {
   describe('experience lines', () => {
@@ -217,5 +218,49 @@ describe('what the check left out, and why (#52)', () => {
   it('keeps the line Claude wrote, so the person can add the fact in their own words', () => {
     const text = 'Led the migration to Stripe billing'
     expect(only([exp(text)]).left![0]).toMatchObject({ text, section: 'experience' })
+  })
+})
+
+describe('writeResume check: a fact from one record is not lent to another job', () => {
+  const acme = aRecord('position', { id: 'p1', organization: 'Acme Corp', title: 'Engineer' })
+  const google = aRecord('position', { id: 'p2', organization: 'Google', title: 'Intern' })
+  const team = aRecord('achievement', { id: 'a1', text: 'Led a team of 12 engineers', positionId: 'p1' })
+  const search = aRecord('achievement', { id: 'a2', text: 'Shipped search with Python', positionId: 'p2' })
+  const py = aRecord('skill', { id: 's1', name: 'Python' })
+  const recs = [acme, google, team, search, py]
+  const kept = (line: DraftLine) => checkLines([line], recs).lines.length === 1
+
+  it('drops an experience line naming a tool only the skills list has', () => {
+    expect(kept({ section: 'experience', positionId: 'p1', text: 'Led 12 engineers in Python', restsOn: ['a1'] })).toBe(
+      false
+    )
+  })
+  it('keeps an experience line naming a tool its own achievement names', () => {
+    expect(kept({ section: 'experience', positionId: 'p2', text: 'Shipped search in Python', restsOn: ['a2'] })).toBe(
+      true
+    )
+  })
+  it('still lets a summary line name a skill', () => {
+    expect(kept({ section: 'summary', text: 'Python engineer who led 12 engineers', restsOn: ['a1', 's1'] })).toBe(true)
+  })
+  it('drops a summary that pairs one job’s achievement with another job’s employer', () => {
+    expect(kept({ section: 'summary', text: 'Led a team of 12 engineers at Google', restsOn: ['a1', 'p2'] })).toBe(
+      false
+    )
+  })
+  it('keeps a summary that names the employer of each achievement it rests on', () => {
+    expect(kept({ section: 'summary', text: 'Led a team of 12 engineers at Acme Corp', restsOn: ['a1', 'p1'] })).toBe(
+      true
+    )
+    expect(
+      kept({
+        section: 'summary',
+        text: 'Led 12 engineers at Acme Corp and shipped search at Google',
+        restsOn: ['a1', 'a2', 'p1', 'p2']
+      })
+    ).toBe(true)
+  })
+  it('keeps a summary that names no employer', () => {
+    expect(kept({ section: 'summary', text: 'Led 12 engineers and shipped search', restsOn: ['a1', 'a2'] })).toBe(true)
   })
 })

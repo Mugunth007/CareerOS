@@ -29,7 +29,7 @@ CareerOS itself costs nothing and is open source (MIT). Any cost is your Claude 
 2. In a new chat, say "open CareerOS".
 3. Open the link Claude gives you. It is private to you.
 
-The CareerOS release link (a page titled "CareerOS release files") is not something you install. It only holds the app files the plugin copies, so giving that link to Claude does not install anything.
+The CareerOS release link (a page titled "CareerOS release files") is not something you install. It only holds the app files that plugin versions up to 0.1.2 copied, so giving that link to Claude does not install anything.
 
 Reading job links and your LinkedIn profile works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window.
 
@@ -83,7 +83,7 @@ npm test                                # unit tests, run in app/
 npm run e2e                             # end-to-end test, run in app/
 npm run build:artifact                  # writes release/ and plugin/careeros/app/
 npm run preview:release                 # serves the built release at http://localhost:5199
-npm run e2e:release                     # browser test of the built release (needs network)
+npm run e2e:release                     # browser test of the built release (no network needed)
 npm run package:plugin                  # writes plugin/dist/careeros.plugin
 ```
 
