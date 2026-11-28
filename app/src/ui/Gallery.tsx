@@ -183,7 +183,7 @@ export function Gallery() {
                 </>
               }
               marked
-              tags={<Tag>Edited</Tag>}
+              tags={<Tag tone="marker">Edited</Tag>}
             >
               <Field label="Title" value="Senior platform engineer" onChange={() => {}} />
             </Entry>
@@ -205,7 +205,8 @@ export function Gallery() {
 
         <Section title="Tag">
           <div className="gallery-row">
-            <Tag>Edited</Tag>
+            <Tag>Saved</Tag>
+            <Tag tone="marker">Edited</Tag>
             <Tag tone="new">New</Tag>
             <Tag tone="del">Removed</Tag>
           </div>

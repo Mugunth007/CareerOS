@@ -3,7 +3,7 @@ import { wordsFor, type ArrLine } from '../../export/resumeModel'
 import type { Id, Rec } from '../../model/types'
 import { Button, TextArea, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { RECORD_GONE, REVIEW_WORDS, YOUR_WORDS } from '../messages'
+import { RECORD_GONE, REVIEW_TONE, REVIEW_WORDS, YOUR_WORDS } from '../messages'
 import {
   CHANGE_BACK,
   CONFIRM,
@@ -47,7 +47,7 @@ function Basis({
             <span>
               {KIND_LABEL[r.kind]}: {labelOf(r)}
             </span>{' '}
-            <Tag>{REVIEW_WORDS[r.prov.review]}</Tag>
+            <Tag tone={REVIEW_TONE[r.prov.review]}>{REVIEW_WORDS[r.prov.review]}</Tag>
             {r.prov.review === 'unreviewed' && (
               <Button variant="ghost" disabled={busy} onClick={() => onConfirm(id)}>
                 {CONFIRM}

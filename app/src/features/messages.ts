@@ -30,6 +30,8 @@ export const DISMISS = 'Dismiss'
 export const YOUR_WORDS = 'Your words'
 /** How a record's review state reads, wherever a line or an edit lists what it rests on. */
 export const REVIEW_WORDS = { confirmed: 'Confirmed', unreviewed: 'Not confirmed yet', rejected: 'Rejected' } as const
+/** The tag tone for each review state: marker only for not confirmed yet. */
+export const REVIEW_TONE = { confirmed: 'new', unreviewed: 'marker', rejected: 'del' } as const
 /** In a list of what a line or an edit rests on, for a record that has since been deleted. */
 export const RECORD_GONE = 'A record that is no longer in your profile'
 /** Progress while a LinkedIn profile is read, from the profile screen and the LinkedIn reader. */

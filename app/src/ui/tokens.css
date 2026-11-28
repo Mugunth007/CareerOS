@@ -4,9 +4,10 @@
   --sunk: #ebedea;
   --ink: #1b2421;
   --graphite: #5d6763;
-  --faint: #8d9692;
+  --faint: #636d69;
   --rule: #e1e4e1;
   --rule-strong: #cfd4d0;
+  --control: #808985;
   --pine: #1f6f5c;
   --pine-hover: #185b4b;
   --pine-wash: #e3f0eb;
@@ -35,9 +36,10 @@
     --sunk: #232927;
     --ink: #e6ebe8;
     --graphite: #a0aaa5;
-    --faint: #77817c;
+    --faint: #87918c;
     --rule: #2c3331;
     --rule-strong: #3a4340;
+    --control: #6b7571;
     --pine: #5cb79c;
     --pine-hover: #74c8ae;
     --pine-wash: #1e3530;
@@ -59,9 +61,10 @@
   --sunk: #232927;
   --ink: #e6ebe8;
   --graphite: #a0aaa5;
-  --faint: #77817c;
+  --faint: #87918c;
   --rule: #2c3331;
   --rule-strong: #3a4340;
+  --control: #6b7571;
   --pine: #5cb79c;
   --pine-hover: #74c8ae;
   --pine-wash: #1e3530;

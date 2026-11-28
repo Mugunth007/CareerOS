@@ -5,7 +5,7 @@ import type { Id, Rec } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { Banner, Button, Field, Redline, Tag, TextArea } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { RECORD_GONE, REVIEW_WORDS, WRITING } from '../messages'
+import { RECORD_GONE, REVIEW_TONE, REVIEW_WORDS, WRITING } from '../messages'
 import { stillSupported, type Snapshot } from './edits'
 import {
   ABOUT,
@@ -78,7 +78,7 @@ function Basis({
             <span>
               {KIND_LABEL[r.kind]}: {labelOf(r)}
             </span>{' '}
-            <Tag>{REVIEW_WORDS[r.prov.review]}</Tag>
+            <Tag tone={REVIEW_TONE[r.prov.review]}>{REVIEW_WORDS[r.prov.review]}</Tag>
             {r.prov.review === 'unreviewed' && (
               <Button variant="ghost" disabled={busy} onClick={() => onConfirm(id)}>
                 {CONFIRM}
