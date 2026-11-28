@@ -90,7 +90,8 @@ jobs:
 
   # The Playwright tests (npm run e2e) against the dev server, in the official Playwright image. Its tag
   # must match the @playwright/test version in app/package-lock.json, so its browsers are the ones that
-  # version expects. e2e:release is left out: it needs the network.
+  # version expects. e2e:release then tests the committed release (release/ and the plugin page), the files people
+  # get; it needs no network, since the release bundles its fonts and libraries and its tests block every other host.
   e2e:
     docker:
       - image: mcr.microsoft.com/playwright:v1.65.1-noble
@@ -101,6 +102,11 @@ jobs:
           name: End-to-end tests
           working_directory: app
           command: npm run e2e
+      - run:
+          name: End-to-end tests of the committed release
+          working_directory: app
+          command: npm run e2e:release
+          when: always
       - store_artifacts:
           path: app/test-results
 
