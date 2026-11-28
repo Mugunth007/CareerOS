@@ -2,7 +2,7 @@
 
 A job search tool that won't lie for you.
 
-CareerOS is open source and costs nothing itself; it runs on your own Claude account, which may need a paid plan (see [What you need](#what-you-need)). It is for professionals in a career transition, whether you were laid off or are changing careers, and is built first for tech professionals in the US.
+CareerOS is open source and costs nothing itself; it runs on your own Claude account, on the free plan or a paid one (see [What you need](#what-you-need)). It is for professionals in a career transition, whether you were laid off or are changing careers, and is built first for tech professionals in the US.
 
 ![The CareerOS jobs list, with a fictional example profile](site/screenshot-targets.png)
 
@@ -17,15 +17,13 @@ These checks are code, not a guarantee. A name written in lower case can slip pa
 ## What you need
 
 - **A Claude account.** CareerOS runs inside Claude, and reading a resume or a job uses your Claude account's usage, like any chat.
-- **A Claude plan that can add plugins.** So far CareerOS has been tested only on the maker's own paid plan. Whether it works on the free plan has not been tested yet.
+- **A Claude plan that can add plugins, free or paid.** CareerOS has been tested on the maker's paid plan and on a second account on the free plan. Claude's usage limits apply, and a free plan's limits are lower.
 - **The Claude desktop app** to read job links and your LinkedIn profile, in a chat. Anywhere else, paste the text instead.
 - **Built first for tech professionals in the US:** English-language resumes, on US Letter pages.
 
 CareerOS itself costs nothing and is open source (MIT). Any cost is your Claude plan's.
 
 ## Install
-
-<!-- install steps: confirm before launch -->
 
 1. Add the CareerOS plugin to Claude. Until it is listed in Claude's plugin directory, download [careeros.plugin](https://github.com/kmanicka/CareerOS/releases/latest/download/careeros.plugin) from the [latest release](https://github.com/kmanicka/CareerOS/releases/latest). In the Claude desktop app, open **Customize > Plugins > Add > Upload plugin** and choose that file.
 2. In a new chat, say "open CareerOS".

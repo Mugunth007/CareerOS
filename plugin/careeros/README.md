@@ -7,7 +7,7 @@ CareerOS is a private app for managing a job search, made for people in a career
 ## What you need
 
 - **A Claude account.** CareerOS runs inside Claude, and reading a resume or a job uses your Claude account's usage, like any chat.
-- **A Claude plan that can add plugins.** So far CareerOS has been tested only on the maker's own paid plan. Whether it works on the free plan has not been tested yet.
+- **A Claude plan that can add plugins, free or paid.** CareerOS has been tested on the maker's paid plan and on a second account on the free plan. Claude's usage limits apply, and a free plan's limits are lower.
 - **The Claude desktop app** to read job links and your LinkedIn profile, in a chat. Anywhere else, paste the text instead.
 - **Built first for tech professionals in the US:** English-language resumes, on US Letter pages.
 
