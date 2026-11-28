@@ -38,6 +38,15 @@ describe('what it does to the job', () => {
     })
     expect(screen.getByText(`Claude's read: ${answer.reason}`)).toBeTruthy()
   })
+  it('leaves the next step alone once the job is past To apply', async () => {
+    const { repo, rt } = await setup({ target: { status: 'Applied', nextStep: 'Follow up a week after you apply' } })
+    await runFit(repo, rt, 'tgt_acme')
+    expect(await repo.targets.get('tgt_acme')).toMatchObject({
+      tier: 2,
+      status: 'Applied',
+      nextStep: 'Follow up a week after you apply'
+    })
+  })
   it('does not offer a suggestion line when the app set the tier', async () => {
     const { mount } = await setup()
     mount()

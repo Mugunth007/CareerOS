@@ -89,7 +89,16 @@ export interface Requirement {
   quote: string
 }
 export type Status =
-  'To apply' | 'Applied' | 'Recruiter screen' | 'Interviewing' | 'Offer' | 'Rejected' | 'Withdrawn' | 'Skipped'
+  | 'To apply'
+  | 'Applied'
+  | 'Recruiter screen'
+  | 'Interviewing'
+  | 'Offer'
+  | 'Accepted'
+  | 'Declined'
+  | 'Rejected'
+  | 'Withdrawn'
+  | 'Skipped'
 export interface Target {
   id: Id
   sourceId: Id
@@ -106,6 +115,13 @@ export interface Target {
   reason: string
   nextStep: string
   status: Status
+  /** The day the status last changed, 'YYYY-MM-DD' in the person's time zone. Missing on jobs saved before it was kept. */
+  statusSince?: string
+  /**
+   * The one date that matters in the current status, 'YYYY-MM-DD', set by the person: follow up on (Applied), the
+   * screen or interview day (Recruiter screen, Interviewing), decide by (Offer). Cleared when the status changes.
+   */
+  dueOn?: string
   contact?: string
   addedAt: string
 }

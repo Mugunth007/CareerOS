@@ -1,4 +1,4 @@
-import type { ReqTier, Target } from '../../model/types'
+import type { ReqTier, Status, Target } from '../../model/types'
 
 // Every user-facing string the jobs screen shows. The status names are in targetLogic.ts: they are stored values too.
 
@@ -12,6 +12,31 @@ export const TIER_HEADINGS: Record<Target['tier'], string> = {
 export const PASTED_POSTING = 'Pasted posting'
 /** The next step a new job starts with. */
 export const FIRST_STEP = 'Read the fit'
+/** The next step a job starts with when its status changes to one past "To apply". The person can change it. */
+export const STATUS_STEP: Partial<Record<Status, string>> = {
+  Applied: 'Follow up a week after you apply',
+  'Recruiter screen': 'Prepare for the recruiter screen',
+  Interviewing: 'Prepare for the interview',
+  Offer: 'Decide on the offer',
+  Accepted: 'Let the other companies know',
+  Declined: 'Nothing more to do',
+  Rejected: 'Ask for feedback if you would like',
+  Withdrawn: 'Nothing more to do',
+  Skipped: 'Nothing more to do'
+}
+/** What the job's one date means in each status that has one. A status not listed has no date. */
+export const DUE_LABEL: Partial<Record<Status, string>> = {
+  Applied: 'Follow up on',
+  'Recruiter screen': 'Screen on',
+  Interviewing: 'Interview on',
+  Offer: 'Decide by'
+}
+export const DUE_HINT: Partial<Record<Status, string>> = {
+  Applied: 'Leave it empty and Today reminds you a week after you applied. After you follow up, pick the next date.',
+  'Recruiter screen': 'Today helps you prepare before it, and reminds you to follow up after it.',
+  Interviewing: 'Today helps you prepare before it, and reminds you to follow up after it.',
+  Offer: 'The date they need your answer by. Today counts down to it.'
+}
 
 // TargetsScreen
 export const JOBS = 'Jobs'
@@ -49,6 +74,9 @@ export const TIER_LABEL: Record<ReqTier, string> = {
 export const editJob = (title: string) => `Edit ${title}`
 export const nextStep = (step: string) => `Next step: ${step}`
 export const POSTED_LONG_AGO = 'Posted over 3 weeks ago'
+export const statusAge = (days: number) =>
+  days <= 0 ? 'Status set today' : days === 1 ? 'Status set yesterday' : `Status set ${days} days ago`
+export const due = (label: string, on: string) => `${label} ${on}`
 export const TIER = 'Tier'
 export const STATUS = 'Status'
 export const REASON = 'Reason'

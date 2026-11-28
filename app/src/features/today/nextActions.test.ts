@@ -112,13 +112,15 @@ describe('nextActions', () => {
     expect(out.map((a) => a.targetId)).toEqual(['t1', 't2', 't3'])
   })
 
-  it('skips jobs that are finished with', () => {
-    const ts = (['Rejected', 'Withdrawn', 'Skipped', 'Offer'] as const).map((status, i) => target(`s${i}`, { status }))
+  it('skips jobs that are over, and a rejection more than a week old', () => {
+    const over = (['Accepted', 'Declined', 'Withdrawn', 'Skipped'] as const).map((status, i) =>
+      target(`s${i}`, { status, statusSince: TODAY })
+    )
+    const ts = [...over, target('old-no', { status: 'Rejected', statusSince: '2026-11-19' })]
     const recs = [skill('k1', 'unreviewed')]
     const docs = ts.map((t) => resume(t.id, ['k1']))
-    expect(
-      nextActions([...ts, target('ok', { status: 'Applied' })], recs, docs, TODAY, []).map((a) => a.targetId)
-    ).toEqual(['ok'])
+    const ok = target('ok', { status: 'Applied', statusSince: '2026-11-01' })
+    expect(nextActions([...ts, ok], recs, docs, TODAY, []).map((a) => a.targetId)).toEqual(['ok'])
   })
 
   it('keeps at most seven', () => {
@@ -128,5 +130,139 @@ describe('nextActions', () => {
 
   it('has nothing for a job with no next step and nothing to read', () => {
     expect(nextActions([target('a', { nextStep: '' })], [], [], TODAY)).toEqual([])
+  })
+})
+
+describe('nextActions by status and date', () => {
+  const one = (over: Partial<Target>, today = TODAY) =>
+    nextActions([target('a', { company: 'Acme', ...over })], [], [], today, [])
+
+  describe('Applied', () => {
+    it('says to follow up, with the days since applying, a week or more after', () => {
+      expect(one({ status: 'Applied', statusSince: '2026-11-18' })).toEqual([
+        { kind: 'follow-up', targetId: 'a', text: 'Follow up with Acme: applied 8 days ago' }
+      ])
+    })
+
+    it('starts on the seventh day and not the sixth', () => {
+      expect(one({ status: 'Applied', statusSince: '2026-11-19' })[0].text).toBe(
+        'Follow up with Acme: applied 7 days ago'
+      )
+      expect(one({ status: 'Applied', statusSince: '2026-11-20' })).toEqual([])
+    })
+
+    it('waits for the follow-up date the person set, then says so on that day', () => {
+      const over = { status: 'Applied' as const, statusSince: '2026-11-10', dueOn: '2026-11-27' }
+      expect(one(over)).toEqual([])
+      expect(one(over, '2026-11-27')[0].text).toBe('Follow up with Acme: applied 17 days ago')
+      expect(one(over, '2026-11-30')[0].text).toBe('Follow up with Acme: applied 20 days ago')
+    })
+
+    it('follows a set date that is earlier than a week', () => {
+      expect(one({ status: 'Applied', statusSince: '2026-11-24', dueOn: '2026-11-25' })[0].text).toBe(
+        'Follow up with Acme: applied 2 days ago'
+      )
+      expect(one({ status: 'Applied', statusSince: TODAY, dueOn: TODAY })[0].text).toBe(
+        'Follow up with Acme: applied today'
+      )
+    })
+
+    it('with no stored dates (a job saved before they were kept), says to follow up without a count', () => {
+      expect(one({ status: 'Applied' })).toEqual([
+        { kind: 'follow-up', targetId: 'a', text: "Follow up with Acme if you haven't heard back" }
+      ])
+    })
+
+    it('with only a follow-up date, says it is the day once it comes', () => {
+      expect(one({ status: 'Applied', dueOn: '2026-11-26' })[0].text).toBe("Follow up with Acme: it's the day you set")
+      expect(one({ status: 'Applied', dueOn: '2026-11-27' })).toEqual([])
+    })
+
+    it('ignores a date that is not a real day, and the old next step', () => {
+      const out = one({ status: 'Applied', statusSince: 'soon', nextStep: 'Tailor your resume and apply' })
+      expect(out[0].text).toBe("Follow up with Acme if you haven't heard back")
+    })
+
+    it('follows up in any tier, tier 4 included', () => {
+      expect(one({ status: 'Applied', tier: 4, statusSince: '2026-11-01' })).toHaveLength(1)
+      expect(one({ status: 'Applied', tier: 3, statusSince: '2026-11-01' })).toHaveLength(1)
+    })
+  })
+
+  describe('Recruiter screen and Interviewing', () => {
+    it('says to prepare when there is no date', () => {
+      expect(one({ status: 'Interviewing', statusSince: TODAY })).toEqual([
+        { kind: 'prepare', targetId: 'a', text: 'Prepare for your interview at Acme' }
+      ])
+      expect(one({ status: 'Recruiter screen' })[0].text).toBe('Prepare for your recruiter screen at Acme')
+    })
+
+    it('counts down to the day', () => {
+      expect(one({ status: 'Interviewing', dueOn: '2026-11-29' })[0].text).toBe(
+        'Prepare for your interview at Acme: in 3 days'
+      )
+      expect(one({ status: 'Interviewing', dueOn: '2026-11-27' })[0].text).toBe(
+        'Prepare for your interview at Acme: tomorrow'
+      )
+      expect(one({ status: 'Recruiter screen', dueOn: TODAY })[0].text).toBe(
+        'Prepare for your recruiter screen at Acme: today'
+      )
+    })
+
+    it('says to follow up once the day has passed', () => {
+      expect(one({ status: 'Interviewing', dueOn: '2026-11-25' })).toEqual([
+        { kind: 'follow-up', targetId: 'a', text: 'Follow up with Acme: your interview was yesterday' }
+      ])
+      expect(one({ status: 'Recruiter screen', dueOn: '2026-11-20' })[0].text).toBe(
+        'Follow up with Acme: your recruiter screen was 6 days ago'
+      )
+    })
+  })
+
+  describe('Offer', () => {
+    it('stays on Today, and asks for a date when there is none', () => {
+      expect(one({ status: 'Offer', statusSince: '2026-11-01' })).toEqual([
+        { kind: 'decide', targetId: 'a', text: 'Decide on the offer from Acme, and ask when they need your answer' }
+      ])
+    })
+
+    it('counts down to the decide-by date', () => {
+      expect(one({ status: 'Offer', dueOn: '2026-11-30' })[0].text).toBe('Decide on the offer from Acme: 4 days left')
+      expect(one({ status: 'Offer', dueOn: '2026-11-27' })[0].text).toBe('Decide on the offer from Acme by tomorrow')
+      expect(one({ status: 'Offer', dueOn: TODAY })[0].text).toBe('Decide on the offer from Acme today')
+      expect(one({ status: 'Offer', dueOn: '2026-11-25' })[0].text).toBe(
+        'Check in with Acme about the offer: the decide-by date has passed'
+      )
+    })
+
+    it('comes before steps for jobs still to apply for, even from a lower tier', () => {
+      const ts = [target('apply', { tier: 1 }), target('offer', { tier: 2, status: 'Offer' })]
+      expect(nextActions(ts, [], [], TODAY, []).map((a) => a.kind)).toEqual(['decide', 'next-step'])
+    })
+  })
+
+  describe('Rejected', () => {
+    it('gives one kind step for a week after the no, then nothing', () => {
+      const text = "Acme said no this time. If you'd like, ask them for feedback"
+      expect(one({ status: 'Rejected', statusSince: TODAY })).toEqual([{ kind: 'after-no', targetId: 'a', text }])
+      expect(one({ status: 'Rejected', statusSince: '2026-11-20' })[0].text).toBe(text)
+      expect(one({ status: 'Rejected', statusSince: '2026-11-19' })).toEqual([])
+    })
+
+    it('gives nothing when the date is not known, and asks for no facts', () => {
+      expect(one({ status: 'Rejected' })).toEqual([])
+      const out = nextActions(
+        [target('a', { status: 'Rejected', statusSince: TODAY })],
+        [skill('k1', 'unreviewed')],
+        [resume('a', ['k1'])],
+        TODAY,
+        []
+      )
+      expect(out.map((a) => a.kind)).toEqual(['after-no'])
+    })
+  })
+
+  it('a job still to apply for in tier 4 gives nothing, as before', () => {
+    expect(one({ status: 'To apply', tier: 4 })).toEqual([])
   })
 })
