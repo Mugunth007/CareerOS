@@ -1,4 +1,4 @@
-Before posting: check the install wording matches what Claude actually shows, and make the repository public so the link works.
+Before posting: check the install wording matches what Claude actually shows.
 
 I spent two days rebuilding my resume and my LinkedIn profile with Claude, in the middle of my own career transition. [one sentence about your own search, if you want to share it]
 

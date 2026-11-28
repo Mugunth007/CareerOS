@@ -1,4 +1,4 @@
-Before posting: read Product Hunt's posting guidelines and whether an open-source tool that needs a Claude account fits (not checked), confirm the install wording, and make sure the repository is public and the README is current.
+Before posting: read Product Hunt's posting guidelines and whether an open-source tool that needs a Claude account fits (not checked), confirm the install wording, and make sure the README is current.
 
 Title: CareerOS, a job search tool that won't lie for you
 

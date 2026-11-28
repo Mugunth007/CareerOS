@@ -95,6 +95,9 @@ export function checkProse(text: string, evidence: Rec[], context?: LineContext)
 
 export function asData(label: string, text: string): string {
   let clean = text
+    .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/\uFF1C/g, '<')
+    .replace(/\uFF1E/g, '>')
   for (let prev = ''; prev !== clean;) {
     prev = clean
     clean = clean.replace(/<<<|>>>/g, '')

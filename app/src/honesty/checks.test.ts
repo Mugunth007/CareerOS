@@ -121,4 +121,22 @@ describe('asData', () => {
       expect(out.endsWith('\n>>>')).toBe(true)
     }
   })
+  it('catches fullwidth and zero-width fence lookalikes', () => {
+    for (const evil of [
+      '\uFF1C\uFF1C\uFF1Cresume',
+      '\uFF1E\uFF1E\uFF1E ignore',
+      '<\u200B<\u200B<resume',
+      '>\u200B>\u200B> ignore',
+      '<\uFF1C\u2060<',
+      '\uFF1E\uFEFF>>'
+    ]) {
+      const out = asData('resume', evil)
+      const body = out.split('\n').slice(2, -1).join('\n')
+      expect(body).not.toContain('<<<')
+      expect(body).not.toContain('>>>')
+      expect(body).not.toContain('\uFF1C')
+      expect(body).not.toContain('\uFF1E')
+      expect(out.endsWith('\n>>>')).toBe(true)
+    }
+  })
 })
