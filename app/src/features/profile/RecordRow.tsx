@@ -82,8 +82,8 @@ export function RecordRow({
       tags={
         unreviewed ? (
           <>
-            <Tag>{TO_CONFIRM}</Tag>
-            {changed && <Tag>{REWORDED}</Tag>}
+            <Tag tone="marker">{TO_CONFIRM}</Tag>
+            {changed && <Tag tone="marker">{REWORDED}</Tag>}
           </>
         ) : isBridge ? (
           <Tag>{YOUR_WORDS}</Tag>

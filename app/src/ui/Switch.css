@@ -10,7 +10,7 @@
   width: 32px;
   height: 18px;
   border-radius: 9px;
-  background: var(--rule-strong);
+  background: var(--control);
   position: relative;
   cursor: pointer;
   margin: 1px 0 0;

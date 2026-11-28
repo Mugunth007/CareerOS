@@ -3,7 +3,7 @@
 CareerOS shares its visual language with Folio: warm grey paper, a single pine green, a yellow marker for "changed", a red pen for "removed". Serif for words people read and write, grotesk for the interface. Quiet, dense, ruled lines instead of boxes. Everything lives in `src/ui/`; feature screens use these components and nothing else.
 
 ## Tokens (`src/ui/tokens.css`)
-Names and values are Folio's. Light values on `:root`; dark under `@media (prefers-color-scheme: dark)` guarded by `:root:not([data-theme="light"])`, and again under `:root[data-theme="dark"]`. `body` has an explicit background.
+Names and values start from Folio's; `--faint` and `--control` are adjusted for contrast (#66). Light values on `:root`; dark under `@media (prefers-color-scheme: dark)` guarded by `:root:not([data-theme="light"])`, and again under `:root[data-theme="dark"]`. `body` has an explicit background.
 
 | Token | Light | Use |
 |---|---|---|
@@ -12,8 +12,9 @@ Names and values are Folio's. Light values on `:root`; dark under `@media (prefe
 | `--sunk` | #ebedea | hover, banner, recessed |
 | `--ink` | #1b2421 | text |
 | `--graphite` | #5d6763 | secondary text |
-| `--faint` | #8d9692 | placeholders and decoration only; never text a person must read (hints and quiet links use `--graphite`) |
-| `--rule` / `--rule-strong` | #e1e4e1 / #cfd4d0 | hairlines / input borders |
+| `--faint` | #636d69 (dark #87918c) | tertiary text: placeholders, counts, meta. At least 4.5:1 on `--paper`, `--sheet` and `--sunk`; hints and quiet links still use `--graphite` |
+| `--rule` / `--rule-strong` | #e1e4e1 / #cfd4d0 | decorative lines only: hairlines / button, stepper and empty-state borders, where the text identifies the thing |
+| `--control` | #808985 (dark #6b7571) | the boundary that identifies a control: input, textarea and select borders, the switch track, the select chevron. At least 3:1 on every surface |
 | `--pine`, `--pine-hover`, `--pine-wash`, `--on-pine` | #1f6f5c, #185b4b, #e3f0eb, #fff | the one accent: actions, focus, "new" |
 | `--marker`, `--marker-ink`, `--marker-bar` | #f6e7a8, #7a5d0c, #e0bf3e | "changed or worth a look": margin mark, inserted words |
 | `--redline`, `--redline-wash` | #b5432f, #f8e4df | removed, errors |
@@ -21,6 +22,8 @@ Names and values are Folio's. Light values on `:root`; dark under `@media (prefe
 | `--ui` | Schibsted Grotesk | interface |
 | `--serif` | Newsreader | titles, prose, entries |
 | `--r-sm` / `--r-md` / `--r-lg` | 6 / 10 / 14 px | radii |
+
+Contrast (WCAG 2.2 AA) is enforced by `ui/tokens.test.ts`, which reads `tokens.css` and checks, in light and both dark blocks: the text tokens (`--ink`, `--graphite`, `--faint`, `--pine`, `--marker-ink`, `--redline`) at 4.5:1 on `--paper`, `--sheet` and `--sunk`; each tag's text on its fill and `--on-pine` on `--pine` and `--pine-hover` at 4.5:1; and `--control` and `--pine` (focus ring, checked switch) at 3:1 on every surface. A new token pair a person must read goes in that test.
 
 Fonts are bundled: `ui/fonts.css` declares the Latin, variable-weight files of Schibsted Grotesk and Newsreader (normal and italic) from `@fontsource-variable`, and the artifact build inlines them into `app.css` as data URIs. No font host is asked for anything (#61).
 
@@ -35,8 +38,10 @@ Fonts are bundled: `ui/fonts.css` declares the Latin, variable-weight files of S
 4px base. Field gap 5px; stack gap 20px; grid gap 18 by 20px; entry row padding 16px; drawer padding 24px. Page gutter 40px on desktop, 16px at 375px wide. No horizontal page scroll at 375px.
 
 ## Components
-`Button` (primary, ghost, danger, size lg), `Field`, `TextArea`, `Select`, `Check`, `Switch`, `EntryList` and `Entry`, `Tag` (default marker, new, del), `Redline`, `Drawer`, `Menu`, `Toast` and `useToast`, `Empty`, `Banner`, `Stepper`, `wordDiff`.
+`Button` (primary, ghost, danger, size lg), `Field`, `TextArea`, `Select`, `Check`, `Switch`, `EntryList` and `Entry`, `Tag` (default neutral, marker, new, del), `Redline`, `Drawer`, `Menu`, `Toast` and `useToast`, `Empty`, `Banner`, `Stepper`, `wordDiff`.
 
+- `Tag` tones each mean one thing. The default is neutral (`--graphite` on `--sunk`) for plain facts such as a status or a tier. `marker` is only for "not confirmed" or "changed" (Not confirmed yet, To confirm, Reworded, Confirm before sending). `new` (pine) is good news (Confirmed, You have this). `del` (red) is removed or a problem (Rejected, Not in the download). The words always say the state too; colour is never the only cue.
+- The page title receives focus after navigation. A keyboard user sees the pine focus ring; a pointer user sees a pine underline. Its outline is never removed with nothing in its place.
 - The margin mark (`.marked`) is a 3px marker-coloured bar in the left margin. It flags anything changed and not yet confirmed. It is the only decoration used for state.
 - `Redline` renders `<del>` (red, struck) and `<ins>` (marker highlight) as React elements.
 - `Drawer`: Escape closes, focus is trapped inside, focus returns to the opener on close.
