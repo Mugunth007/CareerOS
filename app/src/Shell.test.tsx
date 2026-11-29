@@ -142,7 +142,7 @@ describe('the canvas', () => {
     fireEvent.click(info)
     const dialog = await screen.findByRole('dialog', { name: 'Career coach' })
     expect(dialog.getAttribute('aria-modal')).toBe('true')
-    expect(within(dialog).getByText(/It isn't a person\./)).toBeTruthy()
+    expect(within(dialog).getByText(/isn't a person\./)).toBeTruthy()
     act(() => {
       fireEvent.keyDown(document, { key: 'Escape' })
     })

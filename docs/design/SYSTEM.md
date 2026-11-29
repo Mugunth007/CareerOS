@@ -145,6 +145,8 @@ These are the patterns that make the PRD's honesty promises (§9) visible. Each 
 | **Check gutter** (Show checks) | Each sentence becomes a row; on the right, a numbered button for each fact it rests on (1, 2, 3 within the message), drawn in the fact's real state: wash for confirmed, dashed apricot for needs your OK, struck through for rejected or removed. "general" for a sentence that rests on no fact, visual only. | Off by default, remembered per person. It changes only what is drawn. No internal IDs. |
 | **Checked line** | "Checked against 4 of your facts, 1 needs your OK" at the end of every message, with no check mark | Opens the list of facts. Always shown, with the gutter on or off. |
 | **Left-out line** | Rose wash, "I left out a sentence that wasn't backed by your facts" | Expands to the rule that failed, never the sentence. |
+| **Who wrote it** | A quiet footer under every coach message, in `--text-3` | "Written by CareerOS from your facts" for templates; "Claude read this, then code checked it" when the message shows something Claude read. |
+| **Drawn from facts as they are now** | A sentence that rests on a fact rejected or deleted since it was said moves into the left-out line, and that fact leaves "Checked against" | Never a ✓ on a fact the person has since rejected. |
 | **General advice** | A sentence that rests on no fact, in `--text-2` ink | Never carries a check. Not a claim about the person. |
 | **Pasted block** | Grey quoted block with a label, not a blue bubble | Pasted text is material, not the person's own words. |
 | **Confirm this first** | Dashed apricot block in place of a draft sentence | Copy stays off until it is confirmed or left out. |

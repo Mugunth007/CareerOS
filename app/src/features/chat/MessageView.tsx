@@ -20,10 +20,12 @@ import { DirectionCard, FactsFoundCard, FirstWeekCard, WellbeingCard } from './C
 import { BatchCard, FitCard, JobCard, QuestionCard } from './JobCards'
 import { BridgeCard, GapsCard, HandoverCard, PlanCard } from './SkillCards'
 import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
-import { Chip, Gutter, needsOk, numberer, short } from './Chip'
+import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
 import { coachOf } from './coaches'
 import {
   ADDED_KIND,
+  BY_CAREEROS,
+  BY_CLAUDE,
   GENERAL,
   PASTED_LINK,
   PASTED_TEXT,
@@ -58,12 +60,19 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
   switch (block.kind) {
     case 'sentences': {
       const num = numberer()
+      // Drawn from the facts as they are now: a sentence that rests on a fact rejected or deleted since it was said
+      // joins the left-out line, and its facts leave "Checked against" (design review P0 item 3).
+      const gone = (id: Id) => stateOf(id, a) === 'rejected'
+      const kept = block.items.filter((s) => !s.facts.some(gone))
+      const dropped = block.items.length - kept.length
+      const leftOutRules = [...block.leftOut, ...Array.from({ length: dropped }, () => ({ rule: 'rejected-record' }))]
+      const against = block.checkedAgainst.filter((id) => !gone(id))
       return (
         <>
-          {block.items.length > 0 && (
+          {kept.length > 0 && (
             <Bubble>
               <p>
-                {block.items.map((s, i) => (
+                {kept.map((s, i) => (
                   <Sentence
                     key={i}
                     gutter={s.facts.length ? <Gutter ids={s.facts} num={num} a={a} /> : GENERAL}
@@ -84,18 +93,18 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
               </p>
             </Bubble>
           )}
-          {block.leftOut.length > 0 && (
-            <LeftOutLine summary={leftOut(block.leftOut.length)}>
+          {leftOutRules.length > 0 && (
+            <LeftOutLine summary={leftOut(leftOutRules.length)}>
               <ul>
-                {block.leftOut.map((l, i) => (
+                {leftOutRules.map((l, i) => (
                   <li key={i}>{RULE_WORDS[l.rule as keyof typeof RULE_WORDS] ?? RULE_UNKNOWN}</li>
                 ))}
               </ul>
             </LeftOutLine>
           )}
-          {block.checkedAgainst.length > 0 && (
-            <CheckedLine onOpen={() => a.onChecks(block.checkedAgainst)}>
-              {checkedAgainst(block.checkedAgainst.length, needsOk(block.checkedAgainst, a))}
+          {against.length > 0 && (
+            <CheckedLine onOpen={() => a.onChecks(against)}>
+              {checkedAgainst(against.length, needsOk(against, a))}
             </CheckedLine>
           )}
         </>
@@ -195,6 +204,7 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
         initial={coach.initial}
         onInfo={() => a.onCoach(msg)}
         infoLabel={aboutCoach(coach.name)}
+        source={inner.some(readByClaude) ? BY_CLAUDE : BY_CAREEROS}
       >
         {inner.map((b, i) => (
           <Fragment key={i}>
@@ -207,6 +217,9 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
 }
 
 const joinedLine = (id: 'career' | 'skill') => joined(coachOf(id).name)
+
+/** True when a block shows something Claude read: the facts from a resume or link, or a job and its fit read. */
+const readByClaude = (b: Block) => b.kind === 'card' && ['facts', 'source', 'job', 'fit', 'batch'].includes(b.card.type)
 
 /** A file's size in plain units. */
 function sizeOf(n: number): string {
