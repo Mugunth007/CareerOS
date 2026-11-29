@@ -1,7 +1,6 @@
 // Not built on state/async: this is a React hook, not a zustand store. It has no busy flag or save, and a failed
 // read is silent on purpose, so it must not hold the app back. It also drops answers that a newer read replaced.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { isFirstRun, readProgress } from './features/firstrun'
 import type { Repo } from './model/repo'
 import type { ConversationHead } from './model/types'
 
@@ -16,6 +15,22 @@ export interface ShellData {
 }
 
 const WAIT = 120
+const SETUP_ID = 'setup'
+
+/**
+ * Whether this is a new person: no sources, no records and no jobs, and setup not skipped (1.x's "Set up later",
+ * kept in meta `setup`). A direction alone does not count.
+ */
+async function readNew(repo: Repo): Promise<{ first: boolean; targets: number }> {
+  const [sources, records, targets, setup] = await Promise.all([
+    repo.sources.all(),
+    repo.records.all(),
+    repo.targets.all(),
+    repo.meta.get<{ dismissed?: boolean }>(SETUP_ID)
+  ])
+  const nothing = sources.length === 0 && records.length === 0 && targets.length === 0
+  return { first: nothing && setup?.dismissed !== true, targets: targets.length }
+}
 
 const newestFirst = (a: ConversationHead, b: ConversationHead) => b.updatedAt.localeCompare(a.updatedAt)
 // The rail still works when the conversations can't be read: it lists none.
@@ -52,9 +67,9 @@ export function useShellData(repo: Repo, hash: string, onWrite: (listener: () =>
           return
         }
       }
-      const [p, conversations] = await Promise.all([readProgress(repo), heads(repo)])
+      const [p, conversations] = await Promise.all([readNew(repo), heads(repo)])
       if (mine !== seq.current) return
-      setData({ hash: forHash, first: isFirstRun(p, p.skipped), targets: p.targets.length, conversations })
+      setData({ hash: forHash, first: p.first, targets: p.targets, conversations })
     } catch {
       // The screens say it when a read fails. A failed first read must not hold the whole app back or trap anyone in setup.
       if (mine === seq.current) setData((d) => (d.first === null ? { ...d, hash: forHash, first: false } : d))

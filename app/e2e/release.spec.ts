@@ -21,11 +21,11 @@ function watch(page: Page) {
   return { errors, elsewhere }
 }
 
-test('the release boots to the first-run screen with no console errors', async ({ page }) => {
+test('the release boots to Getting started with no console errors', async ({ page }) => {
   const seen = watch(page)
   await page.goto('/')
   await expect(page).toHaveTitle('CareerOS')
-  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await expect(h1(page, 'Getting started')).toBeVisible()
   expect(seen.errors).toEqual([])
 })
 
@@ -34,15 +34,17 @@ test('the release reads a PDF and a Word file and makes Word and PDF files, aski
   await page.addInitScript({ content: seedScript('good') })
   await page.goto('/')
 
-  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await expect(h1(page, 'Getting started')).toBeVisible()
   await page.getByRole('button', { name: 'Skip for now' }).click()
-  await expect(h1(page, 'Add your resume')).toBeVisible()
   await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.pdf'))
+  await expect(page.getByRole('log', { name: 'Conversation' }).getByText('Facts found')).toBeVisible()
 
-  await expect(h1(page, 'Add one job')).toBeVisible()
+  await page.goto('/#/targets')
   await page.getByLabel('Paste the job posting').fill(POSTING)
   await page.getByRole('button', { name: 'Read pasted posting' }).click()
+  await page.locator('#content').getByRole('link', { name: /Acme/ }).first().click()
   await expect(page).toHaveURL(/#\/targets\/tgt_/)
+  await page.getByRole('button', { name: 'Read the fit' }).click()
   await expect(page.getByText('Apply, with a referral')).toBeVisible()
 
   await page.getByRole('button', { name: 'Write resume' }).click()
@@ -76,7 +78,7 @@ test('the release uses the bundled typefaces, with every other host blocked', as
   await page.route(/^https?:\/\/(?!localhost:5199)/, (r) => r.abort())
   const seen = watch(page)
   await page.goto('/')
-  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await expect(h1(page, 'Getting started')).toBeVisible()
   // Each face loads from the bundled data: URI; with every other host blocked, a font fetched from elsewhere would fail.
   for (const face of ['16px "Figtree Variable"', 'italic 16px "Figtree Variable"', '16px "Fraunces Variable"']) {
     const loaded = await page.evaluate((f) => document.fonts.load(f).then((fs) => fs.length), face)
@@ -106,7 +108,7 @@ test('with an app.js the page was not built with, the app does not run and the p
   const late = page.getByText('the app files may be missing or may not match this page', { exact: false })
   await expect(late).toHaveCSS('visibility', 'visible', { timeout: 15_000 })
   await expect(page.getByText('Opening CareerOS…')).toBeVisible()
-  await expect(h1(page, 'What are you looking for?')).toHaveCount(0)
+  await expect(h1(page, 'Getting started')).toHaveCount(0)
 })
 
 test('with an app.css the page was not built with, the styles are not applied', async ({ page }) => {
@@ -115,13 +117,13 @@ test('with an app.css the page was not built with, the styles are not applied', 
     r.fulfill({ response: res, body: (await res.text()) + '\nbody { background: red !important; }\n' })
   })
   await page.goto('/')
-  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await expect(h1(page, 'Getting started')).toBeVisible()
   await expect(page.locator('body')).not.toHaveCSS('background-color', 'rgb(255, 0, 0)')
 })
 
 test('in a working copy the late paragraph is gone once the app starts', async ({ page }) => {
   await page.goto('/')
-  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await expect(h1(page, 'Getting started')).toBeVisible()
   await expect(page.getByText('This is taking longer than it should.', { exact: false })).toHaveCount(0)
 })
 
@@ -138,6 +140,6 @@ test('with no Claude host the release says it cannot reach the saved data, and n
 
 test('the release has no component gallery: its address goes on like Today', async ({ page }) => {
   await page.goto('/#/gallery')
-  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await expect(h1(page, 'Today')).toBeVisible()
   await expect(page.locator('[data-theme]')).toHaveCount(0)
 })

@@ -1,7 +1,7 @@
 import type { Id, Rec } from '../../model/types'
 import type { CoachDef } from './coaches'
 import { CHECKED_FIRST, CHECKS_EXPLAINED, UNCONFIRMED_NOTE, checkedAgainst, notAPerson } from './copy'
-import { Chip } from './MessageView'
+import { Chip } from './Chip'
 
 /** The info panel: who the coach is, that it is Claude and not a person, and what it leads. */
 export function CoachInfo({ coach }: { coach: CoachDef }) {

@@ -1,25 +1,48 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { fixture, fixturePath, seedScript } from './seed'
 
 const POSTING = fixture('postings/acme-senior-pm.txt')
-const h1 = (page: import('@playwright/test').Page, name: string) => page.getByRole('heading', { level: 1, name })
+const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
+const log = (page: Page) => page.getByRole('log', { name: 'Conversation' })
+const reply = (page: Page, name: string) =>
+  log(page).getByRole('group', { name: 'Replies' }).last().getByRole('button', { name })
 
-test('a new person goes from nothing to a tailored resume download', async ({ page }) => {
+/** "Add my resume" opens the file picker itself; the file chosen there is read in the conversation. */
+async function addResume(page: Page, file = 'jordan/resume.pdf') {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), reply(page, 'Add my resume').click()])
+  await chooser.setFiles(fixturePath(file))
+}
+
+/** Adds the Acme posting on Jobs and opens it. */
+async function addAcme(page: Page) {
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Jobs/ }).click()
+  await page.getByLabel('Paste the job posting').fill(POSTING)
+  await page.getByRole('button', { name: 'Read pasted posting' }).click()
+}
+
+test('a new person goes from Getting started to a tailored resume download', async ({ page }) => {
   await page.addInitScript({ content: seedScript('good') })
   await page.goto('/')
 
-  await expect(h1(page, 'What are you looking for?')).toBeVisible()
-  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await expect(h1(page, 'Getting started')).toBeVisible()
+  await expect(log(page).getByText('Before anything else, how are things right now?')).toBeVisible()
+  await reply(page, 'Just laid off').click()
+  await expect(log(page).getByText("I'm sorry. A layoff is a lot to take in")).toBeVisible()
+  await addResume(page)
 
-  await expect(h1(page, 'Add your resume')).toBeVisible()
-  await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.pdf'))
+  // Facts found, then the First-week plan for a layoff.
+  await expect(log(page).getByText('Facts found')).toBeVisible()
+  const plan = page.getByRole('list', { name: 'First-week plan' })
+  await expect(plan).toBeVisible()
+  await plan.getByRole('checkbox').first().check()
+  await plan.getByRole('button', { name: 'Look at a job' }).click()
+  await expect(log(page).getByText("Paste the job's link or the posting text here.")).toBeVisible()
 
-  await expect(h1(page, 'Add one job')).toBeVisible()
-  await page.getByLabel('Paste the job posting').fill(POSTING)
-  await page.getByRole('button', { name: 'Read pasted posting' }).click()
-
-  // The fit read starts by itself.
+  // The job conversation is #163; for now the job is added on Jobs, where it gets its fit read.
+  await addAcme(page)
+  await page.locator('#content').getByRole('link', { name: /Acme/ }).first().click()
   await expect(page).toHaveURL(/#\/targets\/tgt_/)
+  await page.getByRole('button', { name: 'Read the fit' }).click()
   await expect(page.getByText('Apply, with a referral')).toBeVisible()
 
   await page.getByRole('button', { name: 'Write resume' }).click()
@@ -32,34 +55,40 @@ test('a new person goes from nothing to a tailored resume download', async ({ pa
     page.getByRole('button', { name: 'Download Word' }).click()
   ])
   expect(download.suggestedFilename()).toBe('Jordan-Rivera-Acme-resume.docx')
+
+  // The home address now opens Getting started, the most recent conversation, and its plan kept the tick.
+  // (In-app: the dev runtime keeps its store in memory, so a reload would start empty.)
+  await page.evaluate(() => {
+    location.hash = ''
+  })
+  await expect(page).toHaveURL(/#\/c\/conv_start$/)
+  await expect(page.getByRole('list', { name: 'First-week plan' }).getByRole('checkbox').first()).toBeChecked()
 })
 
-test('with Claude unavailable, every step says so and can be finished by hand', async ({ page }) => {
+test('with Claude unavailable, the conversation says so and everything can be done by hand', async ({ page }) => {
   const notice = "Claude isn't available in this view. You can still do this by hand."
   await page.addInitScript({ content: seedScript('down') })
   await page.goto('/')
 
-  await expect(h1(page, 'What are you looking for?')).toBeVisible()
-  await page.getByLabel('What kind of role do you want next?').fill('Product lead')
-  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(h1(page, 'Getting started')).toBeVisible()
+  await reply(page, 'Skip for now').click()
+  await addResume(page)
+  await expect(log(page).getByText(notice)).toBeVisible()
+  await reply(page, 'Open Profile').click()
 
-  await expect(h1(page, 'Add your resume')).toBeVisible()
-  await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.pdf'))
-  await expect(page.getByText(notice)).toBeVisible()
+  await expect(h1(page, 'Profile')).toBeVisible()
+  await page.getByRole('button', { name: 'Add by hand' }).first().click()
   await page.getByLabel('Kind').selectOption('Skill')
   await page.getByLabel('Name', { exact: true }).fill('Product strategy')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.locator('#content').getByText('Product strategy')).toBeVisible()
 
-  await expect(h1(page, 'Add one job')).toBeVisible()
-  await page.getByLabel('Paste the job posting').fill(POSTING)
-  await page.getByRole('button', { name: 'Read pasted posting' }).click()
+  await addAcme(page)
   await expect(page.getByText(notice)).toBeVisible()
   await page.getByLabel('Company').fill('Acme')
   await page.getByLabel('Role').fill('Senior Product Manager, Payments')
   await page.getByRole('button', { name: 'Save this job' }).click()
-
-  await expect(page).toHaveURL(/#\/targets\/tgt_/)
+  await page.locator('#content').getByRole('link', { name: /Acme/ }).first().click()
   await expect(h1(page, 'Acme · Senior Product Manager, Payments')).toBeVisible()
   await expect(page.getByText('Paste the posting text to get a fit read.')).toBeVisible()
 })
@@ -70,9 +99,9 @@ test('a new person sees a checked resume and a Skip in the sample, with Claude o
   await page.addInitScript({ content: seedScript('down') })
   await page.goto('/')
 
-  await expect(h1(page, 'What are you looking for?')).toBeVisible()
-  await expect(page.getByText('Unlike pasting your resume into a chat, code checks every resume line')).toBeVisible()
-  await page.getByRole('link', { name: 'See a sample first' }).click()
+  await expect(h1(page, 'Getting started')).toBeVisible()
+  await reply(page, 'Changing fields').click()
+  await reply(page, 'See a sample first').click()
 
   await expect(page).toHaveURL(/#\/sample$/)
   await expect(h1(page, 'A sample: Jordan Rivera, made up')).toBeVisible()
@@ -82,9 +111,9 @@ test('a new person sees a checked resume and a Skip in the sample, with Claude o
   const globex = page.getByRole('region', { name: 'Globex · Group Product Manager, Logistics Platform' })
   await expect(globex.getByText('Skip this one')).toBeVisible()
 
+  // Back in Getting started, where the person left it, with the ways to begin still open.
   await page.getByRole('button', { name: 'Start with your own resume' }).first().click()
-  await expect(h1(page, 'What are you looking for?')).toBeVisible()
-  await page.getByRole('link', { name: 'What CareerOS can do' }).click()
-  await expect(h1(page, 'What CareerOS can do')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2, name: "Claude's browser" })).toBeVisible()
+  await expect(page).toHaveURL(/#\/c\/conv_start$/)
+  await expect(h1(page, 'Getting started')).toBeVisible()
+  await expect(reply(page, 'Add my resume')).toBeVisible()
 })

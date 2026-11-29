@@ -46,7 +46,7 @@ Plain-words behaviour for the cases the tests cover.
 - Given jobs with `statusSince`, `dueOn` and the statuses Accepted and Declined, when exported and imported, then they are restored as they were. Both dates are optional `YYYY-MM-DD` days, so a job saved before they existed restores without them; schema stays 1. A date that is not a `YYYY-MM-DD` day makes the result bad-json and nothing changes. An older version of the app, which does not know Accepted or Declined, refuses a backup holding them as bad-json.
 
 - Given resumes with `leaveOut` (what the person left off that resume: `records` and `dates`, lists of record ids, and an optional `foldFrom` position id), when exported and imported, then it is restored as it was. It is optional, so a resume saved before it existed restores without it; schema stays 1. A `leaveOut` that does not fit makes the result bad-json and nothing changes.
-- Given that first-run setup was skipped, when exported and imported, then it stays skipped (an optional top-level field `setup`; schema stays 1). A backup without it leaves setup not skipped.
+- Given that first-run setup was skipped (1.x "Set up later"), when exported and imported, then it stays skipped (an optional top-level field `setup`; schema stays 1). A backup without it leaves setup not skipped.
 - Given conversations and the person's choices, when exported and imported, then they are restored as they were (optional top-level fields `conversations`, with their messages, and `prefs`; schema stays 1). A backup without them restores none.
 - Given a write fails during an import, then what was stored before is put back and the import throws RestoreError with `undone` true. If putting it back fails too, `undone` is false and what is stored is partial; importing the same file again ends in exactly the backup's contents.
 
@@ -54,6 +54,6 @@ Plain-words behaviour for the cases the tests cover.
 - A list asks the store for at most 1,000 items. If exactly 1,000 come back, it is logged once and the app shows "CareerOS has more saved items than it can show at once. Export a backup and tell us."
 - Only the latest five fit reads and the latest five resumes are kept for each job; older ones are removed when a new one is saved.
 - Sizes are measured in UTF-8 bytes, with one helper. A source over 200,000 bytes is refused with "That's too long to read in one go. Paste a shorter section." before anything is saved, as is one whose prompt would not fit.
-- When a screen's first read fails it says "CareerOS couldn't load your saved data. Check your connection." with a "Try again" button (Profile, Jobs, a job, Today, first run).
+- When a screen's first read fails it says "CareerOS couldn't load your saved data. Check your connection." with a "Try again" button (Profile, Jobs, a job, Today, a conversation).
 - The release build never uses the in-memory stand-in: without the Claude host it shows "CareerOS can't reach your saved data here. Open it in the Claude app and try again." It never reads the browser tests' seed, and its gallery address goes to Today.
 - Claude errors that cannot work in this place (sampling turned off, not declared, capability turned off or removed) read as "Claude isn't available in this view."; a call the person cancelled shows nothing.

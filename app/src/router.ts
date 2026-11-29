@@ -1,6 +1,8 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
 export type Route =
+  /** The home address: the most recent conversation, Getting started for a new person, or Today. */
+  | { name: 'home' }
   | { name: 'today' | 'profile' | 'targets' | 'feedback' | 'settings' | 'start' | 'gallery' | 'sample' | 'permissions' }
   | { name: 'target'; id: string }
   /** A conversation: one that is stored (`id`), or a new one (`id` null) that starts with `coach`. */
@@ -11,6 +13,9 @@ export type Route =
   | { name: 'profile'; bridge: { id: string; for?: string } }
 
 const FIXED: Record<string, Route['name']> = {
+  '': 'home',
+  '#': 'home',
+  '#/': 'home',
   '#/today': 'today',
   '#/profile': 'profile',
   '#/targets': 'targets',
@@ -91,5 +96,4 @@ export function redirect(hash: string) {
   window.dispatchEvent(new HashChangeEvent('hashchange'))
 }
 
-export const targetHash = (id: string) => `#/targets/${encodeURIComponent(id)}`
 export const chatHash = (id: string) => `#/c/${encodeURIComponent(id)}`

@@ -60,19 +60,30 @@ export function ChatScreen({
   rt,
   id,
   coach = 'career',
+  start = false,
   onWrite
 }: {
   repo: Repo
   rt: Runtime
   id: string | null
   coach?: CoachId
+  /** Getting started, the first run (`#/start`). */
+  start?: boolean
   onWrite?: (listener: () => void) => () => void
 }) {
   // A new conversation that has just been saved keeps its store when the address changes to name it.
-  const key = id ?? `new:${coach}`
+  const key = start ? 'start' : (id ?? `new:${coach}`)
+  const composer = useRef<HTMLTextAreaElement>(null)
   const make = () => ({
     key,
-    store: createChatStore(repo, rt, { id, coach, onCreated: (made) => redirect(chatHash(made)), go: navigate })
+    store: createChatStore(repo, rt, {
+      id,
+      coach,
+      start,
+      onCreated: (made) => redirect(chatHash(made)),
+      go: navigate,
+      focus: () => composer.current?.focus()
+    })
   })
   const [held, setHeld] = useState(make)
   if (held.key !== key && held.store.getState().conv?.id !== id) setHeld(make())
@@ -83,6 +94,7 @@ export function ChatScreen({
   const pasted = useRef<string[]>([])
   const [picker, setPicker] = useState(false)
   const [renaming, setRenaming] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
 
@@ -101,7 +113,7 @@ export function ChatScreen({
   }, [count, step])
 
   const byId = useMemo(() => new Map(s.records.map((r) => [r.id, r])), [s.records])
-  const welcome = conv && !s.saved ? s.welcome() : []
+  const welcome = conv && !s.saved && !conv.messages.length ? s.welcome() : []
 
   if (s.loadError) return <LoadFailed onRetry={() => void s.load()} />
   if (s.missing)
@@ -121,10 +133,15 @@ export function ChatScreen({
   if (!s.loaded || !conv) return null
 
   const busy = s.busy || s.step !== null
+  // "Add my resume" opens the file picker at once, while the press still counts as the person's own.
+  const choose = (reply: ReplyId) => {
+    if (reply === 'add-resume' && !busy) file.current?.click()
+  }
   const a: MessageActions = {
     byId,
     records: s.records,
     sources: s.sources,
+    direction: s.direction,
     busy,
     onFact: (fid) => canvas?.open({ kind: 'fact', id: fid }),
     onChecks: (ids) =>
@@ -137,15 +154,26 @@ export function ChatScreen({
       const c = coachOf(m.coach)
       canvas?.open({ kind: 'panel', title: c.name, body: <CoachInfo coach={c} /> })
     },
-    onPick: (mid, reply) => void s.pick(mid, reply),
-    onGo: navigate
+    onPick: (mid, reply) => {
+      choose(reply)
+      void s.pick(mid, reply)
+    },
+    onAsk: (reply) => void s.ask(reply),
+    onGo: navigate,
+    onConfirm: (ids) => void s.confirmFacts(ids),
+    onReject: (fid) => void s.rejectFact(fid),
+    onBringBack: (ids) => void s.bringBack(ids),
+    onPlan: (mid, item, done) => void s.setPlanItem(mid, item, done),
+    onSafe: (mid) => void s.dismissWellbeing(mid),
+    onDirection: (d) => s.saveDirection(d)
   }
-  const shown: Message[] = s.saved
-    ? conv.messages
-    : [{ id: 'welcome', at: conv.createdAt, from: 'coach', coach: conv.coach, blocks: welcome }]
+  const shown: Message[] =
+    s.saved || conv.messages.length
+      ? conv.messages
+      : [{ id: 'welcome', at: conv.createdAt, from: 'coach', coach: conv.coach, blocks: welcome }]
   const spoke = [...new Set(conv.messages.flatMap((m) => (m.from === 'coach' ? [m.coach] : [])))]
   const names = (spoke.length ? spoke : [conv.coach]).map((c) => coachOf(c).name).join(' · ')
-  const title = s.saved ? conv.title : NEW_CONVERSATION
+  const title = s.saved || start ? conv.title : NEW_CONVERSATION
 
   const send = async (text: string) => {
     const blocks = splitDraft(text, pasted.current)
@@ -157,7 +185,27 @@ export function ChatScreen({
   }
 
   return (
-    <div className="chat" data-checks={s.showChecks ? 'on' : 'off'} data-coach={conv.coach}>
+    <div
+      className={`chat${dragging ? ' is-dropping' : ''}`}
+      data-checks={s.showChecks ? 'on' : 'off'}
+      data-coach={conv.coach}
+      // A file dropped anywhere on the conversation is read like one attached with the paperclip.
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+      }}
+      onDrop={(e) => {
+        const f = e.dataTransfer.files[0]
+        setDragging(false)
+        if (!f) return
+        e.preventDefault()
+        if (!busy) void s.attach(f)
+      }}
+    >
       <header className="chat-head">
         <div className="chat-title">
           {renaming === null ? (
@@ -213,7 +261,10 @@ export function ChatScreen({
           <Suggestions
             label={SUGGESTIONS}
             items={busy ? [] : s.suggestions().map((rid) => ({ id: rid, label: REPLY_WORDS[rid] }))}
-            onPick={(rid) => void s.ask(rid as ReplyId)}
+            onPick={(rid) => {
+              choose(rid as ReplyId)
+              void s.ask(rid as ReplyId)
+            }}
           />
           <div
             onPaste={(e) => {
@@ -222,6 +273,7 @@ export function ChatScreen({
             }}
           >
             <Composer
+              ref={composer}
               label={MESSAGE}
               value={draft}
               onChange={setDraft}

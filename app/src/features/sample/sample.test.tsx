@@ -21,13 +21,16 @@ function newPerson() {
 }
 const h1 = (name: string) => screen.findByRole('heading', { level: 1, name })
 
-describe('the sample, from first run', () => {
+describe('the sample, from Getting started', () => {
   it('shows a checked resume with one refused line and a Skip, without uploading anything', async () => {
     const { json, put, remove } = newPerson()
-    await h1('What are you looking for?')
-    fireEvent.click(screen.getByRole('link', { name: 'See a sample first' }))
+    await h1('Getting started')
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'See a sample first' }))
     await waitFor(() => expect(location.hash).toBe('#/sample'))
     await h1('A sample: Jordan Rivera, made up')
+    // Getting started saved itself before the sample opened; the sample writes nothing of its own.
+    put.mockClear()
 
     // Clearly a sample, and clearly made up.
     expect(screen.getByText('Sample')).toBeTruthy()
@@ -76,7 +79,7 @@ describe('the sample, from first run', () => {
     expect(await repo.direction()).toBeNull()
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Start with your own resume' })[0])
-    await h1('What are you looking for?')
+    await h1('Getting started')
     expect(location.hash).toBe('#/start')
   })
 

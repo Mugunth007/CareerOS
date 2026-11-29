@@ -1,11 +1,21 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { Block, Message } from '../../model/types'
-import { aPersonMessage, aRecord, AT } from '../../test/builders'
+import type { Block, Message, ReplyId } from '../../model/types'
+import { aConversation, aPersonMessage, aRecord, AT } from '../../test/builders'
 import {
   CAREER_HELLO,
+  CONFIRM_LATER,
+  CRISIS_REPLY,
+  DIRECTION_INTRO,
+  DISTRESS_REPLY,
   FOR_NOW,
+  GOT_A_JOB,
+  HOW_ARE_YOU,
+  MOOD_ACK,
+  PLAN_INTRO,
+  READ_STOPPED,
+  RESUME_OFFER,
   JOBS_LATER,
   NOT_YET,
   SAW_LINK,
@@ -15,7 +25,7 @@ import {
   SKILL_HELLO,
   yourRole
 } from './copy'
-import { guidedEngine as engine } from './engine'
+import { START_ID, guidedEngine as engine } from './engine'
 
 const posting = readFileSync(join(__dirname, '../../../fixtures/postings/acme-senior-pm.txt'), 'utf8')
 const resume = readFileSync(join(__dirname, '../../../fixtures/jordan/resume.txt'), 'utf8')
@@ -104,12 +114,13 @@ describe('guided engine', () => {
     expect(texts(blocks)).toEqual([SKILL_HELLO])
   })
 
-  it('after a read, says what the profile said and shows the source as a card', () => {
-    expect(engine.afterRead({ text: 'Found 9 facts.', sourceId: 'src_9' }, ctx)).toEqual([
-      expect.objectContaining({ kind: 'sentences', items: [{ text: 'Found 9 facts.', facts: [] }] }),
-      { kind: 'card', card: { type: 'source', sourceId: 'src_9' } }
-    ])
-    expect(texts(engine.afterRead({ text: null, stopped: true }, ctx))).toHaveLength(1)
+  it('after a read, says what the profile said and shows the Facts found card', () => {
+    const [found, ...more] = engine.afterRead({ text: 'Found 9 facts.', sourceId: 'src_9' }, ctx)
+    expect(texts(found)).toEqual(['Found 9 facts.', CONFIRM_LATER])
+    expect(found.at(-1)).toEqual({ kind: 'card', card: { type: 'facts', sourceId: 'src_9' } })
+    // Outside Getting started nothing follows.
+    expect(more).toEqual([])
+    expect(engine.afterRead({ text: null, stopped: true }, ctx).map(texts)).toEqual([[READ_STOPPED]])
   })
 
   it('suggests adding a resume only when there is no profile', () => {
@@ -117,5 +128,110 @@ describe('guided engine', () => {
     expect(engine.suggestions({ ...ctx, records: [aRecord('skill', { id: 'k', name: 'SQL' })] })).not.toContain(
       'add-resume'
     )
+  })
+})
+
+describe('Getting started', () => {
+  const welcome = (picked?: ReplyId) =>
+    aConversation({
+      id: START_ID,
+      messages: [
+        {
+          id: 'm1',
+          at: AT,
+          from: 'coach',
+          coach: 'career',
+          blocks: [
+            {
+              kind: 'replies',
+              options: ['mood-laid-off', 'mood-searching', 'mood-changing', 'mood-skip'],
+              ...(picked ? { picked } : {})
+            }
+          ]
+        }
+      ]
+    })
+
+  it('asks how the person is first, with four replies, one of them a skip', () => {
+    const blocks = engine.welcome({ ...ctx, conv: welcome() })
+    expect(texts(blocks)).toEqual([CAREER_HELLO, HOW_ARE_YOU])
+    expect(repliesOf(blocks)).toEqual({
+      kind: 'replies',
+      options: ['mood-laid-off', 'mood-searching', 'mood-changing', 'mood-skip']
+    })
+  })
+
+  it.each(['mood-laid-off', 'mood-searching', 'mood-changing', 'mood-skip'] as const)(
+    '%s gets its fixed acknowledgement, then the three ways to begin',
+    (mood) => {
+      const turn = engine.pick(mood, undefined, ctx)
+      const blocks = turn.kind === 'say' ? turn.blocks : []
+      expect(texts(blocks)).toEqual([MOOD_ACK[mood], RESUME_OFFER])
+      expect(MOOD_ACK[mood]).not.toMatch(/!/)
+      expect(repliesOf(blocks)).toMatchObject({ options: ['add-resume', 'see-sample', 'just-ask'] })
+    }
+  )
+
+  it('after the first read, a layoff gets the First-week plan, then the questions', () => {
+    const out = engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, conv: welcome('mood-laid-off') })
+    expect(out.map(texts)).toEqual([['Found 9 facts.', CONFIRM_LATER], [PLAN_INTRO], [DIRECTION_INTRO]])
+    expect(out[1].at(-1)).toEqual({ kind: 'card', card: { type: 'first-week', done: [] } })
+    expect(out[2].at(-1)).toEqual({ kind: 'card', card: { type: 'direction' } })
+  })
+
+  it.each(['mood-searching', 'mood-changing', 'mood-skip', undefined] as const)(
+    'after the first read, %s gets the questions and the ask for a job',
+    (mood) => {
+      const out = engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, conv: welcome(mood) })
+      expect(out.map(texts)).toEqual([['Found 9 facts.', CONFIRM_LATER], [DIRECTION_INTRO], [GOT_A_JOB]])
+      expect(JSON.stringify(out)).not.toContain('first-week')
+    }
+  )
+
+  it('adds the next steps once: a second read shows only its facts', () => {
+    const conv = welcome('mood-laid-off')
+    conv.messages.push({
+      id: 'm2',
+      at: AT,
+      from: 'coach',
+      coach: 'career',
+      blocks: [{ kind: 'card', card: { type: 'direction' } }]
+    })
+    expect(engine.afterRead({ text: 'Found 2 facts.', sourceId: 's2' }, { ...ctx, conv })).toHaveLength(1)
+  })
+
+  it('a read that saved nothing says why and points to Profile', () => {
+    const out = engine.afterRead({ text: 'Claude is not available.' }, { ...ctx, conv: welcome('mood-laid-off') })
+    expect(out).toHaveLength(1)
+    expect(repliesOf(out[0])).toMatchObject({ options: ['open-profile'] })
+  })
+
+  it('See a sample first keeps the ways back, then opens the sample; Just ask puts the person in the composer', () => {
+    expect(engine.pick('see-sample', undefined, ctx)).toMatchObject({ kind: 'say', after: { go: '#/sample' } })
+    expect(engine.pick('just-ask', undefined, ctx)).toMatchObject({ kind: 'say', after: { focus: 'composer' } })
+  })
+})
+
+describe('wellbeing comes first', () => {
+  const words = (text: string) => aPersonMessage(text)
+
+  it('a crisis gets the gentle fixed reply and the support card, and nothing about jobs', () => {
+    const turn = engine.answer(words("Honestly I want to die, I can't see the point"), ctx)
+    const blocks = turn.kind === 'say' ? turn.blocks : []
+    expect(texts(blocks)).toEqual([CRISIS_REPLY])
+    expect(blocks).toContainEqual({ kind: 'card', card: { type: 'wellbeing' } })
+    expect(repliesOf(blocks)).toBeUndefined()
+  })
+
+  it('distress gets an acknowledgement first and no push to do more', () => {
+    const turn = engine.answer(words("I'm exhausted after months of rejections"), ctx)
+    const blocks = turn.kind === 'say' ? turn.blocks : []
+    expect(texts(blocks)).toEqual([DISTRESS_REPLY])
+    expect(repliesOf(blocks)).toBeUndefined()
+  })
+
+  it('a figure of speech is not a crisis', () => {
+    const turn = engine.answer(words('This market is killing me. Should I take the offer?'), ctx)
+    expect(texts(turn.kind === 'say' ? turn.blocks : [])).toEqual([NOT_YET, FOR_NOW])
   })
 })

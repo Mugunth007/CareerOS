@@ -87,7 +87,15 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   setHandOpen(open: boolean): void
 }
 
-export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () => Promise<void> } = {}) {
+/**
+ * `quiet`: the read says nothing to screen readers itself, for a screen that already says the step and what was
+ * found (a conversation's status line and its live log).
+ */
+export function createProfileStore(
+  repo: Repo,
+  rt: Runtime,
+  opts: { pause?: () => Promise<void>; quiet?: boolean } = {}
+) {
   let running: AbortController | null = null
   return createStore<ProfileState>()((set, get) => {
     const refresh = async () => {
@@ -111,7 +119,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     // A read says when it starts and, once, what it found or that it did not finish. LinkedIn's section-by-section
     // progress is only shown, so a screen reader is not told every step.
     const said = (start: string, run: () => Promise<boolean>) =>
-      announceStep({ start, done: () => get().summary ?? READ_DONE, failed: STEP_FAILED }, run)
+      opts.quiet ? run() : announceStep({ start, done: () => get().summary ?? READ_DONE, failed: STEP_FAILED }, run)
 
     // Claude's errors become a notice, and the hand form opens so the person can add it themselves.
     function aiError(e: unknown): boolean {

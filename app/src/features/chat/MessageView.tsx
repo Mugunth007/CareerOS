@@ -6,7 +6,6 @@ import {
   CheckedLine,
   CoachMessage,
   Divider,
-  FactChip,
   FileMessage,
   LeftOutLine,
   Note,
@@ -15,66 +14,28 @@ import {
   Sentence,
   UserMessage
 } from '../../ui'
-import { labelOf } from '../../domain/labels'
-import type { Block, Id, Message, Rec, ReplyId } from '../../model/types'
+import type { Block, Id, Message, ReplyId } from '../../model/types'
 import type { MessageActions } from './actions'
+import { DirectionCard, FactsFoundCard, FirstWeekCard, WellbeingCard } from './Cards'
+import { Chip, gutterId, short } from './Chip'
 import { coachOf } from './coaches'
 import {
   ADDED_KIND,
   GENERAL,
   PASTED_LINK,
   PASTED_TEXT,
-  REJECTED,
-  REMOVED,
   REPLIES,
   REPLY_WORDS,
   REVIEW_IN_PROFILE,
   RULE_UNKNOWN,
   RULE_WORDS,
   SOURCE_GONE,
-  STATE_WORDS,
-  UNCONFIRMED,
   aboutCoach,
   checkedAgainst,
-  factName,
   factsRead,
   joined,
   leftOut
 } from './copy'
-
-const short = (s: string, n = 40) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
-/** A fact chip's short label. */
-function chipLabel(r: Rec): string {
-  if (r.kind === 'position') return short(`${r.organization} · ${r.title}`)
-  return short(labelOf(r))
-}
-/** The short id shown in the check gutter. */
-const gutterId = (id: Id) => id.slice(-4).toUpperCase()
-
-/** A chip for a fact, drawn from the record as it is now, so confirming it changes every chip that cites it. */
-export function Chip({ id, a }: { id: Id; a: Pick<MessageActions, 'byId' | 'onFact'> }) {
-  const r = a.byId.get(id)
-  if (!r)
-    return (
-      <FactChip
-        state="rejected"
-        label={gutterId(id)}
-        word={REMOVED}
-        name={factName(gutterId(id), STATE_WORDS.removed)}
-        onOpen={() => a.onFact(id)}
-      />
-    )
-  const state = r.prov.review === 'confirmed' ? 'confirmed' : r.prov.review === 'rejected' ? 'rejected' : 'unconfirmed'
-  return (
-    <FactChip
-      state={state}
-      label={chipLabel(r)}
-      word={state === 'rejected' ? REJECTED : UNCONFIRMED}
-      name={factName(labelOf(r), STATE_WORDS[state])}
-      onOpen={() => a.onFact(id)}
-    />
-  )
-}
 
 function SourceCard({ sourceId, a }: { sourceId: Id; a: MessageActions }) {
   const name = a.sources.get(sourceId)
@@ -135,8 +96,22 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           )}
         </>
       )
-    case 'card':
-      return <SourceCard sourceId={block.card.sourceId} a={a} />
+    case 'card': {
+      const card = block.card
+      switch (card.type) {
+        case 'source':
+          return <SourceCard sourceId={card.sourceId} a={a} />
+        case 'facts':
+          return <FactsFoundCard sourceId={card.sourceId} a={a} />
+        case 'first-week':
+          return <FirstWeekCard msg={msg} done={card.done} a={a} />
+        case 'wellbeing':
+          return <WellbeingCard msg={msg} dismissed={card.dismissed} a={a} />
+        case 'direction':
+          return <DirectionCard a={a} />
+      }
+      return null
+    }
     case 'replies':
       return (
         <QuickReplies

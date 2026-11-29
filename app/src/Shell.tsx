@@ -6,7 +6,6 @@ import type { Runtime } from './runtime/types'
 import { CanvasContext, type CanvasApi, type CanvasPanel } from './features/canvas'
 import { ChatScreen, coachFrom, coachOf } from './features/chat'
 import { FeedbackScreen } from './features/feedback'
-import { FirstRun } from './features/firstrun'
 import { PermissionsScreen } from './features/permissions'
 import { SampleScreen } from './features/sample'
 import { TargetScreen } from './features/fit'
@@ -24,9 +23,6 @@ import './shell.css'
 
 // The component gallery is for building the app. It loads on demand in development, and the release leaves it out.
 const Gallery = __RELEASE__ ? null : lazy(() => import('./ui/Gallery').then((m) => ({ default: m.Gallery })))
-
-// The sample and the permissions screen read no data, so a new person can open them before setting anything up.
-const EXEMPT: Route['name'][] = ['start', 'gallery', 'settings', 'sample', 'permissions']
 
 // The app frame's own few words (see the note at the top of features/messages.ts).
 const BRAND = 'CareerOS'
@@ -56,7 +52,6 @@ export function Shell({
   const { hash, route } = useRoute()
   const data = useShellData(repo, hash, onWrite)
   const [busy, setBusy] = useState(false)
-  const [autoRead, setAutoRead] = useState<string | null>(null)
   const [full, setFull] = useState(listFull)
   useEffect(() => onListFull(() => setFull(true)), [])
   const busyRef = useRef(false)
@@ -91,11 +86,18 @@ export function Shell({
   // Whatever is known about a first run is only trusted for the address it was read at, unless there is data.
   const ready = data.first !== null
   const trusted = data.hash === hash || data.first === false
-  const exempt = EXEMPT.includes(route.name)
-  const toFlow = !exempt && trusted && data.first === true
+  // The home address opens the most recent conversation; with none, Getting started for a new person, else Today.
+  const homeTo =
+    route.name !== 'home' || !trusted || busy
+      ? null
+      : data.conversations.length
+        ? chatHash(data.conversations[0].id)
+        : data.first
+          ? '#/start'
+          : null
   useEffect(() => {
-    if (toFlow) redirect('#/start')
-  }, [toFlow])
+    if (homeTo) redirect(homeTo)
+  }, [homeTo])
 
   const hold = (on: boolean) => {
     busyRef.current = on
@@ -140,7 +142,9 @@ export function Shell({
   const screen = (() => {
     switch (shown.name) {
       case 'start':
-        return <FirstRun repo={repo} rt={rt} onAdded={setAutoRead} />
+        return <ChatScreen repo={repo} rt={rt} id={null} start onWrite={onWrite} />
+      case 'chat':
+        return <ChatScreen repo={repo} rt={rt} id={shown.id} coach={coachFrom(shown.coach)} onWrite={onWrite} />
       case 'gallery':
         return Gallery ? (
           <Suspense fallback={null}>
@@ -154,9 +158,9 @@ export function Shell({
       case 'settings':
         return <SettingsScreen repo={repo} rt={rt} onBusy={hold} />
       case 'feedback':
-        return trusted && !toFlow ? <FeedbackScreen rt={rt} /> : null
+        return <FeedbackScreen rt={rt} />
       case 'profile':
-        return trusted && !toFlow ? (
+        return (
           <ProfileScreen
             key={'add' in shown ? shown.add : 'bridge' in shown ? shown.bridge.id : ''}
             repo={repo}
@@ -164,30 +168,28 @@ export function Shell({
             add={'add' in shown ? shown.add : undefined}
             bridge={'bridge' in shown ? shown.bridge : undefined}
           />
-        ) : null
+        )
       case 'targets':
-        return trusted && !toFlow ? <TargetsScreen repo={repo} rt={rt} /> : null
+        return <TargetsScreen repo={repo} rt={rt} />
       case 'target':
-        return trusted && !toFlow ? (
-          <TargetScreen key={shown.id} repo={repo} rt={rt} targetId={shown.id} firstRun={autoRead === shown.id} />
-        ) : null
-      case 'chat':
-        return trusted && !toFlow ? (
-          <ChatScreen repo={repo} rt={rt} id={shown.id} coach={coachFrom(shown.coach)} onWrite={onWrite} />
-        ) : null
+        return <TargetScreen key={shown.id} repo={repo} rt={rt} targetId={shown.id} />
+      case 'home':
+        return trusted && !homeTo ? <TodayScreen repo={repo} /> : null
       default:
-        return trusted && !toFlow ? <TodayScreen repo={repo} /> : null
+        return <TodayScreen repo={repo} />
     }
   })()
 
   const current =
-    shown.name === 'target'
-      ? 'targets'
-      : shown.name === 'gallery' || shown.name === 'start' || shown.name === 'sample' || shown.name === 'chat'
-        ? ''
-        : shown.name === 'permissions'
-          ? 'settings'
-          : shown.name
+    shown.name === 'home'
+      ? 'today'
+      : shown.name === 'target'
+        ? 'targets'
+        : shown.name === 'gallery' || shown.name === 'start' || shown.name === 'sample' || shown.name === 'chat'
+          ? ''
+          : shown.name === 'permissions'
+            ? 'settings'
+            : shown.name
   const currentChat = shown.name === 'chat' ? shown.id : null
   const toContent = (e: React.MouseEvent) => {
     e.preventDefault()

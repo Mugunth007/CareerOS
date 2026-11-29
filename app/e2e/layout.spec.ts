@@ -1,8 +1,8 @@
-// Layout sanity for first run and Settings (review B, finding 4): buttons in a row never touch or overlap,
+// Layout sanity for Getting started and Settings (review B, finding 4): buttons in a row never touch or overlap,
 // and nothing on the screen overlaps another button or runs wider than the window. These are geometry
 // checks rather than screenshots, so they give the same answer on every system, CI's Linux included.
 import { expect, test, type Page } from '@playwright/test'
-import { seedScript } from './seed'
+import { fixturePath, seedScript } from './seed'
 
 test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' })
 
@@ -49,11 +49,29 @@ async function layoutHolds(page: Page) {
       .filter((b) => shown(b) && !hidden(b))
       // A button inside another (or a .btn wrapping a button) is one control, not two.
       .filter((b, _, all) => !all.some((o) => o !== b && o.contains(b)))
+    // What can be seen of a button: its box cut to every scrolling ancestor, so a button scrolled out of a
+    // conversation's log is not counted as lying under the header.
+    const seen = (el: Element) => {
+      let r = el.getBoundingClientRect()
+      let left = r.left
+      let top = r.top
+      let right = r.right
+      let bottom = r.bottom
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        if (getComputedStyle(p).overflowY === 'visible' && getComputedStyle(p).overflowX === 'visible') continue
+        r = p.getBoundingClientRect()
+        left = Math.max(left, r.left)
+        top = Math.max(top, r.top)
+        right = Math.min(right, r.right)
+        bottom = Math.min(bottom, r.bottom)
+      }
+      return { left, top, right, bottom }
+    }
     const overlaps: string[] = []
     for (let i = 0; i < buttons.length; i++)
       for (let j = i + 1; j < buttons.length; j++) {
-        const a = buttons[i].getBoundingClientRect()
-        const b = buttons[j].getBoundingClientRect()
+        const a = seen(buttons[i])
+        const b = seen(buttons[j])
         const x = Math.min(a.right, b.right) - Math.max(a.left, b.left)
         const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
         if (x > 0.5 && y > 0.5) overlaps.push(`${name(buttons[i])} / ${name(buttons[j])}`)
@@ -80,27 +98,26 @@ async function layoutHolds(page: Page) {
   await buttonsApart(page)
 }
 
-test('first run step one and step two lay their buttons out apart', async ({ page }) => {
-  await page.addInitScript({ content: seedScript('good') })
-  await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'What are you looking for?' })).toBeVisible()
-  expect(await buttonsApart(page)).toBeGreaterThan(0)
-  await expect(page.getByRole('button', { name: 'Set up later' })).toHaveCSS('color', 'rgb(86, 93, 115)') // --text-2
-  await layoutHolds(page)
-
-  await page.getByRole('button', { name: 'Skip for now' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Add your resume' })).toBeVisible()
-  // Step two offers only the resume file and the pasted resume; links and LinkedIn are on Profile.
-  await expect(page.getByRole('button', { name: 'Add a resume file' })).toBeVisible()
-  await expect(page.getByLabel('Paste your resume')).toBeVisible()
-  await expect(page.getByLabel('Add a link')).toHaveCount(0)
-  await buttonsApart(page)
-})
+for (const width of [1280, 375]) {
+  test(`Getting started holds together at ${width}px, its cards included`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.addInitScript({ content: seedScript('good') })
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible()
+    await layoutHolds(page)
+    await page.getByRole('button', { name: 'Just laid off' }).click()
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: 'Add my resume' }).click()
+    ])
+    await chooser.setFiles(fixturePath('jordan/resume.pdf'))
+    await expect(page.getByRole('list', { name: 'First-week plan' })).toBeVisible()
+    await layoutHolds(page)
+  })
+}
 
 test('Settings lays its buttons out apart', async ({ page }) => {
   await page.addInitScript({ content: seedScript('good') })
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Set up later' }).click()
   await page.goto('/#/settings')
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
   expect(await buttonsApart(page)).toBeGreaterThanOrEqual(0)

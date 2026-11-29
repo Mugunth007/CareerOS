@@ -35,7 +35,7 @@ export const yourRole = (title: string, organization: string) =>
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
 export const NOT_YET = "I can't answer open questions yet. That arrives in a later update of CareerOS."
 export const ADD_RESUME_HOW =
-  "Attach your resume with the paperclip below, or paste its text here. I'll add what I find to your profile, and you confirm each fact yourself."
+  "Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself."
 export const PASTE_A_JOB = "Paste the job's link or the posting text here. Nothing is read until you choose."
 export const OPEN_LATER = 'Open questions and advice from the coaches arrive in a later update.'
 export const SAW_LINK = "That's a link. I won't open it until you say what it is."
@@ -60,8 +60,111 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'add-to-profile': 'Add this to my profile',
   'just-talk': 'Just talk about it',
   'open-profile': 'Open Profile',
-  'open-jobs': 'Open Jobs'
+  'open-jobs': 'Open Jobs',
+  'mood-laid-off': 'Just laid off',
+  'mood-searching': 'Been searching a while',
+  'mood-changing': 'Changing fields',
+  'mood-skip': 'Skip for now',
+  'see-sample': 'See a sample first',
+  'just-ask': 'Just ask a question'
 }
+
+// ───────── Getting started (the first run as a conversation)
+export const GETTING_STARTED = 'Getting started'
+export const HOW_ARE_YOU = 'Before anything else, how are things right now?'
+/** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
+export const MOOD_ACK = {
+  'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
+  'mood-searching': 'A long search wears anyone down. We can look at what is worth your time.',
+  'mood-changing': 'A change of field starts from the work you have already done, so we can start there.',
+  'mood-skip': "That's fine. We can start wherever you like."
+} as const
+export const RESUME_OFFER =
+  'When you are ready, I can read your resume and add what I find to your profile, for you to confirm.'
+export const SAMPLE_WHILE =
+  'The sample is a made-up person, with nothing to upload and nothing sent to Claude. When you come back, add your resume or ask a question.'
+export const JUST_ASK = "Type your question below. I'll say plainly what I can and can't do with it yet."
+export const CONFIRM_LATER =
+  'Confirm them now or later. Until you do, a fit read can still use them, and marks them unconfirmed.'
+export const PLAN_INTRO =
+  'Here is a plan for this week. Nothing on it is urgent, and the second item is where we look at a job.'
+export const DIRECTION_INTRO = 'Two questions you can answer now, later or not at all. A fit read uses your answers.'
+export const GOT_A_JOB = "Got a job you're looking at? Paste the link or the text."
+export const ADD_BY_HAND_LATER = 'You can add facts by hand on Profile.'
+
+// ───────── wellbeing (PRD 9.6): fixed words, never Claude's
+export const CRISIS_REPLY =
+  "I'm really sorry you're feeling this way. You don't have to go through it alone, and the people on these lines are there to listen now."
+export const DISTRESS_REPLY =
+  'That sounds hard, and it makes sense to feel worn down. Keep today small: one thing is enough, or nothing at all. If it has gone on a while, talking to someone you trust or a professional can help.'
+export const WELLBEING_KIND = 'Support'
+export const WELLBEING_TITLE = 'You can talk to someone now'
+export const WELLBEING_LINES = [
+  'In the US, call or text 988, the Suicide & Crisis Lifeline, at any hour.',
+  'Elsewhere, findahelpline.com lists free, confidential lines by country.',
+  'If you are in danger right now, call your local emergency number.'
+]
+export const IM_SAFE = "I'm safe"
+export const WELLBEING_DISMISSED = 'The support lines stay here if you need them.'
+export const SHOW_LINES = 'Show the support lines'
+
+// ───────── the First-week plan (fixed; only item 4 is adapted, from a record)
+export const FIRST_WEEK_KIND = 'First-week plan'
+export const FIRST_WEEK_TITLE = 'This week, gently'
+export const FIRST_WEEK_LABEL = 'First-week plan'
+export const FIRST_WEEK = {
+  tell: 'Tell two or three people you trust what happened.',
+  job: "Look at one job you're curious about.",
+  dates: 'Write down your last day and the dates your pay and benefits end.',
+  proud: "Note three pieces of work you're proud of.",
+  break: "Do one thing each day that isn't the search."
+} as const
+export const proudAt = (organization: string) => `Note three pieces of work at ${organization} you're proud of.`
+export const LOOK_AT_A_JOB = 'Look at a job'
+
+// ───────── the direction card (what the 1.x first run asked first)
+export const DIRECTION_KIND = 'Questions for you'
+export const DIRECTION_TITLE = 'What you want next'
+export const WANTS_LABEL = 'What kind of role do you want next?'
+export const LIMITS_LABEL = "Anything you won't accept? (pay, location, hours)"
+export const LIMITS_HINT = "You don't need to say why."
+export const SAVE_ANSWERS = 'Save answers'
+export const SKIP_QUESTIONS = 'Skip for now'
+export const CHANGE_ANSWERS = 'Change answers'
+export const DIRECTION_SKIPPED = 'Skipped. You can answer these at any time.'
+export const youWant = (wants: string) => `You want: ${wants}`
+export const youWontAccept = (limits: string) => `You won't accept: ${limits}`
+
+// ───────── the Facts found card
+export const FACTS_KIND = 'Facts found'
+export const fromSource = (name: string) => `from ${name}`
+export const factsTitle = (n: number, waiting: number) =>
+  n === 0
+    ? 'No facts from this are left.'
+    : waiting === 0
+      ? `${n === 1 ? '1 fact' : `${n} facts`}, all confirmed`
+      : `${n === 1 ? '1 fact' : `${n} facts`}, ${waiting} waiting for you`
+export const moreFrom = (name: string) => `More from ${name}`
+export const allFrom = (name: string) => `From ${name}`
+export const CONFIRM = 'Confirm'
+export const REJECT = 'Reject'
+export const EDIT = 'Edit'
+export const CONFIRM_GROUP = 'Confirm group'
+export const UNDO = 'Undo'
+export const CONFIRMED_WORD = 'Confirmed'
+export const UNCONFIRMED_WORD = 'Unconfirmed'
+export const ALL_CONFIRMED = 'All confirmed'
+export const confirmOne = (label: string) => `Confirm ${label}`
+export const rejectOne = (label: string) => `Reject ${label}`
+export const editOne = (label: string) => `Edit ${label} in the side panel`
+export const confirmGroup = (group: string) => `Confirm group: ${group}`
+export const rejectedCount = (n: number) => `Rejected (${n})`
+export const undoGroup = (n: number, group: string) =>
+  `Undo: bring back ${n === 1 ? 'the rejected fact' : `${n} rejected facts`} in ${group}`
+export const groupCount = (n: number) => `· ${n}`
+export const rewordedNote = (n: number) =>
+  `${n} reworded by Claude: compare ${n === 1 ? 'it' : 'each'} with its source words and confirm ${n === 1 ? 'it' : 'them'} one by one.`
+export const quoted = (q: string) => `“${q}”`
 
 // ───────── the screen
 export const NEW_CONVERSATION = 'New conversation'
