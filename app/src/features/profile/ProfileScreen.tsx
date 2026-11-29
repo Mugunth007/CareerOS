@@ -24,6 +24,7 @@ import { AnswersPanel } from '../fit'
 import { AddSource } from './AddSource'
 import { Contacts } from './Contacts'
 import { CareerBreaks } from './CareerBreaks'
+import { hasAliases, nameOf } from './recordFields'
 import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { RecordEditor } from './RecordEditor'
@@ -68,7 +69,10 @@ import {
   confirmAll,
   confirmAllFromSource,
   rewordedOneByOne,
-  sourceFacts
+  sourceFacts,
+  NO_SPELLINGS,
+  SPELLINGS,
+  SPELLINGS_LEDE
 } from './copy'
 import './profile.css'
 import { SaveError } from '../SaveError'
@@ -296,7 +300,97 @@ export function ProfileScreen({
     group(LINKS, shownOf('link'))
   ]
   const anyShown = factSections.some(Boolean)
+  const spelled = visible.filter(hasAliases).filter((r) => (r.aliases ?? []).length > 0)
 
+  // The facts lead; adding more sources follows them once there are facts (PRD 6.5, #212).
+  const sourcesCard = (
+    <section className="profile-section" aria-label={SOURCES}>
+      <Card title={SOURCES} titleAs="h2">
+        <p className="hint">{INTRO}</p>
+        {sources.length > 0 && (
+          <Rows label={SOURCES}>
+            {sources.map(({ src, n, ids, waiting }) => (
+              <Row
+                key={src.id}
+                label={src.name}
+                trailing={
+                  ids.length > 0 ? (
+                    <Button size="sm" onClick={() => void confirmWithUndo(ids)}>
+                      {confirmAllFromSource(ids.length)}
+                    </Button>
+                  ) : undefined
+                }
+              >
+                {SOURCE_KINDS[src.kind]} · {sourceFacts(n, waiting)}
+                {src.url && <span className="profile-source-url">{src.url}</span>}
+              </Row>
+            ))}
+          </Rows>
+        )}
+        <AddSource
+          busy={s.busy}
+          notice={s.notice}
+          progress={s.progress}
+          browser={browser}
+          onFile={(f) => void s.addFile(f)}
+          onText={s.addText}
+          onLink={s.addLink}
+          onPage={s.addPage}
+          onCancel={s.cancelImport}
+        />
+        {s.summary && (
+          <div className="stack-tight">
+            <Banner>{s.summary}</Banner>
+            {s.leftOut.length > 0 && (
+              <div className="stack-tight left-out">
+                <Button variant="ghost" aria-expanded={showLeft} onClick={() => setShowLeft((v) => !v)}>
+                  {SHOW_LEFT_OUT}
+                </Button>
+                {showLeft && (
+                  <ul className="plain-list">
+                    {s.leftOut.map((words, i) => (
+                      <li key={i}>
+                        <span>{words}</span>{' '}
+                        <Button
+                          variant="ghost"
+                          aria-label={addByHandLabel(words)}
+                          onClick={() => {
+                            setPrefill(words)
+                            s.setHandOpen(true)
+                          }}
+                        >
+                          {ADD_BY_HAND}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {s.handOpen ? (
+          <section aria-label={ADD_BY_HAND} className="profile-hand">
+            <h3 className="type-display">{ADD_BY_HAND}</h3>
+            <RecordEditor
+              key={prefill ?? ''}
+              kinds={prefill ? ['achievement', ...kinds.filter((k) => k !== 'achievement')] : kinds}
+              initial={prefill ? { text: prefill } : undefined}
+              positions={choices}
+              onCancel={() => s.setHandOpen(false)}
+              onSave={(k, v) => void s.save(k, v)}
+            />
+          </section>
+        ) : (
+          <div className="ui-actions">
+            <Button ref={handButton} onClick={() => s.setHandOpen(true)}>
+              {ADD_BY_HAND}
+            </Button>
+          </div>
+        )}
+      </Card>
+    </section>
+  )
   return (
     <main ref={page} className="page profile">
       <PageHeader
@@ -356,98 +450,30 @@ export function ProfileScreen({
           </Card>
         </section>
       )}
-      <section className="profile-section" aria-label={SOURCES}>
-        <Card title={SOURCES} titleAs="h2">
-          <p className="hint">{INTRO}</p>
-          {sources.length > 0 && (
-            <Rows label={SOURCES}>
-              {sources.map(({ src, n, ids, waiting }) => (
-                <Row
-                  key={src.id}
-                  label={src.name}
-                  trailing={
-                    ids.length > 0 ? (
-                      <Button size="sm" onClick={() => void confirmWithUndo(ids)}>
-                        {confirmAllFromSource(ids.length)}
-                      </Button>
-                    ) : undefined
-                  }
-                >
-                  {SOURCE_KINDS[src.kind]} · {sourceFacts(n, waiting)}
-                  {src.url && <span className="profile-source-url">{src.url}</span>}
-                </Row>
-              ))}
-            </Rows>
-          )}
-          <AddSource
-            busy={s.busy}
-            notice={s.notice}
-            progress={s.progress}
-            browser={browser}
-            onFile={(f) => void s.addFile(f)}
-            onText={s.addText}
-            onLink={s.addLink}
-            onPage={s.addPage}
-            onCancel={s.cancelImport}
-          />
-          {s.summary && (
-            <div className="stack-tight">
-              <Banner>{s.summary}</Banner>
-              {s.leftOut.length > 0 && (
-                <div className="stack-tight left-out">
-                  <Button variant="ghost" aria-expanded={showLeft} onClick={() => setShowLeft((v) => !v)}>
-                    {SHOW_LEFT_OUT}
-                  </Button>
-                  {showLeft && (
-                    <ul className="plain-list">
-                      {s.leftOut.map((words, i) => (
-                        <li key={i}>
-                          <span>{words}</span>{' '}
-                          <Button
-                            variant="ghost"
-                            aria-label={addByHandLabel(words)}
-                            onClick={() => {
-                              setPrefill(words)
-                              s.setHandOpen(true)
-                            }}
-                          >
-                            {ADD_BY_HAND}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-          {s.handOpen ? (
-            <section aria-label={ADD_BY_HAND} className="profile-hand">
-              <h3 className="type-display">{ADD_BY_HAND}</h3>
-              <RecordEditor
-                key={prefill ?? ''}
-                kinds={prefill ? ['achievement', ...kinds.filter((k) => k !== 'achievement')] : kinds}
-                initial={prefill ? { text: prefill } : undefined}
-                positions={choices}
-                onCancel={() => s.setHandOpen(false)}
-                onSave={(k, v) => void s.save(k, v)}
-              />
-            </section>
-          ) : (
-            <div className="ui-actions">
-              <Button ref={handButton} onClick={() => s.setHandOpen(true)}>
-                {ADD_BY_HAND}
-              </Button>
-            </div>
-          )}
-        </Card>
-      </section>
+      {visible.length === 0 && sourcesCard}
 
       {s.loaded && visible.length === 0 && filter !== 'rejected' && !s.handOpen && (
         <Empty title={NOTHING_YET}>{NOTHING_YET_HINT}</Empty>
       )}
 
-      <AnswersPanel repo={repo} records={s.records} />
+      {visible.length > 0 && (
+        <section className="profile-section" aria-label={SPELLINGS}>
+          <Card title={SPELLINGS} titleAs="h2">
+            <p className="hint">{SPELLINGS_LEDE}</p>
+            {spelled.length ? (
+              <Rows label={SPELLINGS}>
+                {spelled.map((r) => (
+                  <Row key={r.id} label={nameOf(r)}>
+                    {(r.aliases ?? []).join(', ')}
+                  </Row>
+                ))}
+              </Rows>
+            ) : (
+              <p>{NO_SPELLINGS}</p>
+            )}
+          </Card>
+        </section>
+      )}
       <CareerBreaks
         breaks={s.breaks}
         busy={s.busy}
@@ -456,6 +482,7 @@ export function ProfileScreen({
         onRemove={s.removeBreak}
         onPutBack={s.putBackBreak}
       />
+      <AnswersPanel repo={repo} records={s.records} />
       <Contacts
         contacts={s.contacts}
         busy={s.busy}
@@ -463,6 +490,7 @@ export function ProfileScreen({
         onRemove={s.removeContact}
         onPutBack={s.putBackContact}
       />
+      {visible.length > 0 && sourcesCard}
       <EditsPanel
         repo={repo}
         rt={rt}
