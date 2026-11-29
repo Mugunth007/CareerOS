@@ -20,6 +20,12 @@ What a screen reader hears, and when. PRD 2.1 §12.1 and D7: no phase ships with
 - **Scrolling.** The log follows the newest message only while the person is at the bottom. Once they scroll up to read, it stays where they are, until they send a message.
 - **No double announcement.** A finished read is said by the status line and the log, never by the shared announcer too. `chat.start.test.tsx` checks it.
 
+## Downloads (#217)
+
+- **Word:** real Heading 1 to 3 paragraphs, a real bullet list, reading order as on screen, the language set on every run and in the core properties, and no tables, text boxes or columns.
+- **PDF:** tagged. The catalog says `MarkInfo /Marked true`, sets `/Lang` and asks viewers to show the title. The structure tree is Document, then H1 (the name), P (contact), H2 for each section, H3 for each role with P for its employer and dates, and bullets as L, LI and LBody, in the order they are read. Bullet glyphs are artifacts. Each page has `StructParents` and `Tabs /S`.
+- Both files still need a real screen-reader user to confirm them before release (PRD 12.1).
+
 ## Still to come
 
 - **Hear replies as they arrive, or when complete.** This setting matters once Claude streams text (2.0b). Until then every message arrives whole.
