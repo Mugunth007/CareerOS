@@ -11,7 +11,7 @@ function chipLabel(r: Rec): string {
   return short(labelOf(r))
 }
 /** A short id for a fact that is no longer in the profile. */
-export const gutterId = (id: Id) => id.slice(-4).toUpperCase()
+const gutterId = (id: Id) => id.slice(-4).toUpperCase()
 
 /** A fact's state as it is now: confirmed, needs your OK, or rejected (also used for a fact that was removed). */
 export function stateOf(id: Id, a: Pick<MessageActions, 'byId'>): FactState {
