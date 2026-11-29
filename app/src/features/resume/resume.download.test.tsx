@@ -44,11 +44,9 @@ describe('the resume panel', () => {
       expect(second.textContent).toBe('Download PDF')
       expect(second.className).not.toContain('primary')
       const described = (b: HTMLElement) => document.getElementById(b.getAttribute('aria-describedby')!)!.textContent
-      expect(described(first)).toBe(
-        'The accessible format, with real headings and lists. Applicant systems read it best.'
-      )
+      expect(described(first)).toBe('Real headings and lists, in reading order. Applicant systems read it best.')
       expect(described(second)).toBe(
-        "For email and print. It isn't tagged, so a screen reader gets no headings from it."
+        'For email and print. Tagged, with headings and lists a screen reader can move through.'
       )
     })
     it('marks the headings of unreviewed positions and an unreviewed header on screen', async () => {

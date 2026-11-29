@@ -14,12 +14,24 @@ const INDENT = 14
 
 /**
  * PDF: the same text and order as the Word file, drawn as text in the standard Times fonts (never an image).
- * It is not tagged, so a screen reader gets no headings or list structure from it: Word is the accessible format.
- * It does declare its language and title. Pages are added as the text needs them; the caller says whether that is more than two.
+ * It is tagged (PRD 12.1, #217): a structure tree with the name as H1, each section as H2, each role as H3, lines as P,
+ * and bullets as a real list (L, LI, LBody), in reading order; the bullet glyphs are artifacts. It declares its language
+ * and title, and asks viewers to show the title. No layout tables. Pages are added as the text needs them; the caller
+ * says whether that is more than two.
  * Returns `unsupported-characters` when any character is outside what the standard font can write.
  */
 export async function toPdf(page: ResumePage): Promise<PdfResult> {
-  const { PDFDocument, StandardFonts, rgb } = await loadPdfLib()
+  const {
+    PDFDocument,
+    StandardFonts,
+    rgb,
+    PDFName,
+    PDFNumber,
+    PDFOperator,
+    PDFOperatorNames,
+    beginMarkedContent,
+    endMarkedContent
+  } = await loadPdfLib()
   const pdf = await PDFDocument.create()
   const regular = await pdf.embedFont(StandardFonts.TimesRoman)
   const bold = await pdf.embedFont(StandardFonts.TimesRomanBold)
@@ -47,7 +59,59 @@ export async function toPdf(page: ResumePage): Promise<PdfResult> {
 
   pdf.setTitle(`${clean(page.name)} resume`, { showInWindowTitleBar: true })
   pdf.setLanguage(RESUME_LANG)
-  let pg = pdf.addPage([W, H])
+  // The structure tree: a Document element under the root, each element's marked content listed per page.
+  const ctx = pdf.context
+  const tree = ctx.obj({ Type: 'StructTreeRoot' })
+  const treeRef = ctx.register(tree)
+  type Ref = ReturnType<typeof ctx.register>
+  const kids = new Map<Ref, ReturnType<typeof ctx.obj>>()
+  const tags = new Map<Ref, string>()
+  const element = (tag: string, parent: Ref): Ref => {
+    const k = ctx.obj([])
+    const ref = ctx.register(ctx.obj({ Type: 'StructElem', S: tag, P: parent, K: k }))
+    kids.set(ref, k)
+    tags.set(ref, tag)
+    ;(kids.get(parent) as unknown as { push: (x: unknown) => void } | undefined)?.push(ref)
+    return ref
+  }
+  const rootKids = ctx.obj([])
+  kids.set(treeRef, rootKids)
+  tree.set(PDFName.of('K'), rootKids)
+  const docRef = element('Document', treeRef)
+  const pages: { ref: Ref; marks: Ref[] }[] = []
+  const newPage = () => {
+    const p = pdf.addPage([W, H])
+    p.node.set(PDFName.of('StructParents'), PDFNumber.of(pages.length))
+    p.node.set(PDFName.of('Tabs'), PDFName.of('S'))
+    pages.push({ ref: p.ref, marks: [] })
+    return p
+  }
+  /** Draws with the content marked as belonging to `el`, on whichever page it lands. */
+  const mark = (el: Ref, run: () => void) => {
+    const here = pages[pages.length - 1]
+    const mcid = here.marks.length
+    here.marks.push(el)
+    pg.pushOperators(
+      // BDC takes the tag and an inline properties dictionary; pdf-lib writes a dictionary inline as it is.
+      PDFOperator.of(PDFOperatorNames.BeginMarkedContentSequence, [
+        PDFName.of(tags.get(el) ?? 'P'),
+        ctx.obj({ MCID: mcid }) as unknown as ReturnType<typeof PDFName.of>
+      ])
+    )
+    run()
+    pg.pushOperators(endMarkedContent())
+    ;(kids.get(el) as unknown as { push: (x: unknown) => void }).push(
+      ctx.obj({ Type: 'MCR', Pg: here.ref, MCID: mcid })
+    )
+  }
+  /** Draws something that is not content, such as a bullet glyph, as an artifact a screen reader skips. */
+  const artifact = (run: () => void) => {
+    pg.pushOperators(beginMarkedContent('Artifact'))
+    run()
+    pg.pushOperators(endMarkedContent())
+  }
+
+  let pg = newPage()
   let y = H - M
   const black = rgb(0, 0, 0)
 
@@ -77,7 +141,7 @@ export async function toPdf(page: ResumePage): Promise<PdfResult> {
   }
   const room = (need: number) => {
     if (y - need < M) {
-      pg = pdf.addPage([W, H])
+      pg = newPage()
       y = H - M
     }
   }
@@ -85,6 +149,7 @@ export async function toPdf(page: ResumePage): Promise<PdfResult> {
     text: string,
     font: typeof regular,
     size: number,
+    el: Ref,
     o: { x?: number; before?: number; after?: number; keep?: number; bullet?: boolean } = {}
   ) => {
     const x = (o.x ?? 0) + M
@@ -96,32 +161,45 @@ export async function toPdf(page: ResumePage): Promise<PdfResult> {
     lines.forEach((l, i) => {
       room(lead)
       y -= lead
-      if (o.bullet && i === 0) pg.drawText('•', { x, y, size, font: regular, color: black })
-      pg.drawText(l, { x: o.bullet ? x + INDENT : x, y, size, font, color: black })
+      if (o.bullet && i === 0) artifact(() => pg.drawText('•', { x, y, size, font: regular, color: black }))
+      mark(el, () => pg.drawText(l, { x: o.bullet ? x + INDENT : x, y, size, font, color: black }))
     })
     y -= o.after ?? 0
   }
 
-  draw(page.name, bold, 17, { after: 2 })
-  if (page.contact) draw(page.contact, regular, 9.5, { after: 6 })
+  draw(page.name, bold, 17, element('H1', docRef), { after: 2 })
+  if (page.contact) draw(page.contact, regular, 9.5, element('P', docRef), { after: 6 })
   for (const s of page.sections) {
-    draw(s.title, bold, 12, { before: 8, after: 3, keep: LEAD * 2 })
+    draw(s.title, bold, 12, element('H2', docRef), { before: 8, after: 3, keep: LEAD * 2 })
     for (const g of s.groups) {
       // Title, employer and dates each on a line of their own, kept with the first bullet below them.
       if (g.entry) {
         const [title, ...rest] = entryLines(g.entry)
-        draw(title, bold, BODY, { before: 3, keep: LEAD * (rest.length + 1) })
+        draw(title, bold, BODY, element('H3', docRef), { before: 3, keep: LEAD * (rest.length + 1) })
         rest.forEach((part, i) =>
-          draw(part, regular, BODY, { after: i === rest.length - 1 ? 2 : 0, keep: LEAD * (rest.length - i) })
+          draw(part, regular, BODY, element('P', docRef), {
+            after: i === rest.length - 1 ? 2 : 0,
+            keep: LEAD * (rest.length - i)
+          })
         )
       }
       if (s.style === 'inline') {
-        if (g.lines.length > 0) draw(g.lines.join(', '), regular, BODY, { after: 2 })
+        if (g.lines.length > 0) draw(g.lines.join(', '), regular, BODY, element('P', docRef), { after: 2 })
+      } else if (s.style === 'bullets' && g.lines.length > 0) {
+        const list = element('L', docRef)
+        for (const l of g.lines)
+          draw(l, regular, BODY, element('LBody', element('LI', list)), { bullet: true, after: 2 })
       } else {
-        for (const l of g.lines) draw(l, regular, BODY, { bullet: s.style === 'bullets', after: 2 })
+        for (const l of g.lines) draw(l, regular, BODY, element('P', docRef), { after: 2 })
       }
     }
   }
+
+  // Each page's marked content, by MCID, so a reader can find the element from the page (the parent tree).
+  tree.set(PDFName.of('ParentTree'), ctx.register(ctx.obj({ Nums: pages.flatMap((p, i) => [i, ctx.obj(p.marks)]) })))
+  tree.set(PDFName.of('ParentTreeNextKey'), PDFNumber.of(pages.length))
+  pdf.catalog.set(PDFName.of('StructTreeRoot'), treeRef)
+  pdf.catalog.set(PDFName.of('MarkInfo'), ctx.obj({ Marked: true }))
 
   const bytes = await pdf.save({ useObjectStreams: false })
   return { ok: true, blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }), pages: pdf.getPageCount() }

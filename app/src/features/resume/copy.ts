@@ -88,8 +88,8 @@ export const DOWNLOAD_TITLE = 'Download your resume'
 export const DOWNLOAD_WORD = 'Download Word'
 export const DOWNLOAD_PDF = 'Download PDF'
 /** Word is the default: it is the accessible file and the one screening systems read best (#68). */
-export const WORD_HINT = 'The accessible format, with real headings and lists. Applicant systems read it best.'
-export const PDF_HINT = "For email and print. It isn't tagged, so a screen reader gets no headings from it."
+export const WORD_HINT = 'Real headings and lists, in reading order. Applicant systems read it best.'
+export const PDF_HINT = 'For email and print. Tagged, with headings and lists a screen reader can move through.'
 export const savedAs = (name: string) => `Saved ${name}`
 export const PARSER_PREVIEW = 'What an applicant system reads'
 export const PARSER_PREVIEW_HINT = 'The text in both files, line by line, the way a resume parser takes it in.'
