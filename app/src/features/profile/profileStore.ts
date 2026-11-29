@@ -11,7 +11,7 @@ import { LINK_FAILED, READING, READING_LINKEDIN, SAVE_FAILED, STEP_FAILED } from
 import { announceStep } from '../../ui'
 import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
-import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
+import { MAX_ALIASES, fieldsOf, hasAliases, lineOf, nameOf, type Kind, type Values } from './recordFields'
 import { checkBridge, checkPlainTitle } from '../../honesty/bridge'
 import { PROBLEM_WORDS, wordsFor } from '../../export/resumeModel'
 import {
@@ -49,6 +49,9 @@ import {
   UNSUPPORTED_FILE,
   YOUR_LINKEDIN,
   CONTACT_NEEDS,
+  SPELLING_FULL,
+  SPELLING_SAME,
+  SPELLING_TWICE,
   describeRead,
   resumeTooShort,
   someNotRead
@@ -83,6 +86,8 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   bridge(originalId: Id, text: string): Promise<string | null>
   /** Saves a plain-words title beside a position's real title; empty text removes it. Null when saved, otherwise why not. */
   plainTitle(positionId: Id, text: string): Promise<string | null>
+  /** Saves the other spellings of a record's name (PRD 6.5): null when saved, otherwise why not, in words. */
+  setAliases(id: Id, aliases: string[]): Promise<string | null>
   /** Puts records back to the review they had (undo, or bringing back a rejected record). */
   restore(prev: { id: Id; review: Review }[]): Promise<boolean>
   save(kind: Kind, values: Values, id?: Id): Promise<boolean>
@@ -374,6 +379,29 @@ export function createProfileStore(
         })
         return ok ? null : SAVE_FAILED
       },
+      async setAliases(rid, aliases) {
+        const rec = await repo.records.get(rid)
+        if (!rec || !hasAliases(rec)) return PROBLEM_WORDS['unknown-record']
+        const kept: string[] = []
+        for (const a of aliases) {
+          const t = a.replace(/\s+/g, ' ').trim()
+          if (!t) continue
+          if (t.toLowerCase() === nameOf(rec).toLowerCase()) return SPELLING_SAME
+          if (kept.some((k) => k.toLowerCase() === t.toLowerCase())) return SPELLING_TWICE
+          kept.push(t)
+        }
+        if (kept.length > MAX_ALIASES) return SPELLING_FULL
+        const { aliases: _old, ...rest } = rec
+        void _old
+        const ok = await write(() =>
+          repo.records.put({
+            ...rest,
+            ...(kept.length ? { aliases: kept } : {}),
+            updatedAt: new Date().toISOString()
+          } as Rec)
+        )
+        return ok ? null : SAVE_FAILED
+      },
       restore: (prev) =>
         write(async () => {
           for (const p of prev) await repo.setReview(p.id, p.review)
@@ -391,6 +419,9 @@ export function createProfileStore(
             updatedAt: new Date().toISOString(),
             prov: { sourceId: src.id, quote: line, review: 'confirmed' as const }
           } as unknown as Rec
+          // Other spellings are kept apart from the typed fields, so an edit keeps them.
+          if (old && hasAliases(old) && old.aliases?.length && old.kind === kind)
+            (rec as Rec & { aliases?: string[] }).aliases = old.aliases
           if (kind === 'achievement') {
             const a = rec as Achievement
             if (values.positionId) a.positionId = values.positionId

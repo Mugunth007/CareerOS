@@ -27,6 +27,14 @@ describe('checkLine proper terms and number words', () => {
     expect(run('Shipped an iOS app', [a])).toMatchObject({ term: 'iOS' })
     expect(run('Shipped JavaScript tooling', [a])).toMatchObject({ term: 'JavaScript' })
   })
+  it('accepts a saved other spelling of a name, but never as evidence for a figure', () => {
+    const tcs = aRecord('position', { id: 'p1', organization: 'Tata Consultancy Services', title: 'Lead' })
+    const withAlias = { ...tcs, aliases: ['TCS'] } as Rec
+    expect(run('Lead at TCS', [tcs])).toMatchObject({ problem: 'term-not-in-records', term: 'TCS' })
+    expect(run('Lead at TCS', [withAlias]).ok).toBe(true)
+    const big = { ...tcs, aliases: ['Top 10 firm'] } as Rec
+    expect(run('Lead at a Top 10 firm', [big]).ok).toBe(false)
+  })
   it('lets a term through that a record has, ignoring case, as a whole word', () => {
     expect(run('Led the migration at Acme', [a, pos()]).ok).toBe(false) // Acme is in a position the line does not rest on
     expect(

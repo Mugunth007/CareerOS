@@ -61,6 +61,18 @@ export function RecordEditor({
         {FIELDS[kind].map((f) => {
           const bad = !dateOk(f, values[f.key] ?? '')
           const hint = f.date ? (bad ? (f.date === 'end' ? DATE_BAD_END : DATE_BAD) : DATE_HINT) : undefined
+          if (f.options) {
+            const opts = f.options
+            return (
+              <Select
+                key={`${kind}-${f.key}`}
+                label={f.label}
+                value={opts.find((o) => o.value === values[f.key])?.label ?? ''}
+                options={opts.map((o) => o.label)}
+                onChange={(label) => set(f.key)(opts.find((o) => o.label === label)?.value ?? '')}
+              />
+            )
+          }
           return f.long ? (
             <TextArea
               key={`${kind}-${f.key}`}

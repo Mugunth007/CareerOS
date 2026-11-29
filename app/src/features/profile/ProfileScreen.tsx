@@ -239,6 +239,7 @@ export function ProfileScreen({
       startBridge={bridge?.id === r.id ? (bridge.for ?? true) : undefined}
       onBridge={(text) => s.bridge(r.id, text)}
       onPlainTitle={(text) => s.plainTitle(r.id, text)}
+      onAliases={(list) => s.setAliases(r.id, list)}
     />
   )
   const group = (title: string, recs: Rec[], body: ReactNode = <EntryList>{recs.map(row)}</EntryList>) =>

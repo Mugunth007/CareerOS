@@ -18,6 +18,9 @@ const SourceSchema = z.object({
   addedAt: str
 })
 
+/** Other spellings of a name, typed by the person (PRD 6.5). */
+const aliases = z.array(str).max(10).optional()
+
 export const RecSchema = z.discriminatedUnion('kind', [
   z.object({ ...base, kind: z.literal('person'), name: str, headline: opt, email: opt, phone: opt, location: opt }),
   z.object({
@@ -28,11 +31,21 @@ export const RecSchema = z.discriminatedUnion('kind', [
     start: opt,
     end: opt,
     location: opt,
-    plainTitle: opt
+    plainTitle: opt,
+    aliases
   }),
-  z.object({ ...base, kind: z.literal('education'), school: str, degree: opt, field: opt, end: opt }),
-  z.object({ ...base, kind: z.literal('credential'), name: str, issuer: opt, issued: opt }),
-  z.object({ ...base, kind: z.literal('skill'), name: str }),
+  z.object({ ...base, kind: z.literal('education'), school: str, degree: opt, field: opt, end: opt, aliases }),
+  z.object({
+    ...base,
+    kind: z.literal('credential'),
+    name: str,
+    issuer: opt,
+    issued: opt,
+    region: opt,
+    status: z.enum(['active', 'in-progress', 'lapsed', 'expired']).optional(),
+    aliases
+  }),
+  z.object({ ...base, kind: z.literal('skill'), name: str, aliases }),
   z.object({ ...base, kind: z.literal('link'), label: str, url: str }),
   z.object({
     ...base,

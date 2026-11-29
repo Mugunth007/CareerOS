@@ -60,6 +60,7 @@ import {
   Segmented,
   Select,
   Sentence,
+  Spellings,
   StatusLine,
   Stepper,
   Suggestions,
@@ -209,6 +210,7 @@ export function Gallery() {
   const [editing, setEditing] = useState(false)
   const [shellPage, setShellPage] = useState('acme')
   const [shellCanvas, setShellCanvas] = useState(false)
+  const [spellings, setSpellings] = useState(['TCS'])
   const toast = useToast()
 
   useEffect(() => {
@@ -1057,6 +1059,79 @@ export function Gallery() {
               <Entry title="Support engineer" meta="Fabrikam, 2016 to 2018" tags={<Tag tone="del">Removed</Tag>} />
               <Entry title="" meta="Untitled entry" />
             </EntryList>
+          </Demo>
+          <Demo title="Credentials" wide>
+            <p className="gallery-note">
+              Always the person's exact words. The status is theirs to set; until then it says so, so "in progress" is
+              never read as held.
+            </p>
+            <EntryList>
+              <Entry
+                title="RN"
+                meta={
+                  <>
+                    <span>Texas Board of Nursing</span>
+                    <span>Texas</span>
+                    <span>Also written as Registered Nurse</span>
+                  </>
+                }
+                tags={
+                  <>
+                    <Tag tone="new">Active</Tag>
+                    <FactStatus state="confirmed">Confirmed</FactStatus>
+                  </>
+                }
+              />
+              <Entry
+                title="Informatics nursing certification"
+                meta="American Nurses Credentialing Center"
+                tags={
+                  <>
+                    <Tag>In progress</Tag>
+                    <FactStatus state="confirmed">Confirmed</FactStatus>
+                  </>
+                }
+              />
+              <Entry
+                title="Secret clearance"
+                meta="US Department of Defense, 2019"
+                tags={
+                  <>
+                    <Tag tone="del">Lapsed</Tag>
+                    <FactStatus state="confirmed">Confirmed</FactStatus>
+                  </>
+                }
+              />
+              <Entry
+                title="Degree recognition, BTech"
+                meta="Ontario, WES"
+                marked
+                tags={
+                  <>
+                    <Tag tone="outline">Status not set</Tag>
+                    <FactStatus state="unconfirmed">Needs your OK</FactStatus>
+                  </>
+                }
+              />
+            </EntryList>
+          </Demo>
+          <Demo title="Other spellings">
+            <Spellings
+              title="Other spellings of Tata Consultancy Services"
+              items={spellings}
+              hint="A short form, a former name or another script, as you write it. Each one counts as this name when your words are checked."
+              fieldLabel="Another spelling"
+              addLabel="Add"
+              removeLabel={(x) => `Remove the spelling ${x}`}
+              onAdd={(x) => {
+                const t = x.trim()
+                if (spellings.some((y) => y.toLowerCase() === t.toLowerCase()))
+                  return 'That spelling is already in the list.'
+                setSpellings([...spellings, t])
+                return null
+              }}
+              onRemove={(x) => setSpellings(spellings.filter((y) => y !== x))}
+            />
           </Demo>
           <Demo title="Redline" wide>
             <Redline
