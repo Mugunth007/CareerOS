@@ -156,7 +156,12 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
       return (
         <QuickReplies
           label={questionOf(msg) ?? REPLIES}
-          options={block.options.map((id, i) => ({ id, label: REPLY_WORDS[id], primary: i === 0 && !block.picked }))}
+          // The welcome buttons and "Where are you searching?" have no default (PRD 6.2): none is drawn as the first choice.
+          options={block.options.map((id, i) => ({
+            id,
+            label: REPLY_WORDS[id],
+            primary: i === 0 && !block.picked && !/^(?:mood|where)-/.test(id)
+          }))}
           picked={block.picked}
           onPick={(id) => {
             if (!a.busy) a.onPick(msg.id, id as ReplyId)

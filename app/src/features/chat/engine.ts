@@ -10,6 +10,7 @@ import type {
   Message,
   Rec,
   ReplyId,
+  Searching,
   SentenceItem,
   Target
 } from '../../model/types'
@@ -17,7 +18,6 @@ import { currentRole } from '../../domain/profile'
 import { coachOf } from './coaches'
 import {
   ADD_RESUME_HOW,
-  CAREER_HELLO,
   CONFIRM_LATER,
   CRISIS_REPLY,
   DIRECTION_INTRO,
@@ -29,6 +29,16 @@ import {
   MOOD_ACK,
   PLAN_INTRO,
   ROLES_INTRO,
+  START_HELLO,
+  PRIVACY_LINE,
+  WHERE_SEARCHING,
+  ENGLISH_ONLY,
+  LIMITED_HELP,
+  UPLOAD_WARNING,
+  UPLOAD_WARNING_MILITARY,
+  BREAK_OFFER,
+  CREDENTIAL_OFFER,
+  OPENING_BREAK,
   RESUME_OFFER,
   SAMPLE_WHILE,
   KEPT_AS_MATERIAL,
@@ -154,9 +164,32 @@ const replies = (options: ReplyId[], about?: Id): Block => ({ kind: 'replies', o
 
 const hasProfile = (records: Rec[]) => records.some((r) => r.prov.review !== 'rejected')
 
-const MOODS = ['mood-laid-off', 'mood-searching', 'mood-changing', 'mood-skip'] as const
-type Mood = (typeof MOODS)[number]
-const isMood = (r: ReplyId): r is Mood => (MOODS as readonly ReplyId[]).includes(r)
+/** The welcome buttons (PRD 6.2), with no default, and "It's been hard". */
+const MOODS = [
+  'mood-laid-off',
+  'mood-working',
+  'mood-changing',
+  'mood-returning',
+  'mood-military',
+  'mood-new',
+  'mood-other',
+  'mood-hard'
+] as const
+/** The welcome buttons from before 2.1, still read in conversations that have them. */
+const OLD_MOODS = ['mood-searching', 'mood-skip'] as const
+type Mood = (typeof MOODS)[number] | (typeof OLD_MOODS)[number]
+const isMood = (r: ReplyId): r is Mood => ([...MOODS, ...OLD_MOODS] as readonly ReplyId[]).includes(r)
+const WHERES = ['where-us', 'where-uk', 'where-canada', 'where-india', 'where-australia', 'where-elsewhere'] as const
+type Where = (typeof WHERES)[number]
+const isWhere = (r: ReplyId): r is Where => (WHERES as readonly ReplyId[]).includes(r)
+/** Where the person said they are searching, as a preference. */
+export const searchingOf = (r: ReplyId): Searching | null => (isWhere(r) ? (r.slice(6) as Searching) : null)
+
+/** The resume offer for a welcome answer, with the upload warning before the first resume (PRD 6.2 step 3). */
+const resumeOffer = (mood: Mood | null): Block[] => [
+  say(mood === 'mood-military' ? UPLOAD_WARNING_MILITARY : UPLOAD_WARNING, RESUME_OFFER),
+  replies(BEGIN)
+]
 const BEGIN: ReplyId[] = ['add-resume', 'see-sample', 'just-ask']
 
 const isStart = (conv?: Conversation | null) => conv?.id === START_ID
@@ -173,12 +206,19 @@ const hasCard = (conv: Conversation | null | undefined, type: string) =>
 function nextSteps(conv?: Conversation | null): Block[][] {
   if (!isStart(conv) || hasCard(conv, 'direction')) return []
   const direction = [say(DIRECTION_INTRO), { kind: 'card', card: { type: 'direction' } } as Block]
-  if (moodOf(conv) === 'mood-laid-off')
-    return [[say(PLAN_INTRO), { kind: 'card', card: { type: 'first-week', done: [] } }], direction]
-  // Changing fields: role titles from the person's facts come before the question about the role wanted (PRD 6.2).
-  if (moodOf(conv) === 'mood-changing')
-    return [[say(ROLES_INTRO), { kind: 'card', card: { type: 'roles' } }], direction, [say(GOT_A_JOB)]]
-  return [direction, [say(GOT_A_JOB)]]
+  const mood = moodOf(conv)
+  const job = [say(GOT_A_JOB)]
+  // A layoff gets the First-week plan before the resume in 2.1; an older conversation gets it here.
+  if (mood === 'mood-laid-off')
+    return hasCard(conv, 'first-week')
+      ? [direction, job]
+      : [[say(PLAN_INTRO), { kind: 'card', card: { type: 'first-week', done: [] } }], direction]
+  // Changing fields and leaving the military: role titles from the facts come before the role wanted (PRD 6.2).
+  if (mood === 'mood-changing' || mood === 'mood-military')
+    return [[say(ROLES_INTRO), { kind: 'card', card: { type: 'roles' } }], direction, job]
+  if (mood === 'mood-returning') return [[say(BREAK_OFFER), replies(['add-break'])], direction, job]
+  if (mood === 'mood-new') return [[say(CREDENTIAL_OFFER), replies(['open-profile'])], direction, job]
+  return [direction, job]
 }
 
 /**
@@ -337,7 +377,7 @@ const flagsTurn = (): Turn => ({
 export const guidedEngine: CoachEngine = {
   welcome(ctx) {
     const { coach, records, conv } = ctx
-    if (isStart(conv)) return [say(CAREER_HELLO, HOW_ARE_YOU), replies([...MOODS])]
+    if (isStart(conv)) return [say(START_HELLO, PRIVACY_LINE, HOW_ARE_YOU), replies([...MOODS])]
     const role = currentRole(records)
     const mine = role ? [{ text: yourRole(role.title, role.organization), facts: [role.id] }] : []
     // The Skill coach opens with the gaps across the saved jobs, or says plainly that it needs saved jobs.
@@ -395,8 +435,26 @@ export const guidedEngine: CoachEngine = {
 
   pick(reply, about, ctx) {
     const pasted = about?.blocks.find((b) => b.kind === 'pasted')
-    if (isMood(reply)) return { kind: 'say', blocks: [say(MOOD_ACK[reply], RESUME_OFFER), replies(BEGIN)] }
+    // A 2.1 welcome answer: an acknowledgement, then "Where are you searching?" once. Older answers go to the resume.
+    if (isMood(reply))
+      return (OLD_MOODS as readonly ReplyId[]).includes(reply)
+        ? { kind: 'say', blocks: [say(MOOD_ACK[reply], RESUME_OFFER), replies(BEGIN)] }
+        : { kind: 'say', blocks: [say(MOOD_ACK[reply], WHERE_SEARCHING), replies([...WHERES])] }
+    if (isWhere(reply)) {
+      const mood = moodOf(ctx.conv)
+      const note =
+        mood === 'mood-new' && !['where-us', 'where-uk', 'where-canada'].includes(reply) ? [LIMITED_HELP] : []
+      // A layoff gets the First-week plan next, with "Add my resume" as one of its steps.
+      if (mood === 'mood-laid-off')
+        return {
+          kind: 'say',
+          blocks: [say(ENGLISH_ONLY, PLAN_INTRO), { kind: 'card', card: { type: 'first-week', done: [] } }]
+        }
+      return { kind: 'say', blocks: [say(ENGLISH_ONLY, ...note), ...resumeOffer(mood)] }
+    }
     switch (reply) {
+      case 'add-break':
+        return { kind: 'say', blocks: [say(OPENING_BREAK)], after: { go: '#/profile?break' } }
       case 'see-sample':
         return {
           kind: 'say',

@@ -12,6 +12,11 @@ import {
   DIRECTION_INTRO,
   GOT_A_JOB,
   HOW_ARE_YOU,
+  PRIVACY_LINE,
+  START_HELLO,
+  UPLOAD_WARNING,
+  UPLOAD_WARNING_MILITARY,
+  WHERE_SEARCHING,
   JUST_ASK,
   MOOD_ACK,
   NOT_YET,
@@ -51,18 +56,33 @@ const factsCard = async () => {
   )
   return kicker.closest('.ui-card') as HTMLElement
 }
+/** The welcome buttons, in order (PRD 6.2), and the reply each one is. */
+const WELCOME = [
+  ['Laid off or made redundant', 'mood-laid-off'],
+  ['Still working and looking', 'mood-working'],
+  ['Changing fields', 'mood-changing'],
+  ['Coming back after a break', 'mood-returning'],
+  ['Leaving the military', 'mood-military'],
+  ['New graduate, or new to the country', 'mood-new'],
+  ['Something else', 'mood-other'],
+  ['It’s been hard', 'mood-hard']
+] as const
+/** Text that starts with the first words of `t`, for a sentence that shares its line with another. */
+const starts = (t: string) => new RegExp(t.slice(0, 25).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 const announcer = () => screen.getByTestId('announcer')
 
 describe('Getting started: how are you', () => {
-  it('opens on the Career coach asking how things are, with four replies, before anything is saved', async () => {
+  it('opens with a short hello, the privacy line and the welcome buttons, none picked, before anything is saved', async () => {
     const { repo } = await start()
     expect(screen.getByRole('heading', { level: 1, name: 'Getting started' })).toBeTruthy()
     expect(within(log()).getByText(HOW_ARE_YOU)).toBeTruthy()
-    expect(
-      within(replies())
-        .getAllByRole('button')
-        .map((b) => b.textContent)
-    ).toEqual(['Just laid off', 'Been searching a while', 'Changing fields', 'Not now'])
+    expect(within(log()).getByText(PRIVACY_LINE)).toBeTruthy()
+    expect(within(log()).getByText(START_HELLO)).toBeTruthy()
+    const buttons = within(replies()).getAllByRole('button')
+    expect(buttons.map((b) => b.textContent)).toEqual(WELCOME.map(([label]) => label))
+    expect(buttons.every((b) => b.getAttribute('aria-pressed') !== 'true')).toBe(true)
+    // No default: none is drawn as the first choice.
+    expect(buttons.some((b) => b.classList.contains('primary'))).toBe(false)
     // Every coach message says who wrote it: these words are CareerOS's own, filled in from the person's facts.
     expect(within(log()).getAllByText('Written by CareerOS from your facts').length).toBeGreaterThan(0)
     // No starter prompts: the welcome's replies are the way in.
@@ -70,26 +90,55 @@ describe('Getting started: how are you', () => {
     expect(await repo.chats.list()).toEqual([])
   })
 
-  it.each([
-    ['Just laid off', 'mood-laid-off'],
-    ['Been searching a while', 'mood-searching'],
-    ['Changing fields', 'mood-changing'],
-    ['Not now', 'mood-skip']
-  ] as const)('"%s" gets a short fixed acknowledgement, then the three ways to begin', async (label, id) => {
+  it.each(WELCOME)('"%s" is acknowledged, asks where once, then follows its own route (PRD 6.2)', async (label, id) => {
     const { repo } = await start()
     pick(label)
-    expect(await within(log()).findByText(MOOD_ACK[id])).toBeTruthy()
-    expect(within(log()).getByText(RESUME_OFFER)).toBeTruthy()
-    expect(
-      within(replies())
-        .getAllByRole('button')
-        .map((b) => b.textContent)
-    ).toEqual(['Add my resume', 'See a sample first', 'Just ask a question'])
+    expect(await within(log()).findByText(starts(MOOD_ACK[id]))).toBeTruthy()
+    expect(within(log()).getByText(starts(WHERE_SEARCHING))).toBeTruthy()
+    pick(id === 'mood-new' ? 'India' : 'United Kingdom')
+    await waitFor(async () => expect((await repo.prefs()).searching).toBe(id === 'mood-new' ? 'india' : 'uk'))
+    if (id === 'mood-laid-off') {
+      // A layoff gets the First-week plan next, with "Add my resume" as one of its steps; no verdict comes first.
+      const plan = (await screen.findByText('First-week plan', { selector: '.ui-card-kind' })).closest('.ui-card')!
+      expect(within(plan as HTMLElement).getByRole('button', { name: 'Add my resume' })).toBeTruthy()
+    } else {
+      expect(await within(log()).findByText(starts(RESUME_OFFER))).toBeTruthy()
+      expect(
+        within(log()).getByText(id === 'mood-military' ? starts(UPLOAD_WARNING_MILITARY) : starts(UPLOAD_WARNING))
+      ).toBeTruthy()
+      expect(
+        within(replies())
+          .getAllByRole('button')
+          .map((b) => b.textContent)
+      ).toEqual(['Add my resume', 'See a sample first', 'Just ask a question'])
+    }
+    if (id === 'mood-new') expect(within(log()).getByText(/limited outside the US, the UK and Canada/)).toBeTruthy()
+    else expect(within(log()).queryByText(/limited outside the US/)).toBeNull()
+    expect(within(log()).getByText(/only postings in English/)).toBeTruthy()
     // Saved under its one id, with the pick locked, and the address names it.
     const conv = await repo.chats.get(START_ID)
     expect(conv?.title).toBe('Getting started')
     expect(conv?.messages[0].blocks).toContainEqual(expect.objectContaining({ kind: 'replies', picked: id }))
     expect(location.hash).toBe(`#/c/${START_ID}`)
+  })
+
+  it.each([
+    ['Coming back after a break', /add it as a career break/, 'Add a career break'],
+    ['New graduate, or new to the country', /add it in Profile with its status/, 'Open Profile'],
+    ['Leaving the military', null, null]
+  ] as const)('after the first read, "%s" gets its own next step', async (label, line, button) => {
+    await start()
+    pick(label)
+    await within(log()).findByText(starts(WHERE_SEARCHING))
+    pick('United States')
+    await within(log()).findByText(starts(RESUME_OFFER))
+    attach()
+    await factsCard()
+    if (line) {
+      expect(await within(log()).findByText(line, {}, { timeout: 3000 })).toBeTruthy()
+      expect(within(replies()).getByRole('button', { name: button! })).toBeTruthy()
+    } else
+      expect(await screen.findByRole('group', { name: 'Roles your facts point to' }, { timeout: 3000 })).toBeTruthy()
   })
 
   it('opens the saved conversation when there is one, at its own address', async () => {
@@ -110,7 +159,9 @@ describe('Getting started: how are you', () => {
 describe('Getting started: the ways to begin', () => {
   it('See a sample first keeps the way back, sends nothing to Claude, and opens the sample', async () => {
     const { rt } = await start()
-    pick('Not now')
+    pick('Something else')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     pick('See a sample first')
     expect(await within(log()).findByText(SAMPLE_WHILE)).toBeTruthy()
@@ -126,6 +177,8 @@ describe('Getting started: the ways to begin', () => {
   it('Just ask a question puts the person in the composer, and the honest reply answers', async () => {
     const { box } = await start()
     pick('Changing fields')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     pick('Just ask a question')
     expect(await within(log()).findByText(JUST_ASK)).toBeTruthy()
@@ -137,9 +190,12 @@ describe('Getting started: the ways to begin', () => {
 
   it('Add my resume reads a file through the resume path, then a layoff gets the plan and the questions', async () => {
     const { repo } = await start()
-    pick('Just laid off')
-    await within(log()).findByText(RESUME_OFFER)
-    pick('Add my resume')
+    pick('Laid off or made redundant')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
+    await screen.findByRole('list', { name: 'First-week plan' })
+    // The plan's first step is the resume; it says how to add it.
+    fireEvent.click(screen.getByRole('button', { name: 'Add my resume' }))
     await within(log()).findByText(/Choose your resume file/)
     attach()
     const card = await factsCard()
@@ -150,12 +206,16 @@ describe('Getting started: the ways to begin', () => {
     expect(within(log()).getByText(PLAN_INTRO)).toBeTruthy()
     expect(screen.getByRole('list', { name: 'First-week plan' })).toBeTruthy()
     expect(within(log()).getByText(DIRECTION_INTRO)).toBeTruthy()
-    expect(within(log()).queryByText(GOT_A_JOB)).toBeNull()
+    // The plan came before the resume, so it isn't shown a second time.
+    expect(screen.getAllByRole('list', { name: 'First-week plan' })).toHaveLength(1)
+    expect(await within(log()).findByText(GOT_A_JOB)).toBeTruthy()
   })
 
   it('a file dropped on the conversation is read the same way', async () => {
     await start()
-    pick('Been searching a while')
+    pick('Still working and looking')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     const file = new File([resume], 'resume.txt', { type: 'text/plain' })
     fireEvent.drop(document.querySelector('.chat')!, { dataTransfer: { files: [file], types: ['Files'] } })
@@ -167,7 +227,9 @@ describe('Getting started: the ways to begin', () => {
 
   it('pasted resume text is read only when asked, and the facts follow', async () => {
     const { box } = await start()
-    pick('Not now')
+    pick('Something else')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     fireEvent.paste(box(), { clipboardData: { getData: () => resume } })
     fireEvent.change(box(), { target: { value: resume } })
@@ -179,7 +241,9 @@ describe('Getting started: the ways to begin', () => {
 
   it('a read Claude cannot do says so in the conversation and points to Profile', async () => {
     await start({ ai: { readResume: new AiError('unavailable') } })
-    pick('Just laid off')
+    pick('Something else')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     expect(await within(log()).findByText(/You can add facts by hand on Profile/, {}, { timeout: 3000 })).toBeTruthy()
@@ -189,7 +253,9 @@ describe('Getting started: the ways to begin', () => {
 
   it('says a finished read once: the status line and the log, never the shared announcer too', async () => {
     await start()
-    pick('Not now')
+    pick('Something else')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     expect(await within(log()).findByText('Reading resume.txt…')).toBeTruthy()
@@ -204,7 +270,9 @@ describe('Getting started: the ways to begin', () => {
 describe('Facts found', () => {
   const read = async () => {
     const v = await start()
-    pick('Not now')
+    pick('Something else')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     return { ...v, card: await factsCard() }
@@ -306,8 +374,10 @@ describe('Facts found', () => {
 describe('the First-week plan', () => {
   async function plan() {
     const v = await start()
-    pick('Just laid off')
-    await within(log()).findByText(RESUME_OFFER)
+    pick('Laid off or made redundant')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
+    await screen.findByRole('list', { name: 'First-week plan' })
     attach()
     await factsCard()
     return { ...v, list: screen.getByRole('list', { name: 'First-week plan' }) }
@@ -317,6 +387,7 @@ describe('the First-week plan', () => {
     const { list } = await plan()
     const boxes = within(list).getAllByRole('checkbox')
     expect(boxes.map((b) => (b as HTMLInputElement).labels?.[0].textContent)).toEqual([
+      'Add your resume when you’re ready, so the next steps use your own facts.',
       'Tell two or three people you trust what happened.',
       "Look at one job you're curious about.",
       'Write down your last day and the dates your pay and benefits end.',
@@ -330,7 +401,7 @@ describe('the First-week plan', () => {
 
   it('keeps its ticks after the conversation is opened again', async () => {
     const { list, repo, remount } = await plan()
-    fireEvent.click(within(list).getAllByRole('checkbox')[0])
+    fireEvent.click(within(list).getAllByRole('checkbox')[1])
     await waitFor(async () => {
       const conv = await repo.chats.get(START_ID)
       const card = conv!.messages
@@ -340,8 +411,8 @@ describe('the First-week plan', () => {
     })
     remount()
     const again = await screen.findByRole('list', { name: 'First-week plan' })
-    expect((within(again).getAllByRole('checkbox')[0] as HTMLInputElement).checked).toBe(true)
-    expect((within(again).getAllByRole('checkbox')[1] as HTMLInputElement).checked).toBe(false)
+    expect((within(again).getAllByRole('checkbox')[1] as HTMLInputElement).checked).toBe(true)
+    expect((within(again).getAllByRole('checkbox')[2] as HTMLInputElement).checked).toBe(false)
   })
 
   it('"Look at a job" leads to the job path', async () => {
@@ -355,6 +426,8 @@ describe('the questions carried over from the 1.x first run', () => {
   it('saves the role wanted and what the person won’t accept as the direction, and can be changed', async () => {
     const { repo } = await start()
     pick('Changing fields')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     await factsCard()
@@ -372,6 +445,8 @@ describe('the questions carried over from the 1.x first run', () => {
   it('Changing fields offers Roles that fit before the questions, from the facts just read (#203)', async () => {
     await start()
     pick('Changing fields')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     await factsCard()
@@ -382,7 +457,9 @@ describe('the questions carried over from the 1.x first run', () => {
 
   it('Not now records the direction as skipped, as the 1.x first run did', async () => {
     const { repo } = await start()
-    pick('Been searching a while')
+    pick('Still working and looking')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     const card = (await screen.findByText('Questions for you', {}, { timeout: 3000 })).closest(
@@ -397,8 +474,10 @@ describe('the questions carried over from the 1.x first run', () => {
 describe('wellbeing', () => {
   it('words of crisis get the fixed reply and support lines; "I’m safe" folds them away and keeps them', async () => {
     const { box, repo } = await start()
-    pick('Just laid off')
-    await within(log()).findByText(RESUME_OFFER)
+    pick('Laid off or made redundant')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
+    await screen.findByRole('list', { name: 'First-week plan' })
     fireEvent.change(box(), { target: { value: "I don't want to be alive anymore" } })
     fireEvent.keyDown(box(), { key: 'Enter' })
     expect(await within(log()).findByText(CRISIS_REPLY)).toBeTruthy()

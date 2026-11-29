@@ -227,7 +227,10 @@ export interface Prefs {
   showChecks: boolean
   /** The colour theme. Left out, it follows the system. */
   theme?: Theme
+  /** Where the person is searching, asked once in Getting started (PRD 6.2). */
+  searching?: Searching
 }
+export type Searching = 'us' | 'uk' | 'canada' | 'india' | 'australia' | 'elsewhere'
 export type Theme = 'system' | 'light' | 'dark'
 
 // ───────── 2.0 conversations (docs/specs/chat.md)
@@ -256,6 +259,20 @@ export type ReplyId =
   | 'mood-searching'
   | 'mood-changing'
   | 'mood-skip'
+  // The 2.1 first run (PRD 6.2): the rest of the welcome buttons, where the person is searching, and a career break.
+  | 'mood-working'
+  | 'mood-returning'
+  | 'mood-military'
+  | 'mood-new'
+  | 'mood-other'
+  | 'mood-hard'
+  | 'where-us'
+  | 'where-uk'
+  | 'where-canada'
+  | 'where-india'
+  | 'where-australia'
+  | 'where-elsewhere'
+  | 'add-break'
   | 'see-sample'
   | 'just-ask'
   // The job conversation (docs/specs/chat.md): several links at once, and the fit read's actions not built yet.
@@ -283,7 +300,7 @@ export interface SentenceItem {
   facts: Id[]
 }
 /** The items of the First-week plan, in order. Their words are in the chat feature's copy. */
-export const FIRST_WEEK_ITEMS = ['tell', 'job', 'dates', 'proud', 'break'] as const
+export const FIRST_WEEK_ITEMS = ['resume', 'tell', 'job', 'dates', 'proud', 'break'] as const
 export type FirstWeekItem = (typeof FIRST_WEEK_ITEMS)[number]
 /**
  * A card: a typed result that points at the records it shows, never a copy of their text. Later cards (job, fit read,

@@ -203,7 +203,11 @@ const ContactSchema = z.object({
   updatedAt: str
 })
 
-const PrefsSchema = z.object({ showChecks: z.boolean(), theme: z.enum(['system', 'light', 'dark']).optional() })
+const PrefsSchema = z.object({
+  showChecks: z.boolean(),
+  theme: z.enum(['system', 'light', 'dark']).optional(),
+  searching: z.enum(['us', 'uk', 'canada', 'india', 'australia', 'elsewhere']).optional()
+})
 
 const coach = z.enum(['career', 'skill'])
 const REPLY_IDS = [
@@ -221,6 +225,19 @@ const REPLY_IDS = [
   'mood-searching',
   'mood-changing',
   'mood-skip',
+  'mood-working',
+  'mood-returning',
+  'mood-military',
+  'mood-new',
+  'mood-other',
+  'mood-hard',
+  'where-us',
+  'where-uk',
+  'where-canada',
+  'where-india',
+  'where-australia',
+  'where-elsewhere',
+  'add-break',
   'see-sample',
   'just-ask',
   'read-jobs',

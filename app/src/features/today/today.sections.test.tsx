@@ -109,8 +109,9 @@ describe("this week's plan", () => {
     })
     const week = await screen.findByRole('list', { name: 'This week, gently' })
     const boxes = within(week).getAllByRole('checkbox') as HTMLInputElement[]
-    expect(boxes).toHaveLength(5)
-    expect(boxes.map((b) => b.checked)).toEqual([true, false, false, false, false])
+    expect(boxes).toHaveLength(6)
+    // The first step is adding the resume (#207); "tell" is the second.
+    expect(boxes.map((b) => b.checked)).toEqual([false, true, false, false, false, false])
     const plan = screen.getByRole('list', { name: 'Three weeks toward SQL' })
     expect((within(plan).getAllByRole('checkbox') as HTMLInputElement[]).map((b) => b.checked)).toEqual([
       false,
@@ -135,7 +136,7 @@ describe("this week's plan", () => {
   it('saves a tick with the conversation, so the conversation shows it too', async () => {
     const { rt, repo } = await open({ targets: [aTarget({ id: 'tgt_due' })], conversations: [conv()] })
     const week = await screen.findByRole('list', { name: 'This week, gently' })
-    fireEvent.click(within(week).getAllByRole('checkbox')[2])
+    fireEvent.click(within(week).getAllByRole('checkbox')[3])
     const plan = screen.getByRole('list', { name: 'Three weeks toward SQL' })
     fireEvent.click(within(plan).getAllByRole('checkbox')[0])
     await waitFor(async () => {
@@ -145,7 +146,7 @@ describe("this week's plan", () => {
     cleanup()
     render(<ChatScreen repo={repo} rt={rt} id="conv_start" />)
     const inChat = await screen.findByRole('list', { name: 'First-week plan' })
-    expect((within(inChat).getAllByRole('checkbox')[2] as HTMLInputElement).checked).toBe(true)
+    expect((within(inChat).getAllByRole('checkbox')[3] as HTMLInputElement).checked).toBe(true)
     expect(
       (
         within(screen.getByRole('list', { name: 'Learning plan steps' })).getAllByRole(
@@ -160,7 +161,7 @@ describe("this week's plan", () => {
     const repo = await seededRepo(rt, { targets: [aTarget({ id: 'tgt_due' })], conversations: [conv()] })
     render(<ChatScreen repo={repo} rt={rt} id="conv_start" />)
     const inChat = await screen.findByRole('list', { name: 'First-week plan' })
-    fireEvent.click(within(inChat).getAllByRole('checkbox')[0])
+    fireEvent.click(within(inChat).getAllByRole('checkbox')[1])
     await waitFor(async () => {
       const b = (await repo.chats.get('conv_start'))!.messages[0].blocks[0]
       expect(b.kind === 'card' && b.card.type === 'first-week' && b.card.done).toEqual(['tell'])
@@ -168,7 +169,7 @@ describe("this week's plan", () => {
     cleanup()
     render(<TodayScreen repo={repo} today={() => NOW} />)
     const week = await screen.findByRole('list', { name: 'This week, gently' })
-    expect((within(week).getAllByRole('checkbox')[0] as HTMLInputElement).checked).toBe(true)
+    expect((within(week).getAllByRole('checkbox')[1] as HTMLInputElement).checked).toBe(true)
   })
 
   it('puts a tick back and says so when it does not save', async () => {
