@@ -1,0 +1,245 @@
+/* ───────── cards */
+.ui-card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4) 18px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  overflow-wrap: anywhere;
+}
+/* A coach other than the default marks its cards with a top rule in its colour. */
+[data-coach]:not([data-coach='career']) .ui-card,
+.ui-card[data-coach]:not([data-coach='career']) {
+  border-top: 3px solid var(--coach);
+}
+[data-coach]:not([data-coach='career']) [data-coach='career'] .ui-card {
+  border-top: 1px solid var(--rule);
+}
+.ui-card p {
+  margin: 0;
+}
+.ui-card-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.ui-card-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+}
+.ui-card h4 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.ui-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ───────── rows */
+.ui-rows {
+  display: grid;
+}
+.ui-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  padding: 9px 0;
+  border-top: 1px solid var(--rule);
+}
+.ui-row:first-child {
+  border-top: 0;
+}
+.ui-row-main {
+  min-width: 0;
+}
+.ui-row-sub {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.ui-row-trailing {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  text-align: right;
+}
+
+/* ───────── verdict and outcome */
+.ui-verdict {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+}
+.ui-verdict.positive {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+.ui-verdict.neutral {
+  background: var(--sunk);
+  color: var(--text);
+}
+.ui-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ui-outcome.met {
+  color: var(--accent);
+}
+.ui-outcome.not-met {
+  color: var(--text);
+}
+
+/* ───────── next step and aside */
+.ui-next {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 14px;
+  border-radius: var(--r-md);
+  background: var(--coach-wash);
+}
+.ui-next b {
+  color: var(--coach);
+}
+.ui-aside {
+  padding-left: 10px;
+  border-left: 3px solid var(--rule);
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+/* ───────── checklist */
+.ui-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.ui-checklist li {
+  display: grid;
+  grid-template-columns: var(--target-min) minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: start;
+}
+.ui-checklist input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--coach);
+  cursor: pointer;
+}
+.ui-checklist label {
+  cursor: pointer;
+  min-height: var(--target-min);
+}
+.ui-checklist-meanwhile {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.ui-checklist-meanwhile b {
+  color: var(--text);
+}
+.ui-checklist-action {
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+/* ───────── letter, rules, confirm first */
+.ui-letter {
+  display: grid;
+  gap: 10px;
+  padding: 14px var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+.ui-letter p {
+  margin: 0;
+}
+.ui-letter[contenteditable='true'] {
+  outline: 2px dashed var(--control);
+  outline-offset: 2px;
+}
+.ui-letter[contenteditable='true']:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.ui-fill {
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  color: var(--text-2);
+  font-weight: 600;
+}
+.ui-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.ui-rules li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.ui-rules svg {
+  flex: none;
+  margin-top: 3px;
+}
+.ui-rules .ok svg {
+  color: var(--accent);
+}
+.ui-rules .waiting {
+  color: var(--attention-ink);
+}
+.ui-confirm-first {
+  display: grid;
+  gap: var(--space-2);
+  padding: 10px var(--space-3);
+  border: 1.5px dashed var(--attention-ink);
+  border-radius: var(--r-md);
+  color: var(--attention-ink);
+}
+.ui-confirm-first-title {
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.ui-confirm-first-text {
+  color: var(--text);
+}
+
+@media (max-width: 767px) {
+  .ui-card {
+    padding: 14px;
+  }
+}

@@ -1,35 +1,43 @@
-/* ───────── buttons */
+/* ───────── buttons: one shape, a pill. The primary fill follows the coach scope (coach.css). */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 13px;
-  border-radius: var(--r-sm);
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-pill);
   border: 1px solid var(--rule-strong);
   background: var(--surface);
+  color: var(--text);
   cursor: pointer;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
   text-decoration: none;
-  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
-.btn:hover {
+.btn:hover:not(:disabled) {
+  border-color: var(--control);
   background: var(--sunk);
 }
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
 }
 .btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--coach);
+  border-color: var(--coach);
+  color: var(--on-coach);
 }
 .btn.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--coach-hover);
+  border-color: var(--coach-hover);
 }
 .btn.ghost {
   border-color: transparent;
@@ -44,15 +52,21 @@
   color: var(--problem);
 }
 .btn.lg {
-  height: 40px;
-  padding: 0 18px;
-  font-size: 15px;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--text-md);
+}
+/* Small: inline row actions only (Confirm, Edit). Still above the 24px floor. */
+.btn.sm {
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
 }
 
 .icon-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-sm);
+  width: var(--target);
+  height: var(--target);
+  border-radius: var(--r-pill);
   display: inline-grid;
   place-items: center;
   border: 0;
@@ -60,8 +74,15 @@
   color: var(--text-2);
   cursor: pointer;
   flex: none;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
-.icon-btn:hover {
+.icon-btn:hover:not(:disabled) {
   background: var(--sunk);
   color: var(--text);
+}
+.icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

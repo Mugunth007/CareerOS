@@ -1,0 +1,116 @@
+/* ───────── coach picker */
+.ui-picker {
+  position: relative;
+  min-width: 0;
+}
+.ui-picker-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--target);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ui-picker-button:hover {
+  background: var(--sunk);
+}
+.ui-picker-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--coach);
+}
+.ui-picker-menu {
+  position: absolute;
+  left: 0;
+  z-index: var(--z-popover);
+  display: grid;
+  min-width: 260px;
+  max-width: calc(100vw - var(--space-7));
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  animation: ui-picker-pop var(--dur-fast) var(--ease-out);
+}
+.ui-picker-menu.up {
+  bottom: calc(100% + var(--space-2));
+}
+.ui-picker-menu.down {
+  top: calc(100% + var(--space-2));
+}
+@keyframes ui-picker-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.ui-picker-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: var(--target);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.ui-picker-item:hover:not([aria-disabled='true']),
+.ui-picker-item:focus-visible {
+  background: var(--sunk);
+}
+.ui-picker-item[aria-checked='true'] .ui-picker-name {
+  color: var(--coach);
+}
+.ui-picker-item[aria-disabled='true'] {
+  cursor: default;
+}
+.ui-picker-item[aria-disabled='true'] .ui-picker-name {
+  color: var(--text-2);
+}
+.ui-picker-initial {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--coach-wash);
+  color: var(--coach);
+  font: 600 var(--text-sm) / 1 var(--font-display);
+}
+.ui-picker-initial.plain {
+  background: transparent;
+  color: var(--text-2);
+  border: 1px dashed var(--control);
+}
+.ui-picker-text {
+  display: grid;
+  min-width: 0;
+}
+.ui-picker-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+.ui-picker-note {
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-picker-menu {
+    animation: none;
+  }
+}

@@ -1,0 +1,35 @@
+.ui-status {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: var(--target);
+  padding: var(--space-1) var(--space-2) var(--space-1) 14px;
+  border-radius: 4px var(--r-xl) var(--r-xl) var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.ui-status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--coach);
+  animation: ui-pulse 1s ease-in-out infinite;
+}
+@keyframes ui-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.ui-status-text {
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-status-dot {
+    animation: none;
+  }
+}

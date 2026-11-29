@@ -3,8 +3,8 @@
   position: fixed;
   inset: 0;
   background: var(--scrim);
-  animation: fade 0.18s ease-out;
-  z-index: 20;
+  animation: fade var(--dur) var(--ease-out);
+  z-index: var(--z-drawer);
 }
 @keyframes fade {
   from {
@@ -18,11 +18,15 @@
   bottom: 0;
   width: min(500px, 92vw);
   background: var(--surface);
+  border-radius: var(--r-xl) 0 0 var(--r-xl);
   box-shadow: var(--shadow-3);
   display: flex;
   flex-direction: column;
-  z-index: 21;
-  animation: slide 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: var(--z-drawer);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  animation: slide var(--dur-slow) var(--ease-out);
 }
 @keyframes slide {
   from {
@@ -33,47 +37,54 @@
 .drawer-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 60px;
-  padding: 0 14px 0 24px;
+  gap: var(--space-2);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-6);
   border-bottom: 1px solid var(--rule);
   flex: none;
 }
 .drawer-head h2 {
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
   margin: 0;
   flex: 1;
 }
 .drawer-body {
   flex: 1;
   overflow: auto;
-  padding: 8px 24px 24px;
+  padding: var(--space-2) var(--space-6) var(--space-6);
 }
 .drawer-foot {
   border-top: 1px solid var(--rule);
-  padding: 14px 24px;
+  padding: var(--space-4) var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   flex: none;
 }
 .drawer-foot .row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .drawer-foot .row .spacer {
   flex: 1;
 }
 
 @media (max-width: 720px) {
+  .drawer {
+    border-radius: 0;
+  }
   .drawer-head {
-    padding-left: 16px;
+    padding-left: var(--space-4);
   }
   .drawer-body {
-    padding: 8px 16px 24px;
+    padding: var(--space-2) var(--space-4) var(--space-6);
   }
   .drawer-foot {
-    padding: 14px 16px;
+    padding: var(--space-4);
   }
 }

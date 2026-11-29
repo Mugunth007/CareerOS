@@ -17,3 +17,31 @@ export { Stepper } from './Stepper'
 export { ToastHost, useToast } from './Toast'
 export { Announcer, announce, announceStep } from './Announcer'
 export { focusSoon, type FocusTarget } from './focus'
+// 2.0: the conversation, its cards and the shell (docs/design/COMPONENTS.md).
+export { Avatar } from './Avatar'
+export { CoachMessage, Bubble, UserMessage, PastedBlock, FileMessage, Divider, Note } from './Message'
+export { Sentence, FactChip, CheckedLine, LeftOutLine, type FactState } from './Checks'
+export { StatusLine } from './StatusLine'
+export { QuickReplies, Suggestions } from './Replies'
+export {
+  Card,
+  Actions,
+  Rows,
+  Row,
+  Verdict,
+  Outcome,
+  NextStep,
+  Aside,
+  Checklist,
+  Letter,
+  Fill,
+  RuleList,
+  ConfirmFirst
+} from './Card'
+export { PageHeader } from './PageHeader'
+export { Segmented } from './Segmented'
+export { CoachPicker, type CoachOption } from './CoachPicker'
+export { Composer } from './Composer'
+export { RailSection, RailItem } from './Rail'
+export { Canvas } from './Canvas'
+export { AppShell } from './AppShell'
