@@ -50,7 +50,9 @@ import {
   rewordedNote,
   undoGroup,
   youWant,
-  youWontAccept
+  youWontAccept,
+  FACT_TERMS,
+  WHAT_IT_MEANS
 } from './copy'
 import { currentRole } from '../../domain/profile'
 import { groupFacts } from './facts'
@@ -137,6 +139,10 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
           </>
         }
         title={factsTitle(live.length, waiting)}
+        explainLabel={WHAT_IT_MEANS}
+        explain={FACT_TERMS.map((t) => (
+          <p key={t}>{t}</p>
+        ))}
       >
         {groups.map((g) => {
           const title = g.role ?? (groups.length > 1 ? moreFrom(name) : allFrom(name))

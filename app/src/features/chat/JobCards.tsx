@@ -57,7 +57,9 @@ import {
   tailorFor,
   talkAbout,
   undoRemove,
-  youSaid
+  youSaid,
+  FIT_TERMS,
+  WHAT_IT_MEANS
 } from './copy'
 import { dealBreakerFacts, nextStepOf, readRestsOn } from './job'
 
@@ -300,6 +302,10 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
       kind={FIT_KIND}
       title={title}
       className="chat-fit"
+      explainLabel={WHAT_IT_MEANS}
+      explain={FIT_TERMS.map((t) => (
+        <p key={t}>{t}</p>
+      ))}
       actions={
         <>
           <Button aria-label={openFit(title)} onClick={() => a.onOpenJob(targetId)}>
