@@ -54,7 +54,6 @@ export const OPEN_PROFILE = 'Open Profile'
 export const NEXT_STEPS = 'Your jobs'
 export const JOBS_LIST = 'Your jobs, with their verdict and one next step'
 export const NOT_READ = 'Not read yet'
-export const CLOSED = 'Closed'
 // Done so far (PRD 12.2, design decision 8): local counts, shown only above zero, no streaks, and they can be hidden.
 export const DONE_SO_FAR = 'Done so far'
 export const DONE_HINT = 'Counted here only. Nothing leaves your account.'
