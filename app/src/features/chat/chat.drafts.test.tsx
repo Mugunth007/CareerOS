@@ -85,6 +85,8 @@ async function boot(o: { data?: StoreData; contacts?: Contact[]; target?: Partia
   location.hash = o.hash ?? `#/c/new?job=${TARGET.id}`
   render(<App boot={() => Promise.resolve(rt)} />)
   await screen.findByRole('navigation', { name: 'Main' })
+  // The conversation loads after the shell; wait for it so tests that type first don't race it on a busy machine.
+  await screen.findByRole('textbox', { name: 'Message' })
   return repo
 }
 
