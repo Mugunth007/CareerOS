@@ -1,4 +1,5 @@
 import { daysBetween } from '../../domain/days'
+import { followUpDue as isFollowUpDue } from '../../domain/followUp'
 import { versionsFor } from '../../export/resumeModel'
 import type { FitRead, Id, Rec, ResumeDoc, Status, Target } from '../../model/types'
 import {
@@ -25,8 +26,6 @@ export interface Action {
 }
 
 const MAX_ACTIONS = 7
-/** Days after applying (or after the status last changed to Applied) before Today says to follow up. */
-const FOLLOW_UP_DAYS = 7
 /** Days a rejection stays on Today with its one kind next step. */
 const AFTER_NO_DAYS = 7
 /** The job is over: nothing more to do. */
@@ -47,8 +46,8 @@ function statusStep(t: Target, today: string): Action | null {
         if (left > 0) return null
         return act('follow-up', since !== undefined && since >= 0 ? followUp(t.company, since) : followUpDue(t.company))
       }
-      if (since === undefined) return act('follow-up', followUpUndated(t.company))
-      return since >= FOLLOW_UP_DAYS ? act('follow-up', followUp(t.company, since)) : null
+      if (!isFollowUpDue(t, today)) return null
+      return act('follow-up', since === undefined ? followUpUndated(t.company) : followUp(t.company, since))
     case 'Recruiter screen':
     case 'Interviewing': {
       const meeting = t.status === 'Interviewing' ? 'interview' : 'screen'

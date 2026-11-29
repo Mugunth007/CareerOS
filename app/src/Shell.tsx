@@ -172,10 +172,11 @@ export function Shell({
       case 'profile':
         return (
           <ProfileScreen
-            key={'add' in shown ? shown.add : 'bridge' in shown ? shown.bridge.id : ''}
+            key={'add' in shown ? shown.add : 'bridge' in shown ? shown.bridge.id : 'hand' in shown ? 'hand' : ''}
             repo={repo}
             rt={rt}
             add={'add' in shown ? shown.add : undefined}
+            hand={'hand' in shown}
             bridge={'bridge' in shown ? shown.bridge : undefined}
           />
         )

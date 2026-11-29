@@ -19,6 +19,7 @@ describe('parseRoute', () => {
     ['#/targets/a%20b', { name: 'target', id: 'a b' }],
     ['#/profile?add=Led%20pricing', { name: 'profile', add: 'Led pricing' }],
     ['#/profile?add=', { name: 'profile' }],
+    ['#/profile?hand', { name: 'profile', hand: true }],
     ['#/profile?bridge=rec_1&for=SQL%20work', { name: 'profile', bridge: { id: 'rec_1', for: 'SQL work' } }],
     ['#/profile?bridge=rec_1', { name: 'profile', bridge: { id: 'rec_1' } }],
     ['#/profile?add=%E0%A4%A', { name: 'profile' }],

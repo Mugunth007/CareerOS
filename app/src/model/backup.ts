@@ -19,6 +19,7 @@ async function snapshot(repo: Repo): Promise<Backup> {
     if (conv) conversations.push(conv)
   }
   const prefs = await repo.meta.get<Backup['prefs']>('prefs')
+  const contacts = await repo.contacts.all()
   return {
     app: 'careeros',
     schema: SCHEMA_VERSION,
@@ -34,7 +35,8 @@ async function snapshot(repo: Repo): Promise<Backup> {
     ...(answers.length ? { eligibility: { answers } } : {}),
     ...(setup?.dismissed === true ? { setup: { dismissed: true } } : {}),
     ...(conversations.length ? { conversations } : {}),
-    ...(prefs ? { prefs } : {})
+    ...(prefs ? { prefs } : {}),
+    ...(contacts.length ? { contacts } : {})
   }
 }
 
@@ -80,6 +82,7 @@ export class RestoreError extends Error {
 async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, total: number) => void): Promise<void> {
   const extra = [d.direction, d.linkedin, d.linkedinEdits, d.eligibility, d.setup, d.prefs].filter(Boolean).length
   const conversations = d.conversations ?? []
+  const contacts = d.contacts ?? []
   const writes =
     d.sources.length +
     d.records.length +
@@ -87,6 +90,7 @@ async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, to
     d.fitReads.length +
     d.resumes.length +
     conversations.length +
+    contacts.length +
     extra
   let wiped = 0
   await repo.wipe((done, total) => {
@@ -108,6 +112,7 @@ async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, to
   if (d.linkedinEdits) await step(repo.meta.put('linkedinEdits', d.linkedinEdits))
   if (d.eligibility) await step(repo.meta.put('eligibility', d.eligibility))
   if (d.setup) await step(repo.meta.put(SETUP_ID, { id: SETUP_ID, dismissed: d.setup.dismissed }))
+  for (const c of contacts) await step(repo.contacts.put(c))
   for (const c of conversations) await step(repo.chats.save(c))
   if (d.prefs) await step(repo.setPrefs(d.prefs))
 }

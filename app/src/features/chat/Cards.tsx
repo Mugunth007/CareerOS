@@ -53,7 +53,7 @@ import {
   youWant,
   youWontAccept
 } from './copy'
-import { currentRole } from './engine'
+import { currentRole } from '../../domain/profile'
 import { groupFacts } from './facts'
 import { Chip } from './Chip'
 

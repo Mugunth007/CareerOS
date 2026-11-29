@@ -205,6 +205,17 @@ export function ChatScreen({
     onDismissBridge: (mid) => void s.dismissBridge(mid),
     onPlanStep: (mid, i, done) => void s.setPlanStep(mid, i, done),
     onRemovePlan: (mid, removed) => void s.removePlan(mid, removed),
+    contacts: s.contacts,
+    removedContacts: s.removedContacts,
+    onAddContact: (mid, f) => s.addContact(mid, f),
+    onUpdateContact: (cid, f) => s.updateContact(cid, f),
+    onRemoveContact: (cid) => void s.removeContact(cid),
+    onUndoContact: (cid) => void s.undoRemoveContact(cid),
+    onDismissContact: (mid) => void s.dismissContact(mid),
+    onLeaveOut: (mid, k) => void s.leaveOut(mid, k),
+    onEditDraft: (mid, text) => void s.editDraft(mid, text),
+    onAnswerDraft: (mid, field, v) => void s.answerDraft(mid, field, v),
+    onFlagNote: (mid, k, text) => void s.saveFlagNote(mid, k, text),
     onPanel: (t, body) => canvas?.open({ kind: 'panel', title: t, body })
   }
   const shown: Message[] =

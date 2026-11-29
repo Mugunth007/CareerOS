@@ -33,3 +33,8 @@ export const MAX_MESSAGES = 500
 export const PAGE_BYTES = 200_000
 /** The most one pasted block may hold, in UTF-8 bytes, so that a message always fits in one page. */
 export const MAX_PASTE_BYTES = 150_000
+
+// Contacts and drafts (docs/specs/chat.md). The most contacts kept, and how long each field and the person's own
+// words on a card may be, in characters.
+export const MAX_CONTACTS = 500
+export const CONTACT_LIMITS = { name: 120, company: 120, role: 120, how: 300, note: 600, edit: 4000 } as const

@@ -1,6 +1,7 @@
 import { PAGE_BYTES } from '../runtime/limits'
 import type { Runtime } from '../runtime/types'
 import type {
+  Contact,
   Conversation,
   ConversationHead,
   Direction,
@@ -40,6 +41,8 @@ export interface Repo {
   targets: Col<Target>
   fitReads: Col<FitRead>
   resumes: Col<ResumeDoc>
+  /** The contacts the person added (docs/specs/chat.md). */
+  contacts: Col<Contact>
   /** Small single documents the app keeps by name (the LinkedIn snapshot and its edits). */
   meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<void>; remove(id: Id): Promise<void> }
   chats: Chats
@@ -78,6 +81,7 @@ const COLLECTIONS = [
   'targets',
   'fitReads',
   'resumes',
+  'contacts',
   'conversations',
   'messages',
   'meta'
@@ -129,6 +133,7 @@ export function createRepo(store: Runtime['store']): Repo {
   const targets = col<Target>('targets')
   const fitReads = col<FitRead>('fitReads')
   const resumes = col<ResumeDoc>('resumes')
+  const contacts = col<Contact>('contacts')
   const chats: Chats = {
     async list() {
       const heads = await store.list<StoredHead>('conversations')
@@ -176,6 +181,7 @@ export function createRepo(store: Runtime['store']): Repo {
     targets,
     fitReads,
     resumes,
+    contacts,
     chats,
     async prefs() {
       return { ...DEFAULT_PREFS, ...(await store.get<Partial<Prefs>>('meta', 'prefs')) }

@@ -1,11 +1,14 @@
 import type { DealBreaker, JobVerdict } from '../../domain/dealBreakers'
 import { labelOf } from '../../domain/labels'
 import { titleOf } from '../../domain/targets'
-import type { CoachId, Conversation, FitRead, Id, Rec, SentenceItem, Target } from '../../model/types'
+import { localDay } from '../../domain/days'
+import { followUpDue } from '../../domain/followUp'
+import type { CoachId, Contact, Conversation, FitRead, Id, Rec, ReplyId, SentenceItem, Target } from '../../model/types'
 import {
   GAPS_FIRST,
   NEXT_ANSWER,
   NEXT_DEAL_BREAKER,
+  NEXT_FOLLOW_UP,
   NEXT_READ,
   NEXT_SKIP,
   SOME_UNCONFIRMED,
@@ -18,6 +21,7 @@ import {
   restsOnSkill,
   restsOnWork
 } from './copy'
+import { contactAt } from './drafts'
 
 // The job conversation (docs/specs/chat.md): one per job, its cards drawn live from the job, the answers and the
 // latest fit read. Everything here is code; Claude's only part is the fit read itself, which its task checks.
@@ -52,13 +56,22 @@ export const dealBreakerFacts = (d: DealBreaker): Id[] =>
  * The next step, the way in (PRD principle 7): a contact the person added, else their own network, then an
  * informational chat, then applying cold. A contact is named only because the person added it.
  */
-export function nextStepOf(target: Target, v: JobVerdict, fit: FitRead | null): string {
-  if (v.verdict === 'skip') return NEXT_SKIP
-  if (v.unknown) return NEXT_DEAL_BREAKER
-  if (!fit) return NEXT_READ
-  if (fit.asks?.length) return NEXT_ANSWER
-  const contact = target.contact?.trim()
-  return contact ? nextContact(contact, target.company) : nextNetwork(target.company)
+export function nextStepOf(
+  target: Target,
+  v: JobVerdict,
+  fit: FitRead | null,
+  o: { contacts?: Contact[]; today?: Date } = {}
+): { text: string; draft?: ReplyId } {
+  // An application waiting on a reply comes first: a follow-up, once a week has passed or the day set has come.
+  if (o.today && followUpDue(target, localDay(o.today))) return { text: NEXT_FOLLOW_UP, draft: 'draft-follow-up' }
+  if (v.verdict === 'skip') return { text: NEXT_SKIP }
+  if (v.unknown) return { text: NEXT_DEAL_BREAKER }
+  if (!fit) return { text: NEXT_READ }
+  if (fit.asks?.length) return { text: NEXT_ANSWER }
+  const at = contactAt(target, o.contacts ?? [])
+  return at
+    ? { text: nextContact(at.to.name, target.company), draft: 'draft-referral' }
+    : { text: nextNetwork(target.company), draft: 'draft-note' }
 }
 
 /** The records a read rests on, not rejected, in the order its items cite them. */

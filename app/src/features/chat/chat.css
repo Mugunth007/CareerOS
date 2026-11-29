@@ -256,3 +256,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ───────── drafts, contacts and flags */
+.chat-draft .ui-letter {
+  overflow-wrap: anywhere;
+}
+.chat-contact-form {
+  display: grid;
+  gap: var(--space-3);
+}
+.chat-flag {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.chat-flag > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.chat-flag-note {
+  color: var(--text);
+}
