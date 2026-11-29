@@ -399,3 +399,10 @@
   display: block;
   color: var(--text-2);
 }
+
+/* Facts found: a reworded fact shows its words against the source's (#208). */
+.chat-reworded {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}

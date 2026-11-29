@@ -5,12 +5,21 @@ export interface FactGroup {
   key: Id
   /** The role ("Analyst · Northwind"), or null for the rest of the source. */
   role: string | null
+  /** True for the group of licences, certifications, clearances and degree recognitions (PRD 6.2 step 4). */
+  credentials?: boolean
   recs: Rec[]
 }
 
+/** Facts Claude reworded first, so the person checks those before the rest (PRD 6.5); the order is otherwise kept. */
+const rewordedFirst = (recs: Rec[]) => [
+  ...recs.filter((r) => r.prov.changed && r.prov.review === 'unreviewed'),
+  ...recs.filter((r) => !(r.prov.changed && r.prov.review === 'unreviewed'))
+]
+
 /**
  * The records read from one source, grouped by role (newest role first, each followed by its achievements), then the
- * rest of the source in the order it was read. Rejected records stay in their group, so they can be brought back.
+ * credentials as their own group, then the rest of the source in the order it was read. In each group, reworded facts
+ * come first. Rejected records stay in their group, so they can be brought back.
  */
 export function groupFacts(recs: Rec[]): FactGroup[] {
   const roles = recs
@@ -20,11 +29,16 @@ export function groupFacts(recs: Rec[]): FactGroup[] {
   const groups: FactGroup[] = roles.map((p) => ({
     key: p.id,
     role: `${p.title} · ${p.organization}`,
-    recs: [p, ...recs.filter((r) => r.kind === 'achievement' && r.positionId === p.id)]
+    recs: rewordedFirst([p, ...recs.filter((r) => r.kind === 'achievement' && r.positionId === p.id)])
   }))
+  const creds = recs.filter((r) => r.kind === 'credential')
+  if (creds.length) groups.push({ key: 'credentials', role: null, credentials: true, recs: rewordedFirst(creds) })
   const rest = recs.filter(
-    (r) => r.kind !== 'position' && !(r.kind === 'achievement' && r.positionId && ids.has(r.positionId))
+    (r) =>
+      r.kind !== 'position' &&
+      r.kind !== 'credential' &&
+      !(r.kind === 'achievement' && r.positionId && ids.has(r.positionId))
   )
-  if (rest.length) groups.push({ key: 'rest', role: null, recs: rest })
+  if (rest.length) groups.push({ key: 'rest', role: null, recs: rewordedFirst(rest) })
   return groups
 }

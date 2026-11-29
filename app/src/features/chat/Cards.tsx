@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Card, Checklist, FactStatus, Field, Row, Rows, focusSoon } from '../../ui'
+import { Button, Card, Checklist, FactStatus, Field, Redline, Row, Rows, Tag, focusSoon } from '../../ui'
 import { labelOf } from '../../domain/labels'
 import { FIRST_WEEK_ITEMS, type FirstWeekItem, type Id, type Message, type Rec } from '../../model/types'
 import { bulkConfirmable, reworded } from '../profile'
@@ -53,7 +53,12 @@ import {
   youWant,
   youWontAccept,
   FACT_TERMS,
-  WHAT_IT_MEANS
+  WHAT_IT_MEANS,
+  ADDED_WORDS,
+  CREDENTIALS_GROUP,
+  REMOVED_WORDS,
+  REWORDED,
+  REWORDED_DIFF
 } from './copy'
 import { currentRole } from '../../domain/profile'
 import { groupFacts } from './facts'
@@ -69,11 +74,14 @@ const inCard = (root: HTMLElement | null, key: string) => () =>
 function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () => HTMLElement | null; group: Id }) {
   const label = labelOf(r)
   const confirmed = r.prov.review === 'confirmed'
+  // A fact Claude reworded is marked, and shows its words against the source's as a word diff (PRD 6.5).
+  const changed = !!r.prov.changed && r.prov.review === 'unreviewed'
   return (
     <Row
       label={label}
       trailing={
         <>
+          {changed && <Tag tone="marker">{REWORDED}</Tag>}
           <FactStatus state={confirmed ? 'confirmed' : 'unconfirmed'}>
             {confirmed ? CONFIRMED_WORD : UNCONFIRMED_WORD}
           </FactStatus>
@@ -107,7 +115,14 @@ function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () =>
         </>
       }
     >
-      <q className="chat-quote">{quoted(r.prov.quote)}</q>
+      {changed ? (
+        <div className="chat-reworded">
+          <span className="chat-meta">{REWORDED_DIFF}</span>
+          <Redline before={r.prov.quote} after={label} addedLabel={ADDED_WORDS} removedLabel={REMOVED_WORDS} />
+        </div>
+      ) : (
+        <q className="chat-quote">{quoted(r.prov.quote)}</q>
+      )}
     </Row>
   )
 }
@@ -146,7 +161,9 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
         ))}
       >
         {groups.map((g) => {
-          const title = g.role ?? (groups.length > 1 ? moreFrom(name) : allFrom(name))
+          const title = g.credentials
+            ? CREDENTIALS_GROUP
+            : (g.role ?? (groups.length > 1 ? moreFrom(name) : allFrom(name)))
           const shown = g.recs.filter((r) => r.prov.review !== 'rejected')
           const rejected = g.recs.filter((r) => r.prov.review === 'rejected')
           const bulk = bulkConfirmable(shown).map((r) => r.id)
