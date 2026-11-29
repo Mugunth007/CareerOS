@@ -6,7 +6,7 @@ A conversation with the coaches (PRD §6). The coach runtime is not built yet (P
 
 - `#/start` opens Getting started, the first run (below). Once it is saved it lives at `#/c/conv_start`, and `#/start` goes there.
 - `#/c/new` opens a new conversation with the Career coach; `#/c/new?coach=skill` starts it with the Skill coach, which opens with the Gaps across jobs card (see The Skill coach). A coach that is not enabled, or not known, starts the Career coach.
-- `#/c/new?job=<targetId>` opens that job's conversation, or starts and saves it at once (one per job; see The job conversation), and the address becomes `#/c/<id>`. With `&then=fit` it also reads the fit. A job that is not stored says "This job is no longer in your list."
+- `#/c/new?job=<targetId>` opens that job's conversation, or starts and saves it at once (one per job; see The job conversation), and the address becomes `#/c/<id>`. With `&then=fit` it also reads the fit; with `&then=follow-up` (from Today) it drafts a follow-up, as "Draft a follow-up" does. A job that is not stored says "This job is no longer in your list."
 - `#/c/<id>` opens a stored conversation. An id that is not stored shows "This conversation isn't here any more." with "Start a new conversation".
 - A new conversation is not saved until the person does something: sends a message, picks a starter prompt or attaches a file. Then it is saved with the coach's welcome first, and the address becomes `#/c/<id>` without a new history entry.
 
@@ -44,7 +44,7 @@ The 1.x step-by-step first run is now one conversation with the Career coach, ti
 
 - A fixed checklist from copy, never Claude: "Tell two or three people you trust what happened.", "Look at one job you're curious about." (with "Look at a job", which sends that as the person's message and gets the job path that exists today), "Write down your last day and the dates your pay and benefits end.", "Note three pieces of work you're proud of." and "Do one thing each day that isn't the search."
 - Only the fourth is adapted, and only by code from a record: with a position that is not rejected, it names the most recent employer ("Note three pieces of work at Northwind Labs you're proud of.") and shows that record's fact chip.
-- Ticks are saved with the conversation and are there when it is opened again.
+- Ticks are saved with the conversation and are there when it is opened again. Today lists the plan too, and a tick there is the same saved change (today.md).
 
 ## Wellbeing (PRD 9.6)
 

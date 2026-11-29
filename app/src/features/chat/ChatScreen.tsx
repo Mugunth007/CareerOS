@@ -66,6 +66,7 @@ export function ChatScreen({
   start = false,
   job,
   readFit,
+  draftFollowUp,
   onWrite
 }: {
   repo: Repo
@@ -77,6 +78,8 @@ export function ChatScreen({
   /** The conversation about this job (`#/c/new?job=<id>`): opened, or started; `readFit` reads its fit once open. */
   job?: string
   readFit?: boolean
+  /** With `job`: draft a follow-up once it is open (from Today). */
+  draftFollowUp?: boolean
   onWrite?: (listener: () => void) => () => void
 }) {
   // A new conversation that has just been saved keeps its store when the address changes to name it.
@@ -90,6 +93,7 @@ export function ChatScreen({
       start,
       job: id ? undefined : job,
       fitOnOpen: readFit,
+      followUpOnOpen: draftFollowUp,
       onCreated: (made) => redirect(chatHash(made)),
       go: navigate,
       focus: () => composer.current?.focus()

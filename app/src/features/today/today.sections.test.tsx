@@ -1,0 +1,182 @@
+// Today's sections, built from what is stored (docs/specs/today.md, #167): what's due, questions waiting, this week's
+// plan, facts waiting and the job steps, and plan ticks that stay in step with the conversation.
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { Conversation, Message, Target } from '../../model/types'
+import { AT, aConversation, aRecord, aTarget, aProv, failPuts, fakeRuntime, seededRepo } from '../../test/builders'
+import type { StoreData } from '../../test/builders'
+import { ChatScreen } from '../chat'
+import { TodayScreen } from './index'
+
+afterEach(cleanup)
+
+const NOW = new Date(2026, 10, 26, 9)
+const WORK = {
+  id: 'req_work',
+  text: 'Legally authorized to work in the United States',
+  tier: 'gate' as const,
+  quote: 'q'
+}
+const plansMessage = (done: { week?: string[]; plan?: number[] } = {}): Message => ({
+  id: 'msg_plan',
+  at: AT,
+  from: 'coach',
+  coach: 'career',
+  blocks: [
+    { kind: 'card', card: { type: 'first-week', done: (done.week ?? []) as never } },
+    { kind: 'card', card: { type: 'plan', gap: 'SQL', targetIds: ['tgt_due'], done: done.plan ?? [] } }
+  ]
+})
+const conv = (over: Partial<Conversation> = {}) =>
+  aConversation({ id: 'conv_start', title: 'Getting started', messages: [plansMessage()], ...over })
+
+async function open(data: StoreData) {
+  const rt = fakeRuntime({})
+  const repo = await seededRepo(rt, data)
+  render(<TodayScreen repo={repo} today={() => NOW} />)
+  await screen.findByRole('heading', { level: 1, name: 'Today' })
+  return { rt, repo }
+}
+const region = (name: string) => screen.getByRole('region', { name })
+
+describe('the sections', () => {
+  const targets: Target[] = [
+    aTarget({ id: 'tgt_due', company: 'Acme', role: 'PM', status: 'Applied', statusSince: '2026-11-16' }),
+    aTarget({ id: 'tgt_ask', company: 'Globex', role: 'GPM', requirements: [WORK] }),
+    aTarget({ id: 'tgt_step', company: 'Initech', role: 'Lead', tier: 1, nextStep: 'Send the note' })
+  ]
+  const data: StoreData = {
+    targets,
+    records: [aRecord('skill', { id: 'rec_sql', name: 'SQL', prov: aProv('unreviewed') })],
+    conversations: [conv()]
+  }
+
+  it('are shown in order, each from its own data', async () => {
+    await open(data)
+    await screen.findByRole('region', { name: "What's due" })
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      "What's due",
+      'Questions waiting',
+      "This week's plan",
+      'Facts waiting for you',
+      'Next steps on your jobs'
+    ])
+    expect(
+      within(region("What's due")).getByRole('link', { name: 'Follow up with Acme: applied 10 days ago' })
+    ).toBeTruthy()
+    expect(within(region('Questions waiting')).getByText(/Work authorisation: Legally authorized/)).toBeTruthy()
+    expect(
+      within(region('Questions waiting'))
+        .getByRole('link', { name: 'Answer the questions for Globex · GPM' })
+        .getAttribute('href')
+    ).toBe('#/targets/tgt_ask')
+    expect(within(region('Facts waiting for you')).getByText('1 fact is waiting for you to confirm it.')).toBeTruthy()
+    expect(
+      within(region('Facts waiting for you')).getByRole('link', { name: 'Open Profile' }).getAttribute('href')
+    ).toBe('#/profile')
+    expect(
+      within(region('Next steps on your jobs')).getByRole('link', { name: 'Send the note · Initech' })
+    ).toBeTruthy()
+  })
+
+  it('opens the job conversation at the follow-up draft from "Draft the follow-up"', async () => {
+    await open(data)
+    const draft = await screen.findByRole('link', { name: 'Draft the follow-up for Acme · PM' })
+    expect(draft.getAttribute('href')).toBe('#/c/new?job=tgt_due&then=follow-up')
+  })
+
+  it('asks no question for a job that is over, or one a failed deal-breaker already skips', async () => {
+    await open({
+      targets: [aTarget({ id: 'tgt_over', requirements: [WORK], status: 'Withdrawn' })],
+      conversations: []
+    })
+    expect(await screen.findByText('Nothing needs you right now.')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Questions waiting' })).toBeNull()
+  })
+
+  it('shows nothing in red: no problem or error styling when nothing failed', async () => {
+    await open(data)
+    await screen.findByRole('region', { name: "What's due" })
+    expect(document.querySelector('.danger, .error, [role="alert"]')).toBeNull()
+  })
+})
+
+describe("this week's plan", () => {
+  it('lists the First-week plan and learning plans from the conversations, with their ticks', async () => {
+    await open({
+      targets: [aTarget({ id: 'tgt_due', company: 'Acme' })],
+      conversations: [conv({ messages: [plansMessage({ week: ['tell'], plan: [1] })] })]
+    })
+    const week = await screen.findByRole('list', { name: 'This week, gently' })
+    const boxes = within(week).getAllByRole('checkbox') as HTMLInputElement[]
+    expect(boxes).toHaveLength(5)
+    expect(boxes.map((b) => b.checked)).toEqual([true, false, false, false, false])
+    const plan = screen.getByRole('list', { name: 'Three weeks toward SQL' })
+    expect((within(plan).getAllByRole('checkbox') as HTMLInputElement[]).map((b) => b.checked)).toEqual([
+      false,
+      true,
+      false
+    ])
+    expect(
+      screen.getByRole('link', { name: 'Open the conversation with This week, gently' }).getAttribute('href')
+    ).toBe('#/c/conv_start')
+  })
+
+  it('leaves out a plan the person removed', async () => {
+    const removed: Message = {
+      ...plansMessage(),
+      blocks: [{ kind: 'card', card: { type: 'plan', gap: 'SQL', targetIds: [], done: [], removed: true } }]
+    }
+    await open({ targets: [aTarget()], conversations: [conv({ messages: [removed] })] })
+    await screen.findByText('Nothing needs you right now.')
+    expect(screen.queryByRole('list', { name: 'Three weeks toward SQL' })).toBeNull()
+  })
+
+  it('saves a tick with the conversation, so the conversation shows it too', async () => {
+    const { rt, repo } = await open({ targets: [aTarget({ id: 'tgt_due' })], conversations: [conv()] })
+    const week = await screen.findByRole('list', { name: 'This week, gently' })
+    fireEvent.click(within(week).getAllByRole('checkbox')[2])
+    const plan = screen.getByRole('list', { name: 'Three weeks toward SQL' })
+    fireEvent.click(within(plan).getAllByRole('checkbox')[0])
+    await waitFor(async () => {
+      const blocks = (await repo.chats.get('conv_start'))!.messages[0].blocks
+      expect(blocks.map((b) => (b.kind === 'card' && 'done' in b.card ? b.card.done : null))).toEqual([['dates'], [0]])
+    })
+    cleanup()
+    render(<ChatScreen repo={repo} rt={rt} id="conv_start" />)
+    const inChat = await screen.findByRole('list', { name: 'First-week plan' })
+    expect((within(inChat).getAllByRole('checkbox')[2] as HTMLInputElement).checked).toBe(true)
+    expect(
+      (
+        within(screen.getByRole('list', { name: 'Learning plan steps' })).getAllByRole(
+          'checkbox'
+        )[0] as HTMLInputElement
+      ).checked
+    ).toBe(true)
+  })
+
+  it('shows a tick made in the conversation', async () => {
+    const rt = fakeRuntime({})
+    const repo = await seededRepo(rt, { targets: [aTarget({ id: 'tgt_due' })], conversations: [conv()] })
+    render(<ChatScreen repo={repo} rt={rt} id="conv_start" />)
+    const inChat = await screen.findByRole('list', { name: 'First-week plan' })
+    fireEvent.click(within(inChat).getAllByRole('checkbox')[0])
+    await waitFor(async () => {
+      const b = (await repo.chats.get('conv_start'))!.messages[0].blocks[0]
+      expect(b.kind === 'card' && b.card.type === 'first-week' && b.card.done).toEqual(['tell'])
+    })
+    cleanup()
+    render(<TodayScreen repo={repo} today={() => NOW} />)
+    const week = await screen.findByRole('list', { name: 'This week, gently' })
+    expect((within(week).getAllByRole('checkbox')[0] as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('puts a tick back and says so when it does not save', async () => {
+    const { rt } = await open({ targets: [aTarget({ id: 'tgt_due' })], conversations: [conv()] })
+    const week = await screen.findByRole('list', { name: 'This week, gently' })
+    failPuts(rt)
+    fireEvent.click(within(week).getAllByRole('checkbox')[1])
+    expect(await screen.findByText("That didn't save. Check your connection and try again.")).toBeTruthy()
+    expect((within(week).getAllByRole('checkbox')[1] as HTMLInputElement).checked).toBe(false)
+  })
+})

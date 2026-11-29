@@ -1,27 +1,45 @@
 # Today
 
-What to do next, as a short list. Never a score.
+What needs the person next, in a few calm sections built from what is stored. Never a score or a streak, and nothing red unless something failed (a save that didn't go through).
 
-## The list
-- The heading is "Today". Each item is a link: "Confirm n facts your resume for Company relies on" goes to the profile; the others go to that job.
-- Order: facts a resume relies on that are still unreviewed first; then each job's step from its status, by tier (1, then 2, then 3, then 4); then jobs still to apply for, by tier (1, then 2, then 3), each with one action. At most seven items.
+## The page
+- The heading is "Today", with the lede "What is waiting for you, from your jobs, your plans and your facts. Take it one thing at a time."
+- Sections, in this order, each a card with its own heading, shown only when it has something: **What's due**, **Questions waiting**, **This week's plan**, **Facts waiting for you**, **Next steps on your jobs**.
 - Today is the person's day in their own time zone. Days are counted from the stored dates (see Status dates in the targets spec), never guessed.
 
-### Jobs still to apply for
-- A job that has requirements and no fit read gives "Read the fit for Role at Company".
-- A job whose fit says apply or apply with a referral, and that has no resume yet, gives "Write your resume for Company".
-- Any other job in tier 1 or 2 gives its own next step followed by " · Company".
-- A job in tier 3 gives only the "Read the fit" action. A job in tier 4 gives nothing.
+## The steps (what's due, facts a resume relies on, next steps)
+These come from one list, at most seven items, in this order: facts a resume relies on that are still unreviewed first; then each job's step from its status, by tier (1, then 2, then 3, then 4); then jobs still to apply for, by tier (1, then 2, then 3), each with one action. Each item is a link: "Confirm n facts your resume for Company relies on" goes to the profile; the others go to that job. The steps from a status are under What's due, the facts under Facts waiting for you, and the rest under Next steps on your jobs.
 
-### Jobs past To apply
+### What's due: jobs past To apply
 The step follows the status and its dates, in any tier, and the job's typed next step is not used.
-- Applied: with no follow-up date, from 7 days after the status was set, "Follow up with Company: applied 8 days ago" (the count goes up each day; nothing before day 7). With a follow-up date, nothing before it, and from that day the same words ("applied today", "applied yesterday", "applied n days ago"). A job saved before status dates were kept says "Follow up with Company if you haven't heard back"; with only a follow-up date, from that day, "Follow up with Company: it's the day you set".
+- Applied: with no follow-up date, from 7 days after the status was set, "Follow up with Company: applied 8 days ago" (the count goes up each day; nothing before day 7). With a follow-up date, nothing before it, and from that day the same words ("applied today", "applied yesterday", "applied n days ago"). A job saved before status dates were kept says "Follow up with Company if you haven't heard back"; with only a follow-up date, from that day, "Follow up with Company: it's the day you set". The rule is `domain/followUp.ts`, the same one the job conversation uses.
+- A follow-up on a job at Applied has "Draft the follow-up" (named "Draft the follow-up for <Company · Role>"), which opens the job's conversation, or starts it, and drafts the follow-up there at once, as its "Draft a follow-up" does (`#/c/new?job=<id>&then=follow-up`; see chat.md).
 - Recruiter screen and Interviewing: "Prepare for your recruiter screen at Company" or "Prepare for your interview at Company". With its date: "…: in 3 days", "…: tomorrow", "…: today"; after the date, "Follow up with Company: your interview was yesterday" (or "n days ago").
 - Offer stays on Today: without a date, "Decide on the offer from Company, and ask when they need your answer"; with a decide-by date, "Decide on the offer from Company: 4 days left", "… by tomorrow", "… today"; after it, "Check in with Company about the offer: the decide-by date has passed".
 - Rejected: for 7 days after the status was set (days 0 to 6), "Company said no this time. If you'd like, ask them for feedback". Then nothing. A rejection with no stored date gives nothing, and a rejected job asks for no facts.
 - Accepted, Declined, Withdrawn and Skipped give nothing.
 - A date that is not a real day counts as missing.
 
+### Next steps on your jobs: jobs still to apply for
+- A job that has requirements and no fit read gives "Read the fit for Role at Company".
+- A job whose fit says apply or apply with a referral, and that has no resume yet, gives "Write your resume for Company". A job whose deal-breaker isn't met counts as a Skip here, as on every screen (`jobVerdict`).
+- Any other job in tier 1 or 2 gives its own next step followed by " · Company".
+- A job in tier 3 gives only the "Read the fit" action. A job in tier 4 gives nothing.
+
+## Questions waiting
+- Every job that isn't over (not Accepted, Declined, Withdrawn, Skipped or Rejected) with a deal-breaker still to answer (`openQuestions` in `domain/dealBreakers.ts`): none once a deal-breaker has failed, since the job is a Skip whatever the answer. One row per job: its title as a link to the job, what it asks ("Work authorisation: <the job's words>", several joined by " · "), and "Answer" (named "Answer the questions for <title>"), which opens the job's screen, where the deal-breakers are answered.
+- The hint: "Only you can answer these. Each answer carries over to other jobs that ask the same."
+
+## This week's plan
+- Every First-week plan and every learning plan the conversations hold that the person hasn't removed, oldest conversation first, read from the stored cards: the kind ("First-week plan", "Learning plan"), the title ("This week, gently", "Three weeks toward <gap>"), "From the conversation <title>", the steps with their ticks (a learning plan's with their Meanwhile steps, from the person's own jobs, as in the conversation), and "Open the conversation" (named "Open the conversation with <plan title>").
+- A tick here is saved with the conversation, the same change a tick there makes, so the conversation shows it and Today shows a tick made there. It shows at once; if the save fails it is put back and the page says "That didn't save. Check your connection and try again.", which can be dismissed.
+
+## Facts waiting for you
+- The facts a resume relies on (above), then "n facts are waiting for you to confirm them." (or "1 fact is waiting for you to confirm it.") counting every fact not yet reviewed, and "Open Profile". Profile's filter is not an address, so this opens Profile as it is.
+
 ## When there is nothing
-- Given jobs exist and the list is empty: "Nothing needs you right now."
-- Given no jobs: "Add a job you're aiming for", with a button to the Jobs screen.
+- Given jobs exist and every section is empty: "Nothing needs you right now."
+- Given no jobs: "Add a job you're aiming for", with a button to the Jobs screen. A plan or facts waiting are still shown above it.
+
+## Phone width
+- One column; nothing scrolls sideways; every button is 44px tall, and a row's button drops under its text.

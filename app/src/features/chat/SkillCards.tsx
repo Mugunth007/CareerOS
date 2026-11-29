@@ -4,6 +4,7 @@ import { labelOf } from '../../domain/labels'
 import type { Id, Message } from '../../model/types'
 import type { MessageActions } from './actions'
 import { Chip } from './Chip'
+import { planWeeks } from './plans'
 import { coachOf } from './coaches'
 import {
   BRIDGE_DISMISSED,
@@ -55,10 +56,9 @@ import {
   stayWith,
   switchTo,
   undoPlan,
-  unreadJobs,
-  week
+  unreadJobs
 } from './copy'
-import { gapsAcross, listOf, meanwhileSteps, planSteps, type Gap } from './skill'
+import { gapsAcross, listOf, type Gap } from './skill'
 
 /** A control inside this card, found again after the screen is drawn. Keys are fixed words. */
 const inCard = (root: HTMLElement | null, key: string) => () =>
@@ -307,15 +307,7 @@ export function BridgeCard({
 
 /** The plan's weeks, each with its search step, as the card and the side panel show them. */
 function planItems(card: { gap: string; targetIds: Id[] }, a: MessageActions) {
-  const companies = card.targetIds.flatMap((id) => {
-    const t = a.targets.get(id)
-    return t ? [t.company] : []
-  })
-  const meanwhile = meanwhileSteps([...a.targets.values()])
-  return {
-    companies,
-    weeks: planSteps(card.gap, companies).map((step, i) => ({ step: week(i + 1, step), meanwhile: meanwhile[i] }))
-  }
+  return planWeeks(card, [...a.targets.values()])
 }
 
 /**

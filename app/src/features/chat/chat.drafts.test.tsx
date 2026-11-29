@@ -321,6 +321,16 @@ describe('the follow-up', () => {
     expect(rules(f)[0][1]).toMatch(/of 80 words$/)
   })
 
+  it('is drafted at once when Today opens the conversation to draft it', async () => {
+    await boot({
+      target: { status: 'Applied', statusSince: daysAgo(10) },
+      hash: `#/c/new?job=${TARGET.id}&then=follow-up`
+    })
+    const f = await waitFor(() => lastCard('Draft message · follow-up'))
+    expect(f.textContent).toContain('One more thing that may help: raised trial-to-active conversion by 18%.')
+    await waitFor(() => expect(location.hash).toMatch(/^#\/c\/conv_/))
+  })
+
   it('is not the next step before a week has passed', async () => {
     await boot({ target: { status: 'Applied', statusSince: today } })
     const fit = await waitFor(() => lastCard('Fit read'))

@@ -1,3 +1,4 @@
+import { sameCompany } from '../../domain/contacts'
 import { countYears } from '../../domain/dealBreakers'
 import { currentRole } from '../../domain/profile'
 import { checkLine, checkProse } from '../../honesty/checks'
@@ -477,14 +478,5 @@ export function contactAt(target: Target, contacts: Contact[]): { contact?: Cont
   return named ? { to: { name: named } } : null
 }
 
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .replace(/\b(?:inc|ltd|llc|plc|corp|corporation|co|gmbh|limited)\b/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-/** Two company names name the same company: the same words, ignoring case, punctuation and "Inc", "Ltd" and the like. */
-export const sameCompany = (a: string, b: string) => norm(a) !== '' && norm(a) === norm(b)
-
+export { sameCompany }
 export { first as firstName }

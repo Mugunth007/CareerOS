@@ -1,44 +1,106 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { localDay } from '../../domain/days'
-import { jobVerdict } from '../../domain/dealBreakers'
+import { jobVerdict, openQuestions, type DealBreaker } from '../../domain/dealBreakers'
+import { titleOf } from '../../domain/targets'
 import type { Repo } from '../../model/repo'
-import { Empty } from '../../ui'
+import type { Conversation, Status, Target } from '../../model/types'
+import { chatHash, jobFollowUpHash } from '../../router'
+import { Card, Checklist, Empty, PageHeader, Row, Rows } from '../../ui'
+import { tickPlan, weekPlans, type WeekPlan } from '../chat'
 import { LoadFailed } from '../LoadFailed'
+import { CHECK_NAMES, SAVE_FAILED } from '../messages'
+import { SaveError } from '../SaveError'
 import { nextActions, type Action } from './nextActions'
-import { ADD_A_JOB, NOTHING_NEEDED, NO_JOBS, NO_JOBS_HINT, TODAY } from './copy'
+import {
+  ADD_A_JOB,
+  ANSWER,
+  DRAFT_FOLLOW_UP,
+  DUE,
+  FACTS,
+  LEDE,
+  NEXT_STEPS,
+  NOTHING_NEEDED,
+  NO_JOBS,
+  NO_JOBS_HINT,
+  OPEN_CONVERSATION,
+  OPEN_PROFILE,
+  PLANS,
+  QUESTIONS,
+  QUESTIONS_HINT,
+  TODAY,
+  answerFor,
+  draftFollowUpFor,
+  factsWaiting,
+  inConversation,
+  openConversation
+} from './copy'
 import './today.css'
 
-const hrefOf = (a: Action) =>
-  a.kind === 'review-facts' ? '#/profile' : `#/targets/${encodeURIComponent(a.targetId ?? '')}`
+const jobHref = (id: string | undefined) => `#/targets/${encodeURIComponent(id ?? '')}`
+const hrefOf = (a: Action) => (a.kind === 'review-facts' ? '#/profile' : jobHref(a.targetId))
+/** The steps a job's status and dates give: due now, whatever the tier. */
+const DUE_KINDS: Action['kind'][] = ['follow-up', 'prepare', 'decide', 'after-no']
+/** A job that is over asks nothing more. */
+const OVER: Status[] = ['Accepted', 'Declined', 'Withdrawn', 'Skipped', 'Rejected']
 
-/** What to do next, as a short list of links to where each thing is done. */
+interface Loaded {
+  targets: Target[]
+  actions: Action[]
+  questions: { target: Target; asks: DealBreaker[] }[]
+  convs: Conversation[]
+  plans: WeekPlan[]
+  unconfirmed: number
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="today-section" aria-label={title}>
+      <Card title={title} titleAs="h2">
+        {children}
+      </Card>
+    </section>
+  )
+}
+
+/** What to do next, in sections built from what is stored: what's due, questions, plans, facts and job steps. */
 export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; today?: () => Date }) {
-  const [state, setState] = useState<{ actions: Action[]; hasTargets: boolean } | null>(null)
+  const [state, setState] = useState<Loaded | null>(null)
   const [failed, setFailed] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let alive = true
     void (async () => {
       try {
-        const [targets, recs, resumes, reads, answers, direction] = await Promise.all([
+        const [targets, recs, resumes, reads, answers, direction, heads] = await Promise.all([
           repo.targets.all(),
           repo.records.all(),
           repo.resumes.all(),
           repo.fitReads.all(),
           repo.answers(),
-          repo.direction()
+          repo.direction(),
+          repo.chats.list()
         ])
-        // A job whose deal-breaker fails is a Skip here too, as on every screen (jobVerdict).
-        const now = today()
-        const failed = new Set(
-          targets.filter((t) => jobVerdict(t, null, recs, answers, direction, now).failed).map((t) => t.id)
+        const convs = (await Promise.all(heads.map((h) => repo.chats.get(h.id)))).filter(
+          (c): c is Conversation => c !== null
         )
-        const fits = reads.map((f) => (failed.has(f.targetId) ? { ...f, verdict: 'skip' as const } : f))
+        // One verdict for each job, as on every screen (jobVerdict): a failed deal-breaker is a Skip here too.
+        const now = today()
+        const verdicts = new Map(targets.map((t) => [t.id, jobVerdict(t, null, recs, answers, direction, now)]))
+        const fits = reads.map((f) => (verdicts.get(f.targetId)?.failed ? { ...f, verdict: 'skip' as const } : f))
+        const questions = targets
+          .filter((t) => !OVER.includes(t.status))
+          .map((t) => ({ target: t, asks: openQuestions(verdicts.get(t.id)!) }))
+          .filter((q) => q.asks.length > 0)
         if (alive) {
           setFailed(false)
           setState({
+            targets,
             actions: nextActions(targets, recs, resumes, localDay(now), fits),
-            hasTargets: targets.length > 0
+            questions,
+            convs,
+            plans: weekPlans(convs, recs, targets),
+            unconfirmed: recs.filter((r) => r.prov.review === 'unreviewed').length
           })
         }
       } catch {
@@ -50,23 +112,160 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
     }
   }, [attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** A tick here is the same saved change as a tick in the conversation; it is put back if the save fails. */
+  const tick = async (plan: WeekPlan, item: string, done: boolean) => {
+    if (!state) return
+    const conv = state.convs.find((c) => c.id === plan.conversationId)
+    const next = conv && tickPlan(conv, plan, item, done, new Date().toISOString())
+    if (!next) return
+    const before = state
+    const convs = state.convs.map((c) => (c.id === next.id ? next : c))
+    const show = (cs: Conversation[]) => (s: Loaded | null) =>
+      s && {
+        ...s,
+        convs: cs,
+        plans: s.plans.map((p) =>
+          p.conversationId === plan.conversationId && p.messageId === plan.messageId && p.block === plan.block
+            ? { ...p, items: p.items.map((it) => (it.id === item ? { ...it, done } : it)) }
+            : p
+        )
+      }
+    setState(show(convs))
+    setSaveError(null)
+    try {
+      await repo.chats.save(next)
+    } catch {
+      setState(before)
+      setSaveError(SAVE_FAILED)
+    }
+  }
+
+  const byId = new Map(state?.targets.map((t) => [t.id, t]))
+  const due = state?.actions.filter((a) => DUE_KINDS.includes(a.kind)) ?? []
+  const facts = state?.actions.filter((a) => a.kind === 'review-facts') ?? []
+  const steps = state?.actions.filter((a) => !DUE_KINDS.includes(a.kind) && a.kind !== 'review-facts') ?? []
+  const link = (a: Action) => (
+    <a className="today-item" href={hrefOf(a)}>
+      {a.text}
+    </a>
+  )
+  const empty =
+    state && !due.length && !state.questions.length && !state.plans.length && !state.unconfirmed && !steps.length
+
   return (
     <main className="page today">
-      <h1>{TODAY}</h1>
+      <PageHeader title={TODAY} lede={LEDE} />
       {failed && <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />}
-      {state && state.actions.length > 0 && (
-        <ul className="plain-list today-list">
-          {state.actions.map((a, i) => (
-            <li key={`${a.kind}-${a.targetId}-${i}`}>
-              <a className="today-item" href={hrefOf(a)}>
-                {a.text}
-              </a>
-            </li>
-          ))}
-        </ul>
+      <SaveError message={saveError} onDismiss={() => setSaveError(null)} />
+
+      {due.length > 0 && (
+        <Section title={DUE}>
+          <Rows label={DUE}>
+            {due.map((a, i) => {
+              const t = a.targetId ? byId.get(a.targetId) : undefined
+              // A follow-up on an application opens that job's conversation with the follow-up drafted.
+              const draft = a.kind === 'follow-up' && t?.status === 'Applied'
+              return (
+                <Row
+                  key={`${a.kind}-${a.targetId}-${i}`}
+                  label={link(a)}
+                  trailing={
+                    draft &&
+                    t && (
+                      <a className="btn sm" href={jobFollowUpHash(t.id)} aria-label={draftFollowUpFor(titleOf(t))}>
+                        {DRAFT_FOLLOW_UP}
+                      </a>
+                    )
+                  }
+                />
+              )
+            })}
+          </Rows>
+        </Section>
       )}
-      {state && state.actions.length === 0 && state.hasTargets && <p className="lede">{NOTHING_NEEDED}</p>}
-      {state && !state.hasTargets && (
+
+      {state && state.questions.length > 0 && (
+        <Section title={QUESTIONS}>
+          <p className="hint">{QUESTIONS_HINT}</p>
+          <Rows label={QUESTIONS}>
+            {state.questions.map(({ target: t, asks }) => (
+              <Row
+                key={t.id}
+                label={
+                  <a className="today-item" href={jobHref(t.id)}>
+                    {titleOf(t)}
+                  </a>
+                }
+                trailing={
+                  <a className="btn sm" href={jobHref(t.id)} aria-label={answerFor(titleOf(t))}>
+                    {ANSWER}
+                  </a>
+                }
+              >
+                {asks.map((d) => `${CHECK_NAMES[d.check]}: ${d.asked}`).join(' · ')}
+              </Row>
+            ))}
+          </Rows>
+        </Section>
+      )}
+
+      {state && state.plans.length > 0 && (
+        <Section title={PLANS}>
+          {state.plans.map((p) => (
+            <div className="today-plan" key={`${p.conversationId}-${p.messageId}-${p.block}`}>
+              <div className="ui-card-kind">{p.kind}</div>
+              <h3 className="today-plan-title type-display">{p.title}</h3>
+              <p className="hint">{inConversation(p.conversationTitle)}</p>
+              <Checklist
+                label={p.title}
+                onChange={(id, on) => void tick(p, id, on)}
+                items={p.items.map((it) => ({
+                  id: it.id,
+                  label: it.label,
+                  checked: it.done,
+                  meanwhile: it.meanwhile
+                }))}
+              />
+              <div className="ui-actions">
+                <a className="btn sm" href={chatHash(p.conversationId)} aria-label={openConversation(p.title)}>
+                  {OPEN_CONVERSATION}
+                </a>
+              </div>
+            </div>
+          ))}
+        </Section>
+      )}
+
+      {state && (state.unconfirmed > 0 || facts.length > 0) && (
+        <Section title={FACTS}>
+          {facts.length > 0 && (
+            <Rows label={FACTS}>
+              {facts.map((a, i) => (
+                <Row key={`${a.targetId}-${i}`} label={link(a)} />
+              ))}
+            </Rows>
+          )}
+          {state.unconfirmed > 0 && <p>{factsWaiting(state.unconfirmed)}</p>}
+          <div className="ui-actions">
+            <a className="btn" href="#/profile">
+              {OPEN_PROFILE}
+            </a>
+          </div>
+        </Section>
+      )}
+
+      {steps.length > 0 && (
+        <Section title={NEXT_STEPS}>
+          <Rows label={NEXT_STEPS}>
+            {steps.map((a, i) => (
+              <Row key={`${a.kind}-${a.targetId}-${i}`} label={link(a)} />
+            ))}
+          </Rows>
+        </Section>
+      )}
+
+      {empty && state.targets.length > 0 && <p className="lede">{NOTHING_NEEDED}</p>}
+      {state && state.targets.length === 0 && (
         <Empty
           title={NO_JOBS}
           action={

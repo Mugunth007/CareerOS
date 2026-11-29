@@ -295,3 +295,7 @@ export function jobVerdict(
     verdict: failed ? 'skip' : unknown ? null : (fit?.verdict ?? null)
   }
 }
+
+/** The deal-breakers still to answer for a job: none once one has failed, since the job is a Skip whatever they say. */
+export const openQuestions = (v: JobVerdict): DealBreaker[] =>
+  v.failed ? [] : v.dealBreakers.filter((d) => d.state === 'unknown')

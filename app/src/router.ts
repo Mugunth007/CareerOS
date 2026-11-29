@@ -7,9 +7,10 @@ export type Route =
   | { name: 'target'; id: string }
   /**
    * A conversation: one that is stored (`id`), or a new one (`id` null) that starts with `coach`. With `job`, the
-   * conversation about that job, opened or started (one per job); `fit` reads its fit once it is open.
+   * conversation about that job, opened or started (one per job); `fit` reads its fit once it is open, and `followUp`
+   * drafts a follow-up on it (from Today).
    */
-  | { name: 'chat'; id: string | null; coach?: string; job?: string; fit?: boolean }
+  | { name: 'chat'; id: string | null; coach?: string; job?: string; fit?: boolean; followUp?: boolean }
   /** Profile with "Add by hand" open on an achievement in these words (from a line the resume check left out). */
   | { name: 'profile'; add: string }
   /** Profile with "Describe in your own words" open on one record, for one job requirement. */
@@ -61,10 +62,11 @@ export function parseRoute(hash: string): Route {
       return { name: 'profile' }
     }
   }
-  const job = /^#\/c\/new\?job=([^&]+)(&then=fit)?$/.exec(hash)
+  const job = /^#\/c\/new\?job=([^&]+)(?:&then=(fit|follow-up))?$/.exec(hash)
   if (job) {
     try {
-      return { name: 'chat', id: null, job: decodeURIComponent(job[1]), ...(job[2] ? { fit: true } : {}) }
+      const then = job[2] === 'fit' ? { fit: true } : job[2] === 'follow-up' ? { followUp: true } : {}
+      return { name: 'chat', id: null, job: decodeURIComponent(job[1]), ...then }
     } catch {
       return { name: 'today' }
     }
@@ -114,3 +116,5 @@ export const chatHash = (id: string) => `#/c/${encodeURIComponent(id)}`
 /** The conversation about one job: opened if there is one, started if not. `fit` reads the fit once it is open. */
 export const jobChatHash = (targetId: string, fit = false) =>
   `#/c/new?job=${encodeURIComponent(targetId)}${fit ? '&then=fit' : ''}`
+/** The conversation about one job, opened or started, with a follow-up drafted in it. */
+export const jobFollowUpHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=follow-up`
