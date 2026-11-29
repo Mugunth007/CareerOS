@@ -369,6 +369,50 @@ describe('Facts found', () => {
   })
 })
 
+describe('Facts found: reworded facts and credentials (#208)', () => {
+  it('lists a reworded fact first, marked, as a word diff, out of Confirm group; credentials are their own group', async () => {
+    const records = [
+      aRecord('skill', { id: 'rec_sql', name: 'SQL', review: 'unreviewed', prov: { sourceId: 'src_r' } }),
+      aRecord('skill', {
+        id: 'rec_lead',
+        name: 'Team leadership',
+        review: 'unreviewed',
+        prov: { sourceId: 'src_r', quote: 'Led the team', changed: true }
+      }),
+      aRecord('credential', {
+        id: 'rec_rn',
+        name: 'RN',
+        review: 'unreviewed',
+        prov: { sourceId: 'src_r', quote: 'RN' }
+      })
+    ]
+    const conv = aConversation({ id: 'conv_f' })
+    conv.messages.push({
+      id: 'm1',
+      at: conv.createdAt,
+      from: 'coach',
+      coach: 'career',
+      blocks: [{ kind: 'card', card: { type: 'facts', sourceId: 'src_r' } }]
+    })
+    await openChat({
+      id: 'conv_f',
+      data: { records, sources: [aSource({ id: 'src_r', name: 'cv.pdf' })], conversations: [conv] }
+    })
+    const creds = await screen.findByRole('region', { name: 'Licences, certifications and clearances' })
+    expect(within(creds).getByText('RN')).toBeTruthy()
+    const rest = screen.getByRole('region', { name: /^From cv\.pdf|^More from cv\.pdf/ })
+    const rows = within(rest).getAllByRole('listitem')
+    expect(rows[0].textContent).toContain('Team leadership')
+    expect(within(rows[0]).getByText('Reworded')).toBeTruthy()
+    expect(rows[0].querySelector('ins, del')).toBeTruthy()
+    expect(rows[0].textContent).toContain('[removed: ')
+    // Confirm group leaves the reworded fact to confirm on its own.
+    fireEvent.click(within(rest).getByRole('button', { name: /^Confirm group/ }))
+    await waitFor(() => expect(within(rows[0]).getByText('Reworded')).toBeTruthy())
+    expect(within(rows[1]).queryByRole('button', { name: /^Confirm SQL/ })).toBeNull()
+  })
+})
+
 describe('the First-week plan', () => {
   async function plan() {
     const v = await start()
