@@ -1,4 +1,4 @@
-import type { Id, Position, Rec } from '../../model/types'
+import type { Id, Position, Rec } from '../model/types'
 
 // Flags a recruiter will see (PRD 6.5, 9.10), found by code from the dates and titles of the person's roles that are
 // not rejected: a job held under a year, overlapping dates, and a gap of more than six months. The person writes any

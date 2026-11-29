@@ -85,7 +85,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'nobody-yet': 'Nobody yet',
   'draft-informational': 'Draft an informational-interview request',
   'draft-follow-up': 'Draft a follow-up',
-  'see-flags': 'What will a recruiter notice?',
+  'see-flags': 'What might a reader ask about?',
   'try-again': 'Try again',
   'paste-instead': 'Paste the text instead'
 }

@@ -89,6 +89,35 @@ export const SPELLING_SAME = 'That is already how this name is written.'
 export const SPELLING_TWICE = 'That spelling is already in the list.'
 export const SPELLING_FULL = 'Up to 10 spellings can be kept.'
 
+// Career breaks (PRD 6.5, 9.10, #206)
+export const BREAKS = 'Career breaks'
+export const BREAKS_HINT =
+  'Dates and a label. A note you add stays here: it never goes into a resume, a draft or what Claude reads unless you put it there yourself.'
+export const NO_BREAKS = 'No career breaks added. Add one for time between jobs, if you want it on record.'
+export const ADD_BREAK = 'Add a career break'
+export const BREAK_LABEL_WORDS = {
+  personal: 'Personal reasons',
+  caring: 'Caring for someone',
+  health: 'Health',
+  study: 'Study',
+  relocation: 'Relocation',
+  other: 'Other'
+} as const
+export const BREAK_FIELDS = 'Career break'
+export const BREAK_START = 'From'
+export const BREAK_END = 'To (or present)'
+export const BREAK_KIND = 'Label'
+export const CHOOSE_LABEL = 'Choose a label'
+export const BREAK_REASON = 'Your own note (private)'
+export const BREAK_REASON_HINT = 'Only you see this. It isn’t used anywhere else.'
+export const BREAK_START_BAD = 'Write the start as YYYY or YYYY-MM.'
+export const BREAK_END_BAD = 'Write the end as YYYY or YYYY-MM, after the start, or “present”.'
+export const breakDates = (start: string, end?: string) => `${start} to ${end ?? '?'}`
+export const editBreakLabel = (what: string) => `Edit the career break: ${what}`
+export const removeBreakLabel = (what: string) => `Remove the career break: ${what}`
+export const breakRemoved = (what: string) => `Removed the career break: ${what}.`
+export const PRIVATE_NOTE = 'Private note:'
+
 // ProfileScreen
 export const PROFILE = 'Profile'
 export const INTRO =

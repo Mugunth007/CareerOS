@@ -161,6 +161,7 @@ export function Shell({
             job={shown.job}
             readFit={shown.fit}
             draftFollowUp={shown.followUp}
+            showFlags={shown.flags}
             onWrite={onWrite}
           />
         )
@@ -181,11 +182,22 @@ export function Shell({
       case 'profile':
         return (
           <ProfileScreen
-            key={'add' in shown ? shown.add : 'bridge' in shown ? shown.bridge.id : 'hand' in shown ? 'hand' : ''}
+            key={
+              'add' in shown
+                ? shown.add
+                : 'bridge' in shown
+                  ? shown.bridge.id
+                  : 'hand' in shown
+                    ? 'hand'
+                    : 'addBreak' in shown
+                      ? 'break'
+                      : ''
+            }
             repo={repo}
             rt={rt}
             add={'add' in shown ? shown.add : undefined}
             hand={'hand' in shown}
+            addBreak={'addBreak' in shown}
             bridge={'bridge' in shown ? shown.bridge : undefined}
           />
         )

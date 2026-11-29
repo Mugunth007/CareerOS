@@ -570,3 +570,10 @@ describe('the fit read’s order and Skip wording (#204)', () => {
     expect(within(log()).queryByText(/what (?:are|is) the adjustment/i)).toBeNull()
   })
 })
+
+describe('Things a reader may ask about, while tailoring (#206)', () => {
+  it('a job conversation opened from the tailored resume shows the card at once', async () => {
+    await boot(`#/c/new?job=${TARGET.id}&then=flags`, { data: { targets: [acme()] } })
+    expect(await waitFor(() => lastCard('Things a reader may ask about'), { timeout: 3000 })).toBeTruthy()
+  })
+})

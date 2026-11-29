@@ -383,6 +383,26 @@ export interface Contact {
   updatedAt: string
 }
 
+/** The fixed labels for a career break (PRD 6.5): "Personal reasons" is the default. */
+export const BREAK_LABELS = ['personal', 'caring', 'health', 'study', 'relocation', 'other'] as const
+export type BreakLabel = (typeof BREAK_LABELS)[number]
+/**
+ * A career break (PRD 6.5, 11.1): dates and a fixed label. A reason the person types is kept only here: it stays out of
+ * resumes, drafts and what Claude is sent unless they add it there themselves.
+ */
+export interface CareerBreak {
+  id: Id
+  /** 'YYYY' or 'YYYY-MM'. */
+  start: string
+  /** 'YYYY', 'YYYY-MM' or 'present'; missing when the person left it open. */
+  end?: string
+  label: BreakLabel
+  /** The person's own note, private. */
+  reason?: string
+  addedAt: string
+  updatedAt: string
+}
+
 /** Typed text this long or longer is not the person's own words: it is treated as pasted (PRD 9.3). */
 export const MAX_OWN_WORDS = 2000
 export type Block =

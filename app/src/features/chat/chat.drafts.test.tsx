@@ -373,7 +373,10 @@ describe('flags a recruiter will see', () => {
     fireEvent.click(
       within(lastCard('Things a reader may ask about')).getByRole('button', { name: /^Add a career break/ })
     )
-    await waitFor(() => expect(location.hash).toBe('#/profile?hand'))
-    expect(await screen.findByRole('region', { name: 'Add by hand' })).toBeTruthy()
+    await waitFor(() => expect(location.hash).toBe('#/profile?break'))
+    // Profile opens with the career-break form, labelled "Personal reasons" until the person picks another.
+    const breaks = await screen.findByRole('region', { name: 'Career breaks' })
+    expect(within(breaks).getByRole('form', { name: 'Career break' })).toBeTruthy()
+    expect((within(breaks).getByLabelText('Label') as HTMLSelectElement).value).toBe('Personal reasons')
   })
 })

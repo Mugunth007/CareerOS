@@ -10,13 +10,23 @@ export type Route =
    * conversation about that job, opened or started (one per job); `fit` reads its fit once it is open, and `followUp`
    * drafts a follow-up on it (from Today).
    */
-  | { name: 'chat'; id: string | null; coach?: string; job?: string; fit?: boolean; followUp?: boolean }
+  | {
+      name: 'chat'
+      id: string | null
+      coach?: string
+      job?: string
+      fit?: boolean
+      followUp?: boolean
+      flags?: boolean
+    }
   /** Profile with "Add by hand" open on an achievement in these words (from a line the resume check left out). */
   | { name: 'profile'; add: string }
   /** Profile with "Describe in your own words" open on one record, for one job requirement. */
   | { name: 'profile'; bridge: { id: string; for?: string } }
   /** Profile with "Add by hand" open and empty, for a record only the person can write (a career break). */
   | { name: 'profile'; hand: true }
+  /** Profile with "Add a career break" open (from Things a reader may ask about). */
+  | { name: 'profile'; addBreak: true }
 
 const FIXED: Record<string, Route['name']> = {
   '': 'home',
@@ -53,6 +63,7 @@ export function parseRoute(hash: string): Route {
     }
   }
   if (hash === '#/profile?hand') return { name: 'profile', hand: true }
+  if (hash === '#/profile?break') return { name: 'profile', addBreak: true }
   const add = /^#\/profile\?add=(.*)$/.exec(hash)
   if (add) {
     try {
@@ -62,10 +73,17 @@ export function parseRoute(hash: string): Route {
       return { name: 'profile' }
     }
   }
-  const job = /^#\/c\/new\?job=([^&]+)(?:&then=(fit|follow-up))?$/.exec(hash)
+  const job = /^#\/c\/new\?job=([^&]+)(?:&then=(fit|follow-up|flags))?$/.exec(hash)
   if (job) {
     try {
-      const then = job[2] === 'fit' ? { fit: true } : job[2] === 'follow-up' ? { followUp: true } : {}
+      const then =
+        job[2] === 'fit'
+          ? { fit: true }
+          : job[2] === 'follow-up'
+            ? { followUp: true }
+            : job[2] === 'flags'
+              ? { flags: true }
+              : {}
       return { name: 'chat', id: null, job: decodeURIComponent(job[1]), ...then }
     } catch {
       return { name: 'today' }
@@ -117,4 +135,6 @@ export const chatHash = (id: string) => `#/c/${encodeURIComponent(id)}`
 export const jobChatHash = (targetId: string, fit = false) =>
   `#/c/new?job=${encodeURIComponent(targetId)}${fit ? '&then=fit' : ''}`
 /** The conversation about one job, opened or started, with a follow-up drafted in it. */
+/** The conversation about one job, with Things a reader may ask about shown in it (when tailoring a resume). */
+export const jobFlagsHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=flags`
 export const jobFollowUpHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=follow-up`

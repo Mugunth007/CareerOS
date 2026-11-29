@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { CONTACT_LIMITS } from '../runtime/limits'
-import { FIRST_WEEK_ITEMS, MAX_OWN_WORDS } from './types'
+import { BREAK_LABELS, FIRST_WEEK_ITEMS, MAX_OWN_WORDS } from './types'
 
 const str = z.string()
 const opt = z.string().optional()
@@ -183,6 +183,18 @@ const contactFields = {
   role: z.string().max(CONTACT_LIMITS.role).optional(),
   how: z.string().max(CONTACT_LIMITS.how).optional()
 }
+const CareerBreakSchema = z.object({
+  id: str,
+  start: z.string().regex(/^\d{4}(-(0[1-9]|1[0-2]))?$/),
+  end: z
+    .string()
+    .regex(/^(\d{4}(-(0[1-9]|1[0-2]))?|present)$/)
+    .optional(),
+  label: z.enum(BREAK_LABELS),
+  reason: z.string().max(2000).optional(),
+  addedAt: str,
+  updatedAt: str
+})
 const ContactSchema = z.object({
   id: str,
   ...contactFields,
@@ -353,6 +365,7 @@ export const BackupSchema = z.object({
   prefs: PrefsSchema.optional(),
   /** Contacts the person added; a backup without them restores none. */
   contacts: z.array(ContactSchema).optional(),
+  careerBreaks: z.array(CareerBreakSchema).optional(),
   /** The plans of deleted conversations (KeptPlans); a backup without them restores none. */
   keptPlans: z.array(ConversationSchema).optional()
 })
