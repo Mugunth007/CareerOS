@@ -85,7 +85,20 @@ describe('the list', () => {
       { company: 'Fabrikam', role: 'Lead PM', tier: 2, status: 'To apply' }
     ])
     const heads = (await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent)
-    expect(heads).toEqual(['1 · Apply this week', '2 · Next 2 weeks', '4 · Deprioritize'])
+    expect(heads).toEqual([
+      'Each job, to change its status, dates and tier',
+      '1 · Apply this week',
+      '2 · Next 2 weeks',
+      '4 · Deprioritize'
+    ])
+    // The table lists every job in tier order too, with its own columns (#209).
+    const table = screen.getByRole('table', { name: 'Your jobs at a glance' })
+    expect([...table.querySelectorAll('tbody th')].map((th) => th.textContent)).toEqual([
+      'Initech · Staff PM',
+      'Fabrikam · Lead PM',
+      'Globex · GPM',
+      'Northwind · PM'
+    ])
     const two = screen.getByRole('region', { name: '2 · Next 2 weeks' })
     const titles = [...two.querySelectorAll('.entry-title')].map((e) => e.textContent)
     expect(titles).toEqual(['Fabrikam · Lead PM', 'Globex · GPM'])
@@ -97,7 +110,7 @@ describe('the list', () => {
       { company: 'Brightpath', role: 'PM', reason: 'The core skills line up', nextStep: 'Ask for a referral' }
     ])
     expect(await screen.findByText(/The core skills line up/)).toBeTruthy()
-    expect(screen.getByText(/Ask for a referral/)).toBeTruthy()
+    expect(screen.getAllByText(/Ask for a referral/).length).toBe(2)
   })
 
   it('notes a posting over 21 days old, quietly, and not a newer one', async () => {
@@ -107,9 +120,11 @@ describe('the list', () => {
       { company: 'Initech', role: 'New', postedOn: '2026-11-10' },
       { company: 'Acme', role: 'Edge', postedOn: '2026-11-05' }
     ])
-    await screen.findByText('Globex · Old')
+    await screen.findAllByText('Globex · Old')
     expect(screen.getAllByText('Posted over 3 weeks ago')).toHaveLength(1)
-    expect(screen.getByText('Globex · Old').closest('.job')!.textContent).toContain('Posted over 3 weeks ago')
+    expect(screen.getByText('Globex · Old', { selector: '.entry-title' }).closest('.job')!.textContent).toContain(
+      'Posted over 3 weeks ago'
+    )
   })
 
   it('shows an empty state with no targets', async () => {
@@ -138,7 +153,7 @@ describe('the list', () => {
   it('shows text from a posting as text, not markup', async () => {
     const { repo } = setup()
     await seed(repo, [{ company: '<b>Acme</b>', role: '<img src=x>', reason: '<script>1</script>' }])
-    await screen.findByText('<b>Acme</b> · <img src=x>')
+    await screen.findAllByText('<b>Acme</b> · <img src=x>')
     expect(document.querySelector('b, img, script')).toBeNull()
   })
 })

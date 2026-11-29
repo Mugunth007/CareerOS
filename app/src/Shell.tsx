@@ -94,15 +94,18 @@ export function Shell({
   // After a write (a conversation deleted, say), the home address redirects only once the rail is read again.
   // Today shown there meanwhile stays, so a write made on it does not draw it again.
   const settled = trusted && data.fresh
-  // The home address opens the most recent conversation; with none, Getting started for a new person, else Today.
+  // The home address opens Jobs once there is a job (PRD 6.1, D12); else the most recent conversation; with none,
+  // Getting started for a new person, else Today.
   const homeTo =
     route.name !== 'home' || !settled || busy
       ? null
-      : data.conversations.length
-        ? chatHash(data.conversations[0].id)
-        : data.first
-          ? '#/start'
-          : null
+      : data.targets > 0
+        ? '#/targets'
+        : data.conversations.length
+          ? chatHash(data.conversations[0].id)
+          : data.first
+            ? '#/start'
+            : null
   useEffect(() => {
     if (homeTo) redirect(homeTo)
   }, [homeTo])

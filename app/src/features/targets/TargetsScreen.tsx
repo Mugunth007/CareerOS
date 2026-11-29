@@ -11,6 +11,8 @@ import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { AddTarget } from './AddTarget'
 import { TargetRow } from './TargetRow'
+import { JobsTable } from './JobsTable'
+import { PasteMany } from './PasteMany'
 import {
   ADD_A_JOB,
   ADD_JOB,
@@ -27,7 +29,9 @@ import {
   NO_JOBS_HINT,
   TIER_HEADINGS,
   filterCount,
-  jobsSummary
+  jobsSummary,
+  PASTE_MANY,
+  DETAILS_HEAD
 } from './copy'
 import { createTargetsStore } from './targetsStore'
 import './targets.css'
@@ -141,6 +145,15 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
         />
       )}
       {s.targets.length > 0 && shown.length === 0 && <Empty title={NONE_HERE}>{NONE_HERE_HINT}</Empty>}
+      {shown.length > 0 && (
+        <JobsTable targets={shown} verdictOf={verdictOf} fits={s.fits} records={s.records} today={now} />
+      )}
+      {s.targets.length > 0 && (
+        <section className="paste-many-section" aria-label={PASTE_MANY}>
+          <PasteMany busy={s.busy || s.reading} onLink={(u) => s.addLink(u)} />
+        </section>
+      )}
+      {shown.length > 0 && <h2 className="jobs-details-head">{DETAILS_HEAD}</h2>}
       {([1, 2, 3, 4] as const).map((tier) => {
         const rows = shown.filter((t) => t.tier === tier)
         return (

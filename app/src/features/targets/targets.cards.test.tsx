@@ -45,10 +45,11 @@ async function five() {
     { company: 'Fabrikam', role: 'Staff PM' },
     { company: 'Northwind', role: 'Head of Product', status: 'Applied', statusSince: '2026-11-18' }
   ])
-  await screen.findByText('Acme · PM')
+  await screen.findAllByText('Acme · PM')
   return view
 }
-const card = (title: string) => screen.getByText(title).closest('.job') as HTMLElement
+const card = (title: string) =>
+  screen.getByText(title, { selector: '.job .entry-title' }).closest('.job') as HTMLElement
 
 describe('a card per job', () => {
   it('sums up the jobs in the header: how many, and how many to apply to and to skip', async () => {

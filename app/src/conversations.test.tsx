@@ -66,8 +66,8 @@ describe('deleting a conversation', () => {
     expect(
       await within(toast()).findByText('Deleted “My plan”. Your facts, jobs, plans and resumes are kept.')
     ).toBeTruthy()
-    // Home opens the most recent conversation that is left.
-    await waitFor(() => expect(location.hash).toBe('#/c/c_old'))
+    // Home opens Jobs, the daily surface, once there is a job (#209).
+    await waitFor(() => expect(location.hash).toBe('#/targets'))
     expect(await repo.chats.get('c_plan')).toBeNull()
     expect((await repo.records.all()).map((r) => r.id)).toEqual(['rec_sql'])
     expect((await repo.targets.all()).map((t) => t.id)).toEqual(['tgt_1'])
@@ -109,7 +109,7 @@ describe('deleting a conversation', () => {
     await screen.findByRole('heading', { level: 1, name: 'My plan' })
     fireEvent.click(screen.getByRole('button', { name: 'Conversation options' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete conversation' }))
-    await waitFor(() => expect(location.hash).toBe('#/c/c_old'))
+    await waitFor(() => expect(location.hash).toBe('#/targets'))
     location.hash = '#/today'
     const plans = await screen.findByRole('region', { name: "This week's plan" })
     expect(within(plans).getByText('From the conversation My plan, which you deleted')).toBeTruthy()
