@@ -90,6 +90,11 @@ export const SPELLING_TWICE = 'That spelling is already in the list.'
 export const SPELLING_FULL = 'Up to 10 spellings can be kept.'
 
 // Career breaks (PRD 6.5, 9.10, #206)
+export const OTHER_WAYS = 'Other ways'
+export const SPELLINGS = 'Other spellings'
+export const SPELLINGS_LEDE =
+  'The other ways you write a company, school, credential or skill. Change them on the fact itself.'
+export const NO_SPELLINGS = 'None yet. Open a fact and choose Other spellings to add one.'
 export const BREAKS = 'Career breaks'
 export const BREAKS_HINT =
   'Dates and a label. A note you add stays here: it never goes into a resume, a draft or what Claude reads unless you put it there yourself.'

@@ -3,7 +3,15 @@ import { Banner, Button, TextArea } from '../../ui'
 import { AddLink } from '../links'
 import type { Notice } from './profileStore'
 import { READING } from '../messages'
-import { ADD_RESUME_FILE, FILE_TYPES, PASTE_RESUME, PASTE_RESUME_HINT, READ_PASTED_TEXT, RESUME_FILE } from './copy'
+import {
+  ADD_RESUME_FILE,
+  FILE_TYPES,
+  PASTE_RESUME,
+  PASTE_RESUME_HINT,
+  READ_PASTED_TEXT,
+  RESUME_FILE,
+  OTHER_WAYS
+} from './copy'
 
 export function AddSource({
   busy,
@@ -53,28 +61,34 @@ export function AddSource({
           }}
         />
       </div>
-      <TextArea label={PASTE_RESUME} minRows={4} value={text} onChange={setText} hint={PASTE_RESUME_HINT} />
-      <div className="row-start">
-        <Button
-          disabled={busy || text.trim() === ''}
-          onClick={async () => {
-            if (await onText(text)) setText('')
-          }}
-        >
-          {READ_PASTED_TEXT}
-        </Button>
-        {busy && !progress && <span className="hint">{READING}</span>}
-      </div>
-      {links && (
-        <AddLink
-          busy={busy}
-          progress={progress}
-          onLink={onLink}
-          onPage={onPage}
-          onCancel={onCancel}
-          browser={browser}
-        />
-      )}
+      {/* The file first; pasting and links are the other ways (PRD 6.5, #212). Open while something is being read. */}
+      <details className="other-ways" open={busy || !!progress || !!notice || undefined}>
+        <summary>{OTHER_WAYS}</summary>
+        <div className="stack">
+          <TextArea label={PASTE_RESUME} minRows={4} value={text} onChange={setText} hint={PASTE_RESUME_HINT} />
+          <div className="row-start">
+            <Button
+              disabled={busy || text.trim() === ''}
+              onClick={async () => {
+                if (await onText(text)) setText('')
+              }}
+            >
+              {READ_PASTED_TEXT}
+            </Button>
+            {busy && !progress && <span className="hint">{READING}</span>}
+          </div>
+          {links && (
+            <AddLink
+              busy={busy}
+              progress={progress}
+              onLink={onLink}
+              onPage={onPage}
+              onCancel={onCancel}
+              browser={browser}
+            />
+          )}
+        </div>
+      </details>
       {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
     </div>
   )
