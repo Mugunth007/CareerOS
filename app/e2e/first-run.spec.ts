@@ -94,7 +94,7 @@ test('with Claude unavailable, the conversation says so and everything can be do
   await page.goto('/')
 
   await expect(h1(page, 'Getting started')).toBeVisible()
-  await reply(page, 'Skip for now').click()
+  await reply(page, 'Not now').click()
   await addResume(page)
   await expect(log(page).getByText(notice)).toBeVisible()
   await reply(page, 'Open Profile').click()

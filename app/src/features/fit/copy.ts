@@ -51,7 +51,7 @@ export const youSaid = (answer: string) => `You said: ${answer}`
 export const whatSupports = (req: string) => `What supports ${req}`
 export const HIDE_SUPPORTS = 'Hide what supports this'
 export const SHOW_SUPPORTS = 'What supports this'
-export const recordsBehind = (req: string) => `Records behind ${req}`
+export const recordsBehind = (req: string) => `Facts behind ${req}`
 export const VERDICT = 'Verdict'
 export const claudesRead = (reason: string) => `Claude's read: ${reason}`
 export const readOn = (date: string) => `Read on ${date}`

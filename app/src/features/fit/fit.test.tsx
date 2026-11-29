@@ -63,7 +63,7 @@ describe('reading the fit', () => {
     await readFit()
     expect(screen.queryByText(/Statement|Senior Product Manager, Monetization at Northwind Labs/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'What supports 5 or more years in product management' }))
-    const list = screen.getByRole('list', { name: 'Records behind 5 or more years in product management' })
+    const list = screen.getByRole('list', { name: 'Facts behind 5 or more years in product management' })
     expect(within(list).getByText(/Position: Senior Product Manager, Monetization at Northwind Labs/)).toBeTruthy()
     expect(within(list).getAllByRole('listitem')).toHaveLength(3)
   })

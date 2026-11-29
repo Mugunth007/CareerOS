@@ -203,7 +203,7 @@ describe('gaps across jobs', () => {
     const card = await waitFor(() => lastCard('Gaps across jobs'))
     expect(within(card).getByText('· 3 saved jobs')).toBeTruthy()
     expect(gapRows(card)).toEqual([
-      `${LEAD}Must-have in 2 of 2 jobsRethink my targetsNeeds a role to get`,
+      `${LEAD}Must-have in 2 of 2 jobsLook at other rolesUsually learned in a role`,
       `${PAYMENTS}Must-have in 2 of 2 jobsDescribe it in my own wordsRelated work`,
       `${K8S}Must-have in 1 of 2 jobsMake a learning planLearnable in weeks`,
       `${SQL}Nice to have in 1 of 2 jobsMake a learning planLearnable in weeks`
@@ -217,10 +217,10 @@ describe('gaps across jobs', () => {
     expect(within(log()).getAllByRole('button', { name: 'Checked against 1 of your facts, 1 needs your OK' }).length).toBeGreaterThan(0)
   })
 
-  it('Rethink my targets points at the target roles: the questions a fit read uses, and Jobs', async () => {
+  it('Look at other roles points at the target roles: the questions a fit read uses, and Jobs', async () => {
     await boot('#/c/new?coach=skill')
     const card = await waitFor(() => lastCard('Gaps across jobs'))
-    fireEvent.click(within(card).getByRole('button', { name: `Rethink my targets: ${LEAD}` }))
+    fireEvent.click(within(card).getByRole('button', { name: `Look at other roles: ${LEAD}` }))
     await waitFor(() => lastCard('Questions for you'))
     expect(within(log()).getByText(/no course closes them/)).toBeTruthy()
     expect(within(log()).getByRole('button', { name: 'Open Jobs' })).toBeTruthy()
@@ -246,7 +246,7 @@ describe('your words for related work', () => {
     const { repo } = await boot('#/c/new?coach=skill')
     const gaps = await waitFor(() => lastCard('Gaps across jobs'))
     fireEvent.click(within(gaps).getByRole('button', { name: `Describe it in my own words: ${PAYMENTS}` }))
-    const card = await waitFor(() => lastCard('Bridge wording'))
+    const card = await waitFor(() => lastCard('Your words'))
     expect(within(card).getAllByText(/Led the migration to usage-based pricing/).length).toBeGreaterThan(0)
 
     // A figure the fact doesn't have is refused by the profile's check, and nothing is saved.
@@ -264,11 +264,11 @@ describe('your words for related work', () => {
       text: 'Moved the billing system to usage-based pricing',
       prov: { review: 'confirmed' }
     })
-    const done = lastCard('Bridge wording')
+    const done = lastCard('Your words')
     expect(within(done).getByText('Saved as your words')).toBeTruthy()
     expect(
       within(done).getByRole('button', {
-        name: 'Edit your words in the side panel: Moved the billing system to usage-based pricing'
+        name: 'Edit your words in Details: Moved the billing system to usage-based pricing'
       })
     ).toBeTruthy()
     // The fact itself is kept as it is.
@@ -279,7 +279,7 @@ describe('your words for related work', () => {
     const { repo } = await boot('#/c/new?coach=skill')
     const gaps = await waitFor(() => lastCard('Gaps across jobs'))
     fireEvent.click(within(gaps).getByRole('button', { name: `Describe it in my own words: ${PAYMENTS}` }))
-    const card = await waitFor(() => lastCard('Bridge wording'))
+    const card = await waitFor(() => lastCard('Your words'))
     fireEvent.click(within(card).getByRole('button', { name: 'Dismiss' }))
     expect(await within(log()).findByText('Dismissed. Your fact stays as it is.')).toBeTruthy()
     expect((await repo.records.all()).some((r) => r.kind === 'achievement' && r.bridgeOf)).toBe(false)
@@ -319,12 +319,12 @@ describe('a learning plan', () => {
     expect((within(again).getAllByRole('checkbox')[0] as HTMLInputElement).checked).toBe(true)
   })
 
-  it('Open shows the plan in the side panel; Remove takes it away and Undo brings it back', async () => {
+  it('Open shows the plan in Details; Remove takes it away and Undo brings it back', async () => {
     await boot('#/c/new?coach=skill')
     const gaps = await waitFor(() => lastCard('Gaps across jobs'))
     fireEvent.click(within(gaps).getByRole('button', { name: `Make a learning plan: ${SQL}` }))
     const card = await waitFor(() => lastCard('Learning plan'))
-    fireEvent.click(within(card).getByRole('button', { name: 'Open the plan in the side panel' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Open the plan in Details' }))
     expect(await screen.findByRole('heading', { name: `Three weeks toward ${SQL}`, level: 2 })).toBeTruthy()
     fireEvent.click(within(card).getByRole('button', { name: `Remove the plan for ${SQL}` }))
     expect(await within(log()).findByText('You removed this plan.')).toBeTruthy()

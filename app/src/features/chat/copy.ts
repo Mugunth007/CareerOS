@@ -63,7 +63,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'mood-laid-off': 'Just laid off',
   'mood-searching': 'Been searching a while',
   'mood-changing': 'Changing fields',
-  'mood-skip': 'Skip for now',
+  'mood-skip': 'Not now',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
   'read-jobs': 'Read these as jobs',
@@ -71,7 +71,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'ask-skill-gap': 'Ask the Skill coach about a gap',
   'learn-first': 'What should I learn first?',
   'to-skill': 'Switch to the Skill coach',
-  'rethink-targets': 'Rethink my targets',
+  'rethink-targets': 'Look at other roles',
   'draft-referral': 'Draft a referral ask',
   'got-a-name': 'Someone gave me a name',
   'nobody-yet': 'Nobody yet',
@@ -96,7 +96,7 @@ export const SAMPLE_WHILE =
   'The sample is a made-up person, with nothing to upload and nothing sent to Claude. When you come back, add your resume or ask a question.'
 export const JUST_ASK = "Type your question below. I'll say plainly what I can and can't do with it yet."
 export const CONFIRM_LATER =
-  'Confirm them now or later. Until you do, a fit read can still use them, and marks them unconfirmed.'
+  'Confirm them now or later. Until you do, a fit read can still use them, and marks them as needing your OK.'
 export const PLAN_INTRO =
   'Here is a plan for this week. Nothing on it is urgent, and the second item is where we look at a job.'
 export const DIRECTION_INTRO = 'Two questions you can answer now, later or not at all. A fit read uses your answers.'
@@ -136,7 +136,7 @@ export const WANTS_LABEL = 'What kind of role do you want next?'
 export const LIMITS_LABEL = "Anything you won't accept? (pay, location, hours)"
 export const LIMITS_HINT = "You don't need to say why."
 export const SAVE_ANSWERS = 'Save answers'
-export const SKIP_QUESTIONS = 'Skip for now'
+export const SKIP_QUESTIONS = 'Not now'
 export const CHANGE_ANSWERS = 'Change answers'
 export const DIRECTION_SKIPPED = 'Skipped. You can answer these at any time.'
 export const youWant = (wants: string) => `You want: ${wants}`
@@ -159,11 +159,11 @@ export const EDIT = 'Edit'
 export const CONFIRM_GROUP = 'Confirm group'
 export const UNDO = 'Undo'
 export const CONFIRMED_WORD = 'Confirmed'
-export const UNCONFIRMED_WORD = 'Unconfirmed'
+export const UNCONFIRMED_WORD = 'Needs your OK'
 export const ALL_CONFIRMED = 'All confirmed'
 export const confirmOne = (label: string) => `Confirm ${label}`
 export const rejectOne = (label: string) => `Reject ${label}`
-export const editOne = (label: string) => `Edit ${label} in the side panel`
+export const editOne = (label: string) => `Edit ${label} in Details`
 export const confirmGroup = (group: string) => `Confirm group: ${group}`
 export const rejectedCount = (n: number) => `Rejected (${n})`
 export const undoGroup = (n: number, group: string) =>
@@ -219,11 +219,11 @@ export const CHECKED_TITLE = 'How this was checked'
 export const CHECKS_EXPLAINED =
   'Every sentence about you is checked against your facts before it shows. A sentence that fails is left out, and you see that it was.'
 export const UNCONFIRMED_NOTE =
-  'Unconfirmed facts can back what a coach says here, marked as unconfirmed. Confirm them on Profile or from a chip.'
+  'Facts that still need your OK can back what a coach says here, and are marked that way. Confirm them on Profile or from a chip.'
 export const leftOut = (n: number) =>
   n === 1
-    ? "I left out a sentence that wasn't backed by your facts"
-    : `I left out ${n} sentences that weren't backed by your facts`
+    ? 'I kept this to what your facts show'
+    : `I left out ${n} sentences, to keep to what your facts show`
 /** Why a sentence was left out: the rule it failed, never the sentence. */
 export const RULE_WORDS: Record<LineProblem, string> = {
   'no-basis': "It didn't rest on any of your facts.",
@@ -234,13 +234,13 @@ export const RULE_WORDS: Record<LineProblem, string> = {
 }
 export const RULE_UNKNOWN = "It didn't pass the check against your facts."
 export const GENERAL = 'general'
-export const UNCONFIRMED = 'unconfirmed'
+export const UNCONFIRMED = 'needs your OK'
 export const REJECTED = 'rejected'
 export const REMOVED = 'removed'
-export const factName = (label: string, state: string) => `Fact: ${label}. ${state}. Open it in the side panel.`
+export const factName = (label: string, state: string) => `Fact: ${label}. ${state}. Open it in Details.`
 export const STATE_WORDS = {
   confirmed: 'Confirmed',
-  unconfirmed: 'Unconfirmed',
+  unconfirmed: 'Needs your OK',
   rejected: 'Rejected',
   removed: 'Removed'
 }
@@ -259,9 +259,9 @@ export const SAW_LINKS = (n: number) => `Those are ${n} links. I won't open any 
 export const readingJob = (n: number, total: number) => `Reading job ${n} of ${total}…`
 export const READING_JOB_LINK = 'Reading the job page…'
 export const READING_POSTING = 'Reading the posting…'
-export const CHECKING = 'Checking deal-breakers…'
+export const CHECKING = 'Looking at your deal-breakers…'
 export const checkingThen = (n: number) =>
-  `Checking deal-breakers, then ${n === 1 ? '1 requirement' : `${n} requirements`} against your facts…`
+  `Looking at your deal-breakers, then reading ${n === 1 ? '1 requirement' : `${n} requirements`} against your facts…`
 export const jobRead = (title: string) =>
   `I read it as a job: ${title}. It has its own conversation, so everything about it stays in one place.`
 export const ALREADY_HAVE = 'You already have this job, so I opened its conversation.'
@@ -300,7 +300,7 @@ export const MUST_HAVES = 'Must-haves'
 export const NICE_TO_HAVES = 'Nice to have'
 export const NO_REQUIREMENTS_YET = 'No requirements were read from this posting.'
 export const OPEN = 'Open'
-export const openJob = (title: string) => `Open ${title} in the side panel`
+export const openJob = (title: string) => `Open ${title} in Details`
 export const READ_MY_FIT = 'Read my fit'
 export const TALK_ABOUT = 'Talk about this job'
 export const talkAbout = (title: string) => `Talk about this job: ${title}`
@@ -334,7 +334,7 @@ export const NEXT_DEAL_BREAKER = 'Answer the question about a deal-breaker first
 export const NEXT_READ = 'Read the fit once the deal-breakers are settled.'
 export const TAILOR = 'Tailor a resume'
 export const tailorFor = (title: string) => `Tailor a resume for ${title}`
-export const openFit = (title: string) => `Open the fit read for ${title} in the side panel`
+export const openFit = (title: string) => `Open the fit read for ${title} in Details`
 
 // The Batch progress card
 export const BATCH_KIND = 'Batch progress'
@@ -365,7 +365,7 @@ export const NEEDS_JOBS =
 export const START_WITH_WORDS =
   'Start by describing that in your own words. Then a short piece of hands-on work can cover the rest.'
 export const rethinkMost = (gap: string) =>
-  `${gap} is a must-have in most of your jobs, and it usually comes with a role rather than a course. It may be worth rethinking which roles you target.`
+  `${gap} is a must-have in most of your jobs, and it usually comes with a role rather than a course. It may be worth looking at other roles too.`
 export const PLAN_KEEPS_SEARCH =
   'Each week of a learning plan keeps one search step, so learning doesn’t hold up applying.'
 export const RETHINK_ROLE = 'Some gaps come only with a role that has them, and no course closes them.'
@@ -398,16 +398,16 @@ export const moreGaps = (n: number) =>
 export const GAP_KINDS = {
   related: 'Related work',
   learnable: 'Learnable in weeks',
-  role: 'Needs a role to get',
+  role: 'Usually learned in a role',
   unknown: 'Kind not known'
 } as const
 export const DESCRIBE_IT = 'Describe it in my own words'
 export const MAKE_PLAN = 'Make a learning plan'
-export const RETHINK = 'Rethink my targets'
+export const RETHINK = 'Look at other roles'
 export const forGap = (action: string, gap: string) => `${action}: ${gap}`
 
 // The Bridge wording card
-export const BRIDGE_KIND = 'Bridge wording'
+export const BRIDGE_KIND = 'Your words'
 export const bridgeTitle = (gap: string) => `In your words, for ${gap}`
 export const BRIDGE_INTRO = 'Write it the way you’d say it to someone in the new field.'
 export const BRIDGE_YOURS = 'I check it stays true to your fact, but the words are yours.'
@@ -418,7 +418,7 @@ export const BRIDGE_HINT =
 export const SAVE_AS_MINE = 'Save as my words'
 export const DISMISS = 'Dismiss'
 export const SAVED_WORDS = 'Saved as your words'
-export const editWords = (text: string) => `Edit your words in the side panel: ${text}`
+export const editWords = (text: string) => `Edit your words in Details: ${text}`
 export const BRIDGE_DISMISSED = 'Dismissed. Your fact stays as it is.'
 export const BRIDGE_GONE = 'That fact is no longer in your profile.'
 export const SAVED_YOURS = 'Saved as your words. A resume tailored for these roles can use them.'
@@ -447,7 +447,7 @@ export const meanwhileFollow = (company: string) => `follow up on ${company} if 
 export const MEANWHILE_FOLLOW = 'follow up on any application with no reply after a week.'
 export const NO_COURSES = 'I left out courses and links, because I don’t have a source for one I’d stand behind.'
 export const HANDS_ON = 'Hands-on work you can describe later is worth more in an interview anyway.'
-export const OPEN_PLAN = 'Open the plan in the side panel'
+export const OPEN_PLAN = 'Open the plan in Details'
 export const removePlan = (gap: string) => `Remove the plan for ${gap}`
 export const PLAN_REMOVED = 'You removed this plan.'
 export const undoPlan = (gap: string) => `Undo: bring back the plan for ${gap}`
@@ -565,8 +565,8 @@ export const NO_FILLER = 'No filler phrases'
 export const HAS_FILLER = 'Has a filler phrase that reads as written by a machine'
 export const leftOutDraft = (n: number) =>
   n === 1
-    ? 'I left out a sentence that wasn’t backed by your facts'
-    : `I left out ${n} sentences that weren’t backed by your facts`
+    ? 'I kept this to what your facts show'
+    : `I left out ${n} sentences, to keep to what your facts show`
 export const EDIT_HOLDS = 'Your edit adds nothing your facts don’t show'
 /** Why the person's edit doesn't hold against the facts the draft rests on. */
 export const EDIT_FAILS: Partial<Record<LineProblem, string>> = {
@@ -603,22 +603,22 @@ export const contactKnown = (name: string, company: string) => `${name} at ${com
 export const draftForContact = (first: string) => `Draft a referral ask to ${first}`
 
 // Flags a recruiter will see
-export const FLAGS_KIND = 'Flags a recruiter will see'
+export const FLAGS_KIND = 'Things a reader may ask about'
 export const flagsTitle = (n: number) =>
-  n === 1 ? '1 thing a recruiter may ask about' : `${n} things a recruiter may ask about`
+  n === 1 ? '1 thing a reader may ask about' : `${n} things a reader may ask about`
 export const NO_FLAGS_TITLE = 'Nothing in your dates stands out'
 export const NO_FLAGS =
   'No job under a year, no overlapping dates and no gap over six months, from the dates in your facts.'
 export const FLAGS_HOW =
   'Found by code from the dates and titles in your facts. You don’t have to explain any of them, but a sentence ready in your own words helps in a screen.'
-export const FLAGS_LABEL = 'Flags'
+export const FLAGS_LABEL = 'Things a reader may ask about'
 export const FLAGS_INTRO =
   'Here is what a recruiter may notice in your dates. Any explanation is yours to write; I never supply the reason.'
 const months = (n: number) => (n === 1 ? '1 month' : `${n} months`)
 export const flagShort = (role: string, n: number) => `A job held under a year: ${role}, ${months(n)}.`
 export const flagOverlap = (a: string, b: string, n: number) => `Overlapping dates: ${a} and ${b}, by ${months(n)}.`
-export const flagGap = (a: string, b: string, n: number) => `A gap of ${months(n)} between ${a} and ${b}.`
-export const flagSince = (a: string, n: number) => `A gap of ${months(n)} since ${a} ended.`
+export const flagGap = (a: string, b: string, n: number) => `A break of ${months(n)} between ${a} and ${b}.`
+export const flagSince = (a: string, n: number) => `A break of ${months(n)} since ${a} ended.`
 export const roleAt = (title: string, organization: string) => `${title} at ${organization}`
 export const FLAG_KINDS = { short: 'Short job', overlap: 'Overlap', gap: 'Gap' } as const
 export const EXPLAIN = 'Explain it in my own words'
@@ -627,9 +627,9 @@ export const EXPLAIN_LABEL = 'Your explanation, in your own words'
 export const EXPLAIN_HINT = 'The coach never writes this for you. A sentence or two is enough.'
 export const yourWordsOn = (text: string) => `In your words: ${text}`
 export const editNote = (flag: string) => `Edit your explanation: ${flag}`
-export const ADD_BREAK = 'Add a career-break record'
-export const addBreakFor = (flag: string) => `Add a career-break record on Profile: ${flag}`
-export const NO_ROLES_FOR_FLAGS = 'Flags come from the dates of your roles, and your facts have no dated roles yet.'
+export const ADD_BREAK = 'Add a career break'
+export const addBreakFor = (flag: string) => `Add a career break on Profile: ${flag}`
+export const NO_ROLES_FOR_FLAGS = 'These come from the dates of your roles, and your facts have no dated roles yet.'
 
 // ───────── deleting a conversation (PRD 6.7)
 export const CONVERSATION_OPTIONS = 'Conversation options'

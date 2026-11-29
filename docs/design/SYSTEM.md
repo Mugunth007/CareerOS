@@ -161,6 +161,31 @@ The words follow the house style already used in 1.x copy: plain English, short 
 - **No exclamation marks, no praise for using the app, no urgency that isn't real.**
 - **Errors** say what happened and what to do, in place, with Retry.
 
+### Tone rule for fixed copy (#193)
+
+Fixed labels describe the posting or the record, never the person. Gaps and flags carry a fixed reassurance line, as Skips do. These words never appear in copy the person sees: "outdated", "failure", "red flag", "record", "canvas". Aim for about grade 8: short sentences, no idioms.
+
+### Glossary (PRD 2.1, Appendix E)
+
+One word for one thing, everywhere on screen. `copy.ts` and `messages.ts` follow it.
+
+| Say | Never | Meaning |
+|---|---|---|
+| Details | canvas, side panel | The panel that shows the full card, fact or page |
+| Needs your OK | unconfirmed | A fact the app read that the person hasn't confirmed |
+| fact | record | Something about the person, with the words it came from |
+| check, checked | (for anything else) | Only the code check of a sentence against the person's facts. The deal-breaker step reads "Looking at your deal-breakers…" |
+| gap | (for time off) | A requirement no fact meets |
+| break | gap (for time) | Time between jobs |
+| Skip | (for anything else) | Only the verdict. Other skip buttons say "Not now" |
+| Usually learned in a role | needs a role to get | A gap no course closes |
+| Look at other roles | Rethink my targets | The action on a gap most jobs share |
+| Things a reader may ask about | Flags a recruiter will see | Dates a recruiter may ask about |
+| Your words | Bridge wording, bridge terms | Wording the person saved for their new field |
+| I kept this to what your facts show | I left out a sentence that wasn't backed by your facts | The line where a failed sentence was |
+| Ways in | way in, cold | How to reach someone at the company |
+| Will you need them to sponsor you? | With sponsorship | The sponsorship question. Its card change is Design 16 (#204) |
+
 ## 10. Accessibility
 
 - WCAG 2.2 AA. Contrast is tested (section 2).

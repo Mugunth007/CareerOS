@@ -363,7 +363,7 @@ describe('the job’s own conversation', () => {
       direction: FLOOR,
       answers: ANSWERED
     })
-    const left = await within(log()).findByText("I left out a sentence that wasn't backed by your facts")
+    const left = await within(log()).findByText("I kept this to what your facts show")
     fireEvent.click(left)
     expect(within(log()).getByText('It cited a fact you rejected.')).toBeTruthy()
     // The rest still shows, with its chips and the check line.

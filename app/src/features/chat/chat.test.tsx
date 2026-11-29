@@ -111,8 +111,8 @@ describe('facts, checks and coaches', () => {
 
   it('draws a chip from the live record, and opens the fact in the canvas', async () => {
     const { opened } = await open({ data: { records: [role] } })
-    const chip = within(log()).getByRole('button', { name: /^Fact: Analyst at Northwind\. Unconfirmed\./ })
-    expect(chip.textContent).toContain('unconfirmed')
+    const chip = within(log()).getByRole('button', { name: /^Fact: Analyst at Northwind\. Needs your OK\./ })
+    expect(chip.textContent).toContain('needs your OK')
     fireEvent.click(chip)
     expect(opened).toEqual([{ kind: 'fact', id: 'rec_role' }])
     expect(await screen.findByText('Fact rec_role')).toBeTruthy()

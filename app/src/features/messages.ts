@@ -35,7 +35,7 @@ export const REVIEW_WORDS = { confirmed: 'Confirmed', unreviewed: 'Not confirmed
 /** The tag tone for each review state: marker only for not confirmed yet. */
 export const REVIEW_TONE = { confirmed: 'new', unreviewed: 'marker', rejected: 'del' } as const
 /** In a list of what a line or an edit rests on, for a record that has since been deleted. */
-export const RECORD_GONE = 'A record that is no longer in your profile'
+export const RECORD_GONE = 'A fact that is no longer in your profile'
 /** Progress while a LinkedIn profile is read, from the profile screen and the LinkedIn reader. */
 export const READING_LINKEDIN = 'Reading your LinkedIn profile…'
 /** Said to screen readers when a step with Claude, a restore or a delete ends without finishing. The banner on screen says why. */

@@ -30,7 +30,7 @@ export const paste = async (text = resume) => {
 }
 export const addPasted = async () => {
   await paste()
-  await screen.findByText(/Added \d+ records/)
+  await screen.findByText(/Added \d+ facts/)
 }
 export const region = (name: string) => screen.getByRole('region', { name })
 export const open = (name: RegExp | string, within_: HTMLElement | undefined = undefined) => {

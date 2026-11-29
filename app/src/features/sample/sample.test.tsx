@@ -25,7 +25,7 @@ describe('the sample, from Getting started', () => {
   it('shows a checked resume with one refused line and a Skip, without uploading anything', async () => {
     const { json, put, remove } = newPerson()
     await h1('Getting started')
-    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
     fireEvent.click(await screen.findByRole('button', { name: 'See a sample first' }))
     await waitFor(() => expect(location.hash).toBe('#/sample'))
     await h1('A sample: Jordan Rivera, made up')

@@ -82,7 +82,7 @@ describe('text from sources is shown as plain text', () => {
     const ai = { records: [{ kind: 'skill', name: evil, prov: { quote: evil } }] }
     const { container } = setup(ai)
     await paste(resume.replace('Spanish', `Spanish, ${evil}`))
-    await screen.findByText(/Added 1 record from/)
+    await screen.findByText(/Added 1 fact from/)
     expect(container.querySelector('img')).toBeNull()
     expect(within(region('Skills')).getByTestId('source-words').textContent).toContain(evil)
     expect(container.querySelector('img')).toBeNull()
