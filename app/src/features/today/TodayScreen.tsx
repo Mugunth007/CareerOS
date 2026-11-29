@@ -65,7 +65,7 @@ const RUNWAY_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 /** Notes the person copied for a job still to apply for, long enough ago to follow up (#210). */
 function copiedNotes(convs: Conversation[], targets: Target[], today: Date) {
   const byId = new Map(targets.map((t) => [t.id, t]))
-  const out: { convId: string; target: Target }[] = []
+  const out: CopiedNote[] = []
   for (const c of convs)
     for (const m of c.messages)
       for (const b of m.blocks) {
@@ -80,6 +80,13 @@ function copiedNotes(convs: Conversation[], targets: Target[], today: Date) {
 /** A job that is over asks nothing more. */
 const OVER: Status[] = ['Accepted', 'Declined', 'Withdrawn', 'Skipped', 'Rejected']
 
+/** One verdict for each job, by its id. */
+type Verdicts = Map<string, JobVerdict>
+/** A note the person copied for a job, and the conversation it is in. */
+type CopiedNote = { convId: string; target: Target }
+/** One of the Done so far counts. */
+type DoneCount = { key: keyof typeof doneCount; n: number }
+
 interface Loaded {
   targets: Target[]
   actions: Action[]
@@ -89,9 +96,9 @@ interface Loaded {
   kept: KeptPlans[]
   plans: WeekPlan[]
   unconfirmed: number
-  verdicts: Map<string, JobVerdict>
-  copied: { convId: string; target: Target }[]
-  done: { key: keyof typeof doneCount; n: number }[]
+  verdicts: Verdicts
+  copied: CopiedNote[]
+  done: DoneCount[]
   prefs: Prefs
 }
 
