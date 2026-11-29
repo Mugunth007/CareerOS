@@ -430,7 +430,9 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
         </Letter>
         <RuleList label={DRAFT_CHECKS} items={rules} />
         {r.facts.length > 0 && !card.edited && (
-          <CheckedLine onOpen={() => a.onChecks(r.facts)}>{checkedAgainst(r.facts.length, needsOk(r.facts, a))}</CheckedLine>
+          <CheckedLine onOpen={() => a.onChecks(r.facts)}>
+            {checkedAgainst(r.facts.length, needsOk(r.facts, a))}
+          </CheckedLine>
         )}
         {status && (
           <p className="chat-meta" role="status">

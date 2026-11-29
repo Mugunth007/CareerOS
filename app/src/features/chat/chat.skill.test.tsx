@@ -174,7 +174,10 @@ describe('the hand-over', () => {
     const conv = await stored(repo)
     expect(conv?.coach).toBe('career')
     // "Switch to the Skill coach" is still there, so Stay is never a dead end.
-    const replies = within(log()).getAllByRole('group').filter((g) => g.classList.contains('ui-replies')).at(-1) as HTMLElement
+    const replies = within(log())
+      .getAllByRole('group')
+      .filter((g) => g.classList.contains('ui-replies'))
+      .at(-1) as HTMLElement
     fireEvent.click(within(replies).getByRole('button', { name: 'Switch to the Skill coach' }))
     expect(await within(log()).findByText('Skill coach joined. It sees this conversation.')).toBeTruthy()
   })
@@ -214,7 +217,9 @@ describe('gaps across jobs', () => {
     // The coach's sentence about the person cites the related fact; the rest are general.
     expect(within(log()).getByText(/The nearest you have to one of their asks: Led the migration/)).toBeTruthy()
     expect(within(log()).getByText(new RegExp(`${LEAD} is a must-have in most of your jobs`))).toBeTruthy()
-    expect(within(log()).getAllByRole('button', { name: 'Checked against 1 of your facts, 1 needs your OK' }).length).toBeGreaterThan(0)
+    expect(
+      within(log()).getAllByRole('button', { name: 'Checked against 1 of your facts, 1 needs your OK' }).length
+    ).toBeGreaterThan(0)
   })
 
   it('Look at other roles points at the target roles: the questions a fit read uses, and Jobs', async () => {
