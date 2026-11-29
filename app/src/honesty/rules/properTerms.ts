@@ -2,6 +2,7 @@ import { COMMON } from '../words/commonWords'
 import { bare, plain, recordText, WORD, wordsOf } from '../text'
 import { roleSpellings } from './roleWords'
 import type { LineRule } from './rule'
+import type { Rec } from '../../model/types'
 
 const NOT_TERMS = new Set([
   'i',
@@ -113,16 +114,19 @@ function hasRun(words: string[], run: string[]): boolean {
 
 /**
  * Every proper term in a line (see properTerms) is a word of the records it rests on, of its extra records (its position),
- * or of a skill or the person's name that stands whole in the line. Other spellings of a role count as the same word.
+ * or of a skill or the person's name that stands whole in the line. Other spellings of a role count as the same word,
+ * and so do the other spellings the person saved for a name.
  */
 export const termsRule: LineRule = (line, recs, extra, context) => {
-  const words = new Set(recs.flatMap((r) => wordsOf(recordText(r))))
+  // The person's saved other spellings of a name count as that name, and only as a name: never as evidence for a figure.
+  const textOf = (r: Rec) => [recordText(r), ...('aliases' in r ? (r.aliases ?? []) : [])].join('\n')
+  const words = new Set(recs.flatMap((r) => wordsOf(textOf(r))))
   // A skill or the person's name lends its words only when the whole phrase stands in the line as a run of words.
   const lineWords = wordsOf(line.text)
   const phrases = [...(context?.skills ?? []), context?.personName ?? '']
     .map(wordsOf)
     .filter((p) => p.length > 0 && hasRun(lineWords, p))
-  const known = new Set(roleSpellings([...words, ...extra.flatMap((r) => wordsOf(recordText(r))), ...phrases.flat()]))
+  const known = new Set(roleSpellings([...words, ...extra.flatMap((r) => wordsOf(textOf(r))), ...phrases.flat()]))
   const unknown = properTerms(line.text).find((t) => !known.has(t.toLowerCase()))
   if (unknown) return { problem: 'term-not-in-records', term: unknown }
 }

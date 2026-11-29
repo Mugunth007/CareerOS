@@ -1,0 +1,63 @@
+/* Name aliases: each spelling is a pill with its own Remove button, then a box to add one. */
+.spellings {
+  display: grid;
+  gap: var(--space-3);
+}
+.spellings-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.spelling {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.spelling-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.spelling-remove:hover {
+  background: var(--sunk);
+  color: var(--text);
+}
+.spelling-remove:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.spellings-add {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.spellings-add .field {
+  flex: 1;
+  min-width: 0;
+}
+/* The button lines up with the box, below its label. */
+.spellings-add > .btn {
+  margin-top: calc(var(--text-sm) * 1.5 + var(--space-1));
+}
+@media (pointer: coarse) {
+  .spelling-remove {
+    width: 44px;
+    height: 44px;
+  }
+}

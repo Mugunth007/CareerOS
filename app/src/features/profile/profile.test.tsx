@@ -190,7 +190,10 @@ describe('screen reader names', () => {
     expect(names).toContain('Edit Roadmapping')
     expect(new Set(names).size).toBe(names.length)
     // Confirm, Edit and Reject: a fact that is not confirmed shows its source words already, with no "Where" button.
-    expect(names.length).toBe(N * 3)
+    // A role, school, credential or skill also has "Other spellings" of its name.
+    const named = container.querySelectorAll('.entry-body button[aria-label^="Other spellings"]').length
+    expect(named).toBeGreaterThan(0)
+    expect(names.length).toBe(N * 3 + named)
   })
 })
 

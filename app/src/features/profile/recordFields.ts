@@ -1,5 +1,5 @@
-import type { Rec } from '../../model/types'
-import { FIELD_LABELS as L } from './copy'
+import { CREDENTIAL_STATUSES, type Rec } from '../../model/types'
+import { FIELD_LABELS as L, STATUS_WORD } from './copy'
 
 export type Kind = Rec['kind']
 export type Values = Record<string, string>
@@ -9,6 +9,8 @@ export interface FieldDef {
   required?: boolean
   date?: 'start' | 'end'
   long?: boolean
+  /** A fixed list to pick from, shown by its labels; the value stored is the option's `value`. */
+  options?: { value: string; label: string }[]
 }
 
 export const FIELDS: Record<Kind, FieldDef[]> = {
@@ -35,6 +37,8 @@ export const FIELDS: Record<Kind, FieldDef[]> = {
   credential: [
     { key: 'name', label: L.name, required: true },
     { key: 'issuer', label: L.issuer },
+    { key: 'region', label: L.region },
+    { key: 'status', label: L.status, options: CREDENTIAL_STATUSES.map((v) => ({ value: v, label: STATUS_WORD[v] })) },
     { key: 'issued', label: L.issued, date: 'start' }
   ],
   skill: [{ key: 'name', label: L.name, required: true }],
@@ -94,7 +98,7 @@ export function metaOf(rec: Rec): string[] {
     case 'education':
       return ok([rec.degree, rec.field, showDate(rec.end)])
     case 'credential':
-      return ok([rec.issuer, showDate(rec.issued)])
+      return ok([rec.issuer, rec.region, showDate(rec.issued)])
     case 'link':
       return ok([rec.url])
     case 'skill':
@@ -102,3 +106,12 @@ export function metaOf(rec: Rec): string[] {
       return []
   }
 }
+
+/** The kinds whose name can have other spellings (PRD 6.5): an organization, a school, a credential or a skill. */
+type Named = Extract<Rec, { kind: 'position' | 'education' | 'credential' | 'skill' }>
+export const hasAliases = (r: Rec): r is Named =>
+  r.kind === 'position' || r.kind === 'education' || r.kind === 'credential' || r.kind === 'skill'
+/** The name the other spellings are spellings of. */
+export const nameOf = (r: Named): string =>
+  r.kind === 'position' ? r.organization : r.kind === 'education' ? r.school : r.name
+export const MAX_ALIASES = 10

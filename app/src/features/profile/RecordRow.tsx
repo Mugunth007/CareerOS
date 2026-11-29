@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import type { Rec, Source } from '../../model/types'
-import { Button, Entry, FactStatus, Tag, focusSoon } from '../../ui'
+import { Button, Entry, FactStatus, Spellings, Tag, focusSoon } from '../../ui'
 import { RecordEditor, type PositionChoice } from './RecordEditor'
 import { labelOf, titleOf } from '../../domain/labels'
-import { metaOf, valuesOf, type Kind, type Values } from './recordFields'
+import { hasAliases, metaOf, nameOf, valuesOf, type Kind, type Values } from './recordFields'
 import { wordsNotInQuote } from './review'
 import { BridgeEditor } from './BridgeEditor'
 import {
@@ -17,6 +17,17 @@ import {
   UNCONFIRMED_WORD,
   WHERE_FROM,
   YOUR_WORDS,
+  ADD_SPELLING,
+  DONE,
+  OTHER_SPELLINGS,
+  SPELLINGS_HINT,
+  SPELLING_LABEL,
+  STATUS_NOT_SET,
+  STATUS_WORD,
+  alsoWritten,
+  otherSpellingsLabel,
+  spellingsButtonLabel,
+  removeSpellingLabel,
   describes,
   inYourWordsLabel,
   notInSource,
@@ -39,7 +50,8 @@ export function RecordRow({
   original,
   startBridge,
   onBridge = async () => null,
-  onPlainTitle = async () => null
+  onPlainTitle = async () => null,
+  onAliases = async () => null
 }: {
   rec: Rec
   source?: Source
@@ -54,6 +66,8 @@ export function RecordRow({
   startBridge?: string | true
   onBridge?: (text: string) => Promise<string | null>
   onPlainTitle?: (text: string) => Promise<string | null>
+  /** Saves the other spellings of the name: null when saved, otherwise why not. */
+  onAliases?: (aliases: string[]) => Promise<string | null>
 }) {
   const [editing, setEditing] = useState(false)
   const editButton = useRef<HTMLButtonElement>(null)
@@ -64,6 +78,9 @@ export function RecordRow({
   }
   const [showWhere, setShowWhere] = useState(false)
   const [bridging, setBridging] = useState(!!startBridge)
+  const [spelling, setSpelling] = useState(false)
+  const spellButton = useRef<HTMLButtonElement>(null)
+  const aliases = hasAliases(rec) ? (rec.aliases ?? []) : []
   const isBridge = rec.kind === 'achievement' && !!rec.bridgeOf
   const canBridge = (rec.kind === 'achievement' || rec.kind === 'position') && !isBridge
   const unreviewed = rec.prov.review === 'unreviewed'
@@ -71,8 +88,20 @@ export function RecordRow({
   const meta = [
     ...metaOf(rec),
     ...(isBridge && original ? [describes(titleOf(original))] : []),
-    ...(rec.kind === 'position' && rec.plainTitle ? [plainTitleMeta(rec.plainTitle)] : [])
+    ...(rec.kind === 'position' && rec.plainTitle ? [plainTitleMeta(rec.plainTitle)] : []),
+    ...(aliases.length ? [alsoWritten(aliases)] : [])
   ]
+  // A credential's status is the person's to set; until then it says so, so "in progress" is never read as held.
+  const status =
+    rec.kind === 'credential' ? (
+      rec.status ? (
+        <Tag tone={rec.status === 'active' ? 'new' : rec.status === 'in-progress' ? 'neutral' : 'del'}>
+          {STATUS_WORD[rec.status]}
+        </Tag>
+      ) : (
+        <Tag tone="outline">{STATUS_NOT_SET}</Tag>
+      )
+    ) : null
   const who = labelOf(rec)
   const extra = changed ? wordsNotInQuote(rec) : []
   return (
@@ -84,11 +113,13 @@ export function RecordRow({
       tags={
         unreviewed ? (
           <>
+            {status}
             {changed && <Tag tone="marker">{REWORDED}</Tag>}
             <FactStatus state="unconfirmed">{UNCONFIRMED_WORD}</FactStatus>
           </>
         ) : (
           <>
+            {status}
             {isBridge && <Tag>{YOUR_WORDS}</Tag>}
             <FactStatus state="confirmed">{CONFIRMED_WORD}</FactStatus>
           </>
@@ -117,6 +148,28 @@ export function RecordRow({
           onPlainTitle={onPlainTitle}
           onClose={() => setBridging(false)}
         />
+      ) : spelling && hasAliases(rec) ? (
+        <Spellings
+          title={otherSpellingsLabel(nameOf(rec))}
+          items={aliases}
+          hint={SPELLINGS_HINT}
+          fieldLabel={SPELLING_LABEL}
+          addLabel={ADD_SPELLING}
+          removeLabel={(x) => removeSpellingLabel(x)}
+          onAdd={(x) => onAliases([...aliases, x])}
+          onRemove={(x) => void onAliases(aliases.filter((a) => a !== x))}
+        >
+          <div className="row-start">
+            <Button
+              onClick={() => {
+                setSpelling(false)
+                focusSoon(() => spellButton.current)
+              }}
+            >
+              {DONE}
+            </Button>
+          </div>
+        </Spellings>
       ) : editing ? (
         <RecordEditor
           kind={rec.kind}
@@ -150,6 +203,16 @@ export function RecordRow({
             {canBridge && !unreviewed && (
               <Button variant="ghost" onClick={() => setBridging(true)} aria-label={inYourWordsLabel(who)}>
                 {IN_YOUR_WORDS}
+              </Button>
+            )}
+            {hasAliases(rec) && (
+              <Button
+                ref={spellButton}
+                variant="ghost"
+                onClick={() => setSpelling(true)}
+                aria-label={spellingsButtonLabel(nameOf(rec), who)}
+              >
+                {OTHER_SPELLINGS}
               </Button>
             )}
             {!unreviewed && (

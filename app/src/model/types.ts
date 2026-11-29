@@ -39,6 +39,8 @@ export interface Position extends Base {
   location?: string
   /** The title in plain words, typed by the person, shown beside the real title (never instead of it). */
   plainTitle?: string
+  /** Other spellings of the organization the person uses: a transliteration, an abbreviation, a former name. */
+  aliases?: string[]
 } // dates 'YYYY' or 'YYYY-MM'; end 'present' allowed
 /** @internal test seam */
 export interface Education extends Base {
@@ -47,16 +49,28 @@ export interface Education extends Base {
   degree?: string
   field?: string
   end?: string
+  /** Other spellings of the school or degree ("IIT-B", "BTech"). */
+  aliases?: string[]
 }
+/** Where a licence, certification, clearance or degree recognition stands, as the person says (PRD 6.5). */
+export type CredentialStatus = 'active' | 'in-progress' | 'lapsed' | 'expired'
+export const CREDENTIAL_STATUSES: CredentialStatus[] = ['active', 'in-progress', 'lapsed', 'expired']
 interface Credential extends Base {
   kind: 'credential'
+  /** Always the person's or the source's exact words ("RN", never "Registered Nurse" when they wrote "RN"). */
   name: string
   issuer?: string
   issued?: string
+  /** The state, province or country it holds in, typed by the person. */
+  region?: string
+  /** Set only by the person, never read from a source: "in progress" is never shown as held. */
+  status?: CredentialStatus
+  aliases?: string[]
 }
 interface Skill extends Base {
   kind: 'skill'
   name: string
+  aliases?: string[]
 }
 /** @internal test seam */
 export interface Link extends Base {
@@ -75,7 +89,10 @@ export interface Achievement extends Base {
 export type Rec = Person | Position | Education | Credential | Skill | Link | Achievement
 /** A record as Claude proposes it: no ids, no source, no review, and a quote. */
 type Draft<R> = R extends Rec
-  ? Omit<R, 'id' | 'updatedAt' | 'prov' | 'positionId' | 'bridgeOf' | 'plainTitle'> & {
+  ? Omit<
+      R,
+      'id' | 'updatedAt' | 'prov' | 'positionId' | 'bridgeOf' | 'plainTitle' | 'aliases' | 'region' | 'status'
+    > & {
       prov: { quote: string; changed?: boolean }
       positionRef?: number
     }

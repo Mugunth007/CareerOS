@@ -32,6 +32,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 | `Field`, `TextArea`, `Select` | Text and choices | `label`, `value`, `onChange`, `hint`, `max`, `modified`, `onRevert` | empty, filled, edited (margin mark), over the limit | Visible `<label>`; the hint is `aria-describedby`. 44px tall. |
 | `Check` | One yes/no choice | `label`, `checked`, `onChange` | on, off | A real checkbox with its label. |
 | `Switch` | A setting that applies at once | `title`, `desc`, `checked`, `onChange` | on, off | `role="switch"` on a checkbox. |
+| `Spellings` | Other spellings of one name (name aliases, PRD 6.5): a transliteration, an abbreviation, a former name | `title`, `items`, `hint`, `fieldLabel`, `addLabel`, `removeLabel(item)`, `onAdd(text)` (null or why not), `onRemove`, children | empty, with spellings, refused (the reason replaces the hint) | A `role="group"` named by `title`. Each spelling is a pill with its own Remove button named for it (44px on touch). Enter in the box adds. A refusal is also said by a `role="alert"`. Profile uses it for a role's organization, a school, a credential and a skill; saved spellings count as the name in the name check, never as evidence for a figure. |
 | `Segmented` | One choice among a few, such as a filter | `label`, `options {id,label}[]`, `value`, `onChange` | one pressed | A `role="group"` of buttons with `aria-pressed`. |
 
 ## Conversation
@@ -88,7 +89,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 
 | Component | Use |
 |---|---|
-| `Entry`, `EntryList` | A list of records with actions. |
+| `Entry`, `EntryList` | A list of records with actions. A credential row carries its status as a `Tag`: Active (`new`), In progress (neutral), Lapsed or Expired (`del`), and "Status not set" (`outline`) until the person picks one, so in progress is never read as held (#202). |
 | `Empty` | An empty state with a title and one next step. |
 | `Drawer` | A panel that slides over the page (a modal dialog). |
 | `Redline` | A changed line, with insertions and deletions. Added and removed words carry hidden "[added: …]" and "[removed: …]" for screen readers (`addedLabel`, `removedLabel`). |
