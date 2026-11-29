@@ -147,24 +147,28 @@ describe('reading a job in a conversation', () => {
     expect(within(within(job).getByRole('list', { name: 'Must-haves' })).getAllByRole('listitem')).toHaveLength(3)
     expect(within(job).getByRole('list', { name: 'Nice to have' })).toBeTruthy()
 
-    // Work authorisation is unknown, so it is asked before any verdict, and nothing is sent to Claude yet.
-    const q1 = await waitFor(() => lastCard('Question for you'))
-    expect(within(q1).getByRole('heading', { name: REQUIREMENTS[0].text })).toBeTruthy()
-    expect(within(q1).getByRole('button', { name: `With sponsorship: ${REQUIREMENTS[0].text}` })).toBeTruthy()
-    expect(asked.assessFit).toHaveLength(0)
-    fireEvent.click(within(q1).getByRole('button', { name: `Yes: ${REQUIREMENTS[0].text}` }))
-
-    // Then the place and office days. Pay is settled by the lowest figure the person gave; years by their dates.
-    const q2 = await waitFor(() => {
-      const c = lastCard('Question for you')
-      if (c === q1) throw new Error('not yet')
-      return c
-    })
+    // Every unknown deal-breaker is asked together, in one card, sponsorship first, and nothing goes to Claude yet.
+    const q = await waitFor(() => lastCard('Questions for this job'))
+    const groups = within(q)
+      .getAllByRole('group')
+      .map((g) => g.getAttribute('aria-label'))
+    expect(groups).toEqual([
+      'Will you need them to sponsor you?',
+      REQUIREMENTS[0].text,
+      'Acme lists this: Chicago, IL (hybrid, 2 days in office)'
+    ])
+    // Sponsorship is Yes or No, with the posting's own words; the others add "Yes, with adjustments".
+    expect(within(q).getByText(/^Doesn’t sponsor: “.*without sponsorship”$/)).toBeTruthy()
     expect(
-      within(q2).getByRole('heading', { name: 'Acme lists this: Chicago, IL (hybrid, 2 days in office)' })
-    ).toBeTruthy()
-    expect(within(q2).queryByRole('button', { name: /With sponsorship/ })).toBeNull()
-    fireEvent.click(within(q2).getByRole('button', { name: /^Yes: / }))
+      within(q).queryByRole('button', { name: 'Yes, with adjustments: Will you need them to sponsor you?' })
+    ).toBeNull()
+    expect(within(q).getByRole('button', { name: `Yes, with adjustments: ${REQUIREMENTS[0].text}` })).toBeTruthy()
+    expect(within(q).queryByRole('button', { name: /With sponsorship/ })).toBeNull()
+    expect(asked.assessFit).toHaveLength(0)
+    fireEvent.click(within(q).getByRole('button', { name: 'No: Will you need them to sponsor you?' }))
+    fireEvent.click(await within(q).findByRole('button', { name: `Yes: ${REQUIREMENTS[0].text}` }))
+    expect(asked.assessFit).toHaveLength(0)
+    fireEvent.click(await within(q).findByRole('button', { name: /^Yes: Acme lists this/ }))
 
     const fit = await waitFor(() => lastCard('Fit read'))
     const rows = within(fit).getByRole('list', { name: 'Deal-breakers, checked first' })
@@ -175,13 +179,12 @@ describe('reading a job in a conversation', () => {
     ).toEqual([
       `Work authorisation${REQUIREMENTS[0].text} · you said yesMet`,
       'Location and office daysChicago, IL (hybrid, 2 days in office) · you said yesMet',
-      expect.stringMatching(
-        /^Years of experience.*5 or more years in product management · 7 years, counted from the dates of your roles.*Met$/
-      ),
       'Pay$150,000 - $180,000 plus bonus · at or above your lowest figure of $140,000Met'
     ])
-    // The years row shows the roles it counted.
-    expect(within(rows).getAllByRole('button', { name: /^Fact: / }).length).toBe(3)
+    // What the posting says about sponsorship, with its words, beside the person's answer.
+    const sponsor = within(fit).getByRole('list', { name: 'Sponsorship' })
+    expect(sponsor.textContent).toContain('Doesn’t sponsor')
+    expect(sponsor.textContent).toContain('You said you won’t need sponsorship.')
     expect(within(fit).getByText('Apply, with a referral')).toBeTruthy()
     expect(within(fit).queryByText(SKIP_LINE)).toBeNull()
     expect(within(fit).getByText(/Ask your own network who they know at Acme/)).toBeTruthy()
@@ -249,7 +252,7 @@ describe('deal-breakers and the verdict', () => {
       data: { targets: [acme()] },
       direction: FLOOR
     })
-    const q = await waitFor(() => lastCard('Question for you'))
+    const q = await waitFor(() => lastCard('Questions for this job'))
     fireEvent.click(within(q).getByRole('button', { name: `No: ${REQUIREMENTS[0].text}` }))
     const fit = await waitFor(() => lastCard('Fit read'))
     const verdict = within(fit).getByText('Skip this one')
@@ -268,7 +271,7 @@ describe('deal-breakers and the verdict', () => {
     expect(asked.assessFit).toHaveLength(0)
   })
 
-  it('counts years from the dates of the roles: too few is a Skip, with the roles it counted', async () => {
+  it('reads too few years as a gap, never a Skip or a deal-breaker (#204)', async () => {
     const short: Rec[] = [
       ...RECORDS.filter((r) => r.kind !== 'position'),
       aRecord('position', {
@@ -285,14 +288,11 @@ describe('deal-breakers and the verdict', () => {
       answers: ANSWERED
     })
     const fit = await waitFor(() => lastCard('Fit read'))
-    const years = within(fit)
+    const rows = within(fit)
       .getAllByRole('listitem')
-      .find((li) => li.textContent?.startsWith('Years of experience'))!
-    expect(years.textContent).toContain('3 years, counted from the dates of your roles')
-    expect(within(years).getByText('Not met')).toBeTruthy()
-    expect(within(years).getByRole('button', { name: /Product Manager at Northwind Labs/ })).toBeTruthy()
-    expect(within(fit).getByText('Skip this one')).toBeTruthy()
-    expect(within(fit).getByText(SKIP_LINE)).toBeTruthy()
+      .map((li) => li.textContent ?? '')
+    expect(rows.some((t) => t.startsWith('Years of experience'))).toBe(false)
+    expect(within(fit).queryByText('Skip this one')).toBeNull()
   })
 
   it.each([
@@ -334,7 +334,7 @@ describe('deal-breakers and the verdict', () => {
     const { repo } = await boot(`#/c/new?job=${TARGET.id}&then=fit`, {
       data: { targets: [acme({ location: undefined, pay: undefined }), globex] }
     })
-    const q = await waitFor(() => lastCard('Question for you'))
+    const q = await waitFor(() => lastCard('Questions for this job'))
     fireEvent.click(within(q).getByRole('button', { name: `Yes: ${REQUIREMENTS[0].text}` }))
     await waitFor(() => lastCard('Fit read'))
     expect((await repo.answers()).map((a) => a.key)).toEqual(['work-authorization'])
@@ -342,7 +342,7 @@ describe('deal-breakers and the verdict', () => {
     location.hash = '#/c/new?job=tgt_globex&then=fit'
     await screen.findByRole('heading', { level: 1, name: 'Globex · Senior Product Manager, Payments' })
     const fit = await waitFor(() => lastCard('Fit read'))
-    expect(card('Question for you')).toHaveLength(0)
+    expect(card('Questions for this job')).toHaveLength(0)
     expect(within(fit).getByText(`${REQUIREMENTS[0].text} · you said yes`)).toBeTruthy()
   })
 })
@@ -462,14 +462,14 @@ describe('one verdict for a job, wherever it is shown', () => {
       data: { targets: [acme()], fitReads: [fitRead()] },
       direction: FLOOR
     })
-    const q = await waitFor(() => lastCard('Question for you'))
-    expect(within(q).getByRole('heading', { name: REQUIREMENTS[0].text })).toBeTruthy()
+    const q = await waitFor(() => lastCard('Questions for this job'))
+    expect(within(q).getByRole('group', { name: REQUIREMENTS[0].text })).toBeTruthy()
     expect(within(q).getByText('Can you meet this?')).toBeTruthy()
     // The read from before shows no verdict until the deal-breaker is answered.
     expect(within(lastCard('Fit read')).queryByText(/^Apply|^Skip this one/, { selector: '.ui-verdict' })).toBeNull()
     const dbs = within(await jobScreen())
     expect(dbs.getByRole('group', { name: `Can you meet this? ${REQUIREMENTS[0].text}` })).toBeTruthy()
-    expect(dbs.getByRole('button', { name: `With sponsorship: ${REQUIREMENTS[0].text}` })).toBeTruthy()
+    expect(dbs.getByRole('button', { name: `Yes, with adjustments: ${REQUIREMENTS[0].text}` })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: /^Apply|^Skip this one/ })).toBeNull()
   })
 
@@ -508,5 +508,61 @@ describe('stopping a read', () => {
     expect(await within(log()).findByText('Stopped. Nothing more was read.')).toBeTruthy()
     expect(await repo.targets.all()).toEqual([])
     expect(await jobConvs(repo)).toEqual([])
+  })
+})
+
+describe('the fit read’s order and Skip wording (#204)', () => {
+  const NEEDS: EligibilityAnswer[] = [
+    { ...yes('sponsorship', 'Will you need them to sponsor you?'), kind: 'sponsorship' },
+    yes('location:chicago, il (hybrid, 2 days in office)')
+  ]
+  it('a Skip the employer causes says so instead of the skip line, and offers “I still care about Acme”', async () => {
+    const { asked } = await boot(`#/c/new?job=${TARGET.id}&then=fit`, {
+      data: { targets: [acme()] },
+      direction: FLOOR,
+      answers: NEEDS
+    })
+    const fit = await waitFor(() => lastCard('Fit read'))
+    expect(within(fit).getByText('Skip this one')).toBeTruthy()
+    expect(within(fit).getByText('This employer says it won’t sponsor. That isn’t about you.')).toBeTruthy()
+    expect(within(fit).queryByText(SKIP_LINE)).toBeNull()
+    expect(within(within(fit).getByRole('list', { name: 'Sponsorship' })).getByText(/without sponsorship/)).toBeTruthy()
+    expect(asked.assessFit).toHaveLength(0)
+    fireEvent.click(within(fit).getByRole('button', { name: 'I still care about Acme' }))
+    expect(
+      await within(log()).findAllByText(/^Draft message/, { selector: '.ui-card-kind' }, { timeout: 3000 })
+    ).toBeTruthy()
+  })
+
+  it('shows phrases that may not be needed for the job, and never as gaps', async () => {
+    const native = { id: 'req_native', text: 'Native English speaker', tier: 'core' as const, quote: 'q' }
+    await boot(`#/c/new?job=${TARGET.id}&then=fit`, {
+      data: { targets: [acme({ requirements: [...REQUIREMENTS, native] })] },
+      direction: FLOOR,
+      answers: ANSWERED
+    })
+    const fit = await waitFor(() => lastCard('Fit read'))
+    const part = within(fit).getByRole('list', { name: 'May not be needed for the job' })
+    expect(within(part).getByText('Native English speaker')).toBeTruthy()
+    expect(within(fit).getByText('Postings often ask for these without needing them. They aren’t gaps.')).toBeTruthy()
+    const gaps = within(fit).queryByRole('list', { name: 'Gaps' })
+    expect(gaps?.textContent ?? '').not.toContain('Native English speaker')
+  })
+
+  it('keeps “Yes, with adjustments” for this job only, and the coach never asks what they are', async () => {
+    const { repo } = await boot(`#/c/new?job=${TARGET.id}&then=fit`, {
+      data: { targets: [acme()] },
+      direction: FLOOR,
+      answers: [ANSWERED[0]]
+    })
+    const q = await waitFor(() => lastCard('Questions for this job'))
+    fireEvent.click(within(q).getByRole('button', { name: /^Yes, with adjustments: Acme lists this/ }))
+    await waitFor(() => lastCard('Fit read'))
+    const kept = (await repo.answers()).find((a) => a.key.startsWith('location:'))
+    expect(kept).toMatchObject({
+      key: `location:chicago, il (hybrid, 2 days in office)@${TARGET.id}`,
+      answer: 'with-adjustments'
+    })
+    expect(within(log()).queryByText(/what (?:are|is) the adjustment/i)).toBeNull()
   })
 })

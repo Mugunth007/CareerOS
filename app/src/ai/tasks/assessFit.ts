@@ -43,7 +43,7 @@ export function tierFor(v: Verdict): 1 | 2 | 4 {
 const RULES = [
   'You are helping one person decide whether a job is worth applying to. Be honest, not encouraging. Telling someone to skip is as useful as telling them to apply.',
   'Judge only from the profile records below. A record is evidence only if its id is listed. If nothing in the records shows a requirement, its result is "new". Never assume a skill, a level or a fact that is not there.',
-  'Check the must-have (gate) requirements first: work authorization, location, licences, clearances, languages. Judge them like the rest. Do not choose "skip" only because the profile does not show a must-have: the person is asked about those separately.',
+  'Check the must-have (gate) requirements first: work authorization, location, licences, clearances, languages. Judge them like the rest. Do not choose "skip" only because the profile does not show a must-have: the person is asked about those separately. Never choose "skip" only because of years of experience or a degree: those are gaps the person can close or talk about.',
   'Give exactly one item for every requirement, by its id. Each item has:',
   '- result: "met" (the records show it), "partly" (they show some of it), "transferable" (the person has done something similar in another setting) or "new" (nothing shows it).',
   '- recordIds: the ids of the records that support the result, copied from the list. Empty for "new". Never invent an id.',

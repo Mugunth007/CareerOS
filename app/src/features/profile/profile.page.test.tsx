@@ -192,14 +192,14 @@ describe('your answers · deal-breakers (#166)', () => {
     const { repo } = await open({ answers: [work, office] })
     const answers = await screen.findByRole('region', { name: 'Your answers · deal-breakers' })
     fireEvent.click(within(answers).getByRole('button', { name: `Change your answer: ${work.asked}` }))
-    fireEvent.click(within(answers).getByRole('button', { name: `With sponsorship: ${work.asked}` }))
-    await waitFor(async () =>
-      expect((await repo.answers()).find((a) => a.key === work.key)?.answer).toBe('with-sponsorship')
-    )
-    expect(await within(answers).findByText(/You said: With sponsorship/)).toBeTruthy()
-    // An office answer has no "With sponsorship".
+    // An answer kept for every job is Yes or No; sponsorship is its own question now.
+    expect(within(answers).queryByRole('button', { name: `With sponsorship: ${work.asked}` })).toBeNull()
+    fireEvent.click(within(answers).getByRole('button', { name: `No: ${work.asked}` }))
+    await waitFor(async () => expect((await repo.answers()).find((a) => a.key === work.key)?.answer).toBe('no'))
+    expect((await within(answers).findAllByText(/You said: No/)).length).toBeGreaterThan(0)
+    // "Yes, with adjustments" is for one job only, so it isn't offered for every job.
     fireEvent.click(within(answers).getByRole('button', { name: `Change your answer: ${office.asked}` }))
-    expect(within(answers).queryByRole('button', { name: `With sponsorship: ${office.asked}` })).toBeNull()
+    expect(within(answers).queryByRole('button', { name: `Yes, with adjustments: ${office.asked}` })).toBeNull()
     fireEvent.click(within(answers).getByRole('button', { name: `Forget your answer: ${office.asked}` }))
     await waitFor(async () => expect((await repo.answers()).map((a) => a.key)).toEqual([work.key]))
   })

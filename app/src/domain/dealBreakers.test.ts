@@ -21,7 +21,7 @@ const role = (id: string, start?: string, end?: string, review: 'confirmed' | 'r
   aRecord('position', { id, organization: 'Northwind', title: 'Engineer', start, end, review })
 
 describe('the deal-breakers, checked by code before any verdict (PRD 9.9)', () => {
-  it('lists only what the job raises, in order: work, place, years, pay', () => {
+  it('lists only what the job raises, in order: work, sponsorship, place, pay; years are never one', () => {
     const t = aTarget({
       location: 'Austin, TX (hybrid, 3 days in office)',
       pay: '$185,000 to $215,000',
@@ -31,48 +31,59 @@ describe('the deal-breakers, checked by code before any verdict (PRD 9.9)', () =
       ]
     })
     const dbs = dealBreakers(t, [], [], null, TODAY)
-    expect(dbs.map((d) => d.check)).toEqual(['work', 'place', 'years', 'pay'])
+    expect(dbs.map((d) => d.check)).toEqual(['work', 'sponsor', 'place', 'pay'])
     expect(dbs.every((d) => d.state === 'unknown')).toBe(true)
     expect(dealBreakers(aTarget({ location: 'Remote (US)' }), [], [], null, TODAY)).toEqual([])
+    // Too few years is a gap for the fit read, never a deal-breaker (design decision 1).
+    const years = aTarget({ requirements: [req('r_y', '5 or more years in product management', 'core')] })
+    expect(dealBreakers(years, [role('p1', '2024-01', '2024-12')], [], null, TODAY)).toEqual([])
   })
 
-  it('takes the person’s answer for work and place, and sponsorship counts as no when the job rules it out', () => {
+  it('takes the person’s answer for work and place; a yes to work means no sponsorship is needed', () => {
     const t = aTarget({
       location: 'Austin, TX (hybrid)',
-      requirements: [req('r_auth', 'Authorized to work in the US without sponsorship')]
+      requirements: [req('r_auth', 'Authorized to work in the US')]
     })
-    const [work, place] = dealBreakers(
+    const [work, sponsor, place] = dealBreakers(
       t,
       [],
-      [said('work-authorization', 'with-sponsorship'), said('location:austin, tx (hybrid)', 'yes')],
+      [said('work-authorization', 'yes'), said('location:austin, tx (hybrid)', 'yes')],
       null,
       TODAY
     )
-    expect(work).toMatchObject({ state: 'not-met', answer: 'with-sponsorship' })
+    expect(work).toMatchObject({ state: 'met', answer: 'yes' })
+    expect(sponsor).toMatchObject({ check: 'sponsor', state: 'met', answer: 'no', says: 'unknown' })
     expect(place).toMatchObject({ state: 'met', answer: 'yes', key: 'location:austin, tx (hybrid)' })
   })
 
-  it('counts years from the dates of the roles, overlaps once, and asks only when the dates can’t settle it', () => {
-    const t = aTarget({ requirements: [req('r_y', '5 or more years in product management', 'core')] })
-    const enough = [role('p1', '2015-01', '2019-12'), role('p2', '2019-06', '2021-06')]
-    expect(dealBreakers(t, enough, [], null, TODAY)[0]).toMatchObject({
-      state: 'met',
-      counted: { years: 6, recordIds: ['p1', 'p2'] }
+  it('reads what the posting says about sponsorship, with its words, and Skips on the employer’s cause', () => {
+    const no = aTarget({ requirements: [req('r_auth', 'Authorized to work in the US without sponsorship')] })
+    const needs = [said('sponsorship', 'yes')]
+    const [work, sponsor] = dealBreakers(no, [], needs, null, TODAY)
+    expect(sponsor).toMatchObject({ says: 'no-sponsor', quote: 'Authorized to work in the US without sponsorship' })
+    expect(sponsor.state).toBe('not-met')
+    // Someone who needs sponsorship isn't asked whether they're authorised: the posting decides it.
+    expect(work).toMatchObject({ state: 'not-met' })
+    expect(work.answer).toBeUndefined()
+    const yes = aTarget({
+      requirements: [
+        req('r_auth', 'Must be authorized to work in the UK'),
+        req('r_v', 'Visa sponsorship is available', 'listed')
+      ]
     })
-    expect(dealBreakers(t, [role('p1', '2022-01', '2024-12')], [], null, TODAY)[0]).toMatchObject({
-      state: 'not-met',
-      counted: { years: 3 }
-    })
-    // A role with no dates might hold the rest, so the person is asked, and their answer decides.
-    const some = [role('p1', '2022-01', '2024-12'), role('p2')]
-    expect(dealBreakers(t, some, [], null, TODAY)[0].state).toBe('unknown')
-    expect(
-      dealBreakers(t, some, [said('other:5 or more years in product management', 'yes')], null, TODAY)[0].state
-    ).toBe('met')
-    // An "also listed" ask is never a deal-breaker.
-    expect(
-      dealBreakers(aTarget({ requirements: [req('r', '3 years of SQL', 'listed')] }), [], [], null, TODAY)
-    ).toEqual([])
+    expect(dealBreakers(yes, [], needs, null, TODAY).map((d) => d.state)).toEqual(['met', 'met'])
+    expect(dealBreakers(yes, [], needs, null, TODAY)[1]).toMatchObject({ says: 'sponsors' })
+    // "With sponsorship", from before sponsorship had its own question, still counts as needing it.
+    const old = dealBreakers(no, [], [said('work-authorization', 'with-sponsorship')], null, TODAY)
+    expect(old.map((d) => d.state)).toEqual(['not-met', 'not-met'])
+  })
+
+  it('keeps "Yes, with adjustments" for the one job it was given for', () => {
+    const t = aTarget({ id: 't1', location: 'Austin, TX (hybrid)' })
+    const other = aTarget({ id: 't2', location: 'Austin, TX (hybrid)' })
+    const answers = [said('location:austin, tx (hybrid)@t1', 'with-adjustments')]
+    expect(dealBreakers(t, [], answers, null, TODAY)[0]).toMatchObject({ state: 'met', answer: 'with-adjustments' })
+    expect(dealBreakers(other, [], answers, null, TODAY)[0].state).toBe('unknown')
   })
 
   it('compares the pay with the lowest figure the person gave, and asks when they gave none', () => {

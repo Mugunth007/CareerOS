@@ -15,7 +15,8 @@ import {
   useToast
 } from '../../ui'
 import type { Repo } from '../../model/repo'
-import type { CoachId, Message, ReplyId } from '../../model/types'
+import type { CoachId, Conversation, Id, Message, ReplyId } from '../../model/types'
+import { jobVerdict } from '../../domain/dealBreakers'
 import type { Runtime } from '../../runtime/types'
 import { chatHash, jobChatHash, navigate, redirect } from '../../router'
 import { titleOf } from '../../domain/targets'
@@ -64,6 +65,27 @@ import './chat.css'
  * one, saved with the first thing the person does. `onWrite` tells it when anything is saved elsewhere, so the fact
  * chips show what is stored now.
  */
+/**
+ * The first Skip in this conversation, as `messageId:targetId`, whether a Fit read card or a batch: it shows the skip
+ * line in full, and later Skips fold it (PRD principle 5).
+ */
+function firstSkipIn(
+  conv: Conversation,
+  s: Pick<MessageActions, 'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today'>
+): string | null {
+  const skip = (id: Id) => {
+    const t = s.targets.get(id)
+    return !!t && jobVerdict(t, s.fits.get(id), s.records, s.answers, s.direction, s.today).verdict === 'skip'
+  }
+  for (const m of conv.messages)
+    for (const b of m.blocks) {
+      if (b.kind !== 'card') continue
+      if (b.card.type === 'fit' && skip(b.card.targetId)) return `${m.id}:${b.card.targetId}`
+      if (b.card.type === 'batch' && b.card.targetIds.some(skip)) return `${m.id}:batch`
+    }
+  return null
+}
+
 export function ChatScreen({
   repo,
   rt,
@@ -179,6 +201,7 @@ export function ChatScreen({
   }
   const a: MessageActions = {
     byId,
+    firstSkip: firstSkipIn(conv, { ...s, today }),
     records: s.records,
     sources: s.sources,
     direction: s.direction,

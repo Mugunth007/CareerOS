@@ -37,7 +37,9 @@ export const yearsCounted = (n: number) => `${n === 1 ? '1 year' : `${n} years`}
 export const NO_DATED_ROLES = 'None of your roles has dates yet, so there is nothing to count.'
 export const undatedRoles = (n: number) =>
   `${n === 1 ? '1 role has' : `${n} roles have`} no dates, so ${n === 1 ? 'it isn’t' : 'they aren’t'} counted.`
-export const YEARS_BY_CODE = 'Counted by code, never asked. Change a role’s dates to change it.'
+export const YEARS_BY_CODE =
+  'Counted by code, never asked. A shortfall is a gap, never a Skip. Change a role’s dates to change it.'
+export const YEARS_LABEL = 'Years of experience'
 export const OTHER_MUST_HAVES = 'Other must-haves'
 export const LIMITS_FIELD = 'What you won’t accept (pay, location, hours)'
 export const LIMITS_FIELD_HINT = 'Write the lowest pay as a figure, such as $120,000. You don’t need to say why.'
@@ -70,3 +72,7 @@ export const READ_THE_FIT = 'Read the fit'
 // Said to screen readers (see ui/Announcer.tsx)
 export const FIT_READ_DONE = 'Claude has read the fit. The answer is under the job title.'
 export const POSTING_READ_DONE = 'Claude has read the posting.'
+
+// Design 16 (#204): phrases a posting may not need, and years or degrees as gaps (PRD 9.7)
+export const MAY_NOT_NEED_TAG = 'May not be needed for the job'
+export const ROLE_GAP = 'Usually learned in a role'

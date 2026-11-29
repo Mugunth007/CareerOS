@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import type { EligibilityAnswer, FitRead, FitResult, GateAnswer, Rec, Requirement, Target } from '../../model/types'
 import type { JobVerdict } from '../../domain/dealBreakers'
-import { answerFor, answerKey, offersSponsorship } from '../../domain/eligibility'
+import { answerFor, answerKey, isSoftAsk, mayNotBeNeeded } from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
 import { relatedFact } from '../../domain/related'
 import {
   READING,
+  CHOICES,
+  EMPLOYER_SKIP,
   RESULT_LABELS,
   REVIEW_TONE,
+  employerCaused,
   REVIEW_WORDS,
   SKIP_LINE,
   VERDICT_WORDS,
@@ -34,7 +37,9 @@ import {
   claudesRead,
   readOn,
   recordsBehind,
-  whatSupports
+  whatSupports,
+  MAY_NOT_NEED_TAG,
+  ROLE_GAP
 } from './copy'
 
 type Item = FitRead['items'][number]
@@ -81,9 +86,9 @@ function Supports({ req, item, records }: { req: Requirement; item: Item; record
   )
 }
 
-/** The question a must-have the profile cannot show asks: Yes, No and, for work authorization, With sponsorship. */
+/** The question a must-have the profile cannot show asks: Yes, Yes with adjustments (this job only), or No. */
 function Ask({ req, busy, onAnswer }: { req: Requirement; busy: boolean; onAnswer: (a: GateAnswer) => void }) {
-  const choices: GateAnswer[] = offersSponsorship(req) ? ['yes', 'with-sponsorship', 'no'] : ['yes', 'no']
+  const choices: GateAnswer[] = CHOICES
   return (
     <div className="fit-ask stack-tight" role="group" aria-label={`${CAN_YOU_MEET} ${req.text}`}>
       <span>{CAN_YOU_MEET}</span>
@@ -128,7 +133,12 @@ function Line({
     <li className="fit-line">
       <div className="fit-line-head">
         <span>{req.text}</span>
-        {item && <Tag tone={resultTone(item.result)}>{RESULT_LABELS[item.result]}</Tag>}
+        {mayNotBeNeeded(req) ? (
+          <Tag>{MAY_NOT_NEED_TAG}</Tag>
+        ) : (
+          item && <Tag tone={resultTone(item.result)}>{RESULT_LABELS[item.result]}</Tag>
+        )}
+        {isSoftAsk(req) && item && item.result !== 'met' && <Tag>{ROLE_GAP}</Tag>}
       </div>
       {item?.note && <p className="hint">{item.note}</p>}
       {item && (item.result === 'transferable' || item.result === 'partly') && bridgeTo(item, records) && (
@@ -191,14 +201,16 @@ export function FitPanel({
   const item = (id: string) => fit.items.find((i) => i.requirementId === id)
   const gaps = fit.gaps
     .map((id) => target.requirements.find((r) => r.id === id))
-    .filter((r): r is Requirement => !!r && r.tier !== 'boilerplate')
+    .filter((r): r is Requirement => !!r && r.tier !== 'boilerplate' && !mayNotBeNeeded(r))
 
   return (
     <div className="stack fit-panel">
       <section className="verdict" aria-label={VERDICT}>
         {v.verdict && <h2 className="verdict-word">{VERDICT_WORDS[v.verdict]}</h2>}
-        {v.verdict === 'skip' && <p className="verdict-skip">{SKIP_LINE}</p>}
-        {v.failed ? (
+        {v.verdict === 'skip' && !employerCaused(v.failed) && <p className="verdict-skip">{SKIP_LINE}</p>}
+        {v.failed && employerCaused(v.failed) ? (
+          <p className="verdict-reason">{EMPLOYER_SKIP}</p>
+        ) : v.failed ? (
           <p className="verdict-reason">{dealBreakerReason(v.failed)}</p>
         ) : (
           v.verdict && <p className="verdict-reason">{fit.reason}</p>
@@ -244,7 +256,7 @@ export function FitPanel({
                 asked={(fit.asks?.includes(r.id) ?? false) && !askedAbove.has(r.id)}
                 answered={
                   r.tier === 'gate' && !askedAbove.has(r.id) && (item(r.id)?.recordIds.length ?? 0) === 0
-                    ? answerFor(r, answers)
+                    ? answerFor(r, answers, target.id)
                     : undefined
                 }
                 busy={busy}

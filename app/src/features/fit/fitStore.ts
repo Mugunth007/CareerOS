@@ -78,7 +78,7 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
       load: withLoad(ctx),
       answer: (requirementId, answer) => runSave(ctx, () => answerGate(repo, targetId, requirementId, answer)),
       answerDealBreaker: (d, answer) =>
-        runSave(ctx, () => keepAnswer(repo, { key: d.key, kind: d.kind, asked: d.asked, answer })),
+        runSave(ctx, () => keepAnswer(repo, { key: d.key, kind: d.kind, asked: d.asked, answer }, targetId)),
       forget: (key) => runSave(ctx, () => forgetAnswer(repo, key)),
       read: () =>
         announceStep({ start: READING, done: FIT_READ_DONE, failed: STEP_FAILED }, () =>

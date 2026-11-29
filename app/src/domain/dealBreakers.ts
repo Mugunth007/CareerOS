@@ -10,12 +10,14 @@ import type {
   Target,
   Verdict
 } from '../model/types'
-import { answerFor, answerKey, gateKind, meets } from './eligibility'
+import { answerFor, answerIn, answerKey, gateKind, meets, sponsorshipOf, type SponsorshipSays } from './eligibility'
 
-// The four deal-breakers a recruiter checks before anything else (PRD 9.9), checked by code in this order, before any
-// verdict. None of this calls Claude. The words for each are the chat feature's; this returns only what code found.
+// The three deal-breakers a recruiter checks before anything else (PRD 9.9), checked by code in this order, before any
+// verdict, with the sponsorship question beside work authorisation. Years of experience are a gap, not a deal-breaker
+// (design decision 1). None of this calls Claude. The words for each are the chat feature's; this returns only what
+// code found.
 
-export type DealBreakerCheck = 'work' | 'place' | 'years' | 'pay'
+export type DealBreakerCheck = 'work' | 'sponsor' | 'place' | 'pay'
 
 type DealBreakerState = 'met' | 'not-met' | 'unknown'
 
@@ -34,14 +36,8 @@ interface Base {
 /** One deal-breaker: what the job asks, what code found, and how. */
 export type DealBreaker =
   | (Base & { check: 'work' | 'place'; requirementId?: Id })
-  | (Base & {
-      check: 'years'
-      requirementId: Id
-      /** The minimum the job asks for, in years. */
-      wanted: number
-      /** Whole years counted from the dates of the person's roles, and the roles counted; absent when none have dates. */
-      counted?: { years: number; recordIds: Id[] }
-    })
+  /** "Will you need them to sponsor you?", and what the posting says about it, in its own words. */
+  | (Base & { check: 'sponsor'; says: SponsorshipSays; quote?: string })
   | (Base & {
       check: 'pay'
       /** The person's lowest figure, as they wrote it, when they gave one. */
@@ -49,9 +45,6 @@ export type DealBreaker =
     })
 
 const plain = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
-
-/** Must-haves and core asks: the ones a recruiter holds as deal-breakers. "Also listed" never is. */
-const firm = (r: Requirement) => r.tier === 'gate' || r.tier === 'core'
 
 // "5 or more years", "8+ years", "3-5 years" (the lower end), "at least 4 years".
 const YEARS = /(\d{1,2})\s*(?:\+|plus|or more|(?:-|–|to)\s*\d{1,2})?\s*years?\b/i
@@ -167,38 +160,64 @@ function placeOf(target: Target): { requirementId?: Id; asked: string; kind: Gat
 const fromAnswer = (asked: Pick<Requirement, 'text'>, a: EligibilityAnswer | undefined): DealBreakerState =>
   !a ? 'unknown' : meets(asked, a.answer) ? 'met' : 'not-met'
 
+/** The key the sponsorship answer is kept under: one answer for every job. */
+const SPONSOR_KEY = 'sponsorship'
+const SPONSOR_ASKED = 'Will you need them to sponsor you?'
+
 /**
- * The deal-breakers this job raises, in PRD 9.9 order: work authorisation, place and office policy, years of
- * experience, pay. A check the job does not raise is left out. Work and place are things only the person can say, so
- * their answer decides them. Years are counted from the person's dates, and asked only when the dates can't settle
- * it. Pay is compared with the lowest figure the person gave, and asked when they gave none.
+ * The deal-breakers this job raises, in PRD 9.9 order: work authorisation (with the sponsorship question), place and
+ * office policy, pay. A check the job does not raise is left out. Work and place are things only the person can say,
+ * so their answer decides them; someone who needs sponsorship is decided by what the posting says about it. Pay is
+ * compared with the lowest figure the person gave, and asked when they gave none.
  */
 export function dealBreakers(
   target: Target,
   records: Rec[],
   answers: EligibilityAnswer[],
   direction: Direction | null,
-  today: Date
+  _today: Date
 ): DealBreaker[] {
   const out: DealBreaker[] = []
+  const said = (key: string) => answerIn(answers, key, target.id)
 
+  // Sponsorship is its own question, asked wherever the job asks about work authorisation or the posting mentions it.
   const work = target.requirements.find((r) => r.tier === 'gate' && gateKind(r.text) === 'work-authorization')
+  const posting = sponsorshipOf(target)
+  const a = work ? answerFor(work, answers, target.id) : undefined
+  // Someone who said they can work there doesn't need sponsorship; "with sponsorship" (from before) says they do.
+  const implied: GateAnswer | undefined =
+    a?.answer === 'with-sponsorship' ? 'yes' : a && meets(work!, a.answer) ? 'no' : undefined
+  const asked = work || posting.says !== 'unknown' ? said(SPONSOR_KEY) : undefined
+  const sponsor = asked?.answer ?? implied
+  const needs = sponsor === 'yes'
   if (work) {
-    const a = answerFor(work, answers)
+    // Someone who needs sponsorship is not asked whether they are authorised: the posting's own words decide it.
+    const state: DealBreakerState = needs ? (posting.says === 'no-sponsor' ? 'not-met' : 'met') : fromAnswer(work, a)
     out.push({
       check: 'work',
       requirementId: work.id,
       key: answerKey(work),
       kind: 'work-authorization',
       asked: work.text,
-      state: fromAnswer(work, a),
-      ...(a ? { answer: a.answer } : {})
+      state,
+      ...(a && !needs ? { answer: a.answer } : {})
     })
   }
+  if (work || posting.says !== 'unknown')
+    out.push({
+      check: 'sponsor',
+      key: SPONSOR_KEY,
+      kind: 'sponsorship',
+      asked: SPONSOR_ASKED,
+      says: posting.says,
+      ...(posting.quote ? { quote: posting.quote } : {}),
+      state: !sponsor ? 'unknown' : needs && posting.says === 'no-sponsor' ? 'not-met' : 'met',
+      ...(sponsor ? { answer: sponsor } : {})
+    })
 
   const place = placeOf(target)
   if (place) {
-    const a = answers.find((x) => x.key === place.key)
+    const a = said(place.key)
     out.push({
       check: 'place',
       ...place,
@@ -207,33 +226,12 @@ export function dealBreakers(
     })
   }
 
-  const yearsReq = target.requirements.find((r) => firm(r) && yearsWanted(r.text) !== undefined)
-  if (yearsReq) {
-    const wanted = yearsWanted(yearsReq.text)!
-    const c = countYears(records, today)
-    const key = answerKey(yearsReq)
-    const a = answers.find((x) => x.key === key)
-    const base = {
-      check: 'years' as const,
-      requirementId: yearsReq.id,
-      wanted,
-      key,
-      kind: gateKind(yearsReq.text),
-      asked: yearsReq.text
-    }
-    const counted = c.recordIds.length ? { counted: { years: c.years, recordIds: c.recordIds } } : {}
-    // The dates settle it when they show enough years, or when every role has dates. Otherwise the person is asked.
-    const settled = c.recordIds.length > 0 && (c.years >= wanted || c.undated === 0)
-    const state: DealBreakerState = settled ? (c.years >= wanted ? 'met' : 'not-met') : fromAnswer(yearsReq, a)
-    out.push({ ...base, ...counted, state, ...(!settled && a ? { answer: a.answer } : {}) })
-  }
-
   const pay = target.pay?.trim()
   const range = pay ? money(pay) : undefined
   if (pay) {
     const floor = payFloor(direction)
     const key = `pay:${plain(pay)}`
-    const a = answers.find((x) => x.key === key)
+    const a = said(key)
     const comparable =
       floor &&
       range &&

@@ -153,7 +153,9 @@ These are the patterns that make the PRD's honesty promises (§9) visible. Each 
 | **The sensitive-content line** | Replaces the keys hint under the composer while the person types about a visa, health or a patient: "What you type here is sent to Claude. Deal-breaker answers aren't." | Code decides, from a fixed word list. |
 | **Pasted block** | Grey quoted block with a label, not a blue bubble | Pasted text is material, not the person's own words. |
 | **Confirm this first** | Dashed apricot block in place of a draft sentence | Copy stays off until it is confirmed or left out. |
-| **Deal-breakers first** | Rows above the verdict, each with Met or Not met in words | A failed one means Skip. |
+| **Deal-breakers first** | Three rows above the verdict, each with Met or Not met in words: work authorisation, location and office days, pay. Then **Sponsorship**: what the posting says ("Sponsors", "Doesn't sponsor", "The posting doesn't say") with its own words in quotes. Then **May not be needed for the job**: posting phrases such as "native English speaker", never shown as gaps | A failed deal-breaker means Skip. Years and degrees are never deal-breakers: they are gaps, tagged "Usually learned in a role" (#204). |
+| **Questions for this job** | One card with every unknown deal-breaker, sponsorship first. Each question is a group named by its words, with Yes, Yes with adjustments and No (sponsorship: Yes or No) | Asked once. Answers carry over to other jobs, except Yes with adjustments, which is kept for that job only and never asked about (#204). |
+| **Skip line** | The first Skip in a conversation shows the fixed line; later ones fold it into a "Why skips aren't about you" disclosure. A Skip the employer causes says "This employer says it won't sponsor. That isn't about you." instead | Under every Skip, "I still care about [company]" leads to an informational chat (#204). |
 | **Verdict** | Pill: accent wash for Apply and Apply with a referral, neutral for Skip | Always the words. Skip carries the fixed skip line. |
 | **Word-map suggestion** | On the Your words card: an outline "Suggestion" tag and "“learners” for “students”", in a pill button under the box, with the line "Suggestions from a fixed word list, not facts" | Pressing it changes the person's words, never the fact. It counts only once they save it. The list is `honesty/wordmap.ts`, reviewed like copy (#203). |
 | **Roles that fit** | Role titles in Fraunces, each with Aim for this, Edit and the fact chips behind it, under a fixed line that they are suggestions, not a judgment | Code proposes from the person's facts and the word map, at most four. Shown after the first read for "Changing fields". Aim for this saves the title as the role wanted (#203). |
@@ -194,7 +196,7 @@ One word for one thing, everywhere on screen. `copy.ts` and `messages.ts` follow
 | Your words | Bridge wording, bridge terms | Wording the person saved for their new field |
 | I kept this to what your facts show | I left out a sentence that wasn't backed by your facts | The line where a failed sentence was |
 | Ways in | way in, cold | How to reach someone at the company |
-| Will you need them to sponsor you? | With sponsorship | The sponsorship question. Its card change is Design 16 (#204) |
+| Will you need them to sponsor you? | With sponsorship | The sponsorship question, its own Yes or No (#204) |
 
 ## 10. Accessibility
 
