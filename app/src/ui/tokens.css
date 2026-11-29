@@ -1,80 +1,173 @@
+/*
+ * CareerOS design tokens: the Coaching room system (docs/design/SYSTEM.md).
+ * Colours are semantic: name what a colour means, never what it looks like.
+ * Every colour has a light value here and a dark value in both dark blocks below, which must stay identical
+ * (tokens.test.ts checks that and every contrast pair). Components use var(--token) only (scripts/check-css.mjs).
+ */
 :root {
-  --paper: #f2f3f1;
-  --sheet: #ffffff;
-  --sunk: #ebedea;
-  --ink: #1b2421;
-  --graphite: #5d6763;
-  --faint: #636d69;
-  --rule: #e1e4e1;
-  --rule-strong: #cfd4d0;
-  --control: #808985;
-  --pine: #1f6f5c;
-  --pine-hover: #185b4b;
-  --pine-wash: #e3f0eb;
-  --on-pine: #ffffff;
-  --marker: #f6e7a8;
-  --marker-ink: #7a5d0c;
-  --marker-bar: #e0bf3e;
-  --redline: #b5432f;
-  --redline-wash: #f8e4df;
-  --shadow: 0 1px 2px rgba(27, 36, 33, 0.06), 0 8px 24px rgba(27, 36, 33, 0.08);
-  --shadow-lg: 0 24px 64px rgba(27, 36, 33, 0.18);
+  /* Surfaces */
+  --bg: #f3f4f8; /* mist: the page behind everything */
+  --surface: #ffffff; /* sheets: messages, cards, panels */
+  --sunk: #e8ebf3; /* wells: tags, inputs at rest, hover fills */
 
-  --ui: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', -apple-system, system-ui, sans-serif;
-  --serif: 'Newsreader Variable', 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  /* Text */
+  --text: #1d2233;
+  --text-2: #565d73; /* secondary: meta lines, labels */
+  --text-3: #5c6379; /* tertiary: hints, timestamps */
 
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 14px;
+  /* Lines and controls */
+  --rule: #dfe3ec; /* dividers that carry no meaning */
+  --rule-strong: #c9cfdc; /* card and button borders */
+  --control: #7d849a; /* boundaries that identify a control: 3:1 on every surface */
+
+  /* Accent: harbour blue. It is also the Career coach, the default voice. */
+  --accent: #2a5c8f;
+  --accent-hover: #234e7a;
+  --accent-wash: #e2ebf5;
+  --on-accent: #ffffff;
+
+  /* Coach voices. The Career coach shares the accent; each new coach adds its own four. */
+  --coach-career: #2a5c8f;
+  --coach-career-hover: #234e7a;
+  --coach-career-wash: #e2ebf5;
+  --on-coach-career: #ffffff;
+  --coach-skill: #3f6b3a; /* moss */
+  --coach-skill-hover: #345a30;
+  --coach-skill-wash: #e4eee0;
+  --on-coach-skill: #ffffff;
+
+  /* Honesty states. Attention: unconfirmed or changed. Problem: left out, removed or failed. */
+  --attention-wash: #f6dcc2; /* apricot */
+  --attention-ink: #8a4a14;
+  --attention-bar: #d9924f;
+  --problem: #b03a48; /* rose */
+  --problem-wash: #f7e1e4;
+
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgba(29, 34, 51, 0.06), 0 2px 10px rgba(29, 34, 51, 0.04);
+  --shadow-2: 0 4px 12px rgba(29, 34, 51, 0.08), 0 12px 32px rgba(29, 34, 51, 0.1);
+  --shadow-3: 0 24px 64px rgba(29, 34, 51, 0.2);
+  --scrim: rgba(20, 23, 31, 0.34);
+
+  /* Type */
+  --font-ui: 'Figtree Variable', 'Figtree', -apple-system, system-ui, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --text-xs: 12px; /* the floor: nothing smaller */
+  --text-sm: 13px;
+  --text-md: 15px; /* body and messages */
+  --text-lg: 17px;
+  --text-xl: 20px; /* card titles */
+  --text-2xl: 24px;
+  --text-3xl: 30px; /* page titles */
+  --leading-tight: 1.25;
+  --leading: 1.55;
+  --tracking-label: 0.06em;
+
+  /* Space: a 4px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+
+  /* Shape */
+  --r-sm: 6px; /* focus rings, small wells */
+  --r-md: 10px; /* inputs, inline notices */
+  --r-lg: 14px; /* composer, menus */
+  --r-xl: 18px; /* messages and cards */
+  --r-pill: 999px; /* buttons, chips, tags */
+
+  /* Motion */
+  --dur-fast: 120ms; /* hover, press */
+  --dur: 180ms; /* toggles, chips */
+  --dur-slow: 260ms; /* panels, sheets */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Layout */
+  --target: 44px; /* the smallest touch target for a primary control */
+  --target-min: 24px; /* WCAG 2.2 floor for inline controls such as fact chips */
+  --measure: 760px; /* the conversation and page column */
+  --rail-w: 272px;
+  --canvas-w: 440px;
+  --z-popover: 20;
+  --z-overlay: 30;
+  --z-drawer: 40;
+  --z-toast: 60;
+
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --paper: #151918;
-    --sheet: #1c2120;
-    --sunk: #232927;
-    --ink: #e6ebe8;
-    --graphite: #a0aaa5;
-    --faint: #87918c;
-    --rule: #2c3331;
-    --rule-strong: #3a4340;
-    --control: #6b7571;
-    --pine: #5cb79c;
-    --pine-hover: #74c8ae;
-    --pine-wash: #1e3530;
-    --on-pine: #0c1a16;
-    --marker: #4a4120;
-    --marker-ink: #f1dc8a;
-    --marker-bar: #c9a73a;
-    --redline: #ef8a76;
-    --redline-wash: #3e2621;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
-    --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
+    --bg: #14171f;
+    --surface: #1c2030;
+    --sunk: #252a3b;
+    --text: #e7e9f1;
+    --text-2: #a3a9bd;
+    --text-3: #959bb0;
+    --rule: #2d3346;
+    --rule-strong: #3b4258;
+    --control: #737b96;
+    --accent: #86b2e3;
+    --accent-hover: #a1c4ea;
+    --accent-wash: #1f3048;
+    --on-accent: #0d1a2a;
+    --coach-career: #86b2e3;
+    --coach-career-hover: #a1c4ea;
+    --coach-career-wash: #1f3048;
+    --on-coach-career: #0d1a2a;
+    --coach-skill: #9ccb92;
+    --coach-skill-hover: #b2d8a9;
+    --coach-skill-wash: #22331f;
+    --on-coach-skill: #0f1d0d;
+    --attention-wash: #4a3220;
+    --attention-ink: #f2c79c;
+    --attention-bar: #c88a4e;
+    --problem: #f08a95;
+    --problem-wash: #3d2027;
+    --shadow-1: none;
+    --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.35);
+    --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55);
+    --scrim: rgba(0, 0, 0, 0.55);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --paper: #151918;
-  --sheet: #1c2120;
-  --sunk: #232927;
-  --ink: #e6ebe8;
-  --graphite: #a0aaa5;
-  --faint: #87918c;
-  --rule: #2c3331;
-  --rule-strong: #3a4340;
-  --control: #6b7571;
-  --pine: #5cb79c;
-  --pine-hover: #74c8ae;
-  --pine-wash: #1e3530;
-  --on-pine: #0c1a16;
-  --marker: #4a4120;
-  --marker-ink: #f1dc8a;
-  --marker-bar: #c9a73a;
-  --redline: #ef8a76;
-  --redline-wash: #3e2621;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
+  --bg: #14171f;
+  --surface: #1c2030;
+  --sunk: #252a3b;
+  --text: #e7e9f1;
+  --text-2: #a3a9bd;
+  --text-3: #959bb0;
+  --rule: #2d3346;
+  --rule-strong: #3b4258;
+  --control: #737b96;
+  --accent: #86b2e3;
+  --accent-hover: #a1c4ea;
+  --accent-wash: #1f3048;
+  --on-accent: #0d1a2a;
+  --coach-career: #86b2e3;
+  --coach-career-hover: #a1c4ea;
+  --coach-career-wash: #1f3048;
+  --on-coach-career: #0d1a2a;
+  --coach-skill: #9ccb92;
+  --coach-skill-hover: #b2d8a9;
+  --coach-skill-wash: #22331f;
+  --on-coach-skill: #0f1d0d;
+  --attention-wash: #4a3220;
+  --attention-ink: #f2c79c;
+  --attention-bar: #c88a4e;
+  --problem: #f08a95;
+  --problem-wash: #3d2027;
+  --shadow-1: none;
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --scrim: rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }

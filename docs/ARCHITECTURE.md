@@ -77,7 +77,7 @@ The checks that keep a resume true live in `honesty/`. `checkLine` in `honesty/c
 | Domain helpers used by more than one feature | `domain/` |
 | Test data and builders | `src/test/`: `builders.ts` (`aRecord`, `aTarget`, `aSource`, `fakeRuntime`, `seededRepo`), `render.tsx` (`renderWithStore`), `fixtures/`, and `screens/` for the setup that several test files of one screen share. Never imported by production code. |
 | Component gallery | `ui/Gallery.tsx`, loaded only in development |
-| Design tokens | `ui/tokens.css` |
+| Design tokens | `ui/tokens.css`, described in [docs/design/SYSTEM.md](design/SYSTEM.md) |
 | Component styles | next to the component in `ui/` (for example `Drawer.css`), imported by it; `ui/base.css` holds the reset and layout helpers |
 | Build scripts | `app/scripts/`; their output is described in `docs/RELEASING.md` |
 

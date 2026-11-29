@@ -5,7 +5,7 @@
 .gallery-section > h2 {
   font-size: 12.5px;
   font-weight: 550;
-  color: var(--faint);
+  color: var(--text-3);
   margin: 0 0 14px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--rule);
@@ -19,7 +19,7 @@
 }
 .gallery-note {
   font-size: 12px;
-  color: var(--faint);
+  color: var(--text-3);
   margin: 0 0 6px;
 }
 /* the top bar */
@@ -30,7 +30,7 @@
   min-height: 60px;
   padding: 8px 24px;
   border-bottom: 1px solid var(--rule);
-  background: var(--sheet);
+  background: var(--surface);
 }
 .topbar h1 {
   font-size: 15px;
@@ -44,11 +44,11 @@
 .group-title {
   font-size: 12.5px;
   font-weight: 550;
-  color: var(--faint);
+  color: var(--text-3);
   margin: 22px 0 6px;
 }
 .muted {
-  color: var(--faint);
+  color: var(--text-3);
 }
 
 @media (max-width: 720px) {

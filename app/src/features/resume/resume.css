@@ -1,18 +1,18 @@
-.resume h2 { font-family: var(--serif); font-weight: 500; font-size: 22px; margin: 0; }
-.resume h3 { font-family: var(--serif); font-weight: 500; font-size: 18px; margin: 12px 0 0; }
-.resume h4 { font-family: var(--serif); font-weight: 500; font-size: 15px; margin: 8px 0 0; }
+.resume h2 { font-family: var(--font-display); font-weight: 500; font-size: 22px; margin: 0; }
+.resume h3 { font-family: var(--font-display); font-weight: 500; font-size: 18px; margin: 12px 0 0; }
+.resume h4 { font-family: var(--font-display); font-weight: 500; font-size: 15px; margin: 8px 0 0; }
 .resume .stack { display: flex; flex-direction: column; }
 .resume.stack { gap: 16px; }
 .resume .hint, .resume p { margin: 0; }
 .resume-doc { display: flex; flex-direction: column; gap: 4px; }
-.resume-name { font-family: var(--serif); font-size: 26px; }
+.resume-name { font-family: var(--font-display); font-size: 26px; }
 .rheading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .rheading h4 { margin-top: 8px; }
-.rentry-dates { color: var(--graphite); }
-.resume-contact { color: var(--graphite); overflow-wrap: anywhere; }
+.rentry-dates { color: var(--text-2); }
+.resume-contact { color: var(--text-2); overflow-wrap: anywhere; }
 .resume .plain-list { margin: 0; padding-left: 0; list-style: none; overflow-wrap: anywhere; }
 .rline { position: relative; padding: 6px 0; border-bottom: 1px solid var(--rule); }
-.resume-count { color: var(--marker-ink); background: var(--marker); align-self: flex-start; padding: 2px 8px; border-radius: var(--r-sm); }
+.resume-count { color: var(--attention-ink); background: var(--attention-wash); align-self: flex-start; padding: 2px 8px; border-radius: var(--r-sm); }
 .rline-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .rline-text { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .rline-actions { display: flex; flex-wrap: wrap; gap: 4px; opacity: 0; transition: opacity 0.12s; }
@@ -21,12 +21,12 @@
 @media (hover: none) { .rline-actions { opacity: 1; } }
 /* A position's Leave out, Leave out dates and Fold show the same way, on hover or focus inside its heading. */
 .rentry:hover .rline-actions, .rentry:focus-within .rline-actions { opacity: 1; }
-.rline.stale .rline-text { text-decoration: line-through; text-decoration-color: var(--redline); }
+.rline.stale .rline-text { text-decoration: line-through; text-decoration-color: var(--problem); }
 .resume-basis { padding-left: 12px; }
-.resume .problem { color: var(--redline); }
+.resume .problem { color: var(--problem); }
 
 .resume-left a {
-  color: var(--pine);
+  color: var(--accent);
 }
 /* The plain text of the files, in the Download drawer. */
 .parser-preview summary { cursor: pointer; }

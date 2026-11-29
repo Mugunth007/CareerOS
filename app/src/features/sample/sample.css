@@ -1,17 +1,17 @@
 .sample h1 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: 30px;
   margin: 8px 0 20px;
 }
 .sample h2 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: 22px;
   margin: 0;
 }
 .sample h3 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: 18px;
   margin: 8px 0 0;
@@ -40,7 +40,7 @@
   border-bottom: 1px solid var(--rule);
 }
 .sample-verdict {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-size: 28px;
 }
 .sample-reason {
@@ -53,24 +53,24 @@
   padding: 20px;
   border: 1px solid var(--rule-strong);
   border-radius: var(--r-md);
-  background: var(--sheet);
+  background: var(--surface);
 }
 .sample-name {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-size: 24px;
 }
 .sample-contact,
 .sample-entry {
-  color: var(--graphite);
+  color: var(--text-2);
   overflow-wrap: anywhere;
 }
 .sample-lines li {
   padding: 4px 0;
-  font-family: var(--serif);
+  font-family: var(--font-ui);
 }
 .sample-left del {
-  text-decoration-color: var(--redline);
+  text-decoration-color: var(--problem);
 }
 .sample-why {
-  color: var(--redline);
+  color: var(--problem);
 }

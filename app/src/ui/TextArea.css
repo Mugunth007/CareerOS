@@ -4,7 +4,7 @@
   overflow: hidden;
 }
 .prose {
-  font-family: var(--serif);
+  font-family: var(--font-ui);
   font-size: 16.5px;
   line-height: 1.55;
 }

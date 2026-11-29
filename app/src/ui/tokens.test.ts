@@ -33,19 +33,26 @@ function ratio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-const SURFACES = ['paper', 'sheet', 'sunk']
-const TEXT = ['ink', 'graphite', 'faint', 'pine', 'marker-ink', 'redline']
-/** Text on its own fill: tags (neutral, marker, new, del) and primary buttons. */
+const SURFACES = ['bg', 'surface', 'sunk']
+const TEXT = ['text', 'text-2', 'text-3', 'accent', 'coach-career', 'coach-skill', 'attention-ink', 'problem']
+/** Text on its own fill: tags, chips, notices and filled buttons (including their hover fill). */
 const TEXT_ON_FILL: [string, string][] = [
-  ['graphite', 'sunk'],
-  ['marker-ink', 'marker'],
-  ['pine', 'pine-wash'],
-  ['redline', 'redline-wash'],
-  ['on-pine', 'pine'],
-  ['on-pine', 'pine-hover']
+  ['text-2', 'sunk'],
+  ['text-3', 'sunk'],
+  ['attention-ink', 'attention-wash'],
+  ['accent', 'accent-wash'],
+  ['coach-career', 'coach-career-wash'],
+  ['coach-skill', 'coach-skill-wash'],
+  ['problem', 'problem-wash'],
+  ['on-accent', 'accent'],
+  ['on-accent', 'accent-hover'],
+  ['on-coach-career', 'coach-career'],
+  ['on-coach-career', 'coach-career-hover'],
+  ['on-coach-skill', 'coach-skill'],
+  ['on-coach-skill', 'coach-skill-hover']
 ]
-/** Boundaries that identify a control (inputs, the switch track, the select chevron) and the focus ring. */
-const NON_TEXT = ['control', 'pine']
+/** Boundaries that identify a control (inputs, the switch track, the select chevron), the focus ring and coach marks. */
+const NON_TEXT = ['control', 'accent', 'coach-skill', 'attention-ink']
 
 const pairs: [string, string, number][] = [
   ...TEXT.flatMap((fg) => SURFACES.map((bg): [string, string, number] => [fg, bg, 4.5])),
@@ -54,6 +61,17 @@ const pairs: [string, string, number][] = [
 ]
 
 describe('colour tokens', () => {
+  it('the Career coach is the accent, so the default voice and the app agree', () => {
+    for (const t of Object.values(themes)) {
+      expect(t['coach-career']).toBe(t.accent)
+      expect(t['coach-career-wash']).toBe(t['accent-wash'])
+    }
+  })
+
+  it('every colour token has a value in the light and the dark theme', () => {
+    expect(Object.keys(themes.dark).sort()).toEqual(Object.keys(themes.light).sort())
+  })
+
   it('the system dark theme and the chosen dark theme are the same', () => {
     expect(themes['dark (system)']).toEqual(themes.dark)
   })
@@ -68,11 +86,11 @@ describe('colour tokens', () => {
     })
   }
 
-  it('the select chevron is the light --control, which passes 3:1 on --sheet in both themes', () => {
+  it('the select chevron is the light --control, which passes 3:1 on --surface in both themes', () => {
     const select = readFileSync(join(__dirname, 'Select.css'), 'utf8')
     const chevron = `#${/stroke='%23([0-9a-f]{6})'/i.exec(select)?.[1]}`
     expect(chevron).toBe(themes.light.control)
-    expect(ratio(chevron, themes.light.sheet)).toBeGreaterThanOrEqual(3)
-    expect(ratio(chevron, themes.dark.sheet)).toBeGreaterThanOrEqual(3)
+    expect(ratio(chevron, themes.light.surface)).toBeGreaterThanOrEqual(3)
+    expect(ratio(chevron, themes.dark.surface)).toBeGreaterThanOrEqual(3)
   })
 })

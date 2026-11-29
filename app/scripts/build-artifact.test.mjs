@@ -93,6 +93,6 @@ test('the plugin page is a small shell page, and the release holds app.js, app.c
     assert.ok(!html.includes(host), `the page still asks ${host}`)
     assert.ok(!css.includes(host), `app.css still asks ${host}`)
   }
-  assert.match(css, /font-family:\s*["']?Newsreader Variable/, 'app.css lacks the bundled Newsreader face')
+  assert.match(css, /font-family:\s*["']?Fraunces Variable/, 'app.css lacks the bundled Fraunces face')
   assert.match(css, /src:\s*url\(["']?data:font\/woff2/, 'the fonts are not inlined as data URIs')
 })

@@ -36,22 +36,25 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const TOKENS = [
-  'paper',
-  'sheet',
+  'bg',
+  'surface',
   'sunk',
-  'ink',
-  'graphite',
-  'faint',
+  'text',
+  'text-2',
+  'text-3',
   'rule',
   'rule-strong',
-  'pine',
-  'pine-hover',
-  'pine-wash',
-  'marker',
-  'marker-ink',
-  'marker-bar',
-  'redline',
-  'redline-wash'
+  'control',
+  'accent',
+  'accent-hover',
+  'accent-wash',
+  'coach-skill',
+  'coach-skill-wash',
+  'attention-wash',
+  'attention-ink',
+  'attention-bar',
+  'problem',
+  'problem-wash'
 ]
 
 export function Gallery() {
@@ -113,18 +116,22 @@ export function Gallery() {
         </Section>
 
         <Section title="Type">
-          <div
-            className="type-serif"
-            style={{ fontSize: 34, lineHeight: 1.1, fontWeight: 450, letterSpacing: '-0.012em' }}
-          >
-            Newsreader for titles and prose
+          <div className="type-display" style={{ fontSize: 'var(--text-3xl)', lineHeight: 'var(--leading-tight)' }}>
+            Fraunces, soft, for titles
           </div>
-          <p className="type-serif" style={{ fontSize: 16.5, lineHeight: 1.55, margin: '10px 0' }}>
-            Led the migration of the billing system and cut month-end close from six days to two.
+          <div
+            className="type-display"
+            style={{ fontSize: 'var(--text-xl)', lineHeight: 'var(--leading-tight)', marginTop: 8 }}
+          >
+            Acme · Staff Platform Engineer
+          </div>
+          <p style={{ fontSize: 'var(--text-md)', margin: '10px 0' }}>
+            Figtree for the interface and every message. Led the migration of the billing system and cut month-end close
+            from six days to two.
           </p>
           <p style={{ margin: 0 }}>
-            Schibsted Grotesk for the interface. <span style={{ color: 'var(--graphite)' }}>Secondary text.</span>{' '}
-            <span style={{ color: 'var(--faint)' }}>Tertiary text.</span>
+            <span style={{ color: 'var(--text-2)' }}>Secondary text.</span>{' '}
+            <span style={{ color: 'var(--text-3)' }}>Tertiary text.</span>
           </p>
         </Section>
 

@@ -3,22 +3,24 @@
   box-sizing: border-box;
 }
 
+/* Fraunces is set soft everywhere it appears; Figtree has no SOFT axis and ignores it. */
 html {
-  background: var(--paper);
+  background: var(--bg);
+  font-variation-settings: "SOFT" 100;
 }
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--paper);
-  color: var(--ink);
-  font: 14px/1.5 var(--ui);
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-md)/var(--leading) var(--font-ui);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 h1,
 h2,
 h3 {
-  font-family: var(--ui);
+  font-family: var(--font-ui);
 }
 .sr-only {
   position: absolute;
@@ -41,14 +43,15 @@ select {
   color: inherit;
 }
 a {
-  color: var(--pine);
+  color: var(--accent);
 }
 :focus-visible {
-  outline: 2px solid var(--pine);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 ::selection {
-  background: var(--pine-wash);
+  background: var(--accent-wash);
+  color: var(--text);
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -94,7 +97,7 @@ a {
 
 /* ───────── section head */
 .lede {
-  color: var(--graphite);
+  color: var(--text-2);
   margin: 0 0 28px;
   max-width: 56ch;
 }
@@ -108,8 +111,12 @@ a {
   margin: 0;
   flex: 1;
 }
-.type-serif {
-  font-family: var(--serif);
+/* Fraunces at SOFT 100: titles only. Body text is never set in the display face. */
+.type-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 /* ───────── phone width */

@@ -1,10 +1,10 @@
 .redline {
-  font-family: var(--serif);
+  font-family: var(--font-ui);
   font-size: 15px;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
-  color: var(--graphite);
+  color: var(--text-2);
 }
 .redline.clamp {
   display: -webkit-box;
@@ -13,24 +13,24 @@
   overflow: hidden;
 }
 .redline del {
-  color: var(--redline);
+  color: var(--problem);
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
 }
 .redline ins {
-  color: var(--ink);
+  color: var(--text);
   text-decoration: none;
-  background: var(--marker);
+  background: var(--attention-wash);
   border-radius: 2px;
-  box-shadow: 0 0 0 1px var(--marker);
+  box-shadow: 0 0 0 1px var(--attention-wash);
 }
 .redline del + ins,
 .redline ins + del {
   margin-left: 3px;
 }
 .redline .empty-val {
-  color: var(--faint);
+  color: var(--text-3);
   font-style: italic;
-  font-family: var(--ui);
+  font-family: var(--font-ui);
   font-size: 13px;
 }

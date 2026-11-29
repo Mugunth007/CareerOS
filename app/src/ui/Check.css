@@ -9,6 +9,6 @@
 .check input {
   width: 16px;
   height: 16px;
-  accent-color: var(--pine);
+  accent-color: var(--accent);
   margin: 0;
 }

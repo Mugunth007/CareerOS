@@ -3,15 +3,15 @@
   border-radius: var(--r-lg);
   padding: 36px;
   text-align: center;
-  color: var(--graphite);
+  color: var(--text-2);
 }
 .empty p {
   margin: 0 0 14px;
 }
 .empty-title {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-size: 18px;
-  color: var(--ink);
+  color: var(--text);
 }
 .empty .empty-body {
   max-width: 44ch;

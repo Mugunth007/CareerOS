@@ -14,11 +14,11 @@
   gap: 18px;
   padding: 20px 12px;
   border-right: 1px solid var(--rule);
-  background: var(--paper);
+  background: var(--bg);
 }
 .shell-main {
   min-width: 0;
-  background: var(--sheet);
+  background: var(--surface);
 }
 .who {
   display: flex;
@@ -34,8 +34,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--pine-wash);
-  color: var(--pine);
+  background: var(--accent-wash);
+  color: var(--accent);
   font-weight: 600;
   font-size: 13px;
 }
@@ -58,16 +58,16 @@
   min-height: 36px;
   padding: 0 10px;
   border-radius: var(--r-sm);
-  color: var(--graphite);
+  color: var(--text-2);
   text-decoration: none;
 }
 .nav a:hover {
   background: var(--sunk);
-  color: var(--ink);
+  color: var(--text);
 }
 .nav a[aria-current='page'] {
-  background: var(--sheet);
-  color: var(--ink);
+  background: var(--surface);
+  color: var(--text);
   box-shadow: 0 0 0 1px var(--rule);
   font-weight: 550;
 }
@@ -83,7 +83,7 @@
   flex: 1;
 }
 .nav .n {
-  color: var(--faint);
+  color: var(--text-3);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -94,8 +94,8 @@
   z-index: 60;
   padding: 8px 14px;
   border-radius: var(--r-sm);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--text);
+  color: var(--bg);
   text-decoration: none;
 }
 .skip-link:focus {
@@ -112,7 +112,7 @@
 /* focus moves to the page title after navigation; a pointer user gets a quiet underline, a keyboard user the ring */
 .shell-main h1:focus:not(:focus-visible) {
   outline: none;
-  text-decoration: underline 2px var(--pine);
+  text-decoration: underline 2px var(--accent);
   text-underline-offset: 6px;
 }
 

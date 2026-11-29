@@ -10,7 +10,7 @@
 .today-item {
   display: block;
   padding: 14px 4px;
-  color: var(--ink);
+  color: var(--text);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
