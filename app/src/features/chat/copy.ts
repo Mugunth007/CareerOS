@@ -420,6 +420,11 @@ export const nextContact = (contact: string, company: string) =>
   `Ask ${contact}, the contact you added, about the role at ${company}, or for a referral.`
 export const nextNetwork = (company: string) =>
   `Ask your own network who they know at ${company}. If nobody, an informational chat with someone there is next, and applying cold last.`
+/** Apply (not "with a referral"): the fit is strong enough to apply now; a word from someone inside still helps (#211). */
+export const nextApplyContact = (contact: string, company: string) =>
+  `Apply to ${company}, and tell ${contact}, the contact you added, so they can pass your name on.`
+export const nextApplyNetwork = (company: string) =>
+  `Ask who you know at ${company} first; a word from inside helps even here. Then apply, without waiting long for a reply.`
 export const NEXT_DEAL_BREAKER = 'Answer the question about a deal-breaker first: Read my fit asks it.'
 export const NEXT_READ = 'Read the fit once the deal-breakers are settled.'
 export const TAILOR = 'Tailor a resume'

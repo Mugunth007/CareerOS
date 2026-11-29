@@ -159,15 +159,16 @@ export function meanwhileSteps(targets: Target[]): [string, string, string] {
   const toApply = jobs.filter((t) => t.status === 'To apply' && t.tier !== 4)
   const apply = toApply[0]
   const contact = jobs.find((t) => t.contact?.trim())
-  const who = contact ?? toApply[1] ?? apply
   const applied = jobs.find((t) => t.status === 'Applied')
+  // The way in first (principle 7, #211): who you know at a company comes the week before applying there.
+  const first = contact ?? apply
   return [
-    apply ? meanwhileApply(titleOf(apply)) : MEANWHILE_LOOK,
     contact?.contact
       ? meanwhileContact(contact.contact.trim(), contact.company)
-      : who
-        ? meanwhileWho(who.company)
+      : first
+        ? meanwhileWho(first.company)
         : MEANWHILE_WHO,
+    apply ? meanwhileApply(titleOf(apply)) : MEANWHILE_LOOK,
     applied ? meanwhileFollow(applied.company) : MEANWHILE_FOLLOW
   ]
 }

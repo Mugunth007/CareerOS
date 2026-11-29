@@ -125,8 +125,8 @@ describe('a plan’s steps', () => {
   })
   it('keeps a fixed search step of each kind when no job fits', () => {
     expect(meanwhileSteps([aTarget({ status: 'Rejected' })])).toEqual([
-      'look at one new job and decide whether to apply.',
       'ask two or three people who they know at a company on your list.',
+      'look at one new job and decide whether to apply.',
       'follow up on any application with no reply after a week.'
     ])
   })
