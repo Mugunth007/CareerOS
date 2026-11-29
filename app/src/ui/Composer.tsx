@@ -23,6 +23,7 @@ export function Composer({
   picker,
   hint,
   onMention,
+  sendWith = 'enter',
   ref
 }: {
   /** The textarea's label, visually hidden, such as "Message". */
@@ -42,6 +43,8 @@ export function Composer({
   picker?: ReactNode
   hint?: ReactNode
   onMention?: () => void
+  /** 'enter': Enter sends and Shift+Enter starts a line. 'ctrl-enter': Ctrl+Enter (or Cmd+Enter) sends; Enter starts a line. */
+  sendWith?: 'enter' | 'ctrl-enter'
   /** The textarea, so a caller can return focus to it. */
   ref?: React.Ref<HTMLTextAreaElement>
 }) {
@@ -95,7 +98,9 @@ export function Composer({
           onChange(next)
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+          const mod = e.ctrlKey || e.metaKey
+          const sends = sendWith === 'enter' ? !e.shiftKey && !mod : mod
+          if (e.key === 'Enter' && sends && !e.nativeEvent.isComposing) {
             e.preventDefault()
             send()
           }

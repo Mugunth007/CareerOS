@@ -192,5 +192,21 @@ export const ENGLISH_PHRASES =
 /** The private note on a contact (PRD 11.1, decision C), the same words in a conversation and on Profile. */
 export const PRIVATE_NOTE = 'Private note'
 export const NEVER_TO_CLAUDE = 'Never sent to Claude, and never put in a draft.'
+/** After weeks away (PRD 6.7, #215): no overdue list, one way back in. */
+export const WELCOME_BACK = 'Welcome back.'
+export const PICK_UP = 'Pick up where you left off?'
+export const NOT_NOW = 'Not now'
+/** The keyboard map (PRD 12.1, #215), the same in a conversation and in Settings. Alt is Option on a Mac. */
+export const KEYMAP_TITLE = 'Keyboard shortcuts'
+export const KEYMAP_CLOSE = 'Close'
+export const KEYMAP = [
+  { keys: ['Ctrl', '/'], does: 'Show these shortcuts' },
+  { keys: ['Alt', 'L'], does: 'Go to the latest message' },
+  { keys: ['Alt', 'C'], does: 'Go to the latest card' },
+  { keys: ['Alt', 'N'], does: 'Go to the next card' },
+  { keys: ['Alt', 'P'], does: 'Go to the previous card' },
+  { keys: ['Alt', 'M'], does: 'Go to the message box' },
+  { keys: ['Alt', 'R'], does: 'Hear the latest message again' }
+]
 /** What "Show checks" is called, in a conversation's header and in Settings. */
 export const SHOW_CHECKS = 'Show checks'

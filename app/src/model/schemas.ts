@@ -212,7 +212,10 @@ const PrefsSchema = z.object({
   runway: z
     .string()
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-    .optional()
+    .optional(),
+  sendKey: z.enum(['enter', 'ctrl-enter']).optional(),
+  hear: z.enum(['complete', 'as-it-arrives']).optional(),
+  lastSeen: day.optional()
 })
 
 const coach = z.enum(['career', 'skill'])

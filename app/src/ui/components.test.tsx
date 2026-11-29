@@ -198,6 +198,7 @@ function ComposerHarness(props: {
   onSend?: (t: string) => void
   onStop?: () => void
   onMention?: () => void
+  sendWith?: 'enter' | 'ctrl-enter'
 }) {
   const [value, setValue] = useState('')
   return (
@@ -211,6 +212,7 @@ function ComposerHarness(props: {
       sendLabel="Send"
       stopLabel="Stop"
       onMention={props.onMention}
+      sendWith={props.sendWith}
     />
   )
 }
@@ -227,6 +229,16 @@ describe('Composer', () => {
     const enter = fireEvent.keyDown(box, { key: 'Enter' })
     expect(enter).toBe(false)
     expect(onSend).toHaveBeenCalledWith('Is Acme worth it?')
+  })
+  it('with Ctrl+Enter set, Enter adds a line and Ctrl+Enter or Cmd+Enter sends (#215)', () => {
+    const onSend = vi.fn()
+    render(<ComposerHarness onSend={onSend} sendWith="ctrl-enter" />)
+    const box = screen.getByLabelText('Message')
+    fireEvent.change(box, { target: { value: 'Two lines' } })
+    expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(true)
+    expect(onSend).not.toHaveBeenCalled()
+    fireEvent.keyDown(box, { key: 'Enter', metaKey: true })
+    expect(onSend).toHaveBeenCalledWith('Two lines')
   })
   it('does not send an empty message', () => {
     const onSend = vi.fn()

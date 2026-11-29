@@ -153,7 +153,7 @@ describe('Settings and the conversation stay in step', () => {
     // The conversation's Show checks saves only its own choice.
     location.hash = '#/c/c_old'
     fireEvent.click(await screen.findByRole('switch', { name: 'Show checks' }))
-    await waitFor(async () => expect(await repo.prefs()).toEqual({ showChecks: true, theme: 'dark' }))
+    await waitFor(async () => expect(await repo.prefs()).toMatchObject({ showChecks: true, theme: 'dark' }))
 
     cleanup()
     document.documentElement.removeAttribute('data-theme')

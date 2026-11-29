@@ -1,0 +1,32 @@
+.ui-keymap {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.ui-keymap-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--rule);
+}
+.ui-keymap dt {
+  white-space: nowrap;
+}
+.ui-keymap dd {
+  margin: 0;
+  color: var(--text-2);
+}
+.ui-keymap kbd {
+  display: inline-block;
+  min-width: 1.75em;
+  padding: 1px var(--space-1);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-align: center;
+}

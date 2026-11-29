@@ -233,6 +233,12 @@ export interface Prefs {
   hideDone?: boolean
   /** The month the person's money plan runs to, 'YYYY-MM', shown back only to them. */
   runway?: string
+  /** How a message is sent: Enter (Shift+Enter for a new line), or Ctrl+Enter, so Enter starts a new line (#215). */
+  sendKey?: 'enter' | 'ctrl-enter'
+  /** When a screen reader hears a coach's reply: once it is complete, or as it arrives (streamed text is 2.0b). */
+  hear?: 'complete' | 'as-it-arrives'
+  /** The last day the app was opened, 'YYYY-MM-DD', for "Welcome back" after weeks away. */
+  lastSeen?: string
 }
 export type Searching = 'us' | 'uk' | 'canada' | 'india' | 'australia' | 'elsewhere'
 export type Theme = 'system' | 'light' | 'dark'

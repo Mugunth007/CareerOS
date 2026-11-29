@@ -83,3 +83,15 @@ export const SUPPORT_ENGLISH_ONLY = ENGLISH_PHRASES
 export const ABOUT_COACHES = 'About the coaches'
 export const COACHES_ARE_CLAUDE =
   "The coaches are Claude, following CareerOS's instructions in roles such as Career coach and Skill coach. They aren't people."
+
+// Typing and listening (#215)
+export const TYPING = 'Typing and listening'
+export const SEND_WITH = 'Send a message with'
+export const SEND_ENTER = 'Enter'
+export const SEND_CTRL_ENTER = 'Ctrl+Enter'
+export const SEND_WITH_HINT = 'With Ctrl+Enter (Cmd+Enter on a Mac), Enter starts a new line instead.'
+export const HEAR = 'With a screen reader, hear a reply'
+export const HEAR_COMPLETE = 'When it is complete'
+export const HEAR_AS_IT_ARRIVES = 'As it arrives'
+export const HEAR_HINT = 'Replies arrive whole for now, so both work the same until replies are written as they arrive.'
+export const SHOW_SHORTCUTS = 'Show keyboard shortcuts'
