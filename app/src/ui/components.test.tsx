@@ -134,9 +134,7 @@ describe('Sentence', () => {
     addStylesheet('Checks.css')
     const { container, rerender } = render(
       <div data-checks="off">
-        <Sentence gutter="F1">
-          You led the Kafka migration.
-        </Sentence>
+        <Sentence gutter="F1">You led the Kafka migration.</Sentence>
       </div>
     )
     const gutter = () => container.querySelector('.ui-sentence-gutter') as HTMLElement
@@ -144,9 +142,7 @@ describe('Sentence', () => {
     expect(getComputedStyle(gutter()).display).toBe('none')
     rerender(
       <div data-checks="on">
-        <Sentence gutter="F1">
-          You led the Kafka migration.
-        </Sentence>
+        <Sentence gutter="F1">You led the Kafka migration.</Sentence>
       </div>
     )
     expect(getComputedStyle(gutter()).display).toBe('flex')
@@ -154,7 +150,11 @@ describe('Sentence', () => {
   })
 
   it('draws a general sentence in its own style, and hides its gutter word from screen readers', () => {
-    const { container } = render(<Sentence gutter="general" general>A STAR answer has four parts.</Sentence>)
+    const { container } = render(
+      <Sentence gutter="general" general>
+        A STAR answer has four parts.
+      </Sentence>
+    )
     const s = container.querySelector('.ui-sentence') as HTMLElement
     expect(s.classList.contains('general')).toBe(true)
     expect(s.querySelector('.ui-sentence-gutter')!.getAttribute('aria-hidden')).toBe('true')
@@ -163,7 +163,7 @@ describe('Sentence', () => {
 })
 
 describe('FactNumber', () => {
-  it('is a button named for its fact, in the fact\'s state', () => {
+  it("is a button named for its fact, in the fact's state", () => {
     const onOpen = vi.fn()
     render(<FactNumber n={2} state="unconfirmed" name="Fact: 2, Kafka migration. Needs your OK." onOpen={onOpen} />)
     const b = screen.getByRole('button', { name: 'Fact: 2, Kafka migration. Needs your OK.' })

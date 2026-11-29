@@ -171,7 +171,9 @@ describe('reading a job in a conversation', () => {
         'The read rests most on your role as Senior Product Manager, Monetization at Northwind Labs.'
       )
     ).toBeTruthy()
-    expect(within(log()).getByRole('button', { name: /^Checked against \d of your facts(, \d needs? your OK)?$/ })).toBeTruthy()
+    expect(
+      within(log()).getByRole('button', { name: /^Checked against \d of your facts(, \d needs? your OK)?$/ })
+    ).toBeTruthy()
 
     // One conversation for the job, under Jobs in the rail; the topic conversation keeps its own Job card.
     const convs = await jobConvs(repo)
@@ -370,7 +372,9 @@ describe('the job’s own conversation', () => {
     expect(
       within(log()).getByText(/The nearest you have to one of their asks: Led the migration to usage-based pricing/)
     ).toBeTruthy()
-    expect(within(log()).getByRole('button', { name: /^Checked against 1 of your facts, 1 needs your OK$/ })).toBeTruthy()
+    expect(
+      within(log()).getByRole('button', { name: /^Checked against 1 of your facts, 1 needs your OK$/ })
+    ).toBeTruthy()
   })
 
   it('removes a job from its card, with Undo putting it back', async () => {

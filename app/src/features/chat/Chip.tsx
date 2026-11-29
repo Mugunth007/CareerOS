@@ -11,10 +11,10 @@ function chipLabel(r: Rec): string {
   return short(labelOf(r))
 }
 /** A short id for a fact that is no longer in the profile. */
-export const gutterId = (id: Id) => id.slice(-4).toUpperCase()
+const gutterId = (id: Id) => id.slice(-4).toUpperCase()
 
 /** A fact's state as it is now: confirmed, needs your OK, or rejected (also used for a fact that was removed). */
-export function stateOf(id: Id, a: Pick<MessageActions, 'byId'>): FactState {
+function stateOf(id: Id, a: Pick<MessageActions, 'byId'>): FactState {
   const r = a.byId.get(id)
   if (!r || r.prov.review === 'rejected') return 'rejected'
   return r.prov.review === 'confirmed' ? 'confirmed' : 'unconfirmed'
@@ -44,7 +44,15 @@ export function Gutter({
         const state = stateOf(id, a)
         const label = r ? labelOf(r) : gutterId(id)
         const word = r ? STATE_WORDS[state] : STATE_WORDS.removed
-        return <FactNumber key={id} n={num(id)} state={state} name={factName(`${num(id)}, ${label}`, word)} onOpen={() => a.onFact(id)} />
+        return (
+          <FactNumber
+            key={id}
+            n={num(id)}
+            state={state}
+            name={factName(`${num(id)}, ${label}`, word)}
+            onOpen={() => a.onFact(id)}
+          />
+        )
       })}
     </>
   )
