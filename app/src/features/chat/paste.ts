@@ -11,10 +11,18 @@ export const isLink = (text: string): boolean => LINK.test(text.trim())
 /** The most links read as jobs from one message. */
 export const MAX_LINKS = 10
 
-/** The links in text that is several links and nothing else (one per line or space apart), or [] when it isn't. */
+/** A LinkedIn profile: read only through the profile import, which checks it is the person's own, never in a batch. */
+const isLinkedInProfile = (url: string) => /(?:^|\/\/|\.)linkedin\.com\/in\//i.test(url)
+
+/**
+ * The links in text that is several links and nothing else (one per line or space apart), or [] when it isn't.
+ * LinkedIn profile links are left out: a batch reads jobs.
+ */
 export function linksIn(text: string): string[] {
   const parts = text.trim().split(/\s+/).filter(Boolean)
-  return parts.length > 1 && parts.every((p) => LINK.test(p)) ? [...new Set(parts)] : []
+  return parts.length > 1 && parts.every((p) => LINK.test(p))
+    ? [...new Set(parts)].filter((p) => !isLinkedInProfile(p))
+    : []
 }
 
 // Words that head the sections of a job posting.
@@ -77,6 +85,19 @@ export function splitDraft(value: string, pasted: string[]): Block[] {
     if (i < 0) continue
     pastes.push(t)
     rest = `${rest.slice(0, i)}\n${rest.slice(i + t.length)}`
+  }
+  // A paste the person edited is still a paste: if most of its words are still in the message, the whole message
+  // is material, so changing one character never turns pasted text into the person's own words (#198).
+  for (const p of pasted) {
+    const t = p.trim()
+    if (t.length < 20 || pastes.includes(t)) continue
+    const theirs = new Set(t.toLowerCase().split(/\s+/))
+    const left = rest
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => theirs.has(w)).length
+    if (left >= theirs.size * 0.5)
+      return [{ kind: 'pasted', as: isLink(value.trim()) ? 'link' : 'text', text: value.trim() }]
   }
   let words = rest
     .replace(/[ \t]+/g, ' ')

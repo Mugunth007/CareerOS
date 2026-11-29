@@ -74,7 +74,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'mood-skip': 'Not now',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
-  'read-jobs': 'Read these as jobs',
+  'read-jobs': 'Read all (up to 10)',
   'draft-note': 'Draft a “who do you know?” note',
   'ask-skill-gap': 'Ask the Skill coach about a gap',
   'learn-first': 'What should I learn first?',
@@ -190,8 +190,13 @@ export const quoted = (q: string) => `“${q}”`
 export const NEW_CONVERSATION = 'New conversation'
 export const CONVERSATION = 'Conversation'
 export const MESSAGE = 'Message'
-export const PLACEHOLDER = 'Ask about a job, a skill or your next step'
-export const HINT = 'Enter to send · Shift+Enter for a new line · @ for a coach'
+export const PLACEHOLDER = 'Paste a job, or pick one of the steps above'
+export const HINT = 'Enter to send · Shift+Enter for a new line'
+/** Beside the composer when the person types about a visa, their health or a patient (PRD 6.3). */
+export const SENSITIVE_LINE = "What you type here is sent to Claude. Deal-breaker answers aren't."
+/** The words that show it: fixed, checked by code. */
+export const SENSITIVE_WORDS =
+  /\b(?:visa|sponsor\w*|immigration|green card|work permit|h-?1b|opt|patient|diagnos\w*|medical|health|disab\w*|pregnan\w*)\b/i
 export const SEND = 'Send'
 export const STOP = 'Stop'
 export const ATTACH = 'Attach a file'
