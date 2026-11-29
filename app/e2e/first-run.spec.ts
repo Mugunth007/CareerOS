@@ -4,8 +4,8 @@ import { fixture, fixturePath, seedScript } from './seed'
 const POSTING = fixture('postings/acme-senior-pm.txt')
 const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
 const log = (page: Page) => page.getByRole('log', { name: 'Conversation' })
-const reply = (page: Page, name: string) =>
-  log(page).getByRole('group', { name: 'Replies' }).last().getByRole('button', { name })
+/** Reply groups are named after the question they answer, so the newest button of that name is the one to press. */
+const reply = (page: Page, name: string) => log(page).getByRole('button', { name, exact: true }).last()
 
 /** "Add my resume" opens the file picker itself; the file chosen there is read in the conversation. */
 async function addResume(page: Page, file = 'jordan/resume.pdf') {
@@ -16,6 +16,7 @@ async function addResume(page: Page, file = 'jordan/resume.pdf') {
 /** Adds the Acme posting on Jobs and opens it. */
 async function addAcme(page: Page) {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Jobs/ }).click()
+  await page.getByText('Other ways', { exact: true }).click()
   await page.getByLabel('Paste the job posting').fill(POSTING)
   await page.getByRole('button', { name: 'Read pasted posting' }).click()
 }
@@ -26,19 +27,21 @@ test('a new person goes from Getting started to a tailored resume download', asy
 
   await expect(h1(page, 'Getting started')).toBeVisible()
   await expect(log(page).getByText('Before anything else, how are things right now?')).toBeVisible()
-  await reply(page, 'Just laid off').click()
+  await reply(page, 'Laid off or made redundant').click()
   await expect(log(page).getByText("I'm sorry. A layoff is a lot to take in")).toBeVisible()
-  await addResume(page)
+  await reply(page, 'United States').click()
 
-  // Facts found, then the First-week plan for a layoff.
-  await expect(log(page).getByText('Facts found')).toBeVisible()
+  // A layoff gets the First-week plan first; adding the resume is one of its steps.
   const plan = page.getByRole('list', { name: 'First-week plan' })
   await expect(plan).toBeVisible()
+  await addResume(page)
+  await expect(log(page).getByText('Facts found')).toBeVisible()
   await plan.getByRole('checkbox').first().check()
   await plan.getByRole('button', { name: 'Look at a job' }).click()
   await expect(log(page).getByText("Paste the job's link or the posting text here.")).toBeVisible()
 
-  // The posting pasted here is read as a job, in its own conversation: deal-breakers first, then the fit read.
+  // Choosing "Look at a job" was the choice, so the posting pasted next is read as a job without asking again, in its
+  // own conversation: deal-breakers first, then the fit read.
   const box = page.getByRole('textbox', { name: 'Message' })
   await box.focus()
   await page.evaluate((text) => {
@@ -48,13 +51,16 @@ test('a new person goes from Getting started to a tailored resume download', asy
   }, POSTING)
   await box.fill(POSTING)
   await box.press('Enter')
-  await reply(page, 'Read this as a job').click()
   await expect(h1(page, 'Acme · Senior Product Manager, Payments')).toBeVisible()
-  for (let i = 0; i < 3; i++) {
-    const question = log(page).locator('.ui-card').filter({ hasText: 'Question for you' }).nth(i)
-    await question.getByRole('button', { name: /^Yes: / }).click()
-    await expect(question.getByText('You said: Yes.')).toBeVisible()
-  }
+  // The job's questions come together in one card; each answer is pressed in its own group.
+  const asks = log(page).getByRole('group', { name: 'What Acme asks first' })
+  await asks.getByRole('button', { name: 'No: Will you need them to sponsor you?' }).click()
+  for (const ask of [
+    'Legally authorized to work in the United States without sponsorship',
+    'Acme lists this: Chicago, IL (hybrid, 2 days in office)',
+    'Acme pays $150,000 - $180,000 plus bonus'
+  ])
+    await asks.getByRole('button', { name: `Yes: ${ask}`, exact: true }).click()
   const fit = log(page).locator('.ui-card').filter({ hasText: 'Deal-breakers, checked first' })
   await expect(fit.getByText('Apply, with a referral')).toBeVisible()
   await expect(
@@ -74,12 +80,13 @@ test('a new person goes from Getting started to a tailored resume download', asy
   ])
   expect(download.suggestedFilename()).toBe('Jordan-Rivera-Acme-resume.docx')
 
-  // The home address now opens the most recent conversation, the job's; Getting started kept the plan's tick.
+  // With a job saved, the home address opens Jobs, the daily surface (#209); Getting started kept the plan's tick.
   // (In-app: the dev runtime keeps its store in memory, so a reload would start empty.)
   await page.evaluate(() => {
     location.hash = ''
   })
-  await expect(h1(page, 'Acme · Senior Product Manager, Payments')).toBeVisible()
+  await expect(h1(page, 'Jobs')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3, name: 'Acme · Senior Product Manager, Payments' })).toBeVisible()
   await page
     .getByRole('navigation', { name: 'Conversations' })
     .getByRole('link', { name: /Getting started/ })
@@ -94,7 +101,8 @@ test('with Claude unavailable, the conversation says so and everything can be do
   await page.goto('/')
 
   await expect(h1(page, 'Getting started')).toBeVisible()
-  await reply(page, 'Not now').click()
+  await reply(page, 'Something else').click()
+  await reply(page, 'United States').click()
   await addResume(page)
   await expect(log(page).getByText(notice)).toBeVisible()
   await reply(page, 'Open Profile').click()
@@ -124,6 +132,7 @@ test('a new person sees a checked resume and a Skip in the sample, with Claude o
 
   await expect(h1(page, 'Getting started')).toBeVisible()
   await reply(page, 'Changing fields').click()
+  await reply(page, 'United States').click()
   await reply(page, 'See a sample first').click()
 
   await expect(page).toHaveURL(/#\/sample$/)
