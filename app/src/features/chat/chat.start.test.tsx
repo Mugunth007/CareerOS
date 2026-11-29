@@ -81,6 +81,8 @@ describe('Getting started: how are you', () => {
     const buttons = within(replies()).getAllByRole('button')
     expect(buttons.map((b) => b.textContent)).toEqual(WELCOME.map(([label]) => label))
     expect(buttons.every((b) => b.getAttribute('aria-pressed') !== 'true')).toBe(true)
+    // No default: none is drawn as the first choice.
+    expect(buttons.some((b) => b.classList.contains('primary'))).toBe(false)
     // Every coach message says who wrote it: these words are CareerOS's own, filled in from the person's facts.
     expect(within(log()).getAllByText('Written by CareerOS from your facts').length).toBeGreaterThan(0)
     // No starter prompts: the welcome's replies are the way in.
