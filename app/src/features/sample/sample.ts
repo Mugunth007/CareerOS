@@ -3,6 +3,7 @@ import { assessFit, type FitAnswer } from '../../ai/tasks/assessFit'
 import { writeResume, type LeftOut } from '../../ai/tasks/writeResume'
 import { arrange, type Arranged } from '../../export/resumeModel'
 import type { FitRead, Rec, ResumeDoc, Target } from '../../model/types'
+import { SAMPLE_PEOPLE, type SamplePerson } from './samplePeople'
 import {
   APPLY_FIT_ANSWER,
   APPLY_RESUME_ANSWER,
@@ -23,8 +24,8 @@ export interface Sample {
   jobs: SampleJob[]
 }
 
-const fitFor = (target: Target, raw: unknown): FitAnswer => {
-  const out = checkAnswer(assessFit, raw, { target, records: SAMPLE_RECORDS, direction: null })
+const fitFor = (target: Target, raw: unknown, records: Rec[] = SAMPLE_RECORDS): FitAnswer => {
+  const out = checkAnswer(assessFit, raw, { target, records, direction: null })
   if (!out) throw new Error(`sample fit for ${target.id} does not match the schema`)
   return out
 }
@@ -57,3 +58,16 @@ export function buildSample(): Sample {
     ]
   }
 }
+
+/** Someone like me (PRD 6.2): one made-up person and one job, the fit read checked like a real answer. */
+export interface OtherSample {
+  id: SamplePerson['id']
+  records: Rec[]
+  jobs: SampleJob[]
+}
+export const buildOthers = (): OtherSample[] =>
+  SAMPLE_PEOPLE.map((p) => ({
+    id: p.id,
+    records: p.records,
+    jobs: [{ target: p.target, fit: fitFor(p.target, p.fit, p.records) }]
+  }))
