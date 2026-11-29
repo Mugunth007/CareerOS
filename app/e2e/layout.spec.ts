@@ -85,7 +85,7 @@ test('first run step one and step two lay their buttons out apart', async ({ pag
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'What are you looking for?' })).toBeVisible()
   expect(await buttonsApart(page)).toBeGreaterThan(0)
-  await expect(page.getByRole('button', { name: 'Set up later' })).toHaveCSS('color', 'rgb(93, 103, 99)')
+  await expect(page.getByRole('button', { name: 'Set up later' })).toHaveCSS('color', 'rgb(86, 93, 115)') // --text-2
   await layoutHolds(page)
 
   await page.getByRole('button', { name: 'Skip for now' }).click()
