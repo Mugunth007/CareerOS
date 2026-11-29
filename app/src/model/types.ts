@@ -251,6 +251,9 @@ export type ReplyId =
   | 'draft-informational'
   | 'draft-follow-up'
   | 'see-flags'
+  // When a job couldn't be read: read it again, or paste the posting's text instead of the link.
+  | 'try-again'
+  | 'paste-instead'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string

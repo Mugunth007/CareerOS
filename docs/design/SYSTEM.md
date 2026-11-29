@@ -161,7 +161,8 @@ The words follow the house style already used in 1.x copy: plain English, short 
 - **Status lines name the step:** "Reading the Acme posting…", never "Thinking…".
 - **Coaches are role names:** "Career coach", never a personal name. The info panel says it is Claude following CareerOS's instructions.
 - **No exclamation marks, no praise for using the app, no urgency that isn't real.**
-- **Errors** say what happened and what to do, in place, with Retry.
+- **Errors** say what happened and what to do, in place, with "Try again". The buttons match the advice: a link that couldn't be read offers "Try again" and "Paste the text instead", never a button that sends the person somewhere the advice didn't mention (#195).
+- **When the coach can't answer**, it says so in one line and offers narrower questions as buttons, never "try rephrasing".
 
 ### Tone rule for fixed copy (#193)
 

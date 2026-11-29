@@ -490,9 +490,21 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           if (total === 1) {
             set({ step: null, stoppable: false })
             if ('text' in r) {
+              // When Claude couldn't read it, offer to read it again and the way round it, tied to what was pasted.
+              const about = [...(get().conv?.messages ?? [])]
+                .reverse()
+                .find((m) => m.from === 'person' && m.blocks.some((b) => b.kind === 'pasted'))?.id
+              // A link that failed (the page, or Claude reading it) can be read again or pasted as text instead.
+              const retry = r.byHand || 'url' in job
+              const options: ReplyId[] = !retry
+                ? ['open-jobs']
+                : 'url' in job
+                  ? ['try-again', 'paste-instead', 'open-jobs']
+                  : ['try-again', 'open-jobs']
               await coachSays(say(r.text, ...(r.byHand ? [READ_FAILED_HOW] : [])), {
                 kind: 'replies',
-                options: ['open-jobs']
+                options,
+                ...(about && retry ? { about } : {})
               })
               return
             }

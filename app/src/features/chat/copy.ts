@@ -40,9 +40,11 @@ export const SKILL_HELLO = "I'm the Skill coach. I help with your skills, the ga
 export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
-export const NOT_YET = "I can't answer open questions yet. That arrives in a later update of CareerOS."
+export const NOT_YET = "I can't answer open questions yet. Try one of these instead."
 export const ADD_RESUME_HOW =
   "Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself."
+/** After a link couldn't be read: the way round it, which the reply below it does. */
+export const PASTE_TEXT_INSTEAD = "Copy the posting's text from the page and paste it here. I'll read it as a job."
 export const PASTE_A_JOB = "Paste the job's link or the posting text here. Nothing is read until you choose."
 export const OPEN_LATER = 'Open questions and advice from the coaches arrive in a later update.'
 export const SAW_LINK = "That's a link. I won't open it until you say what it is."
@@ -83,7 +85,9 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'nobody-yet': 'Nobody yet',
   'draft-informational': 'Draft an informational-interview request',
   'draft-follow-up': 'Draft a follow-up',
-  'see-flags': 'What will a recruiter notice?'
+  'see-flags': 'What will a recruiter notice?',
+  'try-again': 'Try again',
+  'paste-instead': 'Paste the text instead'
 }
 
 // ───────── Getting started (the first run as a conversation)

@@ -110,6 +110,18 @@ const fitRead = (over: Partial<FitRead> = {}): FitRead => ({
 })
 
 describe('reading a job in a conversation', () => {
+  it('offers Try again and Paste the text instead when a link can’t be read, and the advice matches the button', async () => {
+    await boot('#/c/new')
+    await screen.findByRole('log', { name: 'Conversation' })
+    send('https://nowhere.example.test/jobs/1')
+    fireEvent.click(await within(log()).findByRole('button', { name: 'Read this job' }))
+    const again = await within(log()).findByRole('button', { name: 'Try again' }, { timeout: 3000 })
+    expect(again).toBeTruthy()
+    expect(within(log()).getByRole('button', { name: 'Open Jobs' })).toBeTruthy()
+    fireEvent.click(within(log()).getByRole('button', { name: 'Paste the text instead' }))
+    expect(await within(log()).findByText(/Copy the posting's text from the page and paste it here/)).toBeTruthy()
+  })
+
   it('reads a pasted posting as a job, opens its own conversation, asks the deal-breakers first, then reads the fit', async () => {
     const { repo, asked } = await boot('#/c/new', { direction: FLOOR })
     await screen.findByRole('log', { name: 'Conversation' })
