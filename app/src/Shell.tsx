@@ -152,6 +152,7 @@ export function Shell({
             coach={coachFrom(shown.coach)}
             job={shown.job}
             readFit={shown.fit}
+            draftFollowUp={shown.followUp}
             onWrite={onWrite}
           />
         )

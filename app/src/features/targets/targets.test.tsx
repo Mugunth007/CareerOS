@@ -109,7 +109,7 @@ describe('the list', () => {
     ])
     await screen.findByText('Globex · Old')
     expect(screen.getAllByText('Posted over 3 weeks ago')).toHaveLength(1)
-    expect(screen.getByText('Globex · Old').closest('.entry')!.textContent).toContain('Posted over 3 weeks ago')
+    expect(screen.getByText('Globex · Old').closest('.job')!.textContent).toContain('Posted over 3 weeks ago')
   })
 
   it('shows an empty state with no targets', async () => {

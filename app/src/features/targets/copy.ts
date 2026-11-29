@@ -46,6 +46,22 @@ export const INTRO =
 export const ADD_A_JOB = 'Add a job'
 export const CLOSE = 'Close'
 export const NO_JOBS = 'No jobs yet'
+/** The page's lede once there are jobs. "To apply" and "to skip" count only jobs still to apply for. */
+export const jobsSummary = (n: number, apply: number, skip: number) =>
+  `${n === 1 ? '1 job' : `${n} jobs`} · ${apply} to apply · ${skip} to skip`
+export const ALSO_IN_CHAT = 'You can also paste a link or a posting into a conversation, and the coach reads it there.'
+// The filter by verdict, for this visit only.
+export const FILTER = 'Show jobs'
+export const FILTER_ALL = 'All'
+export const FILTER_LABELS = {
+  apply: 'Apply',
+  'apply-with-referral': 'Apply with a referral',
+  skip: 'Skip',
+  none: 'No verdict yet'
+} as const
+export const filterCount = (label: string, n: number) => `${label} (${n})`
+export const NONE_HERE = 'No jobs here'
+export const NONE_HERE_HINT = 'Pick All to see every job.'
 export const NO_JOBS_HINT =
   'Add a link or paste a posting above. Each job gets a tier, a reason, one next step and a status.'
 
@@ -64,7 +80,14 @@ export const ROLE = 'Role'
 export const SAVE_JOB = 'Save this job'
 export const CANCEL = 'Cancel'
 
-// TargetRow
+// TargetRow: one job's card
+export const NOT_READ = 'Not read yet'
+export const questionsFor = (n: number) => (n === 1 ? '1 question for you' : `${n} questions for you`)
+export const appliedOn = (day: string) => `Applied on ${day}`
+export const contactIs = (name: string) => `Contact: ${name}`
+export const OPEN = 'Open'
+export const openJob = (title: string) => `Open ${title}`
+export const EDIT = 'Edit'
 export const TIER_LABEL: Record<ReqTier, string> = {
   gate: 'Must have',
   core: 'Core',

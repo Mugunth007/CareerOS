@@ -79,6 +79,7 @@ import {
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany } from './drafts'
+import { tickCard } from './plans'
 import {
   START_ID,
   guidedEngine,
@@ -198,6 +199,8 @@ export interface ChatOptions {
   job?: Id
   /** With `job`: read its fit once it is open. */
   fitOnOpen?: boolean
+  /** With `job`: draft a follow-up once it is open, as "Draft a follow-up" does. */
+  followUpOnOpen?: boolean
   /** Today, for counting years from dates. */
   today?: () => Date
 }
@@ -581,6 +584,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             await openJob(opts.job)
             set({ loaded: true, loadError: false })
             if (opts.fitOnOpen && get().saved) void get().readFit(opts.job)
+            else if (opts.followUpOnOpen && get().saved) void get().ask('draft-follow-up')
             return
           }
           const stored = id ? await repo.chats.get(id) : null
@@ -698,9 +702,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         }),
       setPlanItem: (messageId, item, done) =>
         changeCard(messageId, (b) => {
-          if (b.card.type !== 'first-week') return null
-          const rest = b.card.done.filter((d) => d !== item)
-          return { kind: 'card', card: { type: 'first-week', done: done ? [...rest, item] : rest } }
+          const card = b.card.type === 'first-week' ? tickCard(b.card, item, done) : null
+          return card ? { kind: 'card', card } : null
         }),
       dismissWellbeing: (messageId) =>
         changeCard(messageId, (b) =>
@@ -868,9 +871,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         ),
       setPlanStep: (messageId, step, done) =>
         changeCard(messageId, (b) => {
-          if (b.card.type !== 'plan') return null
-          const rest = b.card.done.filter((d) => d !== step)
-          return { kind: 'card', card: { ...b.card, done: done ? [...rest, step].sort() : rest } }
+          const card = b.card.type === 'plan' ? tickCard(b.card, String(step), done) : null
+          return card ? { kind: 'card', card } : null
         }),
       removePlan: (messageId, removed) =>
         changeCard(messageId, (b) => {

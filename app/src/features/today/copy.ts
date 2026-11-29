@@ -31,6 +31,24 @@ export const decideLate = (company: string) => `Check in with ${company} about t
 export const afterNo = (company: string) => `${company} said no this time. If you'd like, ask them for feedback`
 
 export const TODAY = 'Today'
+export const LEDE = 'What is waiting for you, from your jobs, your plans and your facts. Take it one thing at a time.'
+// The sections, in the order they are shown.
+export const DUE = "What's due"
+export const DRAFT_FOLLOW_UP = 'Draft the follow-up'
+export const draftFollowUpFor = (title: string) => `Draft the follow-up for ${title}`
+export const QUESTIONS = 'Questions waiting'
+export const QUESTIONS_HINT = 'Only you can answer these. Each answer carries over to other jobs that ask the same.'
+export const ANSWER = 'Answer'
+export const answerFor = (title: string) => `Answer the questions for ${title}`
+export const PLANS = "This week's plan"
+export const inConversation = (title: string) => `From the conversation ${title}`
+export const OPEN_CONVERSATION = 'Open the conversation'
+export const openConversation = (plan: string) => `Open the conversation with ${plan}`
+export const FACTS = 'Facts waiting for you'
+export const factsWaiting = (n: number) =>
+  n === 1 ? '1 fact is waiting for you to confirm it.' : `${n} facts are waiting for you to confirm them.`
+export const OPEN_PROFILE = 'Open Profile'
+export const NEXT_STEPS = 'Next steps on your jobs'
 export const NOTHING_NEEDED = 'Nothing needs you right now.'
 export const NO_JOBS = "Add a job you're aiming for"
 export const ADD_A_JOB = 'Add a job'

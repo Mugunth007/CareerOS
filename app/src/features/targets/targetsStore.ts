@@ -1,7 +1,7 @@
 import { createStore } from 'zustand'
 import { aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
-import type { Id, Target } from '../../model/types'
+import type { Contact, Direction, EligibilityAnswer, FitRead, Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { READING, SAVE_FAILED, STEP_FAILED } from '../messages'
@@ -29,6 +29,13 @@ export interface Pending {
 }
 export interface TargetsState extends AsyncSlice<Notice | null> {
   targets: Target[]
+  /** What each job's verdict is drawn from (domain/dealBreakers.ts jobVerdict): the latest fit read of each job, ... */
+  fits: Map<Id, FitRead>
+  /** ... the records, the person's answers and direction, and their contacts (for the contact at each company). */
+  records: Rec[]
+  answers: EligibilityAnswer[]
+  direction: Direction | null
+  contacts: Contact[]
   /** The first read failed: the screen says so and offers to try again. */
   loadError: boolean
   /** Claude is reading a posting. Row edits do not set this. */
@@ -47,7 +54,31 @@ export interface TargetsState extends AsyncSlice<Notice | null> {
 
 export function createTargetsStore(repo: Repo, rt: Runtime) {
   return createStore<TargetsState>()((set, get) => {
-    const refresh = async () => set({ targets: sortTargets(await repo.targets.all()), loaded: true, loadError: false })
+    const refresh = async () => {
+      const [targets, reads, records, answers, direction, contacts] = await Promise.all([
+        repo.targets.all(),
+        repo.fitReads.all(),
+        repo.records.all(),
+        repo.answers(),
+        repo.direction(),
+        repo.contacts.all()
+      ])
+      const fits = new Map<Id, FitRead>()
+      for (const f of reads) {
+        const had = fits.get(f.targetId)
+        if (!had || f.createdAt > had.createdAt) fits.set(f.targetId, f)
+      }
+      set({
+        targets: sortTargets(targets),
+        fits,
+        records,
+        answers,
+        direction,
+        contacts,
+        loaded: true,
+        loadError: false
+      })
+    }
 
     const ctx = { set, refresh, saveFailed: SAVE_FAILED }
     // Runs a write. A failed save says so, and the screen is re-read so it matches what is stored.
@@ -85,6 +116,11 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
     return {
       ...asyncSlice(set),
       targets: [],
+      fits: new Map(),
+      records: [],
+      answers: [],
+      direction: null,
+      contacts: [],
       loadError: false,
       reading: false,
       savingId: null,

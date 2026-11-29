@@ -3,15 +3,40 @@ import { Plus } from 'lucide-react'
 import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
-import { Button, Empty, EntryList, focusSoon } from '../../ui'
+import { contactNameAt } from '../../domain/contacts'
+import { jobVerdict, type JobVerdict } from '../../domain/dealBreakers'
+import type { Id, Verdict } from '../../model/types'
+import { Button, Empty, PageHeader, Segmented, focusSoon } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { AddTarget } from './AddTarget'
 import { TargetRow } from './TargetRow'
-import { ADD_A_JOB, ADD_JOB, CLOSE, INTRO, JOBS, NO_JOBS, NO_JOBS_HINT, TIER_HEADINGS } from './copy'
+import {
+  ADD_A_JOB,
+  ADD_JOB,
+  ALSO_IN_CHAT,
+  CLOSE,
+  FILTER,
+  FILTER_ALL,
+  FILTER_LABELS,
+  INTRO,
+  JOBS,
+  NONE_HERE,
+  NONE_HERE_HINT,
+  NO_JOBS,
+  NO_JOBS_HINT,
+  TIER_HEADINGS,
+  filterCount,
+  jobsSummary
+} from './copy'
 import { createTargetsStore } from './targetsStore'
 import './targets.css'
 import { SaveError } from '../SaveError'
+
+/** Which jobs the page shows, by verdict, for this visit only. "none" is a job with no verdict yet. */
+type Filter = 'all' | Verdict | 'none'
+const KINDS = ['apply', 'apply-with-referral', 'skip', 'none'] as const
+const kindOf = (v: JobVerdict) => v.verdict ?? 'none'
 
 export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Repo; rt: Runtime; today?: () => Date }) {
   const [store] = useState(() => createTargetsStore(repo, rt))
@@ -43,19 +68,34 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
     return ok
   }
 
+  const [filter, setFilter] = useState<Filter>('all')
   const now = today()
+  // One verdict for each job, as on every screen: deal-breakers first, then the latest fit read.
+  const verdicts = new Map<Id, JobVerdict>(
+    s.targets.map((t) => [t.id, jobVerdict(t, s.fits.get(t.id), s.records, s.answers, s.direction, now)])
+  )
+  const verdictOf = (id: Id) => verdicts.get(id)!
+  const count = (k: Filter) => s.targets.filter((t) => kindOf(verdictOf(t.id)) === k).length
+  const stillToApply = s.targets.filter((t) => t.status === 'To apply')
+  const toApply = stillToApply.filter((t) =>
+    ['apply', 'apply-with-referral'].includes(verdictOf(t.id).verdict ?? '')
+  ).length
+  const toSkip = stillToApply.filter((t) => verdictOf(t.id).verdict === 'skip').length
+  const shown = s.targets.filter((t) => filter === 'all' || kindOf(verdictOf(t.id)) === filter)
   return (
     <main ref={page} className="page targets">
-      <div className="targets-head">
-        <h1>{JOBS}</h1>
-        {!open && (
-          <Button ref={opener} variant="primary" aria-expanded={false} onClick={() => setAdding(true)}>
-            <Plus size={16} aria-hidden /> {ADD_JOB}
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title={JOBS}
+        lede={s.targets.length ? jobsSummary(s.targets.length, toApply, toSkip) : INTRO}
+        actions={
+          !open && (
+            <Button ref={opener} variant="primary" aria-expanded={false} onClick={() => setAdding(true)}>
+              <Plus size={16} aria-hidden /> {ADD_JOB}
+            </Button>
+          )
+        }
+      />
       {s.loadError && <LoadFailed onRetry={() => void s.load()} />}
-      <p className="lede">{INTRO}</p>
 
       <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {open && (
@@ -71,6 +111,7 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
             onDetails={(c, r) => added(s.saveDetails(c, r))}
             onCancelDetails={s.cancelDetails}
           />
+          <p className="hint">{ALSO_IN_CHAT}</p>
           {adding && s.targets.length > 0 && (
             <div className="row-start">
               <Button
@@ -88,19 +129,33 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
       )}
 
       {s.loaded && s.targets.length === 0 && <Empty title={NO_JOBS}>{NO_JOBS_HINT}</Empty>}
+      {s.targets.length > 0 && (
+        <Segmented<Filter>
+          label={FILTER}
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { id: 'all', label: FILTER_ALL },
+            ...KINDS.map((k) => ({ id: k, label: filterCount(FILTER_LABELS[k], count(k)) }))
+          ]}
+        />
+      )}
+      {s.targets.length > 0 && shown.length === 0 && <Empty title={NONE_HERE}>{NONE_HERE_HINT}</Empty>}
       {([1, 2, 3, 4] as const).map((tier) => {
-        const rows = s.targets.filter((t) => t.tier === tier)
+        const rows = shown.filter((t) => t.tier === tier)
         return (
           rows.length > 0 && (
             <section className="tier-section" key={tier} aria-label={TIER_HEADINGS[tier]}>
               <div className="section-head">
                 <h2>{TIER_HEADINGS[tier]}</h2>
               </div>
-              <EntryList>
+              <ul className="job-list">
                 {rows.map((t) => (
                   <TargetRow
                     key={t.id}
                     target={t}
+                    verdict={verdictOf(t.id)}
+                    contact={contactNameAt(t, s.contacts)}
                     today={now}
                     saving={s.savingId === t.id}
                     onEdit={(edit) => void s.edit(t.id, edit)}
@@ -108,7 +163,7 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
                     onOpen={(u) => rt.openExternal(u)}
                   />
                 ))}
-              </EntryList>
+              </ul>
             </section>
           )
         )

@@ -54,7 +54,10 @@ it('has the heading Today and lists each action as a link to where it happens', 
   expect(screen.getByRole('link', { name: 'Read the fit for Product lead at Acme' }).getAttribute('href')).toBe(
     '#/targets/a'
   )
-  expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(3)
+  // Each kind of step is in its own section now: the fact first, then the two job steps.
+  const items = (name: string) => within(screen.getByRole('region', { name })).getAllByRole('listitem')
+  expect(items('Facts waiting for you')).toHaveLength(1)
+  expect(items('Next steps on your jobs')).toHaveLength(2)
 })
 
 it('says nothing needs you when there are jobs and no actions', async () => {
