@@ -13,9 +13,15 @@ export const CAREER_SCOPE = 'Jobs, networking, resume, the first week'
 export const SKILL_SCOPE = 'Skills, gaps across jobs, learning plans'
 export const INTERVIEW_NOTE = 'Coming in 2.1'
 export const aboutCoach = (name: string) => `About the ${name}`
-/** The info panel: a coach is Claude following CareerOS's instructions, never a person. */
+/**
+ * The info panel: who writes what (design decision 4). Until the coach runtime ships, the coach's words are templates
+ * set by CareerOS; Claude only reads the person's resume, links and each job's fit. It is never a person.
+ */
 export const notAPerson = (name: string) =>
-  `This is Claude, following CareerOS's instructions in the role of a ${name.toLowerCase()}. It isn't a person.`
+  `The ${name.toLowerCase()} isn't a person. Its words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it.`
+/** The quiet footer on each coach message: who wrote it. */
+export const BY_CAREEROS = 'Written by CareerOS from your facts'
+export const BY_CLAUDE = 'Claude read this, then code checked it'
 export const CAREER_LEADS = [
   'Leads: the first week, jobs and fit, networking, follow-ups, resume and LinkedIn, screen prep and stories.',
   'Hands over: skills and learning plans, to the Skill coach.'

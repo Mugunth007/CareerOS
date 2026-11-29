@@ -11,6 +11,7 @@ export function CoachMessage({
   initial,
   onInfo,
   infoLabel,
+  source,
   children
 }: {
   /** The coach id, which sets the colour scope (coach.css). Career is the default. */
@@ -20,6 +21,8 @@ export function CoachMessage({
   onInfo?: () => void
   /** Required with onInfo: the info button has no visible text. */
   infoLabel?: string
+  /** Who wrote this message, in a quiet footer: "Written by CareerOS from your facts", or "Claude read this…". */
+  source?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -35,6 +38,7 @@ export function CoachMessage({
           )}
         </div>
         <div className="ui-msg-content">{children}</div>
+        {source && <p className="ui-msg-source">{source}</p>}
       </div>
     </div>
   )

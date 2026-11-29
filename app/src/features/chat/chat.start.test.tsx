@@ -40,6 +40,10 @@ const attach = (text = resume, name = 'resume.txt') =>
   })
 const factsCard = async () => {
   const kicker = await screen.findByText('Facts found', {}, { timeout: 3000 })
+  // A message that shows what Claude read says so in its footer.
+  expect(kicker.closest('.ui-coach-msg')!.querySelector('.ui-msg-source')!.textContent).toBe(
+    'Claude read this, then code checked it'
+  )
   return kicker.closest('.ui-card') as HTMLElement
 }
 const announcer = () => screen.getByTestId('announcer')
@@ -54,6 +58,8 @@ describe('Getting started: how are you', () => {
         .getAllByRole('button')
         .map((b) => b.textContent)
     ).toEqual(['Just laid off', 'Been searching a while', 'Changing fields', 'Not now'])
+    // Every coach message says who wrote it: these words are CareerOS's own, filled in from the person's facts.
+    expect(within(log()).getAllByText('Written by CareerOS from your facts').length).toBeGreaterThan(0)
     // No starter prompts: the welcome's replies are the way in.
     expect(screen.queryByRole('group', { name: 'Suggestions' })).toBeNull()
     expect(await repo.chats.list()).toEqual([])

@@ -39,7 +39,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 | Component | For | Props | States | Accessibility |
 |---|---|---|---|---|
 | `Avatar` | A coach's initial | `initial`, `coach`, `size` sm \| md \| lg, `label` | per coach | Decorative (`aria-hidden`) unless given a `label`, for when no name is shown beside it. |
-| `CoachMessage` | A coach's turn | `coach`, `name`, `initial`, `onInfo`, `infoLabel`, children | with or without the info button | The name is text; the info button needs `infoLabel`. Put it in a `role="log"` conversation. |
+| `CoachMessage` | A coach's turn | `coach`, `name`, `initial`, `onInfo`, `infoLabel`, `source`, children | with or without the info button | The name is text; the info button needs `infoLabel`. `source` is the quiet footer saying who wrote it ("Written by CareerOS from your facts" or "Claude read this, then code checked it"). Put it in a `role="log"` conversation. |
 | `Bubble` | Text inside a coach message | children | | 4px top-left corner, from the avatar. |
 | `UserMessage` | The person's own words | children | | Accent bubble on the right, 4px bottom-right corner. |
 | `PastedBlock` | Pasted text or a link | `label`, `mono`, children | text, link (mono) | A grey quoted block, never a bubble: pasted material is not the person's own words. Long URLs wrap. |

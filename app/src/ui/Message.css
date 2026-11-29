@@ -157,3 +157,10 @@
     max-width: 88%;
   }
 }
+
+/* Who wrote this message: quiet, after everything else, never louder than the content. */
+.ui-msg-source {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
