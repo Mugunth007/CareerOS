@@ -212,7 +212,9 @@ export const PASTE_TOO_LONG =
   "That's too long to keep in a conversation. Paste a shorter part, or add it on Profile or Jobs."
 
 // ───────── checks
-export const checkedAgainst = (n: number) => `Checked against ${n} of your facts`
+/** The line that ends a message: what it was checked against, and how many of those facts still need the person's OK. */
+export const checkedAgainst = (n: number, needsOk = 0) =>
+  `Checked against ${n} of your facts` + (needsOk ? `, ${needsOk} ${needsOk === 1 ? 'needs' : 'need'} your OK` : '')
 export const CHECKED_TITLE = 'How this was checked'
 export const CHECKS_EXPLAINED =
   'Every sentence about you is checked against your facts before it shows. A sentence that fails is left out, and you see that it was.'

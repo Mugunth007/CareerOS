@@ -20,7 +20,7 @@ import { DirectionCard, FactsFoundCard, FirstWeekCard, WellbeingCard } from './C
 import { BatchCard, FitCard, JobCard, QuestionCard } from './JobCards'
 import { BridgeCard, GapsCard, HandoverCard, PlanCard } from './SkillCards'
 import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
-import { Chip, gutterId, short } from './Chip'
+import { Chip, Gutter, needsOk, numberer, short } from './Chip'
 import { coachOf } from './coaches'
 import {
   ADDED_KIND,
@@ -56,7 +56,8 @@ function SourceCard({ sourceId, a }: { sourceId: Id; a: MessageActions }) {
 
 function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'coach' }; a: MessageActions }) {
   switch (block.kind) {
-    case 'sentences':
+    case 'sentences': {
+      const num = numberer()
       return (
         <>
           {block.items.length > 0 && (
@@ -65,8 +66,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
                 {block.items.map((s, i) => (
                   <Sentence
                     key={i}
-                    gutter={s.facts.length ? s.facts.map(gutterId).join(' ') : GENERAL}
-                    checked={s.facts.length > 0}
+                    gutter={s.facts.length ? <Gutter ids={s.facts} num={num} a={a} /> : GENERAL}
+                    general={s.facts.length === 0}
                     facts={
                       s.facts.length ? (
                         <>
@@ -94,11 +95,12 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           )}
           {block.checkedAgainst.length > 0 && (
             <CheckedLine onOpen={() => a.onChecks(block.checkedAgainst)}>
-              {checkedAgainst(block.checkedAgainst.length)}
+              {checkedAgainst(block.checkedAgainst.length, needsOk(block.checkedAgainst, a))}
             </CheckedLine>
           )}
         </>
       )
+    }
     case 'card': {
       const card = block.card
       switch (card.type) {

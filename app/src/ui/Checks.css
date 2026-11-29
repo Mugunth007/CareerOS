@@ -31,7 +31,7 @@
   justify-content: flex-end;
   gap: var(--space-1);
   padding-top: 3px;
-  font: 500 var(--text-sm) / 1.4 var(--font-mono);
+  font: 500 var(--text-sm) / 1.4 var(--font-ui);
   color: var(--text-2);
   text-align: right;
   overflow-wrap: anywhere;
@@ -42,10 +42,44 @@
     gap: var(--space-2);
   }
 }
-[data-checks='on'] .ui-sentence-gutter svg {
-  flex: none;
-  margin-top: 2px;
+[data-checks='on'] .ui-sentence.general .ui-sentence-gutter {
+  font-style: normal;
+  color: var(--text-3);
+}
+
+/* ───────── general advice: a sentence that rests on no fact. A quieter ink, never a check. */
+.ui-sentence.general .ui-sentence-text {
+  color: var(--text-2);
+}
+
+/* ───────── a fact's number in the gutter, in the fact's real state */
+.ui-fact-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  padding: 0 6px;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-pill);
+  font: 600 var(--text-sm) / 1 var(--font-ui);
+  cursor: pointer;
+}
+.ui-fact-num.confirmed {
+  background: var(--coach-wash);
   color: var(--coach);
+}
+.ui-fact-num.unconfirmed {
+  background: transparent;
+  color: var(--attention-ink);
+  border: 1.5px dashed var(--attention-ink);
+}
+.ui-fact-num.rejected {
+  background: var(--sunk);
+  color: var(--text-2);
+  text-decoration: line-through;
+}
+.ui-fact-num:hover {
+  border-color: var(--control);
 }
 
 /* ───────── fact chips */
@@ -139,10 +173,6 @@
   font-weight: 600;
   cursor: pointer;
   text-align: left;
-}
-.ui-checked svg {
-  flex: none;
-  color: var(--coach);
 }
 .ui-checked:hover {
   color: var(--text);

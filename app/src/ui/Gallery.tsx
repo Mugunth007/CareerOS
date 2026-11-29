@@ -494,11 +494,11 @@ export function Gallery() {
             <CoachMessage name="Career coach" initial="C">
               <Bubble>
                 <p>
-                  <Sentence gutter="F1" checked facts={chip('f1')}>
+                  <Sentence gutter="F1" facts={chip('f1')}>
                     Their main ask is platform migrations, and you led the migration of order events to Kafka at
                     Northwind.
                   </Sentence>
-                  <Sentence gutter="F4" checked facts={chip('f4')}>
+                  <Sentence gutter="F4" facts={chip('f4')}>
                     You also cut p99 latency on the dispatch API by 40%, which speaks to the reliability work in the
                     posting.
                   </Sentence>
@@ -539,7 +539,7 @@ export function Gallery() {
             >
               <Bubble>
                 <p>
-                  <Sentence gutter="F3" checked facts={chip('f3')}>
+                  <Sentence gutter="F3" facts={chip('f3')}>
                     You’ve run services on containers at Northwind, so start by describing that in your own words.
                   </Sentence>
                   <Sentence gutter="general">Then a short hands-on project can cover the rest.</Sentence>
@@ -677,7 +677,7 @@ export function Gallery() {
                 </>
               }
             >
-              <h4>Deal-breakers, checked first</h4>
+              <h4>Deal-breakers, first</h4>
               <Rows label="Deal-breakers">
                 <Row label={<>Work authorisation {chip('f7')}</>} trailing={<Outcome met>Met</Outcome>} />
                 <Row label="Austin, hybrid 3 days" trailing={<Outcome met>Met</Outcome>}>
@@ -689,7 +689,7 @@ export function Gallery() {
               </Rows>
               <Verdict tone="positive">Apply with a referral</Verdict>
               <p>
-                <Sentence gutter="F1" checked facts={chip('f1')}>
+                <Sentence gutter="F1" facts={chip('f1')}>
                   You match their main ask, platform migrations, but miss one must-have: Kubernetes in production.
                 </Sentence>
               </p>
@@ -714,7 +714,7 @@ export function Gallery() {
             </Card>
 
             <Card kind="Fit read" title="Acme · Staff Platform Engineer" actions={<Button>Change my answer</Button>}>
-              <h4>Deal-breakers, checked first</h4>
+              <h4>Deal-breakers, first</h4>
               <Rows label="Deal-breakers">
                 <Row label={<>Work authorisation {chip('f7')}</>} trailing={<Outcome met>Met</Outcome>} />
                 <Row label="Austin, hybrid 3 days" trailing={<Outcome met={false}>Not met</Outcome>}>
