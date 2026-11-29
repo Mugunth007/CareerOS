@@ -35,11 +35,13 @@ test('the release reads a PDF and a Word file and makes Word and PDF files, aski
   await page.goto('/')
 
   await expect(h1(page, 'Getting started')).toBeVisible()
-  await page.getByRole('button', { name: 'Not now' }).click()
+  await page.getByRole('button', { name: 'Something else' }).click()
+  await page.getByRole('button', { name: 'United States' }).click()
   await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.pdf'))
   await expect(page.getByRole('log', { name: 'Conversation' }).getByText('Facts found')).toBeVisible()
 
   await page.goto('/#/targets')
+  await page.getByText('Other ways', { exact: true }).click()
   await page.getByLabel('Paste the job posting').fill(POSTING)
   await page.getByRole('button', { name: 'Read pasted posting' }).click()
   await page.locator('#content').getByRole('link', { name: /Acme/ }).first().click()

@@ -252,7 +252,7 @@ export function ProfileScreen({
   )
   const group = (title: string, recs: Rec[], body: ReactNode = <EntryList>{recs.map(row)}</EntryList>) =>
     recs.length > 0 && (
-      <Section title={title} recs={recs} onConfirmAll={(ids) => void confirmWithUndo(ids)}>
+      <Section key={title} title={title} recs={recs} onConfirmAll={(ids) => void confirmWithUndo(ids)}>
         {body}
       </Section>
     )

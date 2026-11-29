@@ -47,3 +47,13 @@
 .switch .d {
   display: block;
 }
+
+/* The state in words; the switch itself tells screen readers (#219). */
+.switch-word {
+  margin-left: auto;
+  min-width: 2.5em;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: right;
+}

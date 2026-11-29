@@ -39,7 +39,7 @@
   /* Honesty states. Attention: unconfirmed or changed. Problem: left out, removed or failed. */
   --attention-wash: #f6dcc2; /* apricot */
   --attention-ink: #8a4a14;
-  --attention-bar: #d9924f;
+  --attention-bar: #b06528; /* darker, so the edited-field mark reaches 3:1 against the surface (#219) */
   --problem: #b03a48; /* rose */
   --problem-wash: #f7e1e4;
 

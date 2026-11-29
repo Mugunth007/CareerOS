@@ -18,7 +18,8 @@
   height: 8px;
   border-radius: 50%;
   background: var(--coach);
-  animation: ui-pulse 1s ease-in-out infinite;
+  /* A few beats to show it started, then still: a pulse that never stops is noise (#219). */
+  animation: ui-pulse 1s ease-in-out 4;
 }
 @keyframes ui-pulse {
   50% {
@@ -32,4 +33,10 @@
   .ui-status-dot {
     animation: none;
   }
+}
+
+.ui-status-slow {
+  flex-basis: 100%;
+  color: var(--text-2);
+  font-size: var(--text-sm);
 }

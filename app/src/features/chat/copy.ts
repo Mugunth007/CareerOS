@@ -292,6 +292,9 @@ export const SAVE = 'Save'
 export const CANCEL = 'Cancel'
 
 // ───────── titles made by code
+export const TAKES_A_MINUTE = 'This can take a minute.'
+/** A conversation that read several jobs is titled by the first one (#219). */
+export const andMore = (first: string, n: number) => (n === 1 ? `${first} and 1 more` : `${first} and ${n} more`)
 export const PASTED_LINK_TITLE = 'A pasted link'
 export const PASTED_TEXT_TITLE = 'Pasted text'
 

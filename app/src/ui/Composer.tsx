@@ -118,7 +118,7 @@ export function Composer({
         </span>
         {busy && onStop ? (
           <button type="button" className="ui-composer-send stop" onClick={onStop} aria-label={stopLabel}>
-            <Square size={16} aria-hidden />
+            <Square size={16} fill="currentColor" aria-hidden />
           </button>
         ) : (
           <button type="submit" className="ui-composer-send" aria-label={sendLabel} disabled={busy}>
