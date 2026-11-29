@@ -56,7 +56,10 @@ import {
   stayWith,
   switchTo,
   undoPlan,
-  unreadJobs
+  unreadJobs,
+  GAP_REASSURE,
+  GAP_TERMS,
+  WHAT_IT_MEANS
 } from './copy'
 import { gapsAcross, listOf, type Gap } from './skill'
 
@@ -179,7 +182,16 @@ export function GapsCard({ a }: { a: MessageActions }) {
     )
   const shown = view.gaps.slice(0, SHOWN)
   return (
-    <Card kind={kind} title={gapsTitle(shown.length)} className="chat-gaps">
+    <Card
+      kind={kind}
+      title={gapsTitle(shown.length)}
+      className="chat-gaps"
+      reassure={GAP_REASSURE}
+      explainLabel={WHAT_IT_MEANS}
+      explain={GAP_TERMS.map((t) => (
+        <p key={t}>{t}</p>
+      ))}
+    >
       <Rows label={GAPS_LABEL}>
         {shown.map((g) => (
           <GapRow key={g.key} g={g} of={view.read} a={a} />

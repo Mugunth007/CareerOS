@@ -44,7 +44,15 @@ export function Gutter({
         const state = stateOf(id, a)
         const label = r ? labelOf(r) : gutterId(id)
         const word = r ? STATE_WORDS[state] : STATE_WORDS.removed
-        return <FactNumber key={id} n={num(id)} state={state} name={factName(`${num(id)}, ${label}`, word)} onOpen={() => a.onFact(id)} />
+        return (
+          <FactNumber
+            key={id}
+            n={num(id)}
+            state={state}
+            name={factName(`${num(id)}, ${label}`, word)}
+            onOpen={() => a.onFact(id)}
+          />
+        )
       })}
     </>
   )

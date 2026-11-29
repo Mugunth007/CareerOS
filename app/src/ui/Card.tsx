@@ -6,7 +6,9 @@ import './Card.css'
 type Heading = 'h2' | 'h3' | 'h4'
 
 /**
- * The one card shape: a kicker naming the kind, a Fraunces title, the body and an actions row.
+ * The one card shape: a kicker naming the kind, a Fraunces title, the body, an optional reassurance line, an optional
+ * "What does this mean?" and an actions row. Every card has a heading: the title, or the kind when there is no title,
+ * and the card is a group named by that heading, so a screen reader reaches each card by its heading (#199).
  * Inside a coach other than the default (data-coach on the card or an ancestor) it gets a top rule in that colour.
  */
 export function Card({
@@ -15,6 +17,9 @@ export function Card({
   titleAs: H = 'h3',
   coach,
   actions,
+  reassure,
+  explain,
+  explainLabel,
   className = '',
   children
 }: {
@@ -23,14 +28,44 @@ export function Card({
   titleAs?: Heading
   coach?: string
   actions?: ReactNode
+  /** A fixed line that describes the posting or the record, never the person, such as "A gap is about…". */
+  reassure?: ReactNode
+  /** What the card's terms mean, behind a disclosure named by `explainLabel` ("What does this mean?"). */
+  explain?: ReactNode
+  explainLabel?: string
   className?: string
   children?: ReactNode
 }) {
+  const headId = useId()
+  const named = !!(title || kind)
   return (
-    <div className={`ui-card ${className}`.trim()} data-coach={coach}>
-      {kind && <div className="ui-card-kind">{kind}</div>}
-      {title && <H className="ui-card-title type-display">{title}</H>}
+    <div
+      className={`ui-card ${className}`.trim()}
+      data-coach={coach}
+      role={named ? 'group' : undefined}
+      aria-labelledby={named ? headId : undefined}
+    >
+      {kind &&
+        (title ? (
+          <div className="ui-card-kind">{kind}</div>
+        ) : (
+          <H id={headId} className="ui-card-kind">
+            {kind}
+          </H>
+        ))}
+      {title && (
+        <H id={headId} className="ui-card-title type-display">
+          {title}
+        </H>
+      )}
       {children}
+      {reassure && <p className="ui-card-reassure">{reassure}</p>}
+      {explain && explainLabel && (
+        <details className="ui-card-explain">
+          <summary>{explainLabel}</summary>
+          <div className="ui-card-explain-body">{explain}</div>
+        </details>
+      )}
       {actions && <div className="ui-actions">{actions}</div>}
     </div>
   )

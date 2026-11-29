@@ -168,6 +168,28 @@ export const REJECT = 'Reject'
 export const EDIT = 'Edit'
 export const CONFIRM_GROUP = 'Confirm group'
 export const UNDO = 'Undo'
+// ───────── a card's "What does this mean?" and reassurance lines (glossary: docs/design/SYSTEM.md §9)
+export const WHAT_IT_MEANS = 'What does this mean?'
+export const GAP_REASSURE = "A gap is about this posting's wording, not about your worth."
+export const FLAGS_REASSURE = 'Many people have dates like these. You decide what, if anything, to say about them.'
+export const GAP_TERMS = [
+  'Related work: you have nearby experience. Describe it in your own words.',
+  'Learnable in weeks: a course or a short project can close it.',
+  'Usually learned in a role: no course closes it. It comes from doing the job.'
+]
+export const FACT_TERMS = [
+  'Needs your OK: CareerOS read this fact from your resume or a page, and you haven’t confirmed it yet.',
+  'Confirmed: you said it’s right. Only confirmed facts go into anything you send.'
+]
+export const FIT_TERMS = [
+  'Apply: your facts meet what the posting asks for.',
+  'Apply with a referral: worth applying, and a contact at the company makes it likelier to be read.',
+  'Skip: the posting asks for things your facts don’t show yet. It isn’t a verdict on you.'
+]
+export const FLAG_TERMS = [
+  'These come from the dates and titles in your facts: a job under a year, dates that overlap, or a break over six months.',
+  'A recruiter may ask about them. A sentence ready in your own words helps.'
+]
 /** After confirming in the conversation: what was confirmed, and where else it can be changed. */
 export const confirmedInChat = (n: number, label?: string) =>
   (n === 1 && label ? `Confirmed ${label}.` : `Confirmed ${n} facts.`) + ' You can change this later on Profile.'

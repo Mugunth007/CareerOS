@@ -99,7 +99,10 @@ import {
   restsOnUnconfirmed,
   roleAt,
   undoContact,
-  yourWordsOn
+  yourWordsOn,
+  FLAGS_REASSURE,
+  FLAG_TERMS,
+  WHAT_IT_MEANS
 } from './copy'
 import {
   buildDraft,
@@ -430,7 +433,9 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
         </Letter>
         <RuleList label={DRAFT_CHECKS} items={rules} />
         {r.facts.length > 0 && !card.edited && (
-          <CheckedLine onOpen={() => a.onChecks(r.facts)}>{checkedAgainst(r.facts.length, needsOk(r.facts, a))}</CheckedLine>
+          <CheckedLine onOpen={() => a.onChecks(r.facts)}>
+            {checkedAgainst(r.facts.length, needsOk(r.facts, a))}
+          </CheckedLine>
         )}
         {status && (
           <p className="chat-meta" role="status">
@@ -753,7 +758,16 @@ export function FlagsCard({
     )
   const notes = new Map(card.notes.map((n) => [n.key, n.text]))
   return (
-    <Card kind={FLAGS_KIND} title={flagsTitle(flags.length)} className="chat-flags">
+    <Card
+      kind={FLAGS_KIND}
+      title={flagsTitle(flags.length)}
+      className="chat-flags"
+      reassure={FLAGS_REASSURE}
+      explainLabel={WHAT_IT_MEANS}
+      explain={FLAG_TERMS.map((t) => (
+        <p key={t}>{t}</p>
+      ))}
+    >
       <p className="chat-meta">{FLAGS_HOW}</p>
       <Rows label={FLAGS_LABEL}>
         {flags.map(({ f, text }) => (

@@ -8,6 +8,7 @@ import {
   Canvas,
   CoachPicker,
   Composer,
+  Card,
   FactChip,
   FactNumber,
   FactStatus,
@@ -457,5 +458,31 @@ describe('LeftOutLine', () => {
     fireEvent.click(screen.getByText(/I left out a sentence/))
     expect(details.open).toBe(true)
     expect(screen.getByText('The rule that failed: numbers.')).toBeTruthy()
+  })
+})
+
+describe('Card', () => {
+  it('is a group named by its title, and uses the kind as the heading when there is no title', () => {
+    const { rerender } = render(<Card kind="Fit read" title="Acme · Senior PM" />)
+    expect(screen.getByRole('group', { name: 'Acme · Senior PM' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Acme · Senior PM' })).toBeTruthy()
+    rerender(<Card kind="Things a reader may ask about" />)
+    expect(screen.getByRole('heading', { name: 'Things a reader may ask about' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Things a reader may ask about' })).toBeTruthy()
+  })
+  it('shows its reassurance line, and its terms behind "What does this mean?"', () => {
+    render(
+      <Card
+        kind="Gaps"
+        title="3 gaps"
+        reassure="A gap is about this posting's wording, not about your worth."
+        explainLabel="What does this mean?"
+        explain={<p>Related work: you have nearby experience.</p>}
+      />
+    )
+    expect(screen.getByText("A gap is about this posting's wording, not about your worth.")).toBeTruthy()
+    const more = screen.getByText('What does this mean?')
+    expect(more.tagName).toBe('SUMMARY')
+    expect(screen.getByText('Related work: you have nearby experience.')).toBeTruthy()
   })
 })

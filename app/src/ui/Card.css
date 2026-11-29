@@ -22,6 +22,7 @@
   margin: 0;
 }
 .ui-card-kind {
+  margin: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -242,4 +243,29 @@
   .ui-card {
     padding: 14px;
   }
+}
+
+/* ───────── a card's reassurance line and "What does this mean?" */
+.ui-card-reassure {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.ui-card-explain {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.ui-card-explain summary {
+  min-height: var(--target-min);
+  display: list-item;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.ui-card-explain-body {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.ui-card-explain-body p {
+  margin: 0;
 }
