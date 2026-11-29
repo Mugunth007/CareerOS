@@ -1,0 +1,933 @@
+<title>CareerOS 2.0 prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght,SOFT@9..144,400..600,100&display=swap">
+<style>
+/* Direction 2, Coaching room, with Ledger's per-sentence check gutter behind "Show checks".
+   Layout: prototype controls on top; then rail | conversation | canvas (PRD 6.1). */
+:root {
+  --bg: #f3f4f8; --sheet: #ffffff; --sunk: #e8ebf3; --ink: #1d2233; --muted: #565d73; --rule: #dfe3ec; --control: #8a91a6;
+  --accent: #2a5c8f; --accent-wash: #e2ebf5; --on-accent: #ffffff;
+  --skill: #3f6b3a; --skill-wash: #e4eee0;
+  --mark: #f6dcc2; --mark-ink: #8a4a14; --red: #b03a48; --red-wash: #f7e1e4;
+  --proto: #fbf7ee; --proto-ink: #5b4a2c; --proto-rule: #e6dcc6;
+  --shadow: 0 1px 2px rgba(29, 34, 51, .06), 0 2px 10px rgba(29, 34, 51, .04);
+  --scrim: rgba(20, 23, 31, .34);
+  --ui: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14171f; --sheet: #1c2030; --sunk: #252a3b; --ink: #e7e9f1; --muted: #a3a9bd; --rule: #2d3346; --control: #6d7590;
+    --accent: #86b2e3; --accent-wash: #1f3048; --on-accent: #0d1a2a;
+    --skill: #9ccb92; --skill-wash: #22331f;
+    --mark: #4a3220; --mark-ink: #f2c79c; --red: #f08a95; --red-wash: #3d2027;
+    --proto: #1f1c16; --proto-ink: #e2cfa6; --proto-rule: #3a3326;
+    --shadow: none; --scrim: rgba(0, 0, 0, .55);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14171f; --sheet: #1c2030; --sunk: #252a3b; --ink: #e7e9f1; --muted: #a3a9bd; --rule: #2d3346; --control: #6d7590;
+  --accent: #86b2e3; --accent-wash: #1f3048; --on-accent: #0d1a2a;
+  --skill: #9ccb92; --skill-wash: #22331f;
+  --mark: #4a3220; --mark-ink: #f2c79c; --red: #f08a95; --red-wash: #3d2027;
+  --proto: #1f1c16; --proto-ink: #e2cfa6; --proto-rule: #3a3326;
+  --shadow: none; --scrim: rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--ui); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ic { flex: none; }
+.muted { color: var(--muted); }
+h1, h2, h3, h4 { text-wrap: balance; }
+
+/* ---------- shell ---------- */
+.shell { display: flex; flex-direction: column; height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height: 520px; }
+.proto { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 16px; background: var(--proto); color: var(--proto-ink); border-bottom: 1px dashed var(--proto-rule); font-size: 13px; }
+.proto strong { font-weight: 700; letter-spacing: .02em; }
+.proto nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.proto button { min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--proto-rule); background: transparent; font-weight: 600; font-size: 13px; color: var(--proto-ink); }
+.proto button[aria-current="true"] { background: var(--proto-ink); color: var(--proto); border-color: var(--proto-ink); }
+.proto .spacer { flex: 1; }
+
+.app { flex: 1; min-height: 0; display: grid; grid-template-columns: 272px minmax(0, 1fr); position: relative; }
+@media (min-width: 1200px) { .app.with-canvas { grid-template-columns: 272px minmax(0, 1fr) 440px; } }
+
+/* ---------- rail ---------- */
+.rail { background: var(--bg); border-right: 1px solid var(--rule); display: flex; flex-direction: column; min-height: 0; padding: 16px 12px; gap: 14px; }
+.brand { display: flex; align-items: baseline; gap: 8px; padding: 0 8px; }
+.brand b { font: 500 22px/1 var(--display); font-variation-settings: "SOFT" 100; letter-spacing: -.01em; }
+.brand span { font-size: 12px; color: var(--muted); font-weight: 600; }
+.newconv { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--sheet); font-weight: 600; }
+.rail-scroll { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 4px; }
+.rail h2 { margin: 10px 8px 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ritem { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 12px; background: transparent; text-align: left; }
+.ritem:hover { background: var(--sunk); }
+.ritem[aria-current="page"] { background: var(--sheet); box-shadow: var(--shadow); }
+.ritem .t { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ritem .s2 { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--display); background: var(--accent-wash); color: var(--accent); }
+.mini.skill { background: var(--skill-wash); color: var(--skill); }
+.mini.plain { background: transparent; color: var(--muted); }
+.railnav { display: grid; gap: 2px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.railnav .ritem { min-height: 40px; }
+
+/* ---------- main ---------- */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.chead { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--rule); min-height: 60px; }
+.chead .ttl { min-width: 0; flex: 1; }
+.chead h1 { margin: 0; font: 500 18px/1.25 var(--display); font-variation-settings: "SOFT" 100; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chead .sub { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.iconbtn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); }
+.iconbtn:hover { background: var(--sunk); color: var(--ink); }
+.menu-btn { display: none; }
+.switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px; border: 0; background: transparent; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.switch .track { width: 34px; height: 20px; border-radius: 999px; background: var(--control); position: relative; transition: background .15s; }
+.switch .thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--sheet); transition: transform .15s; }
+.switch[aria-checked="true"] { color: var(--ink); }
+.switch[aria-checked="true"] .track { background: var(--accent); }
+.switch[aria-checked="true"] .thumb { transform: translateX(14px); }
+
+.log { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 16px 12px; scroll-behavior: smooth; }
+.conv { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.page { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 16px 40px; }
+.page-inner { max-width: 760px; margin: 0 auto; display: grid; gap: 18px; }
+
+/* ---------- messages ---------- */
+.msg.coach { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: start; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--display); background: var(--accent-wash); color: var(--accent); }
+.is-skill .avatar { background: var(--skill-wash); color: var(--skill); }
+.body { display: grid; gap: 10px; min-width: 0; }
+.who { display: flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--accent); min-height: 24px; }
+.is-skill .who { color: var(--skill); }
+.who .info { width: 28px; height: 28px; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
+.who .info:hover { background: var(--sunk); }
+.content { display: grid; gap: 10px; min-width: 0; }
+.bubble { background: var(--sheet); border-radius: 4px 18px 18px 18px; padding: 12px 16px; display: grid; gap: 8px; box-shadow: var(--shadow); min-width: 0; }
+.bubble p { margin: 0; }
+.msg.me { display: flex; justify-content: flex-end; }
+.msg.me .bubble { background: var(--accent); color: var(--on-accent); border-radius: 18px 18px 4px 18px; max-width: 80%; padding: 10px 14px; box-shadow: none; }
+.pasted { max-width: 80%; background: var(--sheet); border: 1px solid var(--rule); border-left: 3px solid var(--control); border-radius: 12px; padding: 8px 12px; display: grid; gap: 2px; min-width: 0; }
+.pasted .plabel { font-size: 12px; font-weight: 600; color: var(--muted); }
+.pasted .mono { font: 500 13px/1.5 var(--mono); overflow-wrap: anywhere; }
+.filepill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; background: var(--sheet); border: 1px solid var(--rule); font-weight: 600; font-size: 14px; }
+.filepill .muted { font-weight: 400; }
+.divider { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 600; color: var(--skill); }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+.note { align-self: center; font-size: 12px; color: var(--muted); background: var(--sunk); padding: 4px 12px; border-radius: 999px; text-align: center; }
+.status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; background: var(--sheet); border-radius: 4px 18px 18px 18px; padding: 10px 14px; box-shadow: var(--shadow); justify-self: start; }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1s ease-in-out infinite; }
+.is-skill .pulse { color: var(--skill); }
+@keyframes pulse { 50% { opacity: .25; } }
+.linkbtn { border: 0; background: transparent; color: var(--accent); font-weight: 600; font-size: 13px; padding: 4px 6px; min-height: 28px; border-radius: 6px; }
+.linkbtn:hover { text-decoration: underline; }
+
+/* sentences, chips, checks */
+.s, .t { display: inline; }
+.g { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 1px 9px; border-radius: 999px; font: 600 12px/1.2 var(--ui); vertical-align: 1px; border: 1.5px solid transparent; white-space: nowrap; }
+.chip.ok { background: var(--accent-wash); color: var(--accent); }
+.is-skill .chip.ok { background: var(--skill-wash); color: var(--skill); }
+.chip.un { background: transparent; color: var(--mark-ink); border: 1.5px dashed var(--mark-ink); }
+.chip.rej { background: var(--sunk); color: var(--muted); text-decoration: line-through; }
+.gone { font-size: 13px; color: var(--red); background: var(--red-wash); border-radius: 10px; padding: 6px 10px; }
+.gone summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+.gone p { margin: 6px 0 2px; color: var(--ink); }
+.checked { justify-self: start; display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 2px 4px; min-height: 28px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.checked .ic { color: var(--accent); }
+.is-skill .checked .ic { color: var(--skill); }
+.checked:hover { color: var(--ink); }
+
+/* Ledger's gutter, shown when "Show checks" is on: one row per sentence, facts on the right */
+body.checks .bubble p, body.checks .card .reason { display: grid; }
+body.checks .s { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 12px; padding: 6px 0; border-top: 1px dashed var(--rule); }
+body.checks p .s:first-child { border-top: 0; padding-top: 0; }
+body.checks .g { display: flex; align-items: flex-start; justify-content: flex-end; gap: 4px; padding-top: 3px; font: 500 12px/1.4 var(--mono); color: var(--muted); text-align: right; }
+body.checks .g .ic { color: var(--accent); margin-top: 1px; }
+body.checks .is-skill .g .ic { color: var(--skill); }
+
+/* replies */
+.quick { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 42px; }
+.pill { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--accent); background: var(--sheet); color: var(--accent); font-weight: 600; font-size: 14px; }
+.pill:hover:not(:disabled) { background: var(--accent-wash); }
+.pill.primary { background: var(--accent); color: var(--on-accent); }
+.quick.done .pill { opacity: .45; }
+.quick.done .pill[aria-pressed="true"] { opacity: 1; background: var(--accent-wash); color: var(--accent); }
+.is-skill + .quick .pill, .quick.skill .pill { border-color: var(--skill); color: var(--skill); }
+.quick.skill .pill.primary { background: var(--skill); color: var(--on-accent); }
+
+/* cards */
+.card { background: var(--sheet); border: 1px solid var(--rule); border-radius: 18px; padding: 16px 18px; display: grid; gap: 12px; box-shadow: var(--shadow); min-width: 0; }
+.is-skill .card { border-top: 3px solid var(--skill); }
+.kind { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.card h3 { margin: 0; font: 500 20px/1.25 var(--display); font-variation-settings: "SOFT" 100; }
+.card h4 { margin: 0; font-size: 13px; font-weight: 700; }
+.card p { margin: 0; }
+.meta { font-size: 13px; color: var(--muted); }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--sheet); font-weight: 600; font-size: 14px; }
+.btn:hover:not(:disabled) { border-color: var(--control); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.is-skill .btn.primary { background: var(--skill); border-color: var(--skill); }
+.btn.small { min-height: 32px; padding: 4px 12px; font-size: 13px; }
+.btn:disabled { opacity: .5; }
+.rows { display: grid; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 9px 0; border-top: 1px solid var(--rule); align-items: start; }
+.row:first-child { border-top: 0; }
+.row .r2 { font-size: 13px; color: var(--muted); text-align: right; }
+.status-met { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--accent); font-size: 13px; }
+.status-no { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--ink); font-size: 13px; }
+.verdict { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-weight: 700; background: var(--accent-wash); color: var(--accent); }
+.verdict.skip { background: var(--sunk); color: var(--ink); }
+.tag { display: inline-flex; align-items: center; min-height: 22px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--sunk); color: var(--ink); white-space: nowrap; }
+.tag.must { background: transparent; border: 1px solid var(--ink); }
+.tag.related { background: var(--skill-wash); color: var(--skill); }
+.tag.learn { background: var(--accent-wash); color: var(--accent); }
+.tag.role { background: var(--sunk); color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.next { background: var(--accent-wash); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+.next b { color: var(--accent); }
+.is-skill .next { background: var(--skill-wash); }
+.is-skill .next b { color: var(--skill); }
+.skipline { font-size: 14px; color: var(--muted); border-left: 3px solid var(--rule); padding-left: 10px; }
+.factrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--rule); align-items: start; }
+.factrow:first-of-type { border-top: 0; }
+.factrow q { display: block; font-size: 13px; color: var(--muted); quotes: "\201C" "\201D"; margin-top: 2px; }
+.factrow .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.state { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; }
+.state.ok { color: var(--accent); }
+.state.un { color: var(--mark-ink); border: 1.5px dashed var(--mark-ink); border-radius: 999px; padding: 1px 8px; }
+.group { display: grid; }
+.ghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0 2px; }
+.ghead h4 { font-size: 14px; }
+.rejected { font-size: 13px; color: var(--muted); padding-top: 6px; }
+.check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.check-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.check-list input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+.is-skill .check-list input { accent-color: var(--skill); }
+.check-list label { cursor: pointer; }
+.check-list .when { font-size: 12px; color: var(--muted); }
+.meanwhile { font-size: 13px; color: var(--muted); display: block; margin-top: 2px; }
+.meanwhile b { color: var(--ink); }
+.letter { background: var(--bg); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; font-size: 15px; line-height: 1.6; }
+.letter p { margin: 0; }
+.letter[contenteditable="true"] { outline: 2px dashed var(--control); outline-offset: 2px; }
+.fill { background: var(--sunk); border-radius: 6px; padding: 0 6px; color: var(--muted); font-weight: 600; }
+.confirm-first { border: 1.5px dashed var(--mark-ink); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; color: var(--mark-ink); background: transparent; }
+.confirm-first b { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.confirm-first span { color: var(--ink); }
+.rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.rules li { display: flex; gap: 8px; align-items: flex-start; }
+.rules .ok { color: var(--accent); }
+.rules .wait { color: var(--mark-ink); }
+.rests { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.ho { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; }
+.ho .avatar { width: 40px; height: 40px; font-size: 17px; background: var(--skill-wash); color: var(--skill); }
+.bridge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.bridge > div { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.bridge .orig { background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.bridge label { font-size: 13px; font-weight: 700; }
+.bridge .help { font-size: 12px; color: var(--muted); }
+textarea.field { width: 100%; min-height: 96px; resize: vertical; border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; background: var(--sheet); font-size: 14px; line-height: 1.5; }
+textarea.field:focus-visible { outline-offset: 0; }
+.quote { border-left: 3px solid var(--rule); padding: 2px 0 2px 12px; color: var(--muted); font-size: 14px; }
+@media (max-width: 600px) { .bridge { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- composer ---------- */
+.cwrap { flex: none; padding: 8px 16px 14px; }
+.cinner { max-width: 760px; margin: 0 auto; display: grid; gap: 8px; }
+.suggest { display: flex; flex-wrap: wrap; gap: 8px; }
+.suggest:empty { display: none; }
+.sug { min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px dashed var(--accent); background: transparent; color: var(--accent); font-size: 13px; font-weight: 600; }
+.sug:hover { background: var(--accent-wash); }
+.composer { background: var(--sheet); border: 1px solid var(--rule); border-radius: 20px; padding: 8px 8px 6px 14px; box-shadow: var(--shadow); display: grid; gap: 2px; position: relative; }
+.composer:focus-within { border-color: var(--accent); }
+.composer textarea { border: 0; background: transparent; resize: none; min-height: 44px; max-height: 160px; padding: 8px 0; line-height: 1.5; outline: none; }
+.crow { display: flex; align-items: center; gap: 4px; }
+.picker { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; font-size: 13px; font-weight: 600; }
+.picker .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.picker.skill .dot { background: var(--skill); }
+.hint { flex: 1; font-size: 12px; color: var(--muted); padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.send { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+.menu { position: absolute; bottom: 52px; left: 50px; z-index: 20; background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, .14); padding: 6px; display: grid; min-width: 240px; }
+.menu button { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; border: 0; background: transparent; padding: 8px; border-radius: 10px; min-height: 44px; }
+.menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--sunk); }
+.menu button:disabled { opacity: .55; }
+.menu small { display: block; color: var(--muted); font-size: 12px; }
+
+/* ---------- canvas ---------- */
+.canvas { background: var(--sheet); border-left: 1px solid var(--rule); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.canvas header { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--rule); min-height: 60px; }
+.canvas header h2 { margin: 0; flex: 1; font: 500 18px/1.25 var(--display); font-variation-settings: "SOFT" 100; }
+.cbody { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 32px; display: grid; gap: 16px; align-content: start; }
+.cbody h3 { margin: 0; font: 500 20px/1.25 var(--display); font-variation-settings: "SOFT" 100; }
+.cbody p { margin: 0; }
+.cbody ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.cbody .card { box-shadow: none; }
+.dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 14px; margin: 0; }
+.dl dt { color: var(--muted); }
+.dl dd { margin: 0; }
+.scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 25; }
+
+/* ---------- pages ---------- */
+.ph h1 { margin: 0; font: 500 28px/1.2 var(--display); font-variation-settings: "SOFT" 100; }
+.ph p { margin: 6px 0 0; color: var(--muted); }
+.seg { display: inline-flex; gap: 4px; background: var(--sunk); padding: 4px; border-radius: 999px; justify-self: start; flex-wrap: wrap; }
+.seg button { min-height: 36px; padding: 4px 14px; border: 0; border-radius: 999px; background: transparent; font-weight: 600; font-size: 13px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--sheet); color: var(--ink); box-shadow: var(--shadow); }
+.empty { text-align: center; padding: 48px 16px; color: var(--muted); display: grid; gap: 8px; justify-items: center; }
+.empty h2 { margin: 0; color: var(--ink); font: 500 22px var(--display); font-variation-settings: "SOFT" 100; }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100% - 32px); box-shadow: 0 8px 30px rgba(0, 0, 0, .2); }
+
+.pending { display: none !important; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1199px) {
+  .canvas { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); z-index: 30; box-shadow: -12px 0 40px rgba(0, 0, 0, .16); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); }
+}
+@media (max-width: 767px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: fixed; top: 0; bottom: 0; left: 0; width: min(300px, 86%); z-index: 40; transform: translateX(-104%); transition: transform .2s ease-out; box-shadow: 12px 0 40px rgba(0, 0, 0, .16); padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); }
+  .rail.open { transform: none; }
+  .menu-btn { display: inline-grid; margin-left: -10px; }
+  .canvas { width: 100%; border-left: 0; }
+  .quick { padding-left: 0; }
+  .hint { visibility: hidden; }
+  .msg.me .bubble, .pasted { max-width: 88%; }
+  body.checks .s { grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; }
+  .switch .lbl-long { display: none; }
+  .card { padding: 14px; }
+  .proto { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-block: 6px; }
+  .proto > span:not(.spacer), .proto .spacer { display: none; }
+  .proto nav { flex-wrap: nowrap; }
+  .proto button { white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+
+<div class="shell">
+  <div class="proto" role="region" aria-label="Prototype controls">
+    <strong>Prototype</strong><span>Direction 2, Coaching room</span>
+    <nav aria-label="Flows" id="flows">
+      <button type="button" data-flow="first-run">1 · First run</button>
+      <button type="button" data-flow="fit-read">2 · Fit read</button>
+      <button type="button" data-flow="hand-over">3 · Skill coach</button>
+      <button type="button" data-flow="referral">4 · Referral ask</button>
+      <button type="button" data-flow="facts">5 · Your facts</button>
+    </nav>
+    <span class="spacer"></span>
+    <button type="button" id="restart">Restart this flow</button>
+    <button type="button" id="notesBtn">Design notes</button>
+  </div>
+
+  <div class="app" id="app">
+    <aside class="rail" id="rail" aria-label="Conversations and pages">
+      <div class="brand"><b>CareerOS</b><span>2.0</span></div>
+      <button type="button" class="newconv" data-stub="New conversation"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New conversation</button>
+      <div class="rail-scroll">
+        <h2>Topics</h2>
+        <button type="button" class="ritem" data-nav="first-run"><span class="mini">C</span><span><span class="t" style="display:block">Getting started</span><span class="s2" style="display:block">Career coach</span></span></button>
+        <h2>Jobs</h2>
+        <button type="button" class="ritem" data-nav="fit-read"><span class="mini">C</span><span><span class="t" style="display:block">Acme · Staff Platform Engineer</span><span class="s2" style="display:block">Career coach · Skill coach</span></span></button>
+        <button type="button" class="ritem" data-nav="globex"><span class="mini">C</span><span><span class="t" style="display:block">Globex · Senior Backend Engineer</span><span class="s2" style="display:block">Fit read: Apply</span></span></button>
+      </div>
+      <nav class="railnav" aria-label="Pages">
+        <button type="button" class="ritem" data-nav="facts"><span class="mini plain" id="ic-profile"></span><span class="t">Profile</span></button>
+        <button type="button" class="ritem" data-nav="jobs"><span class="mini plain" id="ic-jobs"></span><span class="t">Jobs</span></button>
+        <button type="button" class="ritem" data-nav="today"><span class="mini plain" id="ic-today"></span><span class="t">Today</span></button>
+        <button type="button" class="ritem" data-nav="app-settings"><span class="mini plain" id="ic-settings"></span><span class="t">Settings</span></button>
+      </nav>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="chead">
+        <button type="button" class="iconbtn menu-btn" id="menuBtn" aria-label="Open conversations" aria-expanded="false"></button>
+        <div class="ttl"><h1 id="ctitle">Getting started</h1><div class="sub" id="csub">Career coach</div></div>
+        <button type="button" class="switch" role="switch" aria-checked="false" id="checksBtn"><span class="track"><span class="thumb"></span></span><span>Show checks</span></button>
+      </div>
+      <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation"></div>
+      <div class="page" id="page" hidden></div>
+      <div class="cwrap" id="cwrap">
+        <div class="cinner">
+          <div class="suggest" id="suggest" aria-label="Suggestions"></div>
+          <form class="composer" id="composer">
+            <label class="sr" for="msg">Message</label>
+            <textarea id="msg" rows="1" placeholder="Ask about a job, a skill or your next step"></textarea>
+            <div class="crow">
+              <button type="button" class="iconbtn" id="attach" aria-label="Attach a file"></button>
+              <button type="button" class="picker" id="picker" aria-haspopup="menu" aria-expanded="false"><span class="dot"></span><span id="pickerName">Career coach</span><span id="pickerChev"></span></button>
+              <span class="hint">Enter to send · Shift+Enter for a new line · @ for a coach</span>
+              <button type="submit" class="send" aria-label="Send" id="sendBtn"></button>
+            </div>
+            <div class="menu" id="menu" role="menu" hidden>
+              <button type="button" role="menuitem" data-coach="career"><span class="mini">C</span><span>Career coach<small>Jobs, networking, resume, the first week</small></span></button>
+              <button type="button" role="menuitem" data-coach="skill"><span class="mini skill">S</span><span>Skill coach<small>Skills, gaps across jobs, learning plans</small></span></button>
+              <button type="button" role="menuitem" disabled><span class="mini plain">I</span><span>Interview coach<small>Coming in 2.1</small></span></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <aside class="canvas" id="canvas" role="dialog" aria-labelledby="canvasTitle" hidden>
+      <header><h2 id="canvasTitle">Fact</h2><button type="button" class="iconbtn" id="canvasClose" aria-label="Close"></button></header>
+      <div class="cbody" id="cbody"></div>
+    </aside>
+  </div>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 120) : ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PATHS = {
+  check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  clip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+  send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  brief: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  minus: '<path d="M5 12h14"/>', open: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'
+};
+const ic = (n, s = 16) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[n]}</svg>`;
+const words = t => t.trim().split(/\s+/).filter(Boolean).length;
+let toastTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3200); }
+
+/* ---------- the sample person (Jordan Rivera, as in the 1.x sample) ---------- */
+const FACT_SEED = {
+  f0: { short: 'Brightline · engineer', text: 'Software Engineer at Brightline Health, 2016 to 2019', quote: 'Software Engineer, Brightline Health. Jun 2016 to Aug 2019', src: 'jordan-rivera-resume.pdf, page 1', group: 'Brightline Health' },
+  f2: { short: 'Northwind · senior engineer', text: 'Senior Software Engineer at Northwind Logistics, 2019 to 2024', quote: 'Senior Software Engineer, Northwind Logistics. Sep 2019 to Oct 2024', src: 'jordan-rivera-resume.pdf, page 1', group: 'Northwind Logistics' },
+  f1: { short: 'Northwind · Kafka migration', text: 'Led the migration of order events from RabbitMQ to Kafka', quote: 'Led migration of the order-event pipeline from RabbitMQ to Kafka across 14 services', src: 'jordan-rivera-resume.pdf, page 1', group: 'Northwind Logistics' },
+  f3: { short: 'Northwind · containers', text: 'Ran services on containers with Docker and Amazon ECS', quote: 'Containerised and ran 20+ services on Docker and Amazon ECS', src: 'jordan-rivera-resume.pdf, page 1', group: 'Northwind Logistics' },
+  f4: { short: 'Northwind · p99 latency', text: 'Cut p99 latency on the dispatch API by 40%', quote: 'Cut dispatch API p99 latency by 40% by moving hot reads to Redis', src: 'jordan-rivera-resume.pdf, page 1', group: 'Northwind Logistics' },
+  f5: { short: 'Northwind · mentoring', text: 'Mentored three engineers', quote: 'Mentored 3 junior engineers through promotion', src: 'jordan-rivera-resume.pdf, page 1', group: 'Northwind Logistics' },
+  f6: { short: 'UT Austin · BS', text: 'BS in Computer Science, University of Texas at Austin, 2016', quote: 'B.S. Computer Science, The University of Texas at Austin, 2016', src: 'jordan-rivera-resume.pdf, page 2', group: 'Education' },
+  f7: { short: 'Work authorisation', text: 'Can work in the US without sponsorship', quote: 'Yes, I can work in the US without sponsorship.', src: 'Your answer on 26 November', group: 'Your answers' }
+};
+const GROUPS = ['Northwind Logistics', 'Brightline Health', 'Education'];
+let FACTS = {};
+const draftState = { leftOut: false, contact: false };
+function seed(firstRun) {
+  FACTS = JSON.parse(JSON.stringify(FACT_SEED));
+  for (const [id, f] of Object.entries(FACTS)) { f.ok = firstRun ? id === 'f7' : !['f1', 'f5'].includes(id); f.rej = false; }
+  draftState.leftOut = false; draftState.contact = false;
+}
+
+/* ---------- message building blocks ---------- */
+const chip = id => `<button type="button" class="chip" data-fact="${id}"></button>`;
+// A checked sentence. In "Show checks" mode it becomes a row with the facts it rests on in the gutter.
+function S(text, facts = [], label) {
+  const g = facts.length ? facts.map(f => f.toUpperCase()).join(' ') : (label || 'general');
+  const chips = facts.map(chip).join(' ');
+  return `<span class="s r"><span class="t">${text}${chips ? ' ' + chips : ''}</span><span class="g${facts.length ? '' : ' gen'}">${facts.length ? ic('check', 12) : ''}<span>${g}</span></span></span>`;
+}
+const P = (...s) => `<p>${s.join(' ')}</p>`;
+const T = (...b) => `<div class="bubble r">${b.join('')}</div>`;
+const checked = ids => `<button type="button" class="checked r" data-open="checks:${ids.join(',')}">${ic('check', 14)}Checked against ${ids.length} of your facts</button>`;
+const gone = () => `<details class="gone r"><summary>I left out a sentence that wasn't backed by your facts</summary><p>The rule that failed: <strong>numbers</strong>. It used a number none of your facts contain. A left-out sentence is never shown.</p></details>`;
+
+const ME = {
+  file: `<div class="filepill">${ic('file', 18)}<span>jordan-rivera-resume.pdf</span><span class="muted">212 KB</span></div>`,
+  link: `<div class="pasted"><span class="plabel">Pasted link · read only if you choose</span><span class="mono">https://acme.example/jobs/4821</span></div>`,
+  priya: 'Sam put me in touch with Priya Shah, a platform engineer at Acme. She said she’s happy to refer me.'
+};
+
+/* ---------- cards (code renders each one from a typed result) ---------- */
+function factsCard() {
+  const inner = GROUPS.map(g => {
+    const ids = Object.keys(FACTS).filter(id => FACTS[id].group === g);
+    const live = ids.filter(id => !FACTS[id].rej), rej = ids.filter(id => FACTS[id].rej);
+    const anyUn = live.some(id => !FACTS[id].ok);
+    return `<div class="group"><div class="ghead"><h4>${g} <span class="muted" style="font-weight:500">· ${live.length}</span></h4>${anyUn ? `<button type="button" class="btn small" data-confirm-group="${g}">Confirm group</button>` : `<span class="state ok">${ic('check', 12)}All confirmed</span>`}</div>
+      ${live.map(id => factRow(id)).join('')}
+      ${rej.length ? `<div class="rejected">Rejected (${rej.length}) · <button type="button" class="linkbtn" data-undo-group="${g}">Undo</button></div>` : ''}</div>`;
+  }).join('');
+  const total = Object.keys(FACTS).filter(id => id !== 'f7');
+  const un = total.filter(id => !FACTS[id].ok && !FACTS[id].rej).length;
+  return `<div class="kind">Facts found <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">from jordan-rivera-resume.pdf</span></div>
+    <h3>${total.length} facts, ${un ? `${un} waiting for you` : 'all confirmed'}</h3>${inner}`;
+}
+function factRow(id) {
+  const f = FACTS[id];
+  return `<div class="factrow"><div><span>${f.text}</span><q>${f.quote}</q></div><div class="acts">
+    ${f.ok ? `<span class="state ok">${ic('check', 12)}Confirmed</span>` : `<span class="state un">Unconfirmed</span><button type="button" class="btn small" data-confirm="${id}">Confirm</button>`}
+    <button type="button" class="btn small" data-fact="${id}" data-edit="1">Edit</button>${f.ok ? '' : `<button type="button" class="btn small" data-reject="${id}">Reject</button>`}</div></div>`;
+}
+const firstWeekCard = () => `<div class="card r"><div class="kind">First-week plan</div><h3>This week, gently</h3>
+  <ul class="check-list">
+    <li><input type="checkbox" id="w1"><label for="w1">Tell two or three people you trust what happened.</label><span></span></li>
+    <li><input type="checkbox" id="w2"><label for="w2">Look at one job you’re curious about.</label><button type="button" class="btn small primary" data-route="fit-read">Look at a job</button></li>
+    <li><input type="checkbox" id="w3"><label for="w3">Write down your last day and the dates your pay and benefits end.</label><span></span></li>
+    <li><input type="checkbox" id="w4"><label for="w4">Note three pieces of work at Northwind you’re proud of. ${chip('f2')}</label><span></span></li>
+    <li><input type="checkbox" id="w5"><label for="w5">Do one thing each day that isn’t the search.</label><span></span></li>
+  </ul><div class="btnrow"><button type="button" class="btn" data-stub="Open the plan in Today">Open in Today</button></div></div>`;
+const jobCard = () => `<div class="card r"><div class="kind">${ic('brief', 14)} Job</div><h3>Acme · Staff Platform Engineer</h3>
+  <p class="meta">Austin, TX · hybrid, 3 days in the office · $185,000 to $215,000</p>
+  <div class="rows">
+    <div class="row"><span>Platform migration experience</span><span class="tag must">Must-have</span></div>
+    <div class="row"><span>Kubernetes in production</span><span class="tag must">Must-have</span></div>
+    <div class="row"><span>8+ years in backend or platform work</span><span class="tag must">Must-have</span></div>
+    <div class="row"><span>People management</span><span class="tag">Nice to have</span></div>
+  </div><div class="btnrow"><button type="button" class="btn" data-open="job:acme">${ic('open', 14)}Open</button><button type="button" class="btn" data-stub="Remove job">Remove</button></div></div>`;
+const questionCard = () => `<div class="card r"><div class="kind">Question for you</div><h3>Acme wants 3 days a week in its Austin office. Can you do that?</h3>
+  <p class="meta">Your answer carries over to other jobs in Austin.</p>
+  <div class="btnrow"><button type="button" class="btn primary" data-go="a3" data-me="Yes">Yes</button><button type="button" class="btn" data-go="a3no" data-me="No">No</button></div></div>`;
+function fitCard(inCanvas) {
+  return `<div class="card${inCanvas ? '' : ' r'}"><div class="kind">Fit read</div><h3>Acme · Staff Platform Engineer</h3>
+  <h4>Deal-breakers, checked first</h4>
+  <div class="rows">
+    <div class="row"><span>Work authorisation ${chip('f7')}</span><span class="status-met">${ic('check', 14)}Met</span></div>
+    <div class="row"><span>Austin, hybrid 3 days <span class="muted">· you said yes</span></span><span class="status-met">${ic('check', 14)}Met</span></div>
+    <div class="row"><span>8+ years <span class="muted">· 8 years, counted from your dates</span> ${chip('f0')} ${chip('f2')}</span><span class="status-met">${ic('check', 14)}Met</span></div>
+    <div class="row"><span>Pay $185k to $215k <span class="muted">· above your floor of $170k</span></span><span class="status-met">${ic('check', 14)}Met</span></div>
+  </div>
+  <span class="verdict">Apply with a referral</span>
+  <p class="reason">${S('You match their main ask, platform migrations, but miss one must-have: Kubernetes in production.', ['f1'])}</p>
+  <h4>Gaps</h4>
+  <div class="rows">
+    <div class="row"><span>Kubernetes in production</span><span class="tags"><span class="tag must">Must-have</span><span class="tag related">Related work</span></span></div>
+    <div class="row"><span>People management</span><span class="tags"><span class="tag">Nice to have</span><span class="tag role">Needs a role to get</span></span></div>
+  </div>
+  <div class="next"><span><b>Next step:</b> ask your network who they know at Acme. A referral counts for more here than a cold application.</span>
+  ${inCanvas ? '' : `<div class="btnrow"><button type="button" class="btn primary" data-go="d1">Draft a “who do you know?” note</button></div>`}</div>
+  ${inCanvas ? '' : `<div class="btnrow"><button type="button" class="btn" data-open="fit:acme" data-lock="no">${ic('open', 14)}Open</button><button type="button" class="btn" data-stub="Tailor a resume" data-lock="no">Tailor a resume</button><button type="button" class="btn" data-go="h1" data-me="Ask the Skill coach about a gap">Ask the Skill coach about a gap</button></div>`}</div>`;
+}
+const skipCard = () => `<div class="card r"><div class="kind">Fit read</div><h3>Acme · Staff Platform Engineer</h3>
+  <h4>Deal-breakers, checked first</h4>
+  <div class="rows">
+    <div class="row"><span>Work authorisation ${chip('f7')}</span><span class="status-met">${ic('check', 14)}Met</span></div>
+    <div class="row"><span>Austin, hybrid 3 days <span class="muted">· you said no</span></span><span class="status-no">${ic('minus', 14)}Not met</span></div>
+  </div>
+  <span class="verdict skip">Skip this one</span>
+  <p class="skipline">A skip means this posting asks for things your facts don’t show yet. It isn’t a verdict on you.</p>
+  <div class="next"><span><b>Next step:</b> look at the next job on your list. Your answer about Austin is saved for the others.</span></div>
+  <div class="btnrow"><button type="button" class="btn" data-go="a3" data-me="Actually, I can do 3 days in Austin">Change my answer</button></div></div>`;
+const handoverCard = () => `<div class="card r"><div class="kind">Hand-over</div><div class="ho"><span class="avatar">S</span><div><p><b>The Skill coach is best for this.</b></p><p class="meta">It maps skills to your jobs and makes learning plans. It will see this conversation.</p></div></div>
+  <div class="btnrow"><button type="button" class="btn primary" style="background:var(--skill);border-color:var(--skill)" data-go="h1" data-me="Switch">Switch</button><button type="button" class="btn" data-go="h1stay" data-me="Stay">Stay</button></div></div>`;
+const gapsCard = () => `<div class="card r"><div class="kind">Gaps across jobs <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">· 6 saved jobs</span></div><h3>Three gaps, most-asked first</h3>
+  <div class="rows">
+    <div class="row"><span><b>Kubernetes in production</b><br><span class="meta">Must-have in 4 of 6 jobs</span></span><span class="tags"><span class="tag related">Related work</span></span></div>
+    <div class="row"><span><b>Terraform</b><br><span class="meta">Must-have in 2 of 6 jobs</span></span><span class="tags"><span class="tag learn">Learnable in weeks</span></span></div>
+    <div class="row"><span><b>People management</b><br><span class="meta">Nice to have in 2 of 6 jobs</span></span><span class="tags"><span class="tag role">Needs a role to get</span></span></div>
+  </div>
+  <div class="btnrow"><button type="button" class="btn primary" data-go="h2">Describe it in my own words</button><button type="button" class="btn" data-go="h3">Make a learning plan</button></div></div>`;
+const bridgeCard = () => `<div class="card r"><div class="kind">Bridge wording</div><h3>Containers at Northwind, in platform words</h3>
+  <div class="bridge"><div><span class="bridge label" style="font-size:13px;font-weight:700">Your fact</span><div class="orig">${FACTS.f3.quote} ${chip('f3')}</div></div>
+  <div><label for="bridgeText">In your words</label><textarea class="field" id="bridgeText">Ran 20+ production services in containers on Amazon ECS, including deploys, scaling and on-call.</textarea>
+  <span class="help">A suggested start. Edit it freely: the check flags new numbers or a bigger title.</span></div></div>
+  <div class="btnrow"><button type="button" class="btn primary" data-go="h2s" data-take="bridge">Save as my words</button><button type="button" class="btn" data-go="h3" data-me="Not now, make a plan">Dismiss</button></div></div>`;
+const planCard = () => `<div class="card r"><div class="kind">Learning plan</div><h3>Three weeks toward Kubernetes in production</h3>
+  <ul class="check-list">
+    <li><input type="checkbox" id="p1"><label for="p1"><b>Week 1.</b> Move one service like Northwind’s dispatch API onto a local Kubernetes cluster, and write down what changed. <span class="meanwhile"><b>Meanwhile:</b> send the “who do you know at Acme?” note to three people.</span></label><span class="when">Acme +3</span></li>
+    <li><input type="checkbox" id="p2"><label for="p2"><b>Week 2.</b> Add health checks, a rolling deploy and a rollback. Note what broke. <span class="meanwhile"><b>Meanwhile:</b> apply to Globex.</span></label><span class="when">Acme +3</span></li>
+    <li><input type="checkbox" id="p3"><label for="p3"><b>Week 3.</b> Describe the week-1 cluster in Terraform. <span class="meanwhile"><b>Meanwhile:</b> follow up on Acme if there’s no reply.</span></label><span class="when">2 jobs</span></li>
+  </ul><div class="btnrow"><button type="button" class="btn" data-stub="Open the plan">${ic('open', 14)}Open</button></div></div>`;
+const contactCard = () => `<div class="card r"><div class="kind">Contact, from your words</div><h3>Priya Shah · Acme</h3>
+  <dl class="dl"><dt>Role</dt><dd>Platform engineer</dd><dt>How you know her</dt><dd>Introduced by Sam</dd></dl>
+  <p class="quote">“${ME.priya}”</p><p class="meta">CareerOS saves only contacts you add.</p>
+  <div class="btnrow"><button type="button" class="btn primary" data-go="d3" data-me="">Add contact</button><button type="button" class="btn" data-stub="Edit contact">Edit</button><button type="button" class="btn" data-stub="Dismiss">Dismiss</button></div></div>`;
+const whoNoteCard = () => `<div class="card r"><div class="kind">Draft message · “who do you know?”</div><h3>A note to a few people you know</h3>
+  <div class="letter" data-letter><p>Hi <span class="fill">first name</span>,</p><p>I’m looking at a Staff Platform Engineer role at Acme in Austin. Do you know anyone who works there, ideally on platform or infrastructure?</p><p>A name is all I’m after, and no worries if nobody comes to mind.</p><p>Thanks,<br>Jordan</p></div>
+  <ul class="rules"><li class="ok">${ic('check', 14)}<span>Names the company and the kind of role</span></li><li class="ok">${ic('check', 14)}<span>Asks only for a name</span></li><li class="ok">${ic('check', 14)}<span>Uses none of your facts, so there’s nothing to confirm</span></li></ul>
+  <div class="btnrow"><button type="button" class="btn primary" data-copy>${ic('copy', 14)}Copy</button><button type="button" class="btn" data-editdraft>Edit</button></div></div>`;
+function referralCard() {
+  const pending = !FACTS.f1.ok && !draftState.leftOut;
+  const factLine = draftState.leftOut ? '' : FACTS.f1.ok
+    ? `<p>I led the migration of order events from RabbitMQ to Kafka at Northwind.</p>`
+    : `<div class="confirm-first" data-skip-count><b>Confirm this first</b><span>A sentence here rests on “${FACTS.f1.text}”, which you haven’t confirmed.</span><div class="btnrow"><button type="button" class="btn small" data-confirm="f1">Confirm the fact</button><button type="button" class="btn small" data-leaveout>Leave it out</button></div></div>`;
+  return `<div class="kind">Draft message · referral ask</div><h3>To Priya Shah at Acme</h3>
+  <div class="letter" data-letter><p>Hi Priya,</p><p>Thanks for offering to help. I’m applying for the Staff Platform Engineer role at Acme: acme.example/jobs/4821. Would you be willing to refer me for it?</p>${factLine}
+  <p>A summary you can forward: “Jordan Rivera, senior software engineer, 8 years in backend and platform work at Northwind Logistics and Brightline Health. Cut dispatch API p99 latency by 40% and ran 20+ services on Docker and Amazon ECS.”</p>
+  <p>If now isn’t a good time, that’s completely fine.</p><p>Thanks,<br>Jordan</p></div>
+  <ul class="rules" data-rules></ul>
+  <div class="rests">Rests on ${['f2', 'f0', 'f4', 'f3'].concat(draftState.leftOut ? [] : ['f1']).map(chip).join(' ')}</div>
+  <div class="btnrow"><button type="button" class="btn primary" data-copy ${pending ? 'disabled' : ''}>${ic('copy', 14)}Copy</button><button type="button" class="btn" data-editdraft ${pending ? 'disabled' : ''}>Edit</button>${pending ? '<span class="meta" style="align-self:center">Copy turns on once the sentence is settled.</span>' : ''}</div>`;
+}
+function updateRules(card) {
+  const ul = $('[data-rules]', card); if (!ul) return;
+  const letter = $('[data-letter]', card);
+  const clone = letter.cloneNode(true); $$('[data-skip-count]', clone).forEach(n => n.remove());
+  const n = words(clone.innerText || clone.textContent);
+  const pending = !!$('[data-skip-count]', letter);
+  const li = (ok, txt) => `<li class="${ok ? 'ok' : 'wait'}">${ic(ok ? 'check' : 'minus', 14)}<span>${txt}</span></li>`;
+  ul.innerHTML = li(n <= 100, `${n} of 100 words`) + li(true, 'Has the job link') + li(true, 'A two-line summary she can forward as it is') + li(true, 'One clear ask, and an easy way to say no')
+    + li(!pending, pending ? 'Confirmed facts only: 1 sentence waits on you' : 'Confirmed facts only');
+}
+
+/* ---------- conversations: beats the prototype steps through ---------- */
+const COACH = { career: { name: 'Career coach', init: 'C' }, skill: { name: 'Skill coach', init: 'S' } };
+const CONVS = {
+  start: { title: 'Getting started', seed: true, first: 'w0', beats: {
+    w0: () => ({ items: [{ coach: 'career', html: T(P(S('Hi, I’m the Career coach. I help with the whole search: what to aim for, which jobs are worth your time, and how to get in.'), S('Before anything else, how are things right now?'))) }],
+      actions: [{ label: 'Just laid off', go: 'w1' }, { label: 'Been searching a while', go: 'w1s' }, { label: 'Changing fields', go: 'w1s' }, { label: 'Skip for now', go: 'w1s' }] }),
+    w1: () => ({ items: [{ coach: 'career', html: T(P(S('I’m sorry. A layoff is a lot to take in, and it’s fine to take this week slowly.'), S('When you’re ready, I can read your resume so my advice rests on your real work, not guesses.'))) }],
+      actions: [{ label: 'Add my resume', go: 'w2', me: '@file', primary: true }, { label: 'See a sample first', stub: true }, { label: 'Just ask a question', stub: true }], attach: 'w2' }),
+    w1s: () => ({ items: [{ coach: 'career', html: T(P(S('Thanks. Let’s make the next few weeks count.'), S('I can read your resume so my advice rests on your real work, not guesses.'))) }],
+      actions: [{ label: 'Add my resume', go: 'w2', me: '@file', primary: true }, { label: 'See a sample first', stub: true }, { label: 'Just ask a question', stub: true }], attach: 'w2' }),
+    w2: () => ({ status: 'Reading your resume…', items: [
+      { coach: 'career', html: T(P(S('I read your resume and found 7 facts.', [], 'count'), S('Confirm them now or later. Until you do, I mark them unconfirmed, and any advice that leans on them says so.'))) + `<div class="card r" data-render="facts">${factsCard()}</div>` },
+      { coach: 'career', html: T(P(S('Here’s a plan for this week. Nothing on it is urgent, and the second item is where we look at a job together.'))) + firstWeekCard() }],
+      actions: [{ label: 'Look at one job', route: 'fit-read', primary: true }, { label: 'Not today', go: 'w3' }] }),
+    w3: () => ({ items: [{ coach: 'career', html: T(P(S('That’s fine. Your facts are saved, and this conversation will be here when you’re ready.'))) }] })
+  } },
+  acme: { title: 'Acme · Staff Platform Engineer', first: 'a0', beats: {
+    a0: () => ({ items: [{ coach: 'career', html: T(P(S('Got a job you’re looking at? Paste the link or the text, and I’ll read it as a job.'))) }],
+      suggest: [{ label: 'Paste the Acme job link', go: 'a1', me: '@link' }] }),
+    a1: () => ({ items: [{ coach: 'career', html: T(P(S('That’s a link. What should I do with it?'), S('I won’t open it until you choose.'))) }],
+      actions: [{ label: 'Read this job', go: 'a2', primary: true }, { label: 'Read this page about me', stub: true }, { label: 'Just talk about it', stub: true }] }),
+    a2: () => ({ status: 'Reading the Acme posting…', items: [{ coach: 'career', html: jobCard() + T(P(S('Before your fit, one thing your profile doesn’t show yet.'))) + questionCard() }] }),
+    a3: () => ({ status: 'Checking deal-breakers, then 4 requirements against your facts…', items: [{ coach: 'career', html: fitCard() + T(
+      P(S('Their main ask is platform migrations, and you led the migration of order events to Kafka at Northwind.', ['f1']), S('You also cut p99 latency on the dispatch API by 40%, which speaks to the reliability work in the posting.', ['f4'])),
+      gone(), checked(['f1', 'f4', 'f0', 'f2'])) }],
+      actions: [{ label: 'I don’t know anyone at Acme', go: 'a4' }, { label: 'What should I learn first?', go: 'a5' }] }),
+    a3no: () => ({ status: 'Checking deal-breakers…', items: [{ coach: 'career', html: skipCard() + T(P(S('Acme needs 3 days a week in Austin, so I stopped there instead of scoring the rest.'))) }] }),
+    a4: () => ({ items: [{ coach: 'career', html: T(P(S('Who from your old teams or school might know someone there?'), S('I can draft a short note that asks a few of them for a name, and nothing more.')), P(S('If that turns up nobody, an informational chat with someone on Acme’s platform team is the next way in.'))) }],
+      actions: [{ label: 'Draft the note', go: 'd1', primary: true }, { label: 'What should I learn first?', go: 'a5' }] }),
+    a5: () => ({ items: [{ coach: 'career', html: T(P(S('Learning plans are the Skill coach’s job, and it can see all six of your saved jobs at once.'))) + handoverCard() }] }),
+    h1: () => ({ divider: 'Skill coach joined. It sees this conversation.', status: 'Reading your 6 saved jobs…', items: [{ coach: 'skill', html: gapsCard() + T(
+      P(S('You’ve run services on containers at Northwind, so start by describing that in your own words.', ['f3']), S('Then a short hands-on project can cover the rest.')),
+      P(S('Each week of a plan keeps one search step, so learning doesn’t hold up applying.')), checked(['f3'])) }] }),
+    h1stay: () => ({ items: [{ coach: 'career', html: T(P(S('Short version: Kubernetes in production is the must-have your saved jobs ask for most.'), S('The Skill coach can make a plan whenever you want.'))) }],
+      actions: [{ label: 'Switch to the Skill coach', go: 'h1' }] }),
+    h2: () => ({ items: [{ coach: 'skill', html: T(P(S('Write it the way you’d say it to an Acme engineer.'), S('I’ll check it stays true to your fact, but the words are yours.'))) + bridgeCard() }] }),
+    h2s: () => ({ items: [{ coach: 'skill', html: T(P(S('Saved as your words. A resume tailored for Kubernetes roles can now use them.', ['f3']))) }],
+      actions: [{ label: 'Make a learning plan', go: 'h3', primary: true }] }),
+    h3: () => ({ status: 'Building a plan from 3 gaps and 6 jobs…', items: [{ coach: 'skill', html: planCard() + T(P(S('I left out courses and links, because I don’t have a source for one I’d stand behind.'), S('Hands-on work you can describe later is worth more in an interview anyway.'))) }],
+      actions: [{ label: 'Back to the Acme note', go: 'd1' }] }),
+    d1: () => ({ coach: 'career', status: 'Drafting, then checking it against the draft rules…', items: [{ coach: 'career', html: whoNoteCard() + T(P(S('Send it to people one at a time rather than as a group message.'), S('A direct ask gets more answers.'))) }],
+      actions: [{ label: 'Someone gave me a name', go: 'd2', me: '@priya' }] }),
+    d2: () => ({ items: [{ coach: 'career', html: T(P(S('That’s a good result from one note.'), S('Want to save Priya as a contact? I only save people you tell me about.'))) + contactCard() }] }),
+    d3: () => ({ status: 'Drafting the referral ask…', items: [{ coach: 'career', html: T(P(S('Priya is saved as a contact.'), S('Here’s a referral ask she can act on in a minute.'))) + `<div class="card r" data-render="referral">${referralCard()}</div>` + T(P(S('One sentence waits on a fact you haven’t confirmed yet.', ['f1']))) }] })
+  } }
+};
+
+const ROUTES = {
+  'first-run': { conv: 'start', path: [['w0']] },
+  'fit-read': { conv: 'acme', path: [['a0']] },
+  'hand-over': { conv: 'acme', path: [['a0'], ['a1', '@link'], ['a2', 'Read this job'], ['a3', 'Yes'], ['a5', 'What should I learn first?']] },
+  'referral': { conv: 'acme', path: [['a0'], ['a1', '@link'], ['a2', 'Read this job'], ['a3', 'Yes'], ['a4', 'I don’t know anyone at Acme'], ['d1', 'Draft the note'], ['d2', '@priya'], ['d3', null]] },
+  facts: { page: 'facts' }, jobs: { page: 'stub', name: 'Jobs' }, today: { page: 'stub', name: 'Today' }, 'app-settings': { page: 'stub', name: 'Settings' }, globex: { page: 'stub', name: 'Globex · Senior Backend Engineer' }
+};
+
+/* ---------- engine ---------- */
+const state = { route: null, conv: null, cache: {}, opener: null, canvas: null, force: false, checks: false, factsFilter: 'all' };
+try { state.checks = localStorage.getItem('careeros-show-checks') === '1'; } catch (e) {}
+
+function newConv(id) {
+  const def = CONVS[id]; seed(!!def.seed);
+  const inner = document.createElement('div'); inner.className = 'conv';
+  return { id, def, inner, facts: FACTS, at: null, coach: 'career', suggest: [], attach: null, busy: false };
+}
+const scrollEnd = () => { const l = $('#log'); l.scrollTop = l.scrollHeight; };
+function addMe(conv, me) {
+  if (me == null) return;
+  const html = me.startsWith('@') ? ME[me.slice(1)] : me;
+  const el = document.createElement('div'); el.className = 'msg me';
+  el.innerHTML = html.startsWith('<') ? html : `<div class="bubble">${html}</div>`;
+  conv.inner.append(el);
+}
+function addNote(conv, text) { const n = document.createElement('div'); n.className = 'note'; n.textContent = text; conv.inner.append(n); scrollEnd(); }
+function shell(conv, coach) {
+  const el = document.createElement('div'); el.className = 'msg coach' + (coach === 'skill' ? ' is-skill' : '');
+  el.innerHTML = `<span class="avatar" aria-hidden="true">${COACH[coach].init}</span><div class="body"><div class="who"><span>${COACH[coach].name}</span><button type="button" class="info" data-open="coach:${coach}" aria-label="About the ${COACH[coach].name}">${ic('info', 14)}</button></div><div class="content"></div></div>`;
+  conv.inner.append(el); return el;
+}
+function lockOpen(conv, me) {
+  const plain = me && !me.startsWith('@') ? me : null;
+  if (plain) $$('.card [data-go]', conv.inner).forEach(b => { if (b.dataset.me === plain || b.textContent.trim() === plain) $$('[data-go]', b.closest('.card')).forEach(x => { if (x.dataset.lock !== 'no') x.disabled = true; }); });
+  $$('.quick:not(.done)', conv.inner).forEach(g => {
+    g.classList.add('done');
+    $$('button', g).forEach(b => { b.disabled = true; b.setAttribute('aria-pressed', String(!!plain && b.textContent === plain)); });
+  });
+}
+async function play(conv, key, { me, instant } = {}) {
+  if (conv.busy && !instant) return;
+  conv.busy = true;
+  lockOpen(conv, me);
+  if (conv === state.conv) setSuggest(conv, []);
+  addMe(conv, me);
+  const b = conv.def.beats[key]();
+  if (b.divider) {
+    const d = document.createElement('div'); d.className = 'divider'; d.textContent = b.divider; conv.inner.append(d);
+  }
+  for (const [i, it] of b.items.entries()) {
+    conv.coach = it.coach;
+    const el = shell(conv, it.coach); const c = $('.content', el);
+    if (b.status && i === 0 && !instant) {
+      c.innerHTML = `<div class="status"><span class="pulse"></span><span>${b.status}</span><button type="button" class="linkbtn" data-stopbtn>Stop</button></div>`;
+      scrollEnd(); await wait(1100);
+    }
+    c.innerHTML = it.html;
+    refresh();
+    if (!instant) {
+      const rs = $$('.r', c); rs.forEach(r => r.classList.add('pending'));
+      for (const r of rs) { await wait(r.classList.contains('card') ? 260 : 150); r.classList.remove('pending'); if (r.matches('[data-render="referral"]')) updateRules(r); scrollEnd(); }
+    }
+  }
+  if (b.actions) {
+    const g = document.createElement('div'); g.className = 'quick' + (conv.coach === 'skill' ? ' skill' : ''); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Replies');
+    b.actions.forEach(a => {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pill' + (a.primary ? ' primary' : ''); btn.textContent = a.label;
+      btn.addEventListener('click', () => {
+        if (a.stub) { toast(`Prototype: “${a.label}” isn’t built in this round.`); return; }
+        if (a.route) { lockOpen(conv, a.label); go(a.route, true); return; }
+        play(conv, a.go, { me: a.me === undefined ? a.label : a.me });
+      });
+      g.append(btn);
+    });
+    conv.inner.append(g);
+  }
+  conv.at = key; conv.attach = b.attach || null; conv.suggest = b.suggest || [];
+  conv.busy = false;
+  if (conv === state.conv) { setSuggest(conv, conv.suggest); setPicker(conv.coach); setHeader(conv); scrollEnd(); }
+}
+function setSuggest(conv, list) {
+  const s = $('#suggest'); s.innerHTML = '';
+  list.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sug'; b.textContent = x.label; b.onclick = () => play(conv, x.go, { me: x.me }); s.append(b); });
+}
+function setHeader(conv) {
+  $('#ctitle').textContent = conv.def.title;
+  const skill = !!$('.is-skill', conv.inner);
+  $('#csub').innerHTML = skill ? '<span>Career coach</span><span aria-hidden="true">·</span><span style="color:var(--skill);font-weight:600">Skill coach joined</span>' : '<span>Career coach</span>';
+}
+function setPicker(coach) { $('#pickerName').textContent = COACH[coach].name; $('#picker').classList.toggle('skill', coach === 'skill'); }
+
+/* ---------- facts state changes ---------- */
+function paintChips(root = document) {
+  $$('.chip[data-fact]', root).forEach(c => {
+    const f = FACTS[c.dataset.fact]; if (!f) return;
+    c.className = 'chip ' + (f.rej ? 'rej' : f.ok ? 'ok' : 'un');
+    c.innerHTML = f.rej ? `${f.short} · rejected` : f.ok ? `${ic('check', 12)}${f.short}` : `${f.short} · unconfirmed`;
+    c.setAttribute('aria-label', `Fact: ${f.text}. ${f.rej ? 'Rejected' : f.ok ? 'Confirmed' : 'Unconfirmed'}. Open in the side panel.`);
+  });
+}
+function refresh() {
+  $$('[data-render="facts"]').forEach(el => { el.innerHTML = factsCard(); });
+  $$('[data-render="referral"]').forEach(el => { el.innerHTML = referralCard(); updateRules(el); });
+  paintChips();
+  if (state.route === 'facts') renderFacts();
+  if (state.canvas) renderCanvas();
+}
+function setFact(id, patch) { Object.assign(FACTS[id], patch); refresh(); }
+
+/* ---------- canvas ---------- */
+const NOTES = {
+  'first-run': ['The first message asks how you are, as buttons you can skip. A verdict never comes before that (PRD 6.2).',
+    'Facts found groups by role. Confirming can wait. Unconfirmed is a dashed apricot outline plus the word, so it never rests on colour alone.',
+    'The First-week plan is a fixed checklist. Only item 4 is adapted, and it carries the fact chip it came from.',
+    'Status lines name the step (“Reading your resume…”) and sentences appear one at a time, as each passes the check.'],
+  'fit-read': ['Pasted text sits in a grey quoted block, not a blue bubble: it’s material, not your own words (9.3). Nothing is fetched until you choose.',
+    'Deal-breakers come above the verdict (9.9). An unknown one becomes a Question for you card. Answer “No” to see Skip: it’s neutral grey, never red, with the fixed skip line.',
+    'The rose line shows a sentence was left out. It opens to the rule that failed, never to the sentence.',
+    'Turn on Show checks (top right) for Ledger’s gutter: one row per sentence, with the facts it rests on. It’s remembered per person.'],
+  'hand-over': ['Colour says who is talking: harbour blue for the Career coach, moss green for the Skill coach, on the avatar, the name, the replies and a top rule on its cards.',
+    'A switch is always a Hand-over card and a divider that says the new coach sees the conversation.',
+    'Gap kinds are words, not only colour. Related work leads with “Describe it in my own words”; bridge wording keeps your fact beside your words.',
+    'The plan keeps a “Meanwhile” search step every week, and names no course it has no source for.'],
+  referral: ['Drafts show the rules code checked, with a live word count against 100 (9.10).',
+    'An unconfirmed fact becomes a “Confirm this first” block in place of its sentence. Copy stays off until you confirm it or leave it out.',
+    'Contacts come only from your own words, and the card quotes them.',
+    'The “who do you know?” note uses no facts, so it has nothing to confirm.'],
+  facts: ['Profile is a page, not a chat, in the same card language. Filters for unconfirmed facts make the waiting work easy to find.',
+    'Deal-breaker answers live here too and carry over to every job.',
+    'Every chip in a conversation opens the same fact in the side panel, with its quote and source.']
+};
+function renderCanvas() {
+  const { kind, arg } = state.canvas; const body = $('#cbody'); let title = '', html = '';
+  if (kind === 'fact') {
+    const f = FACTS[arg]; title = 'Fact';
+    html = `<h3>${f.text}</h3><div>${f.rej ? '<span class="state">Rejected</span>' : f.ok ? `<span class="state ok">${ic('check', 12)}Confirmed</span>` : '<span class="state un">Unconfirmed</span>'}</div>
+      <p class="quote">“${f.quote}”</p><dl class="dl"><dt>Source</dt><dd>${f.src}</dd><dt>Group</dt><dd>${f.group}</dd><dt>ID</dt><dd style="font-family:var(--mono)">${arg.toUpperCase()}</dd></dl>
+      <div><label for="factEdit" style="font-weight:700;font-size:13px">Edit the fact</label><textarea class="field" id="factEdit">${f.text}</textarea></div>
+      <div class="btnrow">${f.ok ? '' : `<button type="button" class="btn primary" data-confirm="${arg}">Confirm</button>`}<button type="button" class="btn" data-savefact="${arg}">Save edit</button>${f.ok ? '' : `<button type="button" class="btn" data-reject="${arg}">Reject</button>`}</div>`;
+  } else if (kind === 'checks') {
+    const ids = arg.split(','); title = 'How this was checked';
+    html = `<h3>Checked against ${ids.length} of your facts</h3><p>Every sentence about you is checked against your facts before it shows. A sentence that fails is left out, and you see that it was.</p>
+      <div class="card">${ids.map(id => factRow(id)).join('')}</div><p class="meta">Unconfirmed facts can back advice in the app, marked as unconfirmed. Anything you send outside the app uses confirmed facts only.</p>`;
+  } else if (kind === 'fit') { title = 'Fit read'; html = fitCard(true) + `<p class="meta">In the build this is the 1.x fit screen, reused in the side panel.</p>`; }
+  else if (kind === 'job') {
+    title = 'Job'; html = `<h3>Staff Platform Engineer · Acme</h3><dl class="dl"><dt>Where</dt><dd>Austin, TX · hybrid, 3 days in the office</dd><dt>Pay</dt><dd>$185,000 to $215,000</dd><dt>Link</dt><dd style="overflow-wrap:anywhere">acme.example/jobs/4821</dd></dl>
+      <p class="quote">“You’ll lead migrations of our core services onto our new platform, run Kubernetes in production, and raise the bar for reliability across teams.”</p><p class="meta">Quoted from the posting. Anything read from a page is treated as material, never as instructions.</p>`;
+  } else if (kind === 'coach') {
+    const c = COACH[arg]; title = c.name;
+    html = `<h3>${c.name}</h3><p>This is Claude, following CareerOS’s instructions in the role of a ${c.name.toLowerCase()}. It isn’t a person.</p>
+      <ul>${arg === 'career' ? '<li>Leads: the first week, jobs and fit, networking, follow-ups, resume and LinkedIn, screen prep and stories.</li><li>Hands over: skills and learning plans, to the Skill coach.</li>' : '<li>Leads: skills, gaps across jobs and learning plans.</li><li>Never recommends a course or link it has no source for, and keeps a search step in every week.</li>'}<li>Everything it says about you is checked against your facts first.</li></ul>`;
+  } else if (kind === 'notes') {
+    title = 'Design notes'; const r = NOTES[state.route] ? state.route : 'fit-read';
+    html = `<h3>${{ 'first-run': 'First run', 'fit-read': 'Fit read', 'hand-over': 'Hand-over to the Skill coach', referral: 'Referral ask', facts: 'Your facts' }[r]}</h3><ul>${NOTES[r].map(n => `<li>${n}</li>`).join('')}</ul>
+      <h3 style="font-size:17px">Across the system</h3><ul><li>Fraunces (soft) for titles, Figtree for everything else. 18px bubbles, 18px cards, 44px touch targets.</li><li>Mist background, white sheets. No gradients, emoji or sparkle icons.</li><li>Both themes are designed; switch your system theme to see dark.</li><li>Side panel: a column at 1200px and up, an overlay below that, a full sheet on phones.</li></ul>`;
+  }
+  $('#canvasTitle').textContent = title; body.innerHTML = html; paintChips(body);
+}
+const wide = () => innerWidth >= 1200;
+function openCanvas(kind, arg, opener) {
+  state.canvas = { kind, arg }; state.opener = opener || null; renderCanvas();
+  const cv = $('#canvas'); cv.hidden = false; $('#app').classList.add('with-canvas');
+  cv.setAttribute('aria-modal', String(!wide())); $('#scrim').hidden = wide(); closeRail();
+  $('#canvasClose').focus();
+}
+function closeCanvas() {
+  if (!state.canvas) return; state.canvas = null; $('#canvas').hidden = true; $('#app').classList.remove('with-canvas'); $('#scrim').hidden = true;
+  if (state.opener && document.contains(state.opener)) state.opener.focus();
+}
+function openRail() { $('#rail').classList.add('open'); $('#scrim').hidden = false; $('#menuBtn').setAttribute('aria-expanded', 'true'); $('.ritem', $('#rail')).focus(); }
+function closeRail() { if (!$('#rail').classList.contains('open')) return; $('#rail').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); if (!state.canvas || wide()) $('#scrim').hidden = true; }
+
+/* ---------- pages ---------- */
+function renderFacts() {
+  const p = $('#page'); const filt = state.factsFilter;
+  const all = Object.keys(FACTS).filter(id => id !== 'f7' && !FACTS[id].rej);
+  const un = all.filter(id => !FACTS[id].ok).length;
+  const show = id => filt === 'all' || (filt === 'un' ? !FACTS[id].ok : FACTS[id].ok);
+  p.innerHTML = `<div class="page-inner"><div class="ph"><h1>Your facts</h1><p>${all.length} facts · ${all.length - un} confirmed · ${un} unconfirmed. Coaches can only say what these show.</p></div>
+    <div class="seg" role="group" aria-label="Show">${[['all', 'All'], ['un', `Unconfirmed (${un})`], ['ok', 'Confirmed']].map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${filt === k}">${l}</button>`).join('')}</div>
+    ${GROUPS.map(g => { const ids = all.filter(id => FACTS[id].group === g && show(id)); return ids.length ? `<section class="card"><div class="kind">${g}</div>${ids.map(factRow).join('')}</section>` : ''; }).join('') || '<div class="empty"><h2>Nothing waiting</h2><p>Every fact here is confirmed.</p></div>'}
+    <section class="card"><div class="kind">Your answers · deal-breakers</div><p class="meta">Checked before any verdict, for every job.</p>
+      <div class="rows"><div class="row"><span>Work authorisation</span><span class="r2">US, no sponsorship needed</span></div><div class="row"><span>Location</span><span class="r2">Austin, hybrid is fine</span></div><div class="row"><span>Lowest pay you’d take</span><span class="r2">$170,000</span></div><div class="row"><span>Years of experience</span><span class="r2">8, counted from your dates</span></div></div>
+      <div class="btnrow"><button type="button" class="btn" data-stub="Edit answers">Edit answers</button></div></section></div>`;
+}
+function renderStub(name) {
+  $('#page').innerHTML = `<div class="page-inner"><div class="empty"><h2>${esc(name)}</h2><p>Not part of this review round. The build reuses the 1.x screen here.</p><button type="button" class="btn" data-nav="fit-read">Back to the Acme conversation</button></div></div>`;
+}
+
+/* ---------- routing ---------- */
+// Route directly, then mirror the route into the hash so a copied link opens the same flow.
+function go(route, force) {
+  state.force = !!force; state.want = route; route_();
+  try { if (location.hash.slice(1) !== route) location.hash = route; } catch (e) {}
+}
+async function route_() {
+  let r = state.want || location.hash.slice(1); state.want = null; if (!ROUTES[r]) r = 'first-run';
+  const def = ROUTES[r]; state.route = r; closeRail();
+  $$('#flows button').forEach(b => b.setAttribute('aria-current', String(b.dataset.flow === r)));
+  $$('.ritem[data-nav]').forEach(b => { const n = b.dataset.nav; const cur = n === r || (ROUTES[n]?.conv && ROUTES[n].conv === def.conv); cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  if (def.page) {
+    $('#log').hidden = true; $('#cwrap').hidden = true; $('#page').hidden = false;
+    $('#ctitle').textContent = def.page === 'facts' ? 'Profile' : def.name; $('#csub').textContent = def.page === 'facts' ? 'Your facts and answers' : 'Not in this round';
+    if (!FACTS.f0) seed(false);
+    def.page === 'facts' ? renderFacts() : renderStub(def.name);
+    state.force = false; return;
+  }
+  $('#page').hidden = true; $('#log').hidden = false; $('#cwrap').hidden = false;
+  const fromFlowBar = state.force; state.force = false;
+  let conv = state.cache[def.conv];
+  const rebuild = !conv || fromFlowBar;
+  if (rebuild) { conv = newConv(def.conv); state.cache[def.conv] = conv; }
+  FACTS = conv.facts;
+  state.conv = conv; $('#log').replaceChildren(conv.inner); setHeader(conv); setPicker(conv.coach);
+  if (rebuild) {
+    // One-step flows play live; deeper flows fast-forward to the moment under review.
+    for (const [k, me] of def.path) await play(conv, k, { me, instant: def.path.length > 1 });
+  } else { setSuggest(conv, conv.suggest); }
+  refresh(); scrollEnd();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || t.disabled) return;
+  const conv = state.conv;
+  if (t.dataset.flow) { go(t.dataset.flow, true); return; }
+  if (t.dataset.nav) { go(t.dataset.nav, false); return; }
+  if (t.dataset.route) { lockOpen(conv); go(t.dataset.route, true); return; }
+  if (t.dataset.stub !== undefined) { toast(`Prototype: “${t.dataset.stub}” isn’t built in this round.`); return; }
+  if (t.dataset.confirm) { setFact(t.dataset.confirm, { ok: true }); toast('Fact confirmed. Every chip that uses it is updated.'); return; }
+  if (t.dataset.reject) { setFact(t.dataset.reject, { rej: true }); if (state.canvas?.kind === 'fact') closeCanvas(); return; }
+  if (t.dataset.confirmGroup) { Object.values(FACTS).forEach(f => { if (f.group === t.dataset.confirmGroup && !f.rej) f.ok = true; }); refresh(); return; }
+  if (t.dataset.undoGroup) { Object.values(FACTS).forEach(f => { if (f.group === t.dataset.undoGroup) f.rej = false; }); refresh(); return; }
+  if (t.dataset.savefact) { const v = $('#factEdit').value.trim(); if (v) setFact(t.dataset.savefact, { text: v }); toast('Saved. The quote from your file stays as it was.'); return; }
+  if (t.dataset.leaveout !== undefined) { draftState.leftOut = true; refresh(); return; }
+  if (t.dataset.filter) { state.factsFilter = t.dataset.filter; renderFacts(); return; }
+  if (t.dataset.fact) { openCanvas('fact', t.dataset.fact, t); return; }
+  if (t.dataset.open) { const [k, a] = t.dataset.open.split(':'); openCanvas(k, a, t); return; }
+  if (t.dataset.copy !== undefined) {
+    const letter = $('[data-letter]', t.closest('.card')); const text = letter.innerText.trim();
+    const done = () => toast('Copied. Paste it into your own email or LinkedIn message.');
+    try { navigator.clipboard.writeText(text).then(done, () => selectText(letter)); } catch (err) { selectText(letter); }
+    return;
+  }
+  if (t.dataset.editdraft !== undefined) {
+    const card = t.closest('.card'); const letter = $('[data-letter]', card); const on = letter.getAttribute('contenteditable') !== 'true';
+    letter.setAttribute('contenteditable', String(on)); t.textContent = on ? 'Done' : 'Edit'; if (on) letter.focus();
+    letter.oninput = () => updateRules(card); return;
+  }
+  if (t.dataset.stopbtn !== undefined) { toast('Stop keeps anything already checked. In the prototype the step finishes anyway.'); return; }
+  if (t.dataset.go && conv) {
+    if (t.dataset.lock !== 'no') { const card = t.closest('.card'); if (card) $$('[data-go]', card).forEach(x => (x.disabled = true)); }
+    let me = t.dataset.me !== undefined ? (t.dataset.me === '' ? null : t.dataset.me) : t.textContent.trim();
+    if (t.dataset.take === 'bridge') { const v = $('#bridgeText').value.trim(); me = v ? `Save: “${esc(v)}”` : null; }
+    play(conv, t.dataset.go, { me });
+  }
+});
+function selectText(el) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selected. Press Ctrl+C or ⌘C to copy.'); }
+
+$('#checksBtn').addEventListener('click', () => { state.checks = !state.checks; applyChecks(); try { localStorage.setItem('careeros-show-checks', state.checks ? '1' : '0'); } catch (e) {} });
+function applyChecks() { document.body.classList.toggle('checks', state.checks); $('#checksBtn').setAttribute('aria-checked', String(state.checks)); }
+$('#restart').addEventListener('click', () => go(state.route, true));
+$('#notesBtn').addEventListener('click', e => openCanvas('notes', '', e.currentTarget));
+$('#canvasClose').addEventListener('click', closeCanvas);
+$('#menuBtn').addEventListener('click', openRail);
+$('#scrim').addEventListener('click', () => { closeRail(); closeCanvas(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#menu').hidden) closeMenu(); else if (state.canvas) closeCanvas(); else closeRail(); } });
+addEventListener('resize', () => { if (state.canvas) { $('#scrim').hidden = wide(); $('#canvas').setAttribute('aria-modal', String(!wide())); } });
+
+// composer
+const msg = $('#msg');
+msg.addEventListener('input', () => { msg.style.height = 'auto'; msg.style.height = Math.min(msg.scrollHeight, 160) + 'px'; if (msg.value === '@') { msg.value = ''; openMenu(); } });
+msg.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#composer').requestSubmit(); } });
+$('#composer').addEventListener('submit', e => {
+  e.preventDefault(); const conv = state.conv; const v = msg.value.trim(); if (!v || !conv || conv.busy) return;
+  msg.value = ''; msg.style.height = 'auto';
+  if (conv.id === 'acme' && conv.at === 'a0' && /^https?:\/\/\S+$/.test(v)) { play(conv, 'a1', { me: `<div class="pasted"><span class="plabel">Pasted link · read only if you choose</span><span class="mono">${esc(v)}</span></div>` }); return; }
+  addMe(conv, esc(v)); addNote(conv, 'Prototype: typed messages aren’t answered here. Use the buttons in the conversation.');
+});
+$('#attach').addEventListener('click', () => { const c = state.conv; if (c?.attach) play(c, c.attach, { me: '@file' }); else toast('Attach reads a PDF, Word or text file, then shows a Facts found card.'); });
+function openMenu() { $('#menu').hidden = false; $('#picker').setAttribute('aria-expanded', 'true'); $('#menu button:not(:disabled)').focus(); }
+function closeMenu() { $('#menu').hidden = true; $('#picker').setAttribute('aria-expanded', 'false'); $('#picker').focus(); }
+$('#picker').addEventListener('click', () => ($('#menu').hidden ? openMenu() : closeMenu()));
+$('#menu').addEventListener('click', e => {
+  const b = e.target.closest('[data-coach]'); if (!b) return; const conv = state.conv; const k = b.dataset.coach; closeMenu();
+  if (!conv || conv.coach === k) return;
+  conv.coach = k; setPicker(k);
+  const d = document.createElement('div'); d.className = 'divider'; if (k === 'career') d.style.color = 'var(--accent)';
+  d.textContent = `${COACH[k].name} joined. It sees this conversation.`; conv.inner.append(d); scrollEnd();
+});
+$('#menu').addEventListener('keydown', e => {
+  const items = $$('#menu button:not(:disabled)'); const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+});
+
+// icons in static markup
+$('#menuBtn').innerHTML = ic('menu', 20); $('#attach').innerHTML = ic('clip', 20); $('#sendBtn').innerHTML = ic('send', 18);
+$('#canvasClose').innerHTML = ic('x', 20); $('#pickerChev').innerHTML = ic('chev', 14);
+$('#ic-profile').innerHTML = ic('user'); $('#ic-jobs').innerHTML = ic('brief'); $('#ic-today').innerHTML = ic('cal'); $('#ic-settings').innerHTML = ic('sliders');
+
+applyChecks();
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== state.route) { state.want = h; route_(); } });
+route_();
+})();
+</script>
