@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { MessageCircle, Plus } from 'lucide-react'
 import type { Repo } from './model/repo'
 import type { ConversationHead } from './model/types'
 import type { Runtime } from './runtime/types'
@@ -17,7 +17,7 @@ import { NAV } from './nav'
 import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
 import { listFull, onListFull } from './runtime/limits'
-import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, applyTheme } from './ui'
+import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, TabBar, applyTheme } from './ui'
 import { TOO_MANY_ITEMS } from './features/messages'
 import './shell.css'
 
@@ -35,6 +35,8 @@ const JOBS = 'Jobs'
 const MAIN = 'Main'
 const FACT = 'Fact'
 const CLOSE_PANEL = 'Close Details'
+const TABS = 'Main sections'
+const CHAT_TAB = 'Chat'
 
 /**
  * The 2.0 frame (docs/specs/shell.md): the rail with the conversations and the pages, the screen for the current
@@ -292,6 +294,30 @@ export function Shell({
         // One main landmark per page: screens with their own <main> get a plain wrapper, the chat and gallery don't.
         mainAs={shown.name === 'chat' || shown.name === 'start' || shown.name === 'gallery' ? 'main' : 'div'}
         railLabel={RAIL_LABEL}
+        tabs={
+          <TabBar
+            label={TABS}
+            tabs={[
+              {
+                id: 'chat',
+                label: CHAT_TAB,
+                href: data.conversations[0] ? chatHash(data.conversations[0].id) : '#/c/new',
+                icon: <MessageCircle size={20} aria-hidden />,
+                current: shown.name === 'chat' || shown.name === 'start'
+              },
+              // Chat, Jobs, Today, Profile, in that order (design decision 5).
+              ...(['targets', 'today', 'profile'] as const)
+                .flatMap((id) => NAV.filter((n) => n.id === id))
+                .map((n) => ({
+                  id: n.id,
+                  label: n.label,
+                  href: n.hash,
+                  icon: <n.icon size={20} aria-hidden />,
+                  current: current === n.id
+                }))
+            ]}
+          />
+        }
         menuLabel={MENU_LABEL}
         rail={rail}
         canvas={

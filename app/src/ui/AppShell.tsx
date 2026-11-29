@@ -15,6 +15,7 @@ export function AppShell({
   header,
   canvas,
   mainAs: Main = 'main',
+  tabs,
   children
 }: {
   rail: ReactNode
@@ -28,6 +29,8 @@ export function AppShell({
   canvas?: ReactNode
   /** The main area's element: main by default, div when the shell is shown inside another page. */
   mainAs?: 'main' | 'div'
+  /** The phone's bottom bar (a <TabBar>), shown only at narrow width, under the main area. */
+  tabs?: ReactNode
   children: ReactNode
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -98,6 +101,11 @@ export function AppShell({
           )}
           {children}
         </Main>
+        {narrow && tabs && (
+          <div className="ui-shell-tabs" inert={overlay || drawer || undefined}>
+            {tabs}
+          </div>
+        )}
         {canvas}
       </div>
     </LayoutContext.Provider>

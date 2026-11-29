@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { MoreHorizontal } from 'lucide-react'
 import { deleteConversation, restoreConversation, type Deleted } from '../../domain/conversations'
 import type { Repo } from '../../model/repo'
@@ -36,6 +37,7 @@ export function ConversationMenu({
   inRail = false,
   disabled,
   onRename,
+  extra,
   after
 }: {
   repo: Repo
@@ -44,6 +46,8 @@ export function ConversationMenu({
   inRail?: boolean
   disabled?: boolean
   onRename?: () => void
+  /** More items before Delete, such as Show checks on a phone. */
+  extra?: ReactNode
   /** Where focus goes after deleting a conversation that is not open. */
   after?: FocusTarget
 }) {
@@ -89,6 +93,7 @@ export function ConversationMenu({
       disabled={disabled}
     >
       {onRename && <MenuItem onSelect={onRename}>{RENAME}</MenuItem>}
+      {extra}
       <MenuItem danger onSelect={() => void remove()}>
         {DELETE_CONVERSATION}
       </MenuItem>

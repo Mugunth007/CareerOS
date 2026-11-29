@@ -61,3 +61,16 @@
 .ui-suggestion:hover {
   background: var(--coach-wash);
 }
+
+/* On a phone with the keyboard open (the composer has focus), reply buttons become one row that scrolls sideways,
+   so the conversation keeps the little room it has (#200). */
+@media (max-width: 767px) {
+  .chat:has(.ui-composer:focus-within) .ui-replies {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chat:has(.ui-composer:focus-within) .ui-reply {
+    flex: none;
+  }
+}

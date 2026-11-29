@@ -213,6 +213,7 @@ export const NEW_CONVERSATION = 'New conversation'
 export const CONVERSATION = 'Conversation'
 export const MESSAGE = 'Message'
 export const PLACEHOLDER = 'Paste a job, or pick one of the steps above'
+export const HIDE_CHECKS = 'Hide checks'
 export const HINT = 'Enter to send · Shift+Enter for a new line'
 /** Beside the composer when the person types about a visa, their health or a patient (PRD 6.3). */
 export const SENSITIVE_LINE = "What you type here is sent to Claude. Deal-breaker answers aren't."

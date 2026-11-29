@@ -10,7 +10,9 @@ import {
   StatusLine,
   Suggestions,
   Switch,
+  MenuItem,
   focusSoon,
+  useLayout,
   useToast
 } from '../../ui'
 import type { Repo } from '../../model/repo'
@@ -45,6 +47,7 @@ import {
   SENSITIVE_WORDS,
   SEND_TO,
   SHOW_CHECKS,
+  HIDE_CHECKS,
   START_ONE,
   STOP,
   UNDO,
@@ -112,6 +115,7 @@ export function ChatScreen({
   const s = useStore(store)
   const canvas = useCanvas()
   const toast = useToast()
+  const narrow = useLayout() === 'narrow'
   const [draft, setDraft] = useState('')
   const pasted = useRef<string[]>([])
   const [picker, setPicker] = useState(false)
@@ -272,6 +276,7 @@ export function ChatScreen({
     }
   }
 
+  const checksInMenu = narrow && s.saved
   return (
     <div
       className={`chat${dragging ? ' is-dropping' : ''}`}
@@ -320,11 +325,26 @@ export function ChatScreen({
           )}
         </div>
         {renaming === null && s.saved && (
-          <ConversationMenu repo={repo} conv={conv} disabled={busy} onRename={() => startRename(conv.title)} />
+          <ConversationMenu
+            repo={repo}
+            conv={conv}
+            disabled={busy}
+            onRename={() => startRename(conv.title)}
+            // On a phone, Show checks moves into this menu so the header keeps room for the title (#200).
+            extra={
+              checksInMenu ? (
+                <MenuItem onSelect={() => void s.setShowChecks(!s.showChecks)}>
+                  {s.showChecks ? HIDE_CHECKS : SHOW_CHECKS}
+                </MenuItem>
+              ) : undefined
+            }
+          />
         )}
-        <div className="chat-checks">
-          <Switch title={SHOW_CHECKS} checked={s.showChecks} onChange={(on) => void s.setShowChecks(on)} />
-        </div>
+        {!checksInMenu && (
+          <div className="chat-checks">
+            <Switch title={SHOW_CHECKS} checked={s.showChecks} onChange={(on) => void s.setShowChecks(on)} />
+          </div>
+        )}
       </header>
 
       <div
