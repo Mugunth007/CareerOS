@@ -385,14 +385,27 @@ export const TAILOR = 'Tailor a resume'
 export const tailorFor = (title: string) => `Tailor a resume for ${title}`
 export const openFit = (title: string) => `Open the fit read for ${title} in Details`
 
-// The Batch progress card
-export const BATCH_KIND = 'Batch progress'
+// The Batch summary card (PRD 6.5, #205): every job in the batch, sorted by verdict
+export const BATCH_KIND = 'Batch summary'
+export const BATCH_GROUPS = {
+  apply: 'Apply',
+  'apply-with-referral': 'Apply, with a referral',
+  skip: 'Skip',
+  questions: 'Questions to answer first',
+  unread: 'Fit not read yet'
+} as const
+export const TOP_GAP = 'Top gap:'
+export const NEXT_LEAD = 'Next:'
+export const openJobIn = (title: string) => `Open ${title}`
+export const BATCH_REASSURE =
+  'Sorted by code from each job’s deal-breakers and latest fit read. It changes as you answer and read.'
 export const batchTitle = (read: number, total: number) => `${read} of ${total} read as jobs`
 export const batchNotRead = (n: number) =>
   n === 1 ? '1 couldn’t be read; the reason is above.' : `${n} couldn’t be read; the reasons are above.`
 export const batchLeft = (n: number) =>
   n === 1 ? '1 was not read, because you stopped.' : `${n} were not read, because you stopped.`
-export const JOBS_READ = 'Jobs read'
+export const jobsGone = (n: number) =>
+  n === 1 ? '1 job from this batch was removed.' : `${n} jobs from this batch were removed.`
 
 // ───────── the Skill coach: hand-overs, gaps across jobs, your words and learning plans (docs/specs/chat.md)
 // Every sentence here is general or cites the record it names. None names a course, a provider or a link.
