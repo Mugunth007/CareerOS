@@ -219,8 +219,7 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
 const joinedLine = (id: 'career' | 'skill') => joined(coachOf(id).name)
 
 /** True when a block shows something Claude read: the facts from a resume or link, or a job and its fit read. */
-const readByClaude = (b: Block) =>
-  b.kind === 'card' && ['facts', 'source', 'job', 'fit', 'batch'].includes(b.card.type)
+const readByClaude = (b: Block) => b.kind === 'card' && ['facts', 'source', 'job', 'fit', 'batch'].includes(b.card.type)
 
 /** A file's size in plain units. */
 function sizeOf(n: number): string {
