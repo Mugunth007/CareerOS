@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { ContactFields } from '../../domain/contacts'
 import type { DealBreakerCheck } from '../../domain/dealBreakers'
 import type {
   Contact,
@@ -15,12 +16,7 @@ import type {
 } from '../../model/types'
 
 /** A contact's fields as the person left them on a card. */
-export interface ContactFields {
-  name: string
-  company: string
-  role?: string
-  how?: string
-}
+export type { ContactFields }
 
 /** What a message needs from the screen: the live records and what happens on a press. */
 export interface MessageActions {

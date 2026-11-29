@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check } from 'lucide-react'
-import { Button, Card, Checklist, Field, Row, Rows, focusSoon } from '../../ui'
+import { Button, Card, Checklist, FactStatus, Field, Row, Rows, focusSoon } from '../../ui'
 import { labelOf } from '../../domain/labels'
 import { FIRST_WEEK_ITEMS, type FirstWeekItem, type Id, type Message, type Rec } from '../../model/types'
 import { bulkConfirmable, reworded } from '../profile'
@@ -72,10 +71,9 @@ function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () =>
       label={label}
       trailing={
         <>
-          <span className={`chat-fact-state ${confirmed ? 'ok' : 'un'}`}>
-            {confirmed && <Check size={12} aria-hidden />}
+          <FactStatus state={confirmed ? 'confirmed' : 'unconfirmed'}>
             {confirmed ? CONFIRMED_WORD : UNCONFIRMED_WORD}
-          </span>
+          </FactStatus>
           {!confirmed && (
             <Button
               size="sm"
@@ -164,10 +162,7 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
                     {CONFIRM_GROUP}
                   </Button>
                 ) : shown.length > 0 && oneByOne === 0 ? (
-                  <span className="chat-fact-state ok">
-                    <Check size={12} aria-hidden />
-                    {ALL_CONFIRMED}
-                  </span>
+                  <FactStatus state="confirmed">{ALL_CONFIRMED}</FactStatus>
                 ) : null}
               </div>
               {oneByOne > 0 && <p className="chat-meta">{rewordedNote(oneByOne)}</p>}

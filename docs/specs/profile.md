@@ -19,8 +19,23 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 - Given a date that is not YYYY or YYYY-MM, or whose year is not in the record's quote, when applied, then the date is left out, never guessed.
 - Given Claude says a number belongs to an achievement but the number is not in its quote, when applied, then that number is left out.
 
+## The page (#166)
+- Profile is a page in the 2.0 card language, one column at every width. Its header says "Profile" and "<n> facts · <n> confirmed · <n> unconfirmed. Coaches can only say what these show." (rejected facts are not counted); with no facts, "Your facts and your answers. Coaches can only say what these show."
+- In order: the **filter**, one card per group of facts, **Sources** (each file, link, LinkedIn import and paste the facts came from, with its kind and "<n> facts · <n> to confirm" or "· all confirmed", and "Confirm <n> from this source"; then adding a resume, a paste or a link, the read's summary and "Add by hand"), **Your answers · deal-breakers**, **Contacts**, and the LinkedIn edits. With no facts yet, Sources comes first, followed by "Nothing here yet". Job postings are not listed as sources. A "Typed by you" source shows only while a fact rests on it. Sources has no Remove yet: removing one would delete its facts, and is left for its own issue.
+- The filter is a row of pressed buttons, "Show facts": All, "Unconfirmed (<n>)", Confirmed and, when any are rejected, "Rejected (<n>)". It is for this visit only. Under Unconfirmed, a fact confirmed there stays in view, marked Confirmed, until the filter changes, so Undo and focus keep their place; a role shows with its unconfirmed achievements even when the role itself is confirmed. With nothing to show, Unconfirmed says "Nothing waiting · Every fact here is confirmed." and Confirmed says "Nothing confirmed yet".
+- Each fact row carries its state as a word: "Unconfirmed" in a dashed outline, or "Confirmed" with a check (the same `FactStatus` as the conversation's Facts found card). Edit on Profile opens the record editor in place; a fact chip in a conversation opens the same fact in the side panel.
+- Phone width: nothing scrolls sideways, row actions drop under their text, and every button and the filter are 44px tall.
+
+## Your answers · deal-breakers (#166)
+- The four deal-breakers a job is checked against, carried over to every job: **Work authorisation** and **Location and office days** (each answer the person gave, with the job's words and "You said: <answer>", or "Not answered yet. The first job that asks will ask you."), **Lowest pay you'd take** (the lowest figure in what they said they won't accept, "<figure>, from what you said you won't accept", or "Not given yet."), and **Years of experience** ("<n> years, counted from the dates of your roles", with how many roles have no dates; counted by code, never asked, and read-only). Any other must-have the person answered is listed under "Other must-haves".
+- "Change your answer" on an answer offers Yes, No (and With sponsorship, for work authorisation only), Forget and Cancel. A changed or forgotten answer is applied to every job's latest read, as on the job screen. On the lowest pay it opens "What you won't accept (pay, location, hours)" with the person's own words; saving keeps what they want and settles each job's verdict again.
+
+## Contacts (#166)
+- The contacts the person added in a conversation (chat.md), by name: "<Name> · <Company>", their role and how the person knows them, and the person's own sentence in quotes. "CareerOS saves only contacts you add, and never sends them to Claude." With none: "No contacts yet. Tell the Career coach about someone you know at a company, in your own words, and it offers to save them."
+- "Edit" opens Name, Company, Role and How you know them, with focus in Name; a contact needs a name and a company. Saving or Cancel returns focus to Edit. "Remove" removes it at once, says "Removed <name> from your contacts" with "Undo", which puts it back as it was, and moves focus to the next contact, else the one before, else the Contacts heading.
+
 ## Reading the screen
-- Given records, then they are grouped as Person, Experience (newest position first, each with its achievements beneath), Education, Credentials, Skills and Links; rejected records are not shown.
+- Given records, then they are grouped as Person, Experience (newest position first, each with its achievements beneath), Education, Credentials, Skills and Links; rejected records are not shown under All, Unconfirmed or Confirmed.
 - Given a record, when its row is opened and "Where this came from" is pressed, then the source name and the quoted words are shown.
 - Given an unreviewed record, then its row carries the margin mark and, when opened, a "Confirm" action; confirming it saves it as confirmed and removes the mark.
 - Given an unreviewed record, then its source words show under its row without opening it: "The source says (From <source>)" and the quote. Once it is confirmed, they show on demand through "Where this came from".
@@ -48,7 +63,7 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 
 ## Undo and the Rejected list (#53)
 - After "Confirm", "Confirm all", "Confirm <n> from this source" or "Reject", a message says what was done ("Confirmed 4 facts", "Rejected SQL") with "Undo", which puts each record back to the review it had, and focus goes to the record put back (the first one, after a "Confirm all"). The message stays ten seconds, and waits while the pointer or keyboard focus is on it.
-- Rejected records are listed under "Rejected (<n>)", closed until opened, each with "Bring back", which makes it unreviewed again; focus goes to the record, back in its section. Rejected records are used nowhere until brought back.
+- Rejected records are listed under the filter's "Rejected (<n>)", each with "Bring back", which makes it unreviewed again and shows All, with focus on the record back in its section. Rejected records are used nowhere until brought back.
 
 ## Your words (#54)
 - A confirmed achievement or position offers "Describe in your own words". It shows the fact as it stands and a box "In your own words"; a position also has "Your title in plain words". Opened from a fit read (`#/profile?bridge=<record id>&for=<requirement>`), it opens at once and says "Written for: <requirement>".

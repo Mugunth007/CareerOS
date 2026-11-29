@@ -9,6 +9,7 @@ import {
   CoachPicker,
   Composer,
   FactChip,
+  FactStatus,
   LeftOutLine,
   QuickReplies,
   RailItem,
@@ -111,6 +112,19 @@ describe('FactChip', () => {
   it('strikes through a rejected fact', () => {
     render(<FactChip state="rejected" label="Mentoring" word="rejected" name="Fact" onOpen={() => {}} />)
     expect(screen.getByRole('button').className).toContain('rejected')
+  })
+})
+
+describe('FactStatus', () => {
+  it("shows the caller's word, with a check only when confirmed", () => {
+    const { container, rerender } = render(<FactStatus state="unconfirmed">Unconfirmed</FactStatus>)
+    const el = () => container.querySelector('.ui-fact-status') as HTMLElement
+    expect(el().textContent).toBe('Unconfirmed')
+    expect(el().getAttribute('data-state')).toBe('unconfirmed')
+    expect(el().querySelector('svg')).toBeNull()
+    rerender(<FactStatus state="confirmed">Confirmed</FactStatus>)
+    expect(el().querySelector('svg')).toBeTruthy()
+    expect(el().textContent).toBe('Confirmed')
   })
 })
 

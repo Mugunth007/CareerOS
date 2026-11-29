@@ -68,7 +68,6 @@ export const PROFILE = 'Profile'
 export const INTRO =
   'Add your resume, or a link to your LinkedIn profile or another page of yours. Claude lists what it finds, and you check each fact against the words it came from. Facts you have not confirmed are marked wherever they are used.'
 export const confirmAll = (n: number) => `Confirm all ${n}`
-export const toConfirm = (source: string, n: number) => `${source}: ${n} to confirm`
 export const confirmAllFromSource = (n: number) => `Confirm ${n} from this source`
 export const rewordedOneByOne = (n: number) =>
   `${n} reworded by Claude: compare ${n === 1 ? 'it' : 'each'} with its source words and confirm ${n === 1 ? 'it' : 'them'} one by one.`
@@ -93,6 +92,50 @@ export const CREDENTIALS = 'Credentials'
 export const SKILLS = 'Skills'
 export const LINKS = 'Links'
 export const NOT_TIED = 'Not tied to a position'
+const facts = (n: number) => `${n} ${n === 1 ? 'fact' : 'facts'}`
+export const factCounts = (n: number, confirmed: number, unconfirmed: number) =>
+  `${facts(n)} · ${confirmed} confirmed · ${unconfirmed} unconfirmed. Coaches can only say what these show.`
+export const NO_FACTS_LEDE = 'Your facts and your answers. Coaches can only say what these show.'
+
+// The filter (one visit only)
+export const FILTER = 'Show facts'
+export const FILTER_ALL = 'All'
+export const filterUnconfirmed = (n: number) => `Unconfirmed (${n})`
+export const FILTER_CONFIRMED = 'Confirmed'
+export const NOTHING_WAITING = 'Nothing waiting'
+export const NOTHING_WAITING_HINT = 'Every fact here is confirmed.'
+export const NONE_CONFIRMED = 'Nothing confirmed yet'
+export const NONE_CONFIRMED_HINT = 'Open a fact under Unconfirmed, check it against its source words and confirm it.'
+
+// Sources
+export const SOURCES = 'Sources'
+export const SOURCE_KINDS = {
+  resume: 'Resume',
+  linkedin: 'LinkedIn profile',
+  link: 'Page',
+  typed: 'Typed by you',
+  posting: 'Job posting'
+} as const
+export const sourceFacts = (n: number, toConfirm: number) =>
+  toConfirm ? `${facts(n)} · ${toConfirm} to confirm` : `${facts(n)} · all confirmed`
+
+// Contacts
+export const CONTACTS = 'Contacts'
+export const ONLY_YOUR_CONTACTS = 'CareerOS saves only contacts you add, and never sends them to Claude.'
+export const NO_CONTACTS =
+  'No contacts yet. Tell the Career coach about someone you know at a company, in your own words, and it offers to save them.'
+export const contactTitle = (name: string, company: string) => `${name} · ${company}`
+export const CONTACT_FIELDS = 'About this contact'
+export const CONTACT_NAME = 'Name'
+export const CONTACT_COMPANY = 'Company'
+export const CONTACT_ROLE = 'Role'
+export const CONTACT_HOW = 'How you know them'
+export const CONTACT_NEEDS = 'A contact needs a name and a company.'
+export const REMOVE = 'Remove'
+export const editContactLabel = (name: string) => `Edit ${name}`
+export const removeContactLabel = (name: string) => `Remove ${name} from your contacts`
+export const contactRemoved = (name: string) => `Removed ${name} from your contacts`
+export const quoted = (q: string) => `“${q}”`
 
 // AddSource
 export const ADD_RESUME_FILE = 'Add a resume file'
@@ -113,7 +156,8 @@ export const CANCEL = 'Cancel'
 export const SAVE = 'Save'
 
 // RecordRow
-export const TO_CONFIRM = 'To confirm'
+export const CONFIRMED_WORD = 'Confirmed'
+export const UNCONFIRMED_WORD = 'Unconfirmed'
 export const YOUR_WORDS = 'Your words'
 export const IN_YOUR_WORDS = 'Describe in your own words'
 export const inYourWordsLabel = (who: string) => `Describe in your own words: ${who}`
