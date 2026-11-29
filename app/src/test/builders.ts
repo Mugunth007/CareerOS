@@ -1,7 +1,7 @@
 // Test builders: records, targets, sources and a runtime with a store, built the same way in every test.
 // Only tests import this file. Each builder takes the fields a test cares about and fills in the rest.
 import { createRepo, type Repo } from '../model/repo'
-import type { FitRead, Id, Prov, Rec, Review, Source, Target } from '../model/types'
+import type { Conversation, FitRead, Id, Message, Prov, Rec, Review, Source, Target } from '../model/types'
 import { localRuntime, type LocalRuntime, type LocalSeed } from '../runtime/local'
 import { AiError, type Runtime } from '../runtime/types'
 
@@ -70,6 +70,36 @@ export const aSource = (over: Partial<Source> = {}): Source => ({
   ...over
 })
 
+/** A conversation about a topic with the Career coach, and no messages unless given. */
+export const aConversation = (over: Partial<Conversation> = {}): Conversation => ({
+  id: 'conv_1',
+  title: 'Getting started',
+  titleBy: 'app',
+  topic: { kind: 'topic' },
+  coach: 'career',
+  createdAt: AT,
+  updatedAt: AT,
+  messages: [],
+  ...over
+})
+
+/** A message from the person in their own words. */
+export const aPersonMessage = (text: string, id = 'msg_p'): Message => ({
+  id,
+  at: AT,
+  from: 'person',
+  blocks: [{ kind: 'words', text }]
+})
+
+/** A message from a coach with general sentences (they cite no facts). */
+export const aCoachMessage = (texts: string[], id = 'msg_c', coach: 'career' | 'skill' = 'career'): Message => ({
+  id,
+  at: AT,
+  from: 'coach',
+  coach,
+  blocks: [{ kind: 'sentences', items: texts.map((text) => ({ text, facts: [] })), leftOut: [], checkedAgainst: [] }]
+})
+
 /** The records by id, as the honesty checks take them. */
 export const byId = (...recs: Rec[]) => new Map<Id, Rec>(recs.map((r) => [r.id, r]))
 
@@ -110,6 +140,7 @@ export interface StoreData {
   targets?: Target[]
   sources?: Source[]
   fitReads?: FitRead[]
+  conversations?: Conversation[]
   meta?: Record<string, unknown>
 }
 
@@ -120,6 +151,7 @@ export async function seededRepo(rt: Runtime, data: StoreData = {}): Promise<Rep
   for (const r of data.records ?? []) await repo.records.put(r)
   for (const s of data.sources ?? []) await repo.sources.put(s)
   for (const f of data.fitReads ?? []) await repo.fitReads.put(f)
+  for (const c of data.conversations ?? []) await repo.chats.save(c)
   for (const [id, doc] of Object.entries(data.meta ?? {})) await repo.meta.put(id, doc)
   return repo
 }

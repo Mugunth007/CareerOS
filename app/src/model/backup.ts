@@ -13,6 +13,12 @@ async function snapshot(repo: Repo): Promise<Backup> {
   const edits = await repo.meta.get<Backup['linkedinEdits']>('linkedinEdits')
   const setup = await repo.meta.get<{ dismissed?: unknown }>(SETUP_ID)
   const answers = await repo.answers()
+  const conversations = []
+  for (const head of await repo.chats.list()) {
+    const conv = await repo.chats.get(head.id)
+    if (conv) conversations.push(conv)
+  }
+  const prefs = await repo.meta.get<Backup['prefs']>('prefs')
   return {
     app: 'careeros',
     schema: SCHEMA_VERSION,
@@ -26,7 +32,9 @@ async function snapshot(repo: Repo): Promise<Backup> {
     ...(snap ? { linkedin: snap } : {}),
     ...(edits ? { linkedinEdits: edits } : {}),
     ...(answers.length ? { eligibility: { answers } } : {}),
-    ...(setup?.dismissed === true ? { setup: { dismissed: true } } : {})
+    ...(setup?.dismissed === true ? { setup: { dismissed: true } } : {}),
+    ...(conversations.length ? { conversations } : {}),
+    ...(prefs ? { prefs } : {})
   }
 }
 
@@ -70,8 +78,16 @@ export class RestoreError extends Error {
 
 /** A wipe, then every write of `d`. */
 async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, total: number) => void): Promise<void> {
-  const extra = [d.direction, d.linkedin, d.linkedinEdits, d.eligibility, d.setup].filter(Boolean).length
-  const writes = d.sources.length + d.records.length + d.targets.length + d.fitReads.length + d.resumes.length + extra
+  const extra = [d.direction, d.linkedin, d.linkedinEdits, d.eligibility, d.setup, d.prefs].filter(Boolean).length
+  const conversations = d.conversations ?? []
+  const writes =
+    d.sources.length +
+    d.records.length +
+    d.targets.length +
+    d.fitReads.length +
+    d.resumes.length +
+    conversations.length +
+    extra
   let wiped = 0
   await repo.wipe((done, total) => {
     wiped = total
@@ -92,6 +108,8 @@ async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, to
   if (d.linkedinEdits) await step(repo.meta.put('linkedinEdits', d.linkedinEdits))
   if (d.eligibility) await step(repo.meta.put('eligibility', d.eligibility))
   if (d.setup) await step(repo.meta.put(SETUP_ID, { id: SETUP_ID, dismissed: d.setup.dismissed }))
+  for (const c of conversations) await step(repo.chats.save(c))
+  if (d.prefs) await step(repo.setPrefs(d.prefs))
 }
 
 /**

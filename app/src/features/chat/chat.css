@@ -1,0 +1,101 @@
+/* ───────── the conversation: a header, the log that scrolls, and the composer pinned below */
+.chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+.chat-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--rule);
+}
+.chat-title {
+  flex: 1;
+  min-width: 0;
+}
+.chat-title h1 {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-sub {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.chat-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.chat-rename .field {
+  flex: 1 1 220px;
+}
+.chat-checks {
+  flex: none;
+}
+.chat-checks .switch {
+  align-items: center;
+}
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-6) 0;
+}
+.chat-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--space-4));
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+.chat-foot {
+  flex: none;
+  padding: var(--space-3) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+}
+.chat-foot .chat-col {
+  gap: var(--space-3);
+}
+.chat-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+.chat-panel p,
+.chat-panel ul {
+  margin: 0;
+}
+.chat-panel ul {
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+}
+.chat-panel-title {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.chat-panel .chat-panel-facts {
+  list-style: none;
+  padding: 0;
+}
+.chat-meta {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+@media (max-width: 520px) {
+  .chat-head {
+    flex-wrap: wrap;
+  }
+}

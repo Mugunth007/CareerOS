@@ -10,6 +10,7 @@ import { ProfileScreen } from './features/profile'
 import { SettingsScreen } from './features/settings'
 import { TargetsScreen } from './features/targets'
 import { TodayScreen } from './features/today'
+import { ChatScreen, coachFrom } from './features/chat'
 import { NAV } from './nav'
 import { redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
@@ -134,6 +135,10 @@ export function Shell({
       case 'target':
         return trusted && !toFlow ? (
           <TargetScreen key={shown.id} repo={repo} rt={rt} targetId={shown.id} firstRun={autoRead === shown.id} />
+        ) : null
+      case 'chat':
+        return trusted && !toFlow ? (
+          <ChatScreen repo={repo} rt={rt} id={shown.id} coach={coachFrom(shown.coach)} onWrite={onWrite} />
         ) : null
       default:
         return trusted && !toFlow ? <TodayScreen repo={repo} /> : null

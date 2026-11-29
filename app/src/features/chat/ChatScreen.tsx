@@ -1,0 +1,273 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useStore } from 'zustand'
+import { Pencil } from 'lucide-react'
+import {
+  Banner,
+  Button,
+  CoachPicker,
+  Composer,
+  Empty,
+  Field,
+  IconButton,
+  StatusLine,
+  Suggestions,
+  Switch
+} from '../../ui'
+import type { Repo } from '../../model/repo'
+import type { CoachId, Message, ReplyId } from '../../model/types'
+import type { Runtime } from '../../runtime/types'
+import { chatHash, navigate, redirect } from '../../router'
+import { useCanvas } from '../canvas'
+import { LoadFailed } from '../LoadFailed'
+import { SaveError } from '../SaveError'
+import { createChatStore } from './chatStore'
+import { COACHES, coachOf } from './coaches'
+import {
+  ATTACH,
+  CANCEL,
+  CHECKED_TITLE,
+  CONVERSATION,
+  FILE_INPUT,
+  GONE,
+  HINT,
+  MESSAGE,
+  NEW_CONVERSATION,
+  PLACEHOLDER,
+  RENAME,
+  RENAME_LABEL,
+  REPLY_WORDS,
+  SAVE,
+  SEND,
+  SEND_TO,
+  SHOW_CHECKS,
+  START_ONE,
+  STOP,
+  SUGGESTIONS
+} from './copy'
+import type { MessageActions } from './actions'
+import { MessageView } from './MessageView'
+import { ChecksPanel, CoachInfo } from './Panels'
+import { splitDraft } from './paste'
+import './chat.css'
+
+/**
+ * A conversation with the coaches (docs/specs/chat.md). `id` names a stored conversation; without it this is a new
+ * one, saved with the first thing the person does. `onWrite` tells it when anything is saved elsewhere, so the fact
+ * chips show what is stored now.
+ */
+export function ChatScreen({
+  repo,
+  rt,
+  id,
+  coach = 'career',
+  onWrite
+}: {
+  repo: Repo
+  rt: Runtime
+  id: string | null
+  coach?: CoachId
+  onWrite?: (listener: () => void) => () => void
+}) {
+  // A new conversation that has just been saved keeps its store when the address changes to name it.
+  const key = id ?? `new:${coach}`
+  const make = () => ({
+    key,
+    store: createChatStore(repo, rt, { id, coach, onCreated: (made) => redirect(chatHash(made)), go: navigate })
+  })
+  const [held, setHeld] = useState(make)
+  if (held.key !== key && held.store.getState().conv?.id !== id) setHeld(make())
+  const store = held.store
+  const s = useStore(store)
+  const canvas = useCanvas()
+  const [draft, setDraft] = useState('')
+  const pasted = useRef<string[]>([])
+  const [picker, setPicker] = useState(false)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const log = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    void store.getState().load()
+  }, [store])
+  useEffect(() => onWrite?.(() => void store.getState().reloadRecords()), [onWrite, store])
+
+  const conv = s.conv
+  const count = conv?.messages.length ?? 0
+  const step = s.step
+  // The log follows the newest message and the status line.
+  useEffect(() => {
+    const el = log.current
+    if (el && (count || step)) el.scrollTop = el.scrollHeight
+  }, [count, step])
+
+  const byId = useMemo(() => new Map(s.records.map((r) => [r.id, r])), [s.records])
+  const welcome = conv && !s.saved ? s.welcome() : []
+
+  if (s.loadError) return <LoadFailed onRetry={() => void s.load()} />
+  if (s.missing)
+    return (
+      <div className="page">
+        <Empty
+          title={GONE}
+          action={
+            <Button variant="primary" onClick={() => navigate('#/c/new')}>
+              {START_ONE}
+            </Button>
+          }
+        />
+      </div>
+    )
+
+  if (!s.loaded || !conv) return null
+
+  const busy = s.busy || s.step !== null
+  const a: MessageActions = {
+    byId,
+    records: s.records,
+    sources: s.sources,
+    busy,
+    onFact: (fid) => canvas?.open({ kind: 'fact', id: fid }),
+    onChecks: (ids) =>
+      canvas?.open({
+        kind: 'panel',
+        title: CHECKED_TITLE,
+        body: <ChecksPanel ids={ids} byId={byId} onFact={(fid) => canvas.open({ kind: 'fact', id: fid })} />
+      }),
+    onCoach: (m) => {
+      const c = coachOf(m.coach)
+      canvas?.open({ kind: 'panel', title: c.name, body: <CoachInfo coach={c} /> })
+    },
+    onPick: (mid, reply) => void s.pick(mid, reply),
+    onGo: navigate
+  }
+  const shown: Message[] = s.saved
+    ? conv.messages
+    : [{ id: 'welcome', at: conv.createdAt, from: 'coach', coach: conv.coach, blocks: welcome }]
+  const spoke = [...new Set(conv.messages.flatMap((m) => (m.from === 'coach' ? [m.coach] : [])))]
+  const names = (spoke.length ? spoke : [conv.coach]).map((c) => coachOf(c).name).join(' · ')
+  const title = s.saved ? conv.title : NEW_CONVERSATION
+
+  const send = async (text: string) => {
+    const blocks = splitDraft(text, pasted.current)
+    const ok = await s.send(blocks)
+    if (ok) {
+      setDraft('')
+      pasted.current = []
+    }
+  }
+
+  return (
+    <div className="chat" data-checks={s.showChecks ? 'on' : 'off'} data-coach={conv.coach}>
+      <header className="chat-head">
+        <div className="chat-title">
+          {renaming === null ? (
+            <>
+              <h1 className="type-display">{title}</h1>
+              <p className="chat-sub">{names}</p>
+            </>
+          ) : (
+            <form
+              className="chat-rename"
+              onSubmit={async (e) => {
+                e.preventDefault()
+                if (await s.rename(renaming)) setRenaming(null)
+              }}
+            >
+              <Field label={RENAME_LABEL} value={renaming} onChange={setRenaming} />
+              <Button type="submit" variant="primary" size="sm">
+                {SAVE}
+              </Button>
+              <Button size="sm" onClick={() => setRenaming(null)}>
+                {CANCEL}
+              </Button>
+            </form>
+          )}
+        </div>
+        {renaming === null && s.saved && (
+          <IconButton aria-label={RENAME} onClick={() => setRenaming(conv.title)}>
+            <Pencil size={18} aria-hidden />
+          </IconButton>
+        )}
+        <div className="chat-checks">
+          <Switch title={SHOW_CHECKS} checked={s.showChecks} onChange={(on) => void s.setShowChecks(on)} />
+        </div>
+      </header>
+
+      <div className="chat-log" ref={log} role="log" aria-live="polite" aria-label={CONVERSATION}>
+        <div className="chat-col">
+          {shown.map((m) => (
+            <MessageView key={m.id} msg={m} a={a} />
+          ))}
+          {s.step && (
+            <StatusLine onStop={s.stoppable ? s.stop : undefined} stopLabel={STOP}>
+              {s.step}
+            </StatusLine>
+          )}
+        </div>
+      </div>
+
+      <div className="chat-foot">
+        <div className="chat-col">
+          <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
+          {s.notice && <Banner tone="error">{s.notice}</Banner>}
+          <Suggestions
+            label={SUGGESTIONS}
+            items={busy ? [] : s.suggestions().map((rid) => ({ id: rid, label: REPLY_WORDS[rid] }))}
+            onPick={(rid) => void s.ask(rid as ReplyId)}
+          />
+          <div
+            onPaste={(e) => {
+              const text = e.clipboardData.getData('text/plain')
+              if (text) pasted.current.push(text)
+            }}
+          >
+            <Composer
+              label={MESSAGE}
+              value={draft}
+              onChange={setDraft}
+              onSend={(t) => void send(t)}
+              placeholder={PLACEHOLDER}
+              busy={busy}
+              onStop={s.stoppable ? s.stop : undefined}
+              sendLabel={SEND}
+              stopLabel={STOP}
+              onAttach={() => file.current?.click()}
+              attachLabel={ATTACH}
+              hint={HINT}
+              onMention={() => setPicker(true)}
+              picker={
+                <CoachPicker
+                  label={SEND_TO}
+                  coaches={COACHES.map((c) => ({
+                    id: c.id,
+                    name: c.name,
+                    initial: c.initial,
+                    note: c.scope,
+                    disabled: !c.enabled
+                  }))}
+                  value={conv.coach}
+                  open={picker}
+                  onOpenChange={setPicker}
+                  onChange={(c) => void s.switchCoach(c as CoachId)}
+                />
+              }
+            />
+          </div>
+          <input
+            ref={file}
+            type="file"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label={FILE_INPUT}
+            accept=".pdf,.docx,.txt,.md"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f) void s.attach(f)
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
