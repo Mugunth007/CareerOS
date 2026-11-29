@@ -74,8 +74,8 @@ export const LEFT_REASONS = {
 export const DEAL_BREAKERS = 'Deal-breakers, checked first'
 export const CHECK_NAMES = {
   work: 'Work authorisation',
+  sponsor: 'Sponsorship',
   place: 'Location and office days',
-  years: 'Years of experience',
   pay: 'Pay'
 } as const
 export const MET = 'Met'
@@ -84,41 +84,71 @@ export const NOT_ANSWERED = 'Not answered yet'
 const ANSWER_NOTES = {
   yes: 'you said yes',
   no: 'you said no',
+  'with-adjustments': 'you said yes, with adjustments, for this job',
   'with-sponsorship': 'you said with sponsorship'
 } as const
 const SPONSOR_RULED_OUT = 'the posting rules out sponsorship'
-const countedYears = (n: number) => `${n === 1 ? '1 year' : `${n} years`}, counted from the dates of your roles`
+/** What the posting says about sponsorship (PRD 9.9), always beside its own words. */
+export const SPONSOR_SAYS = {
+  sponsors: 'Sponsors',
+  'no-sponsor': 'Doesn’t sponsor',
+  unknown: 'The posting doesn’t say'
+} as const
+const SPONSOR_NOTES = { yes: 'you need sponsorship', no: 'you don’t need sponsorship' } as const
 const aboveFloor = (floor: string) => `at or above your lowest figure of ${floor}`
 const belowFloor = (floor: string) => `below your lowest figure of ${floor}`
 /** Under every Skip, wherever it is shown (PRD principle 5). */
 export const SKIP_LINE =
   "A skip means this posting asks for things your facts don't show yet. It isn't a verdict on you."
 export const CAN_YOU_MEET = 'Can you meet this?'
-export const ANSWER_WORDS = { yes: 'Yes', no: 'No', 'with-sponsorship': 'With sponsorship' } as const
+export const ANSWER_WORDS = {
+  yes: 'Yes',
+  no: 'No',
+  'with-adjustments': 'Yes, with adjustments',
+  'with-sponsorship': 'With sponsorship'
+} as const
+/** The answers a deal-breaker or must-have question offers (PRD 9.7); sponsorship is Yes or No. */
+export const CHOICES: ('yes' | 'with-adjustments' | 'no')[] = ['yes', 'with-adjustments', 'no']
+export const SPONSOR_CHOICES: ('yes' | 'no')[] = ['yes', 'no']
+/** "Yes, with adjustments" is kept for one job only; the coach never asks what the adjustment is. */
+export const ADJUSTMENTS_NOTE =
+  'Yes, with adjustments, counts as yes for this job only. You don’t need to say what they are.'
+/** A Skip the employer causes names the cause instead of the skip line (PRD principle 5). */
+export const EMPLOYER_SKIP = 'This employer says it won’t sponsor. That isn’t about you.'
+/** Later Skips in a conversation or batch fold the skip line into this (PRD principle 5). */
+export const WHY_SKIPS = 'Why skips aren’t about you'
 export const DEAL_BREAKER_KEPT =
   'Your answer carries over to other jobs that ask the same, and never goes on your resume.'
 
 /** What a deal-breaker row says beside its name: the job's words and how code settled it. */
 export function dealBreakerNote(d: DealBreaker): string {
+  if (d.check === 'sponsor')
+    return [SPONSOR_SAYS[d.says], d.answer === 'yes' || d.answer === 'no' ? SPONSOR_NOTES[d.answer] : null]
+      .filter(Boolean)
+      .join(' · ')
   const how =
-    d.check === 'years' && d.counted && !d.answer
-      ? countedYears(d.counted.years)
-      : d.check === 'pay' && d.floor
-        ? d.state === 'met'
-          ? aboveFloor(d.floor)
-          : belowFloor(d.floor)
-        : d.answer
-          ? d.answer === 'with-sponsorship' && d.state === 'not-met'
-            ? `${ANSWER_NOTES[d.answer]}, and ${SPONSOR_RULED_OUT}`
-            : ANSWER_NOTES[d.answer]
-          : null
+    d.check === 'pay' && d.floor
+      ? d.state === 'met'
+        ? aboveFloor(d.floor)
+        : belowFloor(d.floor)
+      : d.answer
+        ? d.answer === 'with-sponsorship' && d.state === 'not-met'
+          ? `${ANSWER_NOTES[d.answer]}, and ${SPONSOR_RULED_OUT}`
+          : ANSWER_NOTES[d.answer]
+        : null
   return how ? `${d.asked} · ${how}` : d.asked
 }
 
 /** The words a failed deal-breaker is named by. */
-export const failedWhat = (d: DealBreaker) => (d.check === 'pay' ? `${CHECK_NAMES.pay}, ${d.asked}` : d.asked)
+export const failedWhat = (d: DealBreaker) =>
+  d.check === 'pay' ? `${CHECK_NAMES.pay}, ${d.asked}` : d.check === 'sponsor' ? 'sponsorship' : d.asked
+/** True when the employer, not the person, caused the Skip: the posting rules out the sponsorship they need. */
+export const employerCaused = (d: DealBreaker | undefined) =>
+  !!d &&
+  ((d.check === 'sponsor' && d.state === 'not-met') || (d.check === 'work' && d.state === 'not-met' && !d.answer))
 /** The reason under a Skip from a failed deal-breaker. */
-export const dealBreakerReason = (d: DealBreaker) => `A deal-breaker isn’t met: ${failedWhat(d)}.`
+export const dealBreakerReason = (d: DealBreaker) =>
+  employerCaused(d) ? EMPLOYER_SKIP : `A deal-breaker isn’t met: ${failedWhat(d)}.`
 
 /** The question an unknown deal-breaker asks, and whether "With sponsorship" is a fair answer. */
 export function dealBreakerQuestion(
@@ -127,16 +157,16 @@ export function dealBreakerQuestion(
 ): { title: string; sub?: string; ask: string; sponsor: boolean } {
   switch (d.check) {
     case 'work':
-      return { title: d.asked, ask: CAN_YOU_MEET, sponsor: true }
-    case 'place':
-      return { title: `${company} lists this: ${d.asked}`, ask: 'Can you work there, on those terms?', sponsor: false }
-    case 'years':
+      return { title: d.asked, ask: CAN_YOU_MEET, sponsor: false }
+    case 'sponsor':
       return {
         title: d.asked,
-        sub: 'Some of your roles have no dates, so your years can’t be counted from them.',
-        ask: 'Do you have this much experience?',
+        sub: d.quote ? `${SPONSOR_SAYS[d.says]}: “${d.quote}”` : SPONSOR_SAYS[d.says],
+        ask: d.asked,
         sponsor: false
       }
+    case 'place':
+      return { title: `${company} lists this: ${d.asked}`, ask: 'Can you work there, on those terms?', sponsor: false }
     case 'pay':
       return {
         title: `${company} pays ${d.asked}`,

@@ -61,7 +61,7 @@ describe('a card per job', () => {
     await five()
     expect(within(card('Acme · PM')).getByText('Apply')).toBeTruthy()
     expect(within(card('Globex · GPM')).getByText('Skip this one')).toBeTruthy()
-    expect(within(card('Initech · Lead')).getByText('1 question for you')).toBeTruthy()
+    expect(within(card('Initech · Lead')).getByText('2 questions for you')).toBeTruthy()
     expect(within(card('Initech · Lead')).queryByText('Not read yet')).toBeNull()
     expect(within(card('Fabrikam · Staff PM')).getByText('Not read yet')).toBeTruthy()
     expect(within(card('Northwind · Head of Product')).getByText('Apply, with a referral')).toBeTruthy()

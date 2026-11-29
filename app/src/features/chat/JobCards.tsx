@@ -1,10 +1,16 @@
 import { useRef, useState } from 'react'
 import { Aside, Button, Card, NextStep, Outcome, Row, Rows, Sentence, Tag, Verdict, focusSoon } from '../../ui'
 import { jobVerdict, type DealBreaker } from '../../domain/dealBreakers'
-import { answerKey, offersSponsorship } from '../../domain/eligibility'
+import { answerIn, answerKey, isSoftAsk, mayNotBeNeeded } from '../../domain/eligibility'
 import { titleOf } from '../../domain/targets'
-import type { GateAnswer, Id, Message, Target } from '../../model/types'
+import type { GateAnswer, Id, Message, Requirement, Target } from '../../model/types'
 import {
+  ADJUSTMENTS_NOTE,
+  CHOICES,
+  SPONSOR_CHOICES,
+  SPONSOR_SAYS,
+  WHY_SKIPS,
+  employerCaused,
   ANSWER_WORDS,
   CAN_YOU_MEET,
   CHECK_NAMES,
@@ -59,9 +65,19 @@ import {
   undoRemove,
   youSaid,
   FIT_TERMS,
-  WHAT_IT_MEANS
+  WHAT_IT_MEANS,
+  GAP_KINDS,
+  MAY_NOT_NEED,
+  MAY_NOT_NEED_LINE,
+  NEEDS_SPONSOR,
+  NO_SPONSOR_NEEDED,
+  QUESTIONS_KIND,
+  SPONSORSHIP,
+  changeAnswerTo,
+  questionsTitle,
+  stillCare
 } from './copy'
-import { dealBreakerFacts, nextStepOf, readRestsOn } from './job'
+import { nextStepOf, readRestsOn } from './job'
 
 /** A control inside this card, found again after the screen is drawn. Keys are made from ids and fixed words. */
 const inCard = (root: HTMLElement | null, key: string) => () =>
@@ -166,24 +182,92 @@ export function JobCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
   )
 }
 
-/** What a question asks, and whether "With sponsorship" is a fair answer, from the job as it is now. */
+type Ask = 'work' | 'place' | 'years' | 'pay' | 'sponsor' | 'must'
+
+/** What a question asks, from the job as it is now; null when the job no longer asks it. */
 function questionOf(
   t: Target,
-  check: 'work' | 'place' | 'years' | 'pay' | 'must',
+  check: Ask,
   key: string,
   a: MessageActions
-): { title: string; sub?: string; ask: string; sponsor: boolean } | null {
+): { title: string; sub?: string; ask: string } | null {
   if (check === 'must') {
     const req = t.requirements.find((r) => answerKey(r) === key)
-    return req ? { title: req.text, ask: CAN_YOU_MEET, sponsor: offersSponsorship(req) } : null
+    return req ? { title: req.text, ask: CAN_YOU_MEET } : null
   }
   const d = verdictOf(t, a).dealBreakers.find((x) => x.key === key)
   return d ? dealBreakerQuestion(d, t.company) : null
 }
 
 /**
- * Question for you: a deal-breaker or must-have the profile doesn't show (PRD 9.9). The answer is kept for every job
- * that asks the same, drawn live, and can be changed.
+ * One question for one job: Yes, Yes with adjustments or No (sponsorship is Yes or No), or what the person said and
+ * Change your answer. The answer is drawn live, so a change anywhere shows here.
+ */
+function QuestionItem({
+  msgId,
+  t,
+  check,
+  k,
+  a
+}: {
+  msgId: Id
+  t: Target
+  check: Exclude<Ask, 'years'>
+  k: string
+  a: MessageActions
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [changing, setChanging] = useState(false)
+  const q = questionOf(t, check, k, a)
+  if (!q) return <p>{QUESTION_GONE}</p>
+  const said = answerIn(a.answers, k, t.id)
+  const choices: GateAnswer[] = check === 'sponsor' ? SPONSOR_CHOICES : CHOICES
+  return (
+    <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
+      <p className="chat-question-title">{q.title}</p>
+      {q.sub && <p className="chat-meta">{q.sub}</p>}
+      {said && !changing ? (
+        <div className="ui-actions">
+          <span>{youSaid(ANSWER_WORDS[said.answer])}</span>
+          <Button
+            data-focus="change"
+            size="sm"
+            disabled={a.busy}
+            aria-label={changeAnswerTo(q.title)}
+            onClick={() => setChanging(true)}
+          >
+            {CHANGE_ANSWER}
+          </Button>
+        </div>
+      ) : (
+        <>
+          {q.ask !== q.title && <p>{q.ask}</p>}
+          <div className="ui-actions">
+            {choices.map((c, i) => (
+              <Button
+                key={c}
+                variant={i === 0 ? 'primary' : undefined}
+                disabled={a.busy}
+                aria-label={answerTo(ANSWER_WORDS[c], q.title)}
+                onClick={() => {
+                  setChanging(false)
+                  a.onAnswer(msgId, t.id, check, k, c)
+                  focusSoon(inCard(ref.current, 'change'))
+                }}
+              >
+                {ANSWER_WORDS[c]}
+              </Button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Question for you: one deal-breaker or must-have the profile doesn't show (PRD 9.9), from before questions were asked
+ * together. Kept so older conversations still show their questions; years of experience are no longer asked.
  */
 export function QuestionCard({
   msg,
@@ -191,65 +275,53 @@ export function QuestionCard({
   a
 }: {
   msg: Message
-  card: { targetId: Id; check: 'work' | 'place' | 'years' | 'pay' | 'must'; key: string }
+  card: { targetId: Id; check: Ask; key: string }
   a: MessageActions
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [changing, setChanging] = useState(false)
   const t = a.targets.get(card.targetId)
-  const q = t ? questionOf(t, card.check, card.key, a) : null
-  if (!t || !q)
+  if (!t || card.check === 'years')
     return (
       <Card kind={QUESTION_KIND}>
         <p>{!t ? JOB_GONE : QUESTION_GONE}</p>
       </Card>
     )
-  const said = a.answers.find((x) => x.key === card.key)
-  const choices: GateAnswer[] = q.sponsor ? ['yes', 'with-sponsorship', 'no'] : ['yes', 'no']
   return (
-    <div ref={ref}>
-      <Card kind={QUESTION_KIND} title={q.title}>
-        {q.sub && <p className="chat-meta">{q.sub}</p>}
-        {said && !changing ? (
-          <>
-            <p>{youSaid(ANSWER_WORDS[said.answer])}</p>
-            <div className="ui-actions">
-              <Button data-focus="change" disabled={a.busy} onClick={() => setChanging(true)}>
-                {CHANGE_ANSWER}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p>{q.ask}</p>
-            <div className="ui-actions">
-              {choices.map((c, i) => (
-                <Button
-                  key={c}
-                  variant={i === 0 ? 'primary' : undefined}
-                  disabled={a.busy}
-                  aria-label={answerTo(ANSWER_WORDS[c], q.title)}
-                  onClick={() => {
-                    setChanging(false)
-                    a.onAnswer(msg.id, card.targetId, card.check, card.key, c)
-                    focusSoon(inCard(ref.current, 'change'))
-                  }}
-                >
-                  {ANSWER_WORDS[c]}
-                </Button>
-              ))}
-            </div>
-          </>
-        )}
-        <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
-      </Card>
-    </div>
+    <Card kind={QUESTION_KIND} title={titleOf(t)}>
+      <QuestionItem msgId={msg.id} t={t} check={card.check} k={card.key} a={a} />
+      <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
+    </Card>
   )
 }
 
-function DealBreakerRow({ d, a }: { d: DealBreaker; a: MessageActions }) {
-  // The roles counted for years, newest first; three are enough to show where the count came from.
-  const facts = dealBreakerFacts(d).slice(-3).reverse()
+/**
+ * Questions for you: every deal-breaker and must-have a job needs answered, asked together, once (PRD 9.9). Answers
+ * carry over to other jobs, except Yes with adjustments, which is for this job only and never asked about.
+ */
+export function QuestionsCard({
+  msg,
+  card,
+  a
+}: {
+  msg: Message
+  card: { targetId: Id; items: { check: Exclude<Ask, 'years'>; key: string }[] }
+  a: MessageActions
+}) {
+  const t = a.targets.get(card.targetId)
+  if (!t) return <Gone kind={QUESTIONS_KIND} targetId={card.targetId} a={a} />
+  return (
+    <Card kind={QUESTIONS_KIND} title={questionsTitle(t.company)}>
+      <div className="chat-questions">
+        {card.items.map((x) => (
+          <QuestionItem key={x.key} msgId={msg.id} t={t} check={x.check} k={x.key} a={a} />
+        ))}
+      </div>
+      <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
+      <p className="chat-meta">{ADJUSTMENTS_NOTE}</p>
+    </Card>
+  )
+}
+
+function DealBreakerRow({ d }: { d: DealBreaker }) {
   return (
     <Row
       label={CHECK_NAMES[d.check]}
@@ -262,39 +334,51 @@ function DealBreakerRow({ d, a }: { d: DealBreaker; a: MessageActions }) {
       }
     >
       {dealBreakerNote(d)}
-      {facts.length > 0 && (
-        <>
-          {' '}
-          {facts.map((id) => (
-            <Chip key={id} id={id} a={a} />
-          ))}
-        </>
-      )}
     </Row>
   )
 }
 
 /**
- * The Fit read card: deal-breakers first (PRD 9.9), then the verdict in words, the reason, up to three gaps and the next
- * step. Everything is drawn live from the job, the answers and the latest read; Skip is neutral, never red.
+ * The skip line under a Skip (PRD principle 5): the employer's cause when it is theirs; the fixed line on the first Skip
+ * in a conversation; folded into "Why skips aren't about you" on later ones.
  */
-export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
+export function SkipLine({ employer, first }: { employer: boolean; first: boolean }) {
+  if (employer) return null
+  if (first) return <Aside>{SKIP_LINE}</Aside>
+  return (
+    <details className="chat-why-skip">
+      <summary>{WHY_SKIPS}</summary>
+      <p>{SKIP_LINE}</p>
+    </details>
+  )
+}
+
+/**
+ * The Fit read card, in PRD 6.5 order: the three deal-breakers, what the posting says about sponsorship with its words,
+ * any phrases that may not be needed for the job, then the verdict, the reason, up to three gaps and the next step.
+ * Years and degrees are gaps, never a Skip. Everything is drawn live; Skip is neutral, never red.
+ */
+export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: boolean; a: MessageActions }) {
   const t = a.targets.get(targetId)
   if (!t) return <Gone kind={FIT_KIND} targetId={targetId} a={a} />
   const title = titleOf(t)
   const v = verdictOf(t, a)
-  const { dealBreakers: dbs, failed, verdict } = v
+  const { dealBreakers: all, failed, verdict } = v
+  const dbs = all.filter((d) => d.check !== 'sponsor')
+  const sponsor = all.find((d) => d.check === 'sponsor')
   const fit = a.fits.get(targetId) ?? null
   const rests = fit ? readRestsOn(fit, a.records).slice(0, 3) : []
   const items = new Map(fit?.items.map((i) => [i.requirementId, i]))
+  const notNeeded = t.requirements.filter(mayNotBeNeeded)
   const gaps =
     fit && !failed
       ? fit.gaps
           .map((id) => t.requirements.find((r) => r.id === id))
-          .filter((r) => r !== undefined)
+          .filter((r): r is Requirement => r !== undefined && !mayNotBeNeeded(r))
           .slice(0, 3)
       : []
   const live = verdict && verdict !== 'skip'
+  const employer = employerCaused(failed)
   const next = nextStepOf(t, v, fit, { contacts: a.contacts, today: a.today })
   const draft = next.draft === 'draft-follow-up' || live ? next.draft : undefined
   return (
@@ -329,9 +413,34 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
           <h4>{DEAL_BREAKERS}</h4>
           <Rows label={DEAL_BREAKERS}>
             {dbs.map((d) => (
-              <DealBreakerRow key={d.check} d={d} a={a} />
+              <DealBreakerRow key={d.check} d={d} />
             ))}
           </Rows>
+        </section>
+      )}
+      {sponsor && sponsor.check === 'sponsor' && (
+        <section className="chat-fit-part" aria-label={SPONSORSHIP}>
+          <h4>{SPONSORSHIP}</h4>
+          <Rows label={SPONSORSHIP}>
+            <Row
+              label={SPONSOR_SAYS[sponsor.says]}
+              trailing={sponsor.state === 'unknown' ? <Tag>{NOT_ANSWERED}</Tag> : undefined}
+            >
+              {sponsor.quote && <q className="chat-quote">{sponsor.quote}</q>}
+              {sponsor.answer && (sponsor.answer === 'yes' ? NEEDS_SPONSOR : NO_SPONSOR_NEEDED)}
+            </Row>
+          </Rows>
+        </section>
+      )}
+      {notNeeded.length > 0 && (
+        <section className="chat-fit-part" aria-label={MAY_NOT_NEED}>
+          <h4>{MAY_NOT_NEED}</h4>
+          <Rows label={MAY_NOT_NEED}>
+            {notNeeded.map((r) => (
+              <Row key={r.id} label={r.text} />
+            ))}
+          </Rows>
+          <p className="chat-meta">{MAY_NOT_NEED_LINE}</p>
         </section>
       )}
       {verdict && (
@@ -339,7 +448,7 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
           <Verdict tone={verdict === 'skip' ? 'neutral' : 'positive'}>{VERDICT_WORDS[verdict]}</Verdict>
         </p>
       )}
-      {verdict === 'skip' && <Aside>{SKIP_LINE}</Aside>}
+      {verdict === 'skip' && <SkipLine employer={employer} first={first} />}
       {failed ? (
         <p>{dealBreakerReason(failed)}</p>
       ) : fit && verdict ? (
@@ -374,7 +483,11 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
                   trailing={
                     <>
                       {r.tier === 'listed' ? <Tag>{NICE_TAG}</Tag> : <Tag tone="outline">{MUST_HAVE_TAG}</Tag>}
-                      {(res === 'partly' || res === 'transferable') && <Tag tone="coach">{RELATED_WORK}</Tag>}
+                      {isSoftAsk(r) ? (
+                        <Tag>{GAP_KINDS.role}</Tag>
+                      ) : (
+                        (res === 'partly' || res === 'transferable') && <Tag tone="coach">{RELATED_WORK}</Tag>
+                      )}
                     </>
                   }
                 />
@@ -389,6 +502,13 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
           draft ? (
             <Button variant="primary" disabled={a.busy} onClick={() => a.onAsk(draft)}>
               {REPLY_WORDS[draft]}
+            </Button>
+          ) : verdict === 'skip' ? (
+            <Button
+              disabled={a.busy}
+              onClick={() => (a.jobId === targetId ? a.onAsk('draft-informational') : a.onTalk(targetId))}
+            >
+              {stillCare(t.company)}
             </Button>
           ) : !verdict && !failed ? (
             <Button variant="primary" disabled={a.busy} onClick={() => a.onReadFit(targetId)}>

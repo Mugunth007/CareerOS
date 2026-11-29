@@ -169,8 +169,14 @@ export type GateKind =
   | 'licence'
   | 'language'
   | 'notice'
+  /** "Will you need them to sponsor you?": yes means the person needs sponsorship (PRD 9.9). */
+  | 'sponsorship'
   | 'other'
-export type GateAnswer = 'yes' | 'no' | 'with-sponsorship'
+/**
+ * "with-adjustments" counts as yes and is kept for that one job only (PRD 9.7, D9). "with-sponsorship" is from before the
+ * sponsorship question had its own card; it is still read.
+ */
+export type GateAnswer = 'yes' | 'no' | 'with-adjustments' | 'with-sponsorship'
 /** What the person said about a kind of must-have. Kept on its own, never printed on a resume or in LinkedIn edits. */
 export interface EligibilityAnswer {
   /** The kind of must-have for work authorization and relocation; for the rest, the kind and the requirement's words. */
@@ -300,7 +306,9 @@ type Card =
    * A deal-breaker or must-have the profile doesn't show (PRD 9.9): "Can you meet this?". `check` is which deal-breaker,
    * or 'must' for another must-have the fit read asks about; `key` is the answer's key, so the answer is drawn live.
    */
-  | { type: 'question'; targetId: Id; check: 'work' | 'place' | 'years' | 'pay' | 'must'; key: string }
+  | { type: 'question'; targetId: Id; check: 'work' | 'place' | 'years' | 'pay' | 'sponsor' | 'must'; key: string }
+  /** Several questions for one job, asked together once (PRD 9.9). Each is drawn live from its answer, as above. */
+  | { type: 'questions'; targetId: Id; items: { check: 'work' | 'place' | 'pay' | 'sponsor' | 'must'; key: string }[] }
   /** The fit read of a job: its deal-breakers, then the latest read, drawn live. */
   | { type: 'fit'; targetId: Id }
   /** Several links read as jobs: how many were tried, the jobs read, and whether the person stopped it. */

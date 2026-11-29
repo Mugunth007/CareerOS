@@ -7,7 +7,7 @@ import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { EligibilityAnswer, FitRead, GateAnswer, Id, Rec, Requirement, Target, Verdict } from '../../model/types'
-import { answerKey, applyAnswers, gateKind } from '../../domain/eligibility'
+import { answerKey, applyAnswers, gateKind, jobKey } from '../../domain/eligibility'
 import { jobVerdict } from '../../domain/dealBreakers'
 import type { Runtime } from '../../runtime/types'
 import { FitError, NOT_FOUND, NO_PROFILE, usable } from '../../domain/profile'
@@ -117,22 +117,26 @@ export async function answerGate(repo: Repo, targetId: Id, requirementId: Id, an
   const target = await repo.targets.get(targetId)
   const req = target?.requirements.find((r) => r.id === requirementId)
   if (!target || !req) throw new FitError('no-target', NOT_FOUND)
-  await repo.setAnswer({
-    key: answerKey(req),
-    kind: gateKind(req.text),
-    asked: req.text,
-    answer,
-    updatedAt: new Date().toISOString()
-  })
-  await reapplyAnswers(repo)
+  await keepAnswer(repo, { key: answerKey(req), kind: gateKind(req.text), asked: req.text, answer }, targetId)
 }
 
 /**
  * Keeps an answer the job conversation asked for (a deal-breaker, PRD 9.9), under its own key, and applies it to every
  * job's latest read, as an answer given on the job screen is.
  */
-export async function keepAnswer(repo: Repo, a: Omit<EligibilityAnswer, 'updatedAt'>): Promise<void> {
-  await repo.setAnswer({ ...a, updatedAt: new Date().toISOString() })
+/**
+ * Keeps an answer. With the job it was given for, "Yes, with adjustments" is kept for that job alone (PRD 9.7), and any
+ * other answer replaces that job's own one, so it is used for every job again.
+ */
+export async function keepAnswer(repo: Repo, a: Omit<EligibilityAnswer, 'updatedAt'>, targetId?: Id): Promise<void> {
+  const updatedAt = new Date().toISOString()
+  const base = a.key.split('@')[0]
+  if (targetId && a.answer === 'with-adjustments')
+    await repo.setAnswer({ ...a, key: jobKey(base, targetId), updatedAt })
+  else {
+    if (targetId && base === a.key) await repo.removeAnswer(jobKey(base, targetId))
+    await repo.setAnswer({ ...a, updatedAt })
+  }
   await reapplyAnswers(repo)
 }
 

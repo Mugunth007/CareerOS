@@ -1,7 +1,7 @@
 import { savedAgain, wasDeleted } from '../../domain/conversations'
 import { createStore } from 'zustand/vanilla'
 import { AiError, aiNotice } from '../../ai/errors'
-import { jobVerdict, type DealBreakerCheck } from '../../domain/dealBreakers'
+import { jobVerdict, openQuestions, type DealBreakerCheck } from '../../domain/dealBreakers'
 import { answerKey, gateKind } from '../../domain/eligibility'
 import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import { titleOf } from '../../domain/targets'
@@ -45,6 +45,7 @@ import {
   LINK_NOT_READ,
   NO_REQUIREMENTS_HERE,
   ONE_MORE,
+  MORE_MUSTS,
   POSTING_NOT_READ,
   READING_JOB_LINK,
   READING_POSTING,
@@ -752,11 +753,15 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             await runSave(ctx, () => settleTarget(repo, targetId))
             return void (await coachSays(card({ type: 'fit', targetId }), say(stoppedAt(failedWhat(failed)))))
           }
-          if (unknown)
+          // Every unknown deal-breaker is asked together, once, sponsorship first (PRD 9.9).
+          if (unknown) {
+            const open = openQuestions(jobVerdict(target, null, records, get().answers, get().direction, today()))
+            const items = [...open.filter((d) => d.check === 'sponsor'), ...open.filter((d) => d.check !== 'sponsor')]
             return void (await coachSays(
               say(BEFORE_FIT),
-              card({ type: 'question', targetId, check: unknown.check, key: unknown.key })
+              card({ type: 'questions', targetId, items: items.map((d) => ({ check: d.check, key: d.key })) })
             ))
+          }
           set({ step: checkingThen(target.requirements.filter((r) => r.tier !== 'boilerplate').length) })
           let fit: FitRead | undefined
           try {
@@ -775,8 +780,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           const latest = get().fits.get(targetId) ?? fit
           const blocks = [card({ type: 'fit', targetId }), say(...fitSentences(latest, target, get().records))]
           // Another must-have the profile can't show (a licence, a clearance): asked here, and the read follows the answer.
-          const ask = target.requirements.find((r) => r.id === latest.asks?.[0])
-          if (ask) blocks.push(say(ONE_MORE), card({ type: 'question', targetId, check: 'must', key: answerKey(ask) }))
+          const asks = (latest.asks ?? [])
+            .map((id) => target.requirements.find((r) => r.id === id))
+            .filter((r) => r !== undefined)
+          if (asks.length)
+            blocks.push(
+              say(asks.length > 1 ? MORE_MUSTS : ONE_MORE),
+              card({ type: 'questions', targetId, items: asks.map((r) => ({ check: 'must', key: answerKey(r) })) })
+            )
           await coachSays(...blocks)
         } finally {
           set({ step: null, stoppable: false })
@@ -797,11 +808,13 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         }
         if (!asked) return
         const a = asked
-        if (!(await runSave(ctx, () => keepAnswer(repo, { key, ...a, answer: ans })))) return
-        // A deal-breaker asked before the fit read: once it is answered, the read goes on.
+        if (!(await runSave(ctx, () => keepAnswer(repo, { key, ...a, answer: ans }, targetId)))) return
+        // Deal-breakers asked before the fit read: once the last one is answered, the read goes on.
         const conv = get().conv
-        if (check !== 'must' && conv?.messages[conv.messages.length - 1]?.id === messageId)
-          await get().readFit(targetId)
+        if (check === 'must' || conv?.messages[conv.messages.length - 1]?.id !== messageId) return
+        await refresh()
+        const now = jobVerdict(target, null, usable(get().records), get().answers, get().direction, today())
+        if (!now.unknown) await get().readFit(targetId)
       },
       async removeJob(targetId) {
         const target = get().targets.get(targetId)

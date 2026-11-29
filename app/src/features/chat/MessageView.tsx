@@ -17,7 +17,7 @@ import {
 import type { Block, Id, Message, ReplyId } from '../../model/types'
 import type { MessageActions } from './actions'
 import { DirectionCard, FactsFoundCard, FirstWeekCard, WellbeingCard } from './Cards'
-import { BatchCard, FitCard, JobCard, QuestionCard } from './JobCards'
+import { BatchCard, FitCard, JobCard, QuestionCard, QuestionsCard } from './JobCards'
 import { BridgeCard, GapsCard, HandoverCard, PlanCard, RolesCard } from './SkillCards'
 import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
 import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
@@ -128,7 +128,9 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
         case 'question':
           return <QuestionCard msg={msg} card={card} a={a} />
         case 'fit':
-          return <FitCard targetId={card.targetId} a={a} />
+          return <FitCard targetId={card.targetId} first={a.firstSkip === `${msg.id}:${card.targetId}`} a={a} />
+        case 'questions':
+          return <QuestionsCard msg={msg} card={card} a={a} />
         case 'batch':
           return <BatchCard card={card} a={a} />
         case 'handover':

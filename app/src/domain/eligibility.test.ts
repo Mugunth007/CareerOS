@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { answerKey, gateKind, meets } from './eligibility'
+import type { EligibilityAnswer, Requirement } from '../model/types'
+import {
+  answerFor,
+  answerKey,
+  applyAnswers,
+  gateKind,
+  isSoftAsk,
+  mayNotBeNeeded,
+  meets,
+  sponsorshipOf
+} from './eligibility'
 import { createRepo } from '../model/repo'
 import { exportBackup, importBackup } from '../model/backup'
 import { localRuntime } from '../runtime/local'
@@ -58,5 +68,46 @@ describe('answers are kept, backed up and wiped with the rest (#47)', () => {
     expect(await repo.answers()).toEqual([])
     expect(await importBackup(repo, json)).toEqual({ ok: true })
     expect(await repo.answers()).toEqual([a])
+  })
+})
+
+describe('Design 16 (#204): soft asks, phrases that may not be needed, and sponsorship', () => {
+  const r = (text: string, tier: Requirement['tier'] = 'gate'): Requirement => ({ id: text, text, tier, quote: text })
+  it('reads years and degrees as soft asks: never asked, never a Skip', () => {
+    expect(isSoftAsk(r('5+ years of operations experience'))).toBe(true)
+    expect(isSoftAsk(r("Bachelor's degree required"))).toBe(true)
+    expect(isSoftAsk(r('BSc in Computer Science or equivalent'))).toBe(true)
+    expect(isSoftAsk(r('Authorized to work in the US'))).toBe(false)
+    const degree = r("Bachelor's degree required")
+    const out = applyAnswers(
+      { items: [{ requirementId: degree.id, result: 'new', recordIds: [], note: '' }], verdict: 'apply', reason: 'x' },
+      [degree],
+      []
+    )
+    expect(out.asks).toEqual([])
+    expect(out.verdict).toBe('apply')
+  })
+  it('names posting phrases that may not be needed for the job', () => {
+    for (const t of ['Native English speaker', 'Digital native', 'Recent graduate', 'Must lift 50 lb'])
+      expect(mayNotBeNeeded(r(t))).toBe(true)
+    expect(mayNotBeNeeded(r('Fluent in Spanish'))).toBe(false)
+  })
+  it('reads what the posting says about sponsorship from its own words', () => {
+    const t = (...texts: string[]) => ({ requirements: texts.map((x) => r(x)), knockouts: [] })
+    expect(sponsorshipOf(t('We are unable to sponsor visas'))).toEqual({
+      says: 'no-sponsor',
+      quote: 'We are unable to sponsor visas'
+    })
+    expect(sponsorshipOf(t('Visa sponsorship is available for this role')).says).toBe('sponsors')
+    expect(sponsorshipOf(t('Must be authorized to work in the US'))).toEqual({ says: 'unknown' })
+  })
+  it('counts "Yes, with adjustments" as yes, for that job only', () => {
+    const gate = r('Able to work night shifts')
+    expect(meets(gate, 'with-adjustments')).toBe(true)
+    const answers: EligibilityAnswer[] = [
+      { key: `${answerKey(gate)}@t1`, kind: 'other', asked: gate.text, answer: 'with-adjustments', updatedAt: '' }
+    ]
+    expect(answerFor(gate, answers, 't1')?.answer).toBe('with-adjustments')
+    expect(answerFor(gate, answers, 't2')).toBeUndefined()
   })
 })

@@ -308,8 +308,9 @@ export const READ_FAILED_HOW = 'You can still add it on the Jobs screen by its c
 export const LINK_NOT_READ = "I couldn't read that page as a job."
 export const POSTING_NOT_READ = "I couldn't read a job from that text."
 export const NO_POSTING = "I couldn't find the posting in that message to read."
-export const BEFORE_FIT = 'Before your fit, one thing your profile doesn’t show yet.'
+export const BEFORE_FIT = 'Before your fit read, a question or two only you can answer.'
 export const ONE_MORE = 'One more must-have your profile doesn’t show. Your answer changes the read above at once.'
+export const MORE_MUSTS = 'A few must-haves your profile doesn’t show. Your answers change the read above at once.'
 export const NO_REQUIREMENTS_HERE =
   'This job has no requirements to compare yet. Open it and paste the posting text, then read the fit.'
 export const stoppedAt = (what: string) =>
@@ -350,6 +351,16 @@ export const JOB_GONE = 'This job is no longer in your list.'
 
 // The Question for you card
 export const QUESTION_KIND = 'Question for you'
+export const QUESTIONS_KIND = 'Questions for this job'
+export const questionsTitle = (company: string) => `What ${company} asks first`
+export const changeAnswerTo = (q: string) => `Change your answer: ${q}`
+// The Fit read card's sponsorship and "may not be needed" parts (PRD 6.5, 9.7, 9.9)
+export const SPONSORSHIP = 'Sponsorship'
+export const NEEDS_SPONSOR = ' You said you’ll need sponsorship.'
+export const NO_SPONSOR_NEEDED = ' You said you won’t need sponsorship.'
+export const MAY_NOT_NEED = 'May not be needed for the job'
+export const MAY_NOT_NEED_LINE = 'Postings often ask for these without needing them. They aren’t gaps.'
+export const stillCare = (company: string) => `I still care about ${company}`
 export const answerTo = (answer: string, question: string) => `${answer}: ${question}`
 export const youSaid = (answer: string) => `You said: ${answer}.`
 export const CHANGE_ANSWER = 'Change your answer'

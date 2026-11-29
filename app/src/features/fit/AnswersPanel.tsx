@@ -4,7 +4,7 @@ import { countYears, payFloor } from '../../domain/dealBreakers'
 import type { Repo } from '../../model/repo'
 import type { EligibilityAnswer, GateAnswer, GateKind, Rec } from '../../model/types'
 import { Button, Card, Field, Row, Rows, focusSoon } from '../../ui'
-import { CHECK_NAMES } from '../messages'
+import { CHECK_NAMES, CHOICES } from '../messages'
 import { SaveError } from '../SaveError'
 import { createAnswersStore } from './answersStore'
 import {
@@ -21,6 +21,7 @@ import {
   OTHER_MUST_HAVES,
   SAVE,
   YEARS_BY_CODE,
+  YEARS_LABEL,
   YOUR_ANSWERS,
   YOUR_ANSWERS_HINT,
   answerLabel,
@@ -51,7 +52,8 @@ function AnswerRow({
   const [changing, setChanging] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const change = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-focus="change"]') ?? [])][0]
-  const choices: GateAnswer[] = a.kind === 'work-authorization' ? ['yes', 'with-sponsorship', 'no'] : ['yes', 'no']
+  // An answer for one job alone (Yes, with adjustments) can stay that; the rest are Yes or No for every job.
+  const choices: GateAnswer[] = a.key.includes('@') ? CHOICES : ['yes', 'no']
   return (
     <div ref={box}>
       <Row
@@ -147,9 +149,11 @@ export function AnswersPanel({ repo, records }: { repo: Repo; records: Rec[] }) 
   }, [store])
   if (!s.loaded) return null
 
-  const work = s.answers.filter((a) => a.kind === 'work-authorization')
+  const work = s.answers.filter((a) => a.kind === 'work-authorization' || a.kind === 'sponsorship')
   const place = s.answers.filter((a) => PLACE.has(a.kind))
-  const other = s.answers.filter((a) => a.kind !== 'work-authorization' && !PLACE.has(a.kind))
+  const other = s.answers.filter(
+    (a) => a.kind !== 'work-authorization' && a.kind !== 'sponsorship' && !PLACE.has(a.kind)
+  )
   const floor = payFloor(s.direction)
   const years = countYears(records, today)
   const row = (label: string) => (a: EligibilityAnswer) => (
@@ -194,7 +198,11 @@ export function AnswersPanel({ repo, records }: { repo: Repo; records: Rec[] }) 
         <p className="hint">{YOUR_ANSWERS_HINT}</p>
         <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
         <Rows label={YOUR_ANSWERS}>
-          {work.length ? work.map(row(CHECK_NAMES.work)) : <Unasked label={CHECK_NAMES.work} />}
+          {work.length ? (
+            work.map((x) => row(x.kind === 'sponsorship' ? CHECK_NAMES.sponsor : CHECK_NAMES.work)(x))
+          ) : (
+            <Unasked label={CHECK_NAMES.work} />
+          )}
           {place.length ? place.map(row(CHECK_NAMES.place)) : <Unasked label={CHECK_NAMES.place} />}
           <Row
             label={LOWEST_PAY}
@@ -218,7 +226,7 @@ export function AnswersPanel({ repo, records }: { repo: Repo; records: Rec[] }) 
           >
             {pay}
           </Row>
-          <Row label={CHECK_NAMES.years}>
+          <Row label={YEARS_LABEL}>
             <span data-testid="years">
               {years.recordIds.length ? yearsCounted(years.years) : NO_DATED_ROLES}
               {years.undated > 0 && ` ${undatedRoles(years.undated)}`}

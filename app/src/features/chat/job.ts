@@ -1,4 +1,4 @@
-import type { DealBreaker, JobVerdict } from '../../domain/dealBreakers'
+import type { JobVerdict } from '../../domain/dealBreakers'
 import { labelOf } from '../../domain/labels'
 import { titleOf } from '../../domain/targets'
 import { localDay } from '../../domain/days'
@@ -47,10 +47,6 @@ export function newJobConversation(id: Id, target: Target, coach: CoachId, at: s
     messages: []
   }
 }
-
-/** The records a deal-breaker row rests on: the roles counted for years. The rest only the person can say. */
-export const dealBreakerFacts = (d: DealBreaker): Id[] =>
-  d.check === 'years' && d.counted && !d.answer ? d.counted.recordIds : []
 
 /**
  * The next step, the way in (PRD principle 7): a contact the person added, else their own network, then an

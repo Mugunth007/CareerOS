@@ -771,6 +771,62 @@ export function Gallery() {
               </NextStep>
             </Card>
 
+            <Card kind="Questions for this job" title="What Globex asks first">
+              <Rows label="Questions">
+                <Row
+                  label="Will you need them to sponsor you?"
+                  trailing={
+                    <>
+                      <Button variant="primary">Yes</Button>
+                      <Button>No</Button>
+                    </>
+                  }
+                >
+                  Doesn’t sponsor: “We are unable to sponsor work visas for this role.”
+                </Row>
+                <Row
+                  label="Globex lists this: London, hybrid 2 days"
+                  trailing={
+                    <>
+                      <Button variant="primary">Yes</Button>
+                      <Button>Yes, with adjustments</Button>
+                      <Button>No</Button>
+                    </>
+                  }
+                >
+                  Can you work there, on those terms?
+                </Row>
+              </Rows>
+              <p className="gallery-note">
+                Asked together, once. Yes, with adjustments, counts as yes for this job only; nobody asks what they are.
+              </p>
+            </Card>
+
+            <Card kind="Fit read" title="Globex · Data Engineer">
+              <h4>Deal-breakers, first</h4>
+              <Rows label="Deal-breakers">
+                <Row label="Work authorisation" trailing={<Outcome met={false}>Not met</Outcome>}>
+                  Right to work in the UK
+                </Row>
+              </Rows>
+              <h4>Sponsorship</h4>
+              <Rows label="Sponsorship">
+                <Row label="Doesn’t sponsor">
+                  “We are unable to sponsor work visas for this role.” You said you’ll need sponsorship.
+                </Row>
+              </Rows>
+              <h4>May not be needed for the job</h4>
+              <Rows label="May not be needed for the job">
+                <Row label="Native English speaker" />
+              </Rows>
+              <p className="gallery-note">Postings often ask for these without needing them. They aren’t gaps.</p>
+              <Verdict tone="neutral">Skip this one</Verdict>
+              <p>This employer says it won’t sponsor. That isn’t about you.</p>
+              <NextStep lead="Next step:" actions={<Button>I still care about Globex</Button>}>
+                put this time into a better-fit job.
+              </NextStep>
+            </Card>
+
             <Card kind="Fit read" title="Acme · Staff Platform Engineer" actions={<Button>Change my answer</Button>}>
               <h4>Deal-breakers, first</h4>
               <Rows label="Deal-breakers">

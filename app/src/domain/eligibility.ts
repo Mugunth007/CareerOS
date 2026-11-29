@@ -1,4 +1,14 @@
-import type { EligibilityAnswer, FitRead, GateAnswer, GateKind, Id, Rec, Requirement, Verdict } from '../model/types'
+import type {
+  EligibilityAnswer,
+  FitRead,
+  GateAnswer,
+  GateKind,
+  Id,
+  Rec,
+  Requirement,
+  Target,
+  Verdict
+} from '../model/types'
 
 // Must-haves the profile cannot show, and what the person says about them. None of this calls Claude.
 
@@ -61,17 +71,72 @@ export function canShow(kind: GateKind, rec: Rec): boolean {
 const NO_SPONSOR =
   /without (?:visa )?sponsorship|no (?:visa )?sponsorship|(?:not|unable to) (?:able to )?sponsor|cannot sponsor/i
 
-/** Whether "with sponsorship" is a fair answer: only for work authorization. */
-export const offersSponsorship = (req: Pick<Requirement, 'text'>) => gateKind(req.text) === 'work-authorization'
-
 /** True when the answer meets the must-have: yes, or with sponsorship where the job does not rule sponsorship out. */
 export function meets(req: Pick<Requirement, 'text'>, answer: GateAnswer): boolean {
-  return answer === 'yes' || (answer === 'with-sponsorship' && !NO_SPONSOR.test(req.text))
+  return (
+    answer === 'yes' || answer === 'with-adjustments' || (answer === 'with-sponsorship' && !NO_SPONSOR.test(req.text))
+  )
 }
 
-export function answerFor(req: Pick<Requirement, 'text'>, answers: EligibilityAnswer[]): EligibilityAnswer | undefined {
-  const key = answerKey(req)
-  return answers.find((a) => a.key === key)
+/**
+ * The key a "Yes, with adjustments" answer is kept under: the question's key and the job, so it never carries over to
+ * another job (PRD 9.7). Every other answer is kept under the question's own key and is used for every job.
+ */
+export const jobKey = (key: string, targetId: Id) => `${key}@${targetId}`
+
+/** The person's answer to a question for this job: the one for this job alone first, then the one for every job. */
+export function answerIn(answers: EligibilityAnswer[], key: string, targetId?: Id): EligibilityAnswer | undefined {
+  return (
+    (targetId ? answers.find((a) => a.key === jobKey(key, targetId)) : undefined) ?? answers.find((a) => a.key === key)
+  )
+}
+
+export function answerFor(
+  req: Pick<Requirement, 'text'>,
+  answers: EligibilityAnswer[],
+  targetId?: Id
+): EligibilityAnswer | undefined {
+  return answerIn(answers, answerKey(req), targetId)
+}
+
+// Years of experience and degrees are gaps, never deal-breakers or must-haves to say No to (PRD 9.7, 9.9).
+const YEARS_ASK = /\b\d{1,2}\s*(?:\+|plus|or more|(?:-|–|to)\s*\d{1,2})?\s*years?\b/i
+const DEGREE_ASK =
+  /\b(?:bachelor'?s?|master'?s?|degree|b\.?sc?\b|b\.?a\.?\b|b\.?tech|m\.?sc?\b|mba|ph\.?d|doctorate|diploma|graduate of)\b/i
+/** True when a requirement asks for years of experience or a degree: read as a gap, never as a Skip. */
+export const isSoftAsk = (req: Pick<Requirement, 'text'>) => YEARS_ASK.test(req.text) || DEGREE_ASK.test(req.text)
+
+/**
+ * Posting phrases that may not be needed for the job (PRD 9.7): shown as such on the fit read, never as the person's
+ * gaps. Fixed list, reviewed like copy.
+ */
+const MAY_NOT_NEED = [
+  /\bnative (?:english )?speaker\b/i,
+  /\bnative[- ]level english\b/i,
+  /\bdigital native\b/i,
+  /\brecent (?:college |university )?grad(?:uate)?s?\b/i,
+  /\b(?:must|able to|ability to) lift \d+\s*(?:lb|lbs|pounds|kg|kilos?)\b/i,
+  /\byoung(?: and)? (?:dynamic|energetic)\b/i
+]
+export const mayNotBeNeeded = (req: Pick<Requirement, 'text'>) => MAY_NOT_NEED.some((re) => re.test(req.text))
+
+export type SponsorshipSays = 'sponsors' | 'no-sponsor' | 'unknown'
+const SPONSORS =
+  /\b(?:will|can|do|does|able to|happy to) (?:provide |offer )?(?:visa )?sponsor|sponsorship (?:is |will be )?(?:available|provided|offered)|(?:we|company) sponsors?\b|visa sponsorship (?:available|provided)/i
+/**
+ * What the posting says about sponsorship (PRD 9.9), with its own words: "Sponsors", "Doesn't sponsor", or "The posting
+ * doesn't say". Read from the posting's words the requirements keep, never from Claude's summary of them.
+ */
+export function sponsorshipOf(t: Pick<Target, 'requirements' | 'knockouts'>): {
+  says: SponsorshipSays
+  quote?: string
+} {
+  const lines = [...t.requirements.flatMap((r) => [r.quote, r.text]), ...t.knockouts].filter(Boolean)
+  const no = lines.find((l) => NO_SPONSOR.test(l))
+  if (no) return { says: 'no-sponsor', quote: no }
+  const yes = lines.find((l) => SPONSORS.test(l))
+  if (yes) return { says: 'sponsors', quote: yes }
+  return { says: 'unknown' }
 }
 
 // What a must-have's note says, once the person has answered or still needs to.
@@ -88,7 +153,7 @@ type Applied = Pick<FitRead, 'items' | 'verdict' | 'reason' | 'asks' | 'baseVerd
  * in baseVerdict and baseReason, so an answer can be changed or removed later without asking Claude again.
  */
 export function applyAnswers(
-  fit: Pick<FitRead, 'items' | 'verdict' | 'reason' | 'baseVerdict' | 'baseReason'>,
+  fit: Pick<FitRead, 'items' | 'verdict' | 'reason' | 'baseVerdict' | 'baseReason'> & { targetId?: Id },
   requirements: Requirement[],
   answers: EligibilityAnswer[]
 ): Applied {
@@ -98,8 +163,9 @@ export function applyAnswers(
   const failed: Requirement[] = []
   const items = fit.items.map((it) => {
     const req = requirements.find((r) => r.id === it.requirementId)
-    if (!req || req.tier !== 'gate' || it.recordIds.length > 0) return it
-    const a = answerFor(req, answers)
+    // Years and degrees stay gaps (PRD 9.7); a posting phrase that may not be needed is never asked about.
+    if (!req || req.tier !== 'gate' || it.recordIds.length > 0 || isSoftAsk(req) || mayNotBeNeeded(req)) return it
+    const a = answerFor(req, answers, fit.targetId)
     if (!a) {
       asks.push(req.id)
       return { ...it, result: 'new' as const, note: ASK_NOTE }

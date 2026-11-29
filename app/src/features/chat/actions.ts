@@ -21,6 +21,8 @@ export type { ContactFields }
 /** What a message needs from the screen: the live records and what happens on a press. */
 export interface MessageActions {
   byId: Map<Id, Rec>
+  /** The first Skip in the conversation, as `messageId:targetId` (or `messageId:batch`): the one that shows the skip line. */
+  firstSkip: string | null
   records: Rec[]
   sources: Map<Id, string>
   /** What the person said they want and won't accept; null until answered or skipped. */

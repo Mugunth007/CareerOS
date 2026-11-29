@@ -2,6 +2,8 @@ import type { DealBreaker, JobVerdict } from '../../domain/dealBreakers'
 import type { GateAnswer } from '../../model/types'
 import { Button, Tag } from '../../ui'
 import {
+  CHOICES,
+  SPONSOR_CHOICES,
   ANSWER_WORDS,
   CHECK_NAMES,
   DEAL_BREAKERS,
@@ -27,7 +29,7 @@ function Ask({
   onAnswer: (a: GateAnswer) => void
 }) {
   const q = dealBreakerQuestion(d, company)
-  const choices: GateAnswer[] = q.sponsor ? ['yes', 'with-sponsorship', 'no'] : ['yes', 'no']
+  const choices: GateAnswer[] = d.check === 'sponsor' ? SPONSOR_CHOICES : CHOICES
   return (
     <div className="fit-ask stack-tight" role="group" aria-label={`${q.ask} ${q.title}`}>
       <span>{q.title}</span>
