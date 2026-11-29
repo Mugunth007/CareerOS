@@ -273,11 +273,13 @@ describe('wellbeing comes first', () => {
     expect(repliesOf(blocks)).toBeUndefined()
   })
 
-  it('distress gets an acknowledgement first and no push to do more', () => {
+  it('distress gets an acknowledgement first, no push to do more, and the support lines one press away (#214)', () => {
     const turn = engine.answer(words("I'm exhausted after months of rejections"), ctx)
     const blocks = turn.kind === 'say' ? turn.blocks : []
     expect(texts(blocks)).toEqual([DISTRESS_REPLY])
-    expect(repliesOf(blocks)).toBeUndefined()
+    expect(repliesOf(blocks)).toEqual({ kind: 'replies', options: ['show-lines'] })
+    const lines = engine.pick('show-lines', undefined, ctx)
+    expect(lines.kind === 'say' && lines.blocks).toEqual([{ kind: 'card', card: { type: 'wellbeing' } }])
   })
 
   it('a figure of speech is not a crisis', () => {

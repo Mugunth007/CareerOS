@@ -22,6 +22,7 @@ import {
   SUPPORT,
   SUPPORT_LEAD,
   SUPPORT_RESOURCES,
+  SUPPORT_ENGLISH_ONLY,
   THEME,
   THEMES,
   THEME_HINT,
@@ -357,6 +358,7 @@ export function SettingsScreen({
             <li key={l}>{l}</li>
           ))}
         </ul>
+        <p className="hint">{SUPPORT_ENGLISH_ONLY}</p>
       </Section>
 
       <Section title={YOUR_DATA}>

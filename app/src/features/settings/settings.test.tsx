@@ -374,10 +374,14 @@ describe('Settings', () => {
       const support = screen.getByRole('region', { name: 'Support' })
       expect(support.textContent).toContain('You can talk to someone now')
       expect(Array.from(support.querySelectorAll('li')).map((l) => l.textContent)).toEqual([
-        'In the US, call or text 988, the Suicide & Crisis Lifeline, at any hour.',
-        'Elsewhere, findahelpline.com lists free, confidential lines by country.',
-        'If you are in danger right now, call your local emergency number.'
+        'In danger right now? Call your local emergency number.',
+        'US and Canada: call or text 988, at any hour.',
+        'UK and Ireland: call Samaritans on 116 123, free, at any hour.',
+        'Australia: call Lifeline on 13 11 14, at any hour.',
+        'India: call Tele-MANAS on 14416, free, at any hour.',
+        'Everywhere else: findahelpline.com lists free, confidential lines by country.'
       ])
+      expect(support.textContent).toContain('only in English')
     })
 
     it('says the coaches are Claude, not people', () => {

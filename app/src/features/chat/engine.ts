@@ -420,7 +420,8 @@ export const guidedEngine: CoachEngine = {
       return { kind: 'say', blocks: [...first, ...blocks] }
     }
     // Distress gets the acknowledgement and a smaller step, never a push to do more.
-    if (feeling === 'distress') return { kind: 'say', blocks: first }
+    // The support lines are one press away, never pushed (PRD 9.6).
+    if (feeling === 'distress') return { kind: 'say', blocks: [...first, replies(['show-lines'])] }
     // A fixed phrase asking what to learn; nothing else in free text is understood yet.
     if (asksAboutLearning(ownWords(message))) return learnTurn(ctx)
     // Someone the person named, in their own words only: never from anything pasted.
@@ -453,6 +454,8 @@ export const guidedEngine: CoachEngine = {
       return { kind: 'say', blocks: [say(ENGLISH_ONLY, ...note), ...resumeOffer(mood)] }
     }
     switch (reply) {
+      case 'show-lines':
+        return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'wellbeing' } }] }
       case 'add-break':
         return { kind: 'say', blocks: [say(OPENING_BREAK)], after: { go: '#/profile?break' } }
       case 'see-sample':

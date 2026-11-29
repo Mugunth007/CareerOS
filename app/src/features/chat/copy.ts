@@ -84,6 +84,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'where-australia': 'Australia',
   'where-elsewhere': 'Somewhere else',
   'add-break': 'Add a career break',
+  'show-lines': 'Show the support lines',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
   'read-jobs': 'Read all (up to 10)',
@@ -149,13 +150,13 @@ export const ADD_BY_HAND_LATER = 'You can add facts by hand on Profile.'
 
 // ───────── wellbeing (PRD 9.6): fixed words, never Claude's
 export const CRISIS_REPLY =
-  "I'm really sorry you're feeling this way. You don't have to go through it alone, and the people on these lines are there to listen now."
+  "What you wrote matters more than anything here. You don't have to face it alone: these lines have someone to talk to now, at any hour."
 export const DISTRESS_REPLY =
   'That sounds hard, and it makes sense to feel worn down. Keep today small: one thing is enough, or nothing at all. If it has gone on a while, talking to someone you trust or a professional can help.'
 export const WELLBEING_KIND = 'Support'
 export const WELLBEING_TITLE = SUPPORT_TITLE
 export const WELLBEING_LINES = SUPPORT_LINES
-export const IM_SAFE = "I'm safe"
+export const IM_SAFE = 'Close'
 export const WELLBEING_DISMISSED = 'The support lines stay here if you need them.'
 export const SHOW_LINES = 'Show the support lines'
 

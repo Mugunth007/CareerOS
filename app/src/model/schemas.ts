@@ -244,6 +244,7 @@ const REPLY_IDS = [
   'where-australia',
   'where-elsewhere',
   'add-break',
+  'show-lines',
   'see-sample',
   'just-ask',
   'read-jobs',

@@ -516,7 +516,7 @@ describe('the questions carried over from the 1.x first run', () => {
 })
 
 describe('wellbeing', () => {
-  it('words of crisis get the fixed reply and support lines; "I’m safe" folds them away and keeps them', async () => {
+  it('words of crisis get the fixed reply and support lines; "Close" folds them away and keeps them', async () => {
     const { box, repo } = await start()
     pick('Laid off or made redundant')
     await within(log()).findByText(WHERE_SEARCHING)
@@ -526,7 +526,11 @@ describe('wellbeing', () => {
     fireEvent.keyDown(box(), { key: 'Enter' })
     expect(await within(log()).findByText(CRISIS_REPLY)).toBeTruthy()
     expect(within(log()).getByText(/call or text 988/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: "I'm safe" }))
+    // The emergency line comes first; "Close" folds the card and keeps the lines one press away.
+    expect(document.querySelector('.chat-lines li')?.textContent).toBe(
+      'In danger right now? Call your local emergency number.'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(await within(log()).findByText(WELLBEING_DISMISSED)).toBeTruthy()
     expect(within(log()).getByText('Show the support lines')).toBeTruthy()
     const conv = await repo.chats.get(START_ID)
