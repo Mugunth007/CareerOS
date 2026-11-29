@@ -172,7 +172,9 @@ describe('facts, checks and coaches', () => {
   it('renames a conversation', async () => {
     const conv = aConversation({ id: 'conv_r', messages: [aCoachMessage([CAREER_HELLO], 'm1')] })
     const { repo } = await open({ id: 'conv_r', data: { conversations: [conv] } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    // Rename is in the header's menu (it was a pencil button before the menu held Delete too).
+    fireEvent.click(screen.getByRole('button', { name: 'Conversation options' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }))
     fireEvent.change(screen.getByLabelText('Conversation name'), { target: { value: 'My search' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'My search' })).toBeTruthy()

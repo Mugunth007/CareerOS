@@ -8,6 +8,7 @@ import type {
   EligibilityAnswer,
   FitRead,
   Id,
+  KeptPlans,
   Message,
   Prefs,
   Rec,
@@ -46,9 +47,12 @@ export interface Repo {
   /** Small single documents the app keeps by name (the LinkedIn snapshot and its edits). */
   meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<void>; remove(id: Id): Promise<void> }
   chats: Chats
+  /** The plans of deleted conversations (see KeptPlans), which Today still lists. */
+  keptPlans: Col<KeptPlans>
   /** The person's display choices; the defaults when none are saved. */
   prefs(): Promise<Prefs>
-  setPrefs(p: Prefs): Promise<void>
+  /** Changes only the choices given, keeping the rest. */
+  setPrefs(p: Partial<Prefs>): Promise<void>
   direction(): Promise<Direction | null>
   setDirection(d: Direction): Promise<void>
   /** What the person said about must-haves (see EligibilityAnswer). */
@@ -84,6 +88,7 @@ const COLLECTIONS = [
   'contacts',
   'conversations',
   'messages',
+  'keptPlans',
   'meta'
 ] as const
 const DEFAULT_PREFS: Prefs = { showChecks: false }
@@ -134,6 +139,7 @@ export function createRepo(store: Runtime['store']): Repo {
   const fitReads = col<FitRead>('fitReads')
   const resumes = col<ResumeDoc>('resumes')
   const contacts = col<Contact>('contacts')
+  const keptPlans = col<KeptPlans>('keptPlans')
   const chats: Chats = {
     async list() {
       const heads = await store.list<StoredHead>('conversations')
@@ -175,6 +181,11 @@ export function createRepo(store: Runtime['store']): Repo {
   const answersOf = async () =>
     (await store.get<{ answers: EligibilityAnswer[] }>('meta', 'eligibility'))?.answers ?? []
 
+  const prefs = async (): Promise<Prefs> => ({
+    ...DEFAULT_PREFS,
+    ...(await store.get<Partial<Prefs>>('meta', 'prefs'))
+  })
+
   return {
     sources,
     records,
@@ -183,10 +194,11 @@ export function createRepo(store: Runtime['store']): Repo {
     resumes,
     contacts,
     chats,
-    async prefs() {
-      return { ...DEFAULT_PREFS, ...(await store.get<Partial<Prefs>>('meta', 'prefs')) }
+    keptPlans,
+    prefs,
+    async setPrefs(p) {
+      await store.put('meta', 'prefs', { ...(await prefs()), ...p })
     },
-    setPrefs: (p) => store.put('meta', 'prefs', p),
     meta: {
       get: <T>(id: Id) => store.get<T>('meta', id),
       put: <T>(id: Id, doc: T) => store.put('meta', id, doc),

@@ -1,5 +1,24 @@
 # Settings
 
+The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, your conversations, where to find support, and your data.", then one card per section, each with its own heading, in this order: Appearance, Conversations, Support, Your data, Delete everything, About the coaches, App, Privacy. One column at every width; nothing scrolls sideways; buttons, the theme choice and the switch are 44px tall.
+
+## Appearance
+- "Theme": System, Light or Dark (a group of pressed buttons), with "System follows the light or dark setting of your device." It applies at once as `data-theme` on the root (System removes it) and is saved for the person (meta `prefs`), so it comes back on the next visit (shell.md).
+- "Show checks", with "In a conversation, each sentence shows the facts it rests on. The same switch is in every conversation." It is the same saved choice as the switch in a conversation's header (chat.md).
+- A choice shows at once. If it doesn't save, it goes back and the page says "That didn't save. Check your connection and try again."
+
+## Conversations
+- How many there are ("You have 3 conversations.", "You have 1 conversation.", "You have no conversations.") and "Deleting a conversation removes its messages only. The facts, jobs, plans and resumes made in it stay."
+- "Delete all conversations" (off when there are none) asks first, in the page: "This deletes all 3 conversations and can't be undone. Your facts, jobs, plans and resumes stay." with "Delete 3 conversations" and "Cancel". Focus goes to Cancel; Cancel changes nothing and gives focus back to Delete all conversations.
+- It deletes conversations only, never the facts, jobs, plans or resumes made in them (PRD 6.7): their plans are kept for Today first (model.md). Then "Deleted 3 conversations. Your facts, jobs, plans and resumes are kept.", said to a screen reader too, and focus goes to the section's heading. If one isn't deleted: "Not every conversation was deleted. Check your connection and press Delete all conversations again."
+- One conversation is deleted, with Undo, from its own header or the rail (chat.md).
+
+## Support
+- Always here (PRD 9.6): "You can talk to someone now" and the fixed lines of the conversation's Support card: "In the US, call or text 988, the Suicide & Crisis Lifeline, at any hour.", "Elsewhere, findahelpline.com lists free, confidential lines by country." and "If you are in danger right now, call your local emergency number." Fixed words (`features/messages.ts`), never Claude's.
+
+## About the coaches
+- "The coaches are Claude, following CareerOS's instructions in roles such as Career coach and Skill coach. They aren't people."
+
 ## Your data
 - "Export backup" saves `careeros-backup-YYYY-MM-DD.json` with everything the person has added.
 - "Restore backup" takes a backup file and checks it as soon as it is picked, without touching stored data. A file that is not a CareerOS backup says "That file isn't a CareerOS backup."; one from a newer version says "That backup is from a newer version of CareerOS. Update the app first."; one that cannot be read says "That file couldn't be read." No confirm appears for these.

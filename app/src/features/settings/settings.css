@@ -1,13 +1,31 @@
-.settings-section {
-  margin-top: 32px;
-  padding-top: 20px;
-  border-top: 1px solid var(--rule);
+/* The page: a header, then one card per section, one column at every width. */
+.settings {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
 }
-.settings-section > h2 {
+.settings > * {
+  min-width: 0;
+}
+.settings .ui-card h2 {
   margin: 0;
-  font-size: 15px;
+}
+.settings-label {
+  font-size: var(--text-sm);
   font-weight: 600;
 }
-.settings-section p {
+.settings-lines {
   margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+/* Primary controls here are 44px tall, on a phone too (SYSTEM.md §10). */
+.settings .btn,
+.settings .ui-segmented button {
+  min-height: var(--target);
+}
+.settings .switch {
+  min-height: var(--target);
+  align-items: center;
 }

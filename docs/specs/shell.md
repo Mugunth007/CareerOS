@@ -7,12 +7,13 @@ The 2.0 frame (PRD §6.1), built on `AppShell` in `ui/`: the rail, the main area
 - At the top, the brand "CareerOS", then "New conversation", which opens `#/c/new`.
 - Under "Conversations" (a navigation landmark), the conversations grouped as Topics and Jobs, most recently updated first. Each shows the coach's initial, the title and the coach's role name, links to `#/c/<id>`, and the one shown is marked current. With no conversations the group is left out.
 - Under "Main" (a navigation landmark), the pages from `nav.ts`, in order: Today, Profile, Jobs, Feedback, Settings. Jobs shows how many jobs there are once there is one. The page shown is marked current; a job counts as Jobs, the permissions screen as Settings.
-- The rail is read again after every write, so a new conversation, a renamed one or a new job shows at once.
+- Beside each conversation, a menu button named "Options for <title>" (44px, always shown) with "Delete conversation" (see Deleting a conversation in [chat.md](chat.md)). Deleting one that is not open keeps the page and moves focus to New conversation; Undo on the toast puts it back and focuses its link in the rail. While Settings restores or deletes everything, these are off too.
+- The rail is read again after every write, so a new conversation, a renamed or deleted one, or a new job shows at once.
 
 ## The main area
 
 - Shows the screen for the address.
-- The home address (`#/`, or none) opens the most recent conversation. With no conversation yet, a new person (no sources, records or jobs, and 1.x setup not skipped) goes to Getting started (`#/start`); anyone else gets Today there. `#/today` is always Today.
+- The home address (`#/`, or none) opens the most recent conversation. With no conversation yet, a new person (no sources, records or jobs, and 1.x setup not skipped) goes to Getting started (`#/start`); anyone else gets Today there. `#/today` is always Today. After a write, the home address redirects only once the rail has been read again, so it never opens a conversation that was just deleted.
 - The 1.x screens work in it unchanged and scroll on their own; a conversation fills it and scrolls its log.
 - "Skip to content" is the first thing on the page and moves focus to the screen's heading.
 - A new address moves focus to its heading once the screen has drawn it.
@@ -30,3 +31,7 @@ The 2.0 frame (PRD §6.1), built on `AppShell` in `ui/`: the rail, the main area
 ## Narrow screens
 
 - Under 768px the rail is a drawer behind a menu button ("Open conversations"). It is a modal dialog while open; Escape or the scrim closes it and focus returns to the button; picking a conversation or a page closes it.
+
+## Theme
+
+- The person's theme (System, Light or Dark, chosen in Settings) is read with the rail and applied as `data-theme` on the root; System removes it, so the theme follows the device. It is read again after every write, so a restore or Delete everything applies its theme too.

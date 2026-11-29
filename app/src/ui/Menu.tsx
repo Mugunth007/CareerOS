@@ -4,13 +4,21 @@ import './Menu.css'
 
 const CloseCtx = createContext<() => void>(() => {})
 
+/**
+ * A button that opens a menu. With `name`, the button is an icon only (`label` is the icon) and `name` is what it is
+ * called, such as "Conversation options".
+ */
 export function Menu({
   label,
+  name,
   children,
   place = 'down left',
-  className = ''
+  className = '',
+  disabled
 }: {
   label: ReactNode
+  name?: string
+  disabled?: boolean
   children: ReactNode
   place?: string
   className?: string
@@ -67,14 +75,16 @@ export function Menu({
       <button
         type="button"
         ref={triggerRef}
-        className="btn"
+        className={name ? 'icon-btn' : 'btn'}
+        aria-label={name}
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
       >
         {label}
-        <ChevronDown size={14} aria-hidden />
+        {!name && <ChevronDown size={14} aria-hidden />}
       </button>
       {open && (
         <div className={`menu ${place}`} role="menu" id={menuId}>

@@ -202,7 +202,10 @@ export interface Direction {
 export interface Prefs {
   /** Show checks: each sentence becomes a row with the facts it rests on. Off by default. */
   showChecks: boolean
+  /** The colour theme. Left out, it follows the system. */
+  theme?: Theme
 }
+export type Theme = 'system' | 'light' | 'dark'
 
 // ───────── 2.0 conversations (docs/specs/chat.md)
 
@@ -381,5 +384,11 @@ export interface ConversationHead {
 export interface Conversation extends ConversationHead {
   messages: Message[]
 }
+
+/**
+ * The plans of a deleted conversation, kept so that deleting a conversation never deletes a plan (PRD 6.7): the
+ * conversation's head under a new id, with only the messages that hold a plan card and only those cards.
+ */
+export type KeptPlans = Conversation
 
 export const SCHEMA_VERSION = 1

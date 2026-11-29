@@ -42,6 +42,8 @@ export const ANSWER = 'Answer'
 export const answerFor = (title: string) => `Answer the questions for ${title}`
 export const PLANS = "This week's plan"
 export const inConversation = (title: string) => `From the conversation ${title}`
+/** A plan kept from a conversation the person deleted (PRD 6.7). */
+export const fromDeleted = (title: string) => `From the conversation ${title}, which you deleted`
 export const OPEN_CONVERSATION = 'Open the conversation'
 export const openConversation = (plan: string) => `Open the conversation with ${plan}`
 export const FACTS = 'Facts waiting for you'

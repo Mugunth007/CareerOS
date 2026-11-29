@@ -23,7 +23,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 | `Button` | Every action | Button attributes; `variant` `primary` \| `ghost` \| `danger`; `size` `lg` \| `sm`; `ref` | default, hover, disabled; `primary` follows the coach scope | A real `<button type="button">`. Pill, 40px; `lg` 44px for the main action; `sm` 32px for inline row actions only. |
 | `IconButton` | An action shown as an icon | Button attributes; `aria-label` required | default, hover, disabled | 44px hit area. The icon is `aria-hidden`. |
 | `Tag` | A short label | `tone` neutral \| `marker` \| `new` \| `del` \| `outline` \| `coach` | one per tone | Words carry the meaning; the tone repeats it. `outline` marks a must-have; `coach` is tinted by the coach in scope. |
-| `Menu`, `MenuItem`, `MenuLabel`, `MenuRule` | A popup list of actions | `label`, `place`; item `onSelect`, `danger` | closed, open | `role="menu"`, arrow keys, Home/End, Escape returns focus to the trigger. |
+| `Menu`, `MenuItem`, `MenuLabel`, `MenuRule` | A popup list of actions | `label`, `name`, `place`, `disabled`; item `onSelect`, `danger` | closed, open; an icon-only trigger | `role="menu"`, arrow keys, Home/End, Escape returns focus to the trigger. With `name` the trigger is a 44px icon button (`label` is the icon) named `name`. |
 
 ## Forms
 
@@ -79,7 +79,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 |---|---|---|---|---|
 | `AppShell` | The 2.0 frame: rail, main, canvas | `rail`, `railLabel`, `menuLabel`, `header`, `canvas`, `mainAs`, children | wide (≥1200: canvas column), medium (768–1199: canvas overlay), narrow (<768: rail drawer, canvas sheet) | The layout follows the shell's own width (`data-layout`). Narrow: a menu button with `aria-expanded` opens the rail as a modal dialog; Escape or the scrim closes it and focus returns to the button; picking a `RailItem` closes it; a closed rail is `inert`. Safe-area insets on the rail, bar and main. |
 | `Canvas` | The side panel | `title`, `closeLabel`, `onClose`, children | column (inside a wide `AppShell`), overlay (anywhere else) | Column: a complementary region; Escape closes when focus is inside. Overlay: `role="dialog"` with `aria-modal`, a scrim, Tab kept inside, Escape closes. Opening moves focus to its title; closing returns focus to the opener. |
-| `RailSection`, `RailItem` | Groups and entries in the rail | section `title`; item `icon`, `title`, `sub`, `trailing`, `current`, `href`, `disabled`, `onClick` | default, hover, current, disabled; with a trailing count | 44px. With `href` a link (an address), otherwise a button. The current one has `aria-current="page"`. `disabled` sets `aria-disabled` and makes a press do nothing, so it stays readable and focusable. |
+| `RailSection`, `RailItem` | Groups and entries in the rail | section `title`; item `icon`, `title`, `sub`, `trailing`, `current`, `href`, `disabled`, `menu`, `onClick` | default, hover, current, disabled; with a trailing count; with a menu beside it | 44px. With `href` a link (an address), otherwise a button. The current one has `aria-current="page"`. `disabled` sets `aria-disabled` and makes a press do nothing, so it stays readable and focusable. |
 | `PageHeader` | A page's title and lede | `title`, `lede`, `actions`, `titleAs` h1 \| h2 | | A Fraunces h1 by default. |
 
 ## From 1.x, on the new tokens

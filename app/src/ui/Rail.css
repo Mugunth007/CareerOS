@@ -84,3 +84,10 @@ a.ui-rail-item {
   font-size: var(--text-xs);
   color: var(--text-2);
 }
+/* an item with a menu beside it: the menu's button at the end of the row */
+.ui-rail-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px;
+}

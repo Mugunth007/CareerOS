@@ -25,6 +25,7 @@ export function RailItem({
   current,
   href,
   disabled,
+  menu,
   onClick
 }: {
   /** An Avatar for a conversation, or an aria-hidden icon for a page. */
@@ -36,6 +37,8 @@ export function RailItem({
   current?: boolean
   href?: string
   disabled?: boolean
+  /** A Menu of what can be done to the item, beside it (a link cannot hold a button). */
+  menu?: ReactNode
   onClick?: () => void
 }) {
   const picked = useRailPick()
@@ -60,6 +63,13 @@ export function RailItem({
     onClick?.()
     picked?.()
   }
+  if (menu)
+    return (
+      <div className="ui-rail-row">
+        <RailItem {...{ icon, title, sub, trailing, current, href, disabled, onClick }} />
+        <div className="ui-rail-menu">{menu}</div>
+      </div>
+    )
   if (href)
     return (
       <a

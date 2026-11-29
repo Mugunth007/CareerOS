@@ -177,7 +177,7 @@ const ContactSchema = z.object({
   updatedAt: str
 })
 
-const PrefsSchema = z.object({ showChecks: z.boolean() })
+const PrefsSchema = z.object({ showChecks: z.boolean(), theme: z.enum(['system', 'light', 'dark']).optional() })
 
 const coach = z.enum(['career', 'skill'])
 const REPLY_IDS = [
@@ -330,5 +330,7 @@ export const BackupSchema = z.object({
   conversations: z.array(ConversationSchema).optional(),
   prefs: PrefsSchema.optional(),
   /** Contacts the person added; a backup without them restores none. */
-  contacts: z.array(ContactSchema).optional()
+  contacts: z.array(ContactSchema).optional(),
+  /** The plans of deleted conversations (KeptPlans); a backup without them restores none. */
+  keptPlans: z.array(ConversationSchema).optional()
 })

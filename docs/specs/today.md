@@ -32,6 +32,7 @@ The step follows the status and its dates, in any tier, and the job's typed next
 
 ## This week's plan
 - Every First-week plan and every learning plan the conversations hold that the person hasn't removed, oldest conversation first, read from the stored cards: the kind ("First-week plan", "Learning plan"), the title ("This week, gently", "Three weeks toward <gap>"), "From the conversation <title>", the steps with their ticks (a learning plan's with their Meanwhile steps, from the person's own jobs, as in the conversation), and "Open the conversation" (named "Open the conversation with <plan title>").
+- A plan from a conversation the person deleted is kept (model.md) and listed with the rest, with "From the conversation <title>, which you deleted" and no Open link. Its ticks are saved with what was kept.
 - A tick here is saved with the conversation, the same change a tick there makes, so the conversation shows it and Today shows a tick made there. It shows at once; if the save fails it is put back and the page says "That didn't save. Check your connection and try again.", which can be dismissed.
 
 ## Facts waiting for you
