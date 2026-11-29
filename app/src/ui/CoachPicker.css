@@ -106,7 +106,7 @@
   font-weight: 600;
 }
 .ui-picker-note {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--text-2);
 }
 @media (prefers-reduced-motion: reduce) {

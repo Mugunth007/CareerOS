@@ -29,8 +29,8 @@ Colours are named for what they mean. Every colour has a light and a dark value;
 | `--surface` | `#ffffff` | `#1c2030` | Messages, cards, panels, the composer |
 | `--sunk` | `#e8ebf3` | `#252a3b` | Tags, wells, hover fills, the segmented control track |
 | `--text` | `#1d2233` | `#e7e9f1` | Body text and titles |
-| `--text-2` | `#565d73` | `#a3a9bd` | Meta lines, labels, secondary text |
-| `--text-3` | `#5c6379` | `#959bb0` | Hints and timestamps |
+| `--text-2` | `#4b5267` | `#b4b9ca` | Meta lines, labels, secondary text |
+| `--text-3` | `#535a70` | `#a9afc2` | Hints, helper text and timestamps. Darker than in 1.x so hints stay readable |
 | `--rule` | `#dfe3ec` | `#2d3346` | Dividers that carry no meaning |
 | `--rule-strong` | `#c9cfdc` | `#3b4258` | Card and button borders |
 | `--control` | `#7d849a` | `#737b96` | Boundaries that identify a control (3:1) |
@@ -70,12 +70,14 @@ WCAG 2.2 AA, checked by `tokens.test.ts` in both themes:
 | Page title | Fraunces | `--text-3xl` 30 / 1.25 | 500 | `.type-display` |
 | Card and panel title | Fraunces | `--text-xl` 20 / 1.25 | 500 | |
 | Conversation title | Fraunces | `--text-lg` 17–18 / 1.25 | 500 | Truncates with an ellipsis |
-| Body, messages | Figtree | `--text-md` 15 / 1.55 | 400 | The default for everything |
+| Body, messages | Figtree | `--text-md` 16 / 1.55 | 400 | The default for everything |
 | Buttons, replies | Figtree | 14 | 600 | |
-| Meta, labels | Figtree | `--text-sm` 13 | 400–600 | |
-| Kicker (card kind) | Figtree | `--text-xs` 12, uppercase, `--tracking-label` | 600 | |
-| Fact IDs in the gutter | `--font-mono` | 12 | 500 | Only in "Show checks" |
+| Chips, status words, hints, meta, labels | Figtree | `--text-sm` 14 | 400–600 | The size for everything small |
+| Kicker (card kind) | Figtree | `--text-sm` 14, uppercase, `--tracking-label` | 600 | |
+| Fact IDs in the gutter | `--font-mono` | 14 | 500 | Only in "Show checks" |
 
+- **The floor is 13px** (`--text-xs`), kept for rare dense dates and counts. Chips, status words and hints are never below 14px (design decision 6, #189).
+- **Touch targets:** primary controls and icon buttons are 44px (`--target`). On touch screens (`pointer: coarse`), fact chips are 32px tall and menu items 44px.
 - **Fraunces** is for titles only, always at SOFT 100 (set once on `html`), weight 500, letter-spacing −0.01em, `text-wrap: balance`. Never italic, never body text.
 - **Figtree** is everything else, including resume lines and drafts.
 - **12px is the floor.** Nothing is smaller.

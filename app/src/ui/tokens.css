@@ -12,8 +12,8 @@
 
   /* Text */
   --text: #1d2233;
-  --text-2: #565d73; /* secondary: meta lines, labels */
-  --text-3: #5c6379; /* tertiary: hints, timestamps */
+  --text-2: #4b5267; /* secondary: meta lines, labels */
+  --text-3: #535a70; /* tertiary: hints, timestamps */
 
   /* Lines and controls */
   --rule: #dfe3ec; /* dividers that carry no meaning */
@@ -53,9 +53,9 @@
   --font-ui: 'Figtree Variable', 'Figtree', -apple-system, system-ui, 'Segoe UI', sans-serif;
   --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --text-xs: 12px; /* the floor: nothing smaller */
-  --text-sm: 13px;
-  --text-md: 15px; /* body and messages */
+  --text-xs: 13px; /* the floor: nothing smaller. Rare: dates and counts in dense lists */
+  --text-sm: 14px; /* chips, status words, hints, labels */
+  --text-md: 16px; /* body and messages */
   --text-lg: 17px;
   --text-xl: 20px; /* card titles */
   --text-2xl: 24px;
@@ -108,8 +108,8 @@
     --surface: #1c2030;
     --sunk: #252a3b;
     --text: #e7e9f1;
-    --text-2: #a3a9bd;
-    --text-3: #959bb0;
+    --text-2: #b4b9ca;
+    --text-3: #a9afc2;
     --rule: #2d3346;
     --rule-strong: #3b4258;
     --control: #737b96;
@@ -143,8 +143,8 @@
   --surface: #1c2030;
   --sunk: #252a3b;
   --text: #e7e9f1;
-  --text-2: #a3a9bd;
-  --text-3: #959bb0;
+  --text-2: #b4b9ca;
+  --text-3: #a9afc2;
   --rule: #2d3346;
   --rule-strong: #3b4258;
   --control: #737b96;
