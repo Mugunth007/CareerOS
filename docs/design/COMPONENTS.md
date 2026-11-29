@@ -51,7 +51,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 | `LeftOutLine` | A sentence was left out | `summary`, children | closed, open | `<details>`/`<summary>`: keyboard and screen readers get it for free. Shows the rule, never the sentence. |
 | `StatusLine` | What a coach is doing now | children (the step), `onStop`, `stopLabel` | working, working with Stop | The step text is `role="status"`; Stop sits outside it. The dot pulses once a second; reduced motion stops it. |
 | `QuickReplies` | Suggested answers under a message | `label`, `options {id,label,primary}[]`, `onPick`, `picked` | open; locked after a pick | A `role="group"`. After a pick every reply has `aria-pressed` (true on the chosen one) and `aria-disabled`, and stays focusable so focus is not lost. |
-| `Suggestions` | Suggested messages above the composer | `label`, `items {id,label}[]`, `onPick` | | Dashed pills in a `role="group"`, 44px. Renders nothing when empty. |
+| `Suggestions` | Suggested messages above the composer | `label`, `items {id,label}[]`, `onPick` | | Pills filled with the coach wash in a `role="group"`, 44px. Renders nothing when empty. |
 | `Divider` | A change in the conversation, such as a coach joining | `coach`, children | | A paragraph with rules either side, in the coach's colour. |
 | `Note` | A small system note, such as a date | children | | Centred pill. |
 | `Composer` | Where the person writes | `label`, `value`, `onChange`, `onSend`, `placeholder`, `busy`, `onStop`, `sendLabel`, `stopLabel`, `onAttach`, `attachLabel`, `picker`, `hint`, `onMention`, `ref` | idle, typing, busy (Stop instead of Send) | Visually hidden label. Enter sends, Shift+Enter adds a line (IME composition is left alone). `@` as the first character calls `onMention` instead of being typed. The hint is `aria-describedby`. Grows to 160px, then scrolls. |
@@ -69,7 +69,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 | `NextStep` | The one next step | `lead`, `actions`, children | | Wash panel in the coach colour; the lead is bold. |
 | `Aside` | A quiet line, such as the fixed skip line | children | | |
 | `Checklist` | A plan with steps to tick | `items {id,label,checked,action,meanwhile}[]`, `onChange`, `label` | unchecked, checked; controlled or not | Real checkboxes with `<label>`s; ids are unique per list. |
-| `Letter`, `Fill` | A draft message, and a blank in it | `editable`, `label`, `onInput`, `ref`, children | read-only, editable | When editable: `contenteditable`, `role="textbox"`, `aria-multiline`, named by `label`, with a dashed outline. |
+| `Letter`, `Fill` | A draft message, and a blank in it | `editable`, `label`, `onInput`, `ref`, children | read-only, editable | When editable: `contenteditable`, `role="textbox"`, `aria-multiline`, named by `label`, with a 1px `--control` outline that turns into the 2px focus ring. |
 | `RuleList` | The rules a draft meets | `items {state ok \| waiting, text}[]`, `label` | ok (check), waiting (dash, attention ink) | The words carry the state; the icon repeats it. |
 | `ConfirmFirst` | A draft sentence waiting on an unconfirmed fact | `title`, `actions`, children | | Dashed attention block with the caller's words and actions. |
 

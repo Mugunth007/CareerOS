@@ -162,6 +162,7 @@ The words follow the house style already used in 1.x copy: plain English, short 
 
 - WCAG 2.2 AA. Contrast is tested (section 2).
 - **Targets:** 44px for primary controls (buttons, replies, the composer, rail items). Inline controls (fact chips, the checked line) are at least 24px.
+- **Dashed means one thing:** a fact that needs the person's OK (the unconfirmed chip and status, and "Confirm this first"), always in `--attention-ink`. Replies, suggestions, the coach picker, empty states, editable drafts, drop zones and dividers use solid lines or a wash. `scripts/check-css.mjs` fails on any other dashed line (#191).
 - **Focus:** a 2px `--accent` ring, offset 2px, on every focusable thing, including fields, selects, text areas and the composer (which carries the ring for its text box). Never removed, and never replaced by a border change or a soft wash (#190).
 - **The conversation** is a `role="log"` with `aria-live="polite"`; a status line is `role="status"`.
 - **Menus** (coach picker) are `role="menu"`, opened by click or `@`, closed by Escape, arrow keys move.

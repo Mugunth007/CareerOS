@@ -17,7 +17,7 @@
   padding: 6px 0;
 }
 [data-checks='on'] .ui-sentence + .ui-sentence {
-  border-top: 1px dashed var(--rule);
+  border-top: 1px solid var(--rule);
 }
 [data-checks='on'] .ui-sentence:first-child {
   padding-top: 0;

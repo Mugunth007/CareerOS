@@ -49,9 +49,10 @@
 .ui-suggestion {
   min-height: var(--target);
   padding: 6px 14px;
-  border: 1px dashed var(--coach);
+  /* A filled wash, not a dashed outline: dashed borders mean only "a fact that needs your OK". */
+  border: 1px solid transparent;
   border-radius: var(--r-pill);
-  background: transparent;
+  background: var(--coach-wash);
   color: var(--coach);
   font-size: var(--text-sm);
   font-weight: 600;

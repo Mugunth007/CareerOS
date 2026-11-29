@@ -185,7 +185,7 @@
   margin: 0;
 }
 .ui-letter[contenteditable='true'] {
-  outline: 2px dashed var(--control);
+  outline: 1px solid var(--control);
   outline-offset: 2px;
 }
 .ui-letter[contenteditable='true']:focus-visible {
