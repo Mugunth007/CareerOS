@@ -334,3 +334,25 @@ describe('first run and the home address', () => {
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Profile')
   })
 })
+
+describe('welcome back (#215)', () => {
+  it('after weeks away says welcome back with one way in and no overdue list, then not again', async () => {
+    const { repo } = await boot(async (r) => {
+      await withData(r, { targets: 1 })
+      await r.setPrefs({ lastSeen: '2026-01-01' })
+    })
+    const banner = await screen.findByRole('region', { name: 'Welcome back.' })
+    expect(banner.textContent).not.toMatch(/overdue|missed|days/i)
+    await waitFor(async () => expect((await repo.prefs()).lastSeen).not.toBe('2026-01-01'))
+    fireEvent.click(within(banner).getByRole('button', { name: 'Not now' }))
+    expect(screen.queryByRole('region', { name: 'Welcome back.' })).toBeNull()
+  })
+  it('says nothing after a short time away', async () => {
+    await boot(async (r) => {
+      await withData(r, { targets: 1 })
+      await r.setPrefs({ lastSeen: new Date().toISOString().slice(0, 10) })
+    })
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByRole('region', { name: 'Welcome back.' })).toBeNull()
+  })
+})

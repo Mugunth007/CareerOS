@@ -9,11 +9,14 @@ import {
   StatusLine,
   Suggestions,
   Switch,
+  KeyboardMap,
   MenuItem,
+  announce,
   focusSoon,
   useLayout,
   useToast
 } from '../../ui'
+import { KEYMAP, KEYMAP_CLOSE, KEYMAP_TITLE } from '../messages'
 import type { Repo } from '../../model/repo'
 import type { CoachId, Conversation, Id, Message, ReplyId } from '../../model/types'
 import { jobVerdict } from '../../domain/dealBreakers'
@@ -35,6 +38,7 @@ import {
   FILE_INPUT,
   GONE,
   HINT,
+  HINT_CTRL,
   JOB_GONE,
   MESSAGE,
   NEW_CONVERSATION,
@@ -51,7 +55,14 @@ import {
   STOP,
   UNDO,
   confirmedInChat,
-  SUGGESTIONS
+  SUGGESTIONS,
+  DELETE,
+  DELETE_A_MESSAGE,
+  DONE_DELETING,
+  MESSAGE_DELETED,
+  WHAT_SURVIVES,
+  YOUR_MESSAGE,
+  deleteThisMessage
 } from './copy'
 import type { MessageActions } from './actions'
 import { MessageView } from './MessageView'
@@ -177,6 +188,51 @@ export function ChatScreen({
     if (last?.from === 'person') follow.current = true
     if (follow.current) el.scrollTop = el.scrollHeight
   }, [count, step, last])
+
+  // The keyboard map (PRD 12.1, #215): move between messages and cards, reach the box, hear the latest again.
+  const [keymap, setKeymap] = useState(false)
+  // Choosing a message to delete (PRD 6.7): each message gets its own Delete until Done.
+  const [pruning, setPruning] = useState(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+        e.preventDefault()
+        setKeymap(true)
+        return
+      }
+      if (!e.altKey || e.ctrlKey || e.metaKey) return
+      const root = log.current
+      if (!root) return
+      const go = (el: Element | undefined) => {
+        if (!(el instanceof HTMLElement)) return
+        const target = el.querySelector<HTMLElement>('h2, h3, h4') ?? el
+        if (!target.hasAttribute('tabindex')) target.tabIndex = -1
+        target.focus()
+        target.scrollIntoView?.({ block: 'nearest' })
+      }
+      const cards = [...root.querySelectorAll('.ui-card')]
+      const msgs = [...root.querySelectorAll('.ui-coach-msg, .ui-user-msg')]
+      const at = cards.findIndex((c) => c.contains(document.activeElement))
+      const handled: Record<string, () => void> = {
+        KeyL: () => go(msgs.at(-1)),
+        KeyC: () => go(cards.at(-1)),
+        KeyN: () => go(cards[at < 0 ? 0 : Math.min(at + 1, cards.length - 1)]),
+        KeyP: () => go(cards[at < 0 ? cards.length - 1 : Math.max(at - 1, 0)]),
+        KeyM: () => composer.current?.focus(),
+        KeyR: () => {
+          const last = [...root.querySelectorAll('.ui-coach-msg .ui-msg-content')].at(-1)
+          if (last?.textContent) announce(last.textContent)
+        }
+      }
+      const run = handled[e.code]
+      if (run) {
+        e.preventDefault()
+        run()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const byId = useMemo(() => new Map(s.records.map((r) => [r.id, r])), [s.records])
   const welcome = conv && !s.saved && !conv.messages.length ? s.welcome() : []
@@ -362,11 +418,16 @@ export function ChatScreen({
             onRename={() => startRename(conv.title)}
             // On a phone, Show checks moves into this menu so the header keeps room for the title (#200).
             extra={
-              checksInMenu ? (
-                <MenuItem onSelect={() => void s.setShowChecks(!s.showChecks)}>
-                  {s.showChecks ? HIDE_CHECKS : SHOW_CHECKS}
-                </MenuItem>
-              ) : undefined
+              <>
+                {checksInMenu && (
+                  <MenuItem onSelect={() => void s.setShowChecks(!s.showChecks)}>
+                    {s.showChecks ? HIDE_CHECKS : SHOW_CHECKS}
+                  </MenuItem>
+                )}
+                {s.saved && conv.messages.length > 0 && (
+                  <MenuItem onSelect={() => setPruning(true)}>{DELETE_A_MESSAGE}</MenuItem>
+                )}
+              </>
             }
           />
         )}
@@ -377,6 +438,9 @@ export function ChatScreen({
         )}
       </header>
 
+      {keymap && (
+        <KeyboardMap title={KEYMAP_TITLE} closeLabel={KEYMAP_CLOSE} items={KEYMAP} onClose={() => setKeymap(false)} />
+      )}
       <div
         className="chat-log"
         ref={log}
@@ -390,8 +454,30 @@ export function ChatScreen({
       >
         <div className="chat-col">
           {shown.map((m) => (
-            <MessageView key={m.id} msg={m} a={a} />
+            <div key={m.id} className={pruning ? 'chat-prune' : undefined}>
+              <MessageView msg={m} a={a} />
+              {pruning && (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={busy}
+                  aria-label={deleteThisMessage(m.from === 'person' ? YOUR_MESSAGE : coachOf(m.coach).name)}
+                  onClick={async () => {
+                    const gone = await s.deleteMessage(m.id)
+                    if (gone) toast.show(MESSAGE_DELETED, { label: UNDO, run: () => void s.restoreMessage(gone) })
+                  }}
+                >
+                  {DELETE}
+                </Button>
+              )}
+            </div>
           ))}
+          {pruning && (
+            <div className="chat-prune-done">
+              <p className="hint">{WHAT_SURVIVES}</p>
+              <Button onClick={() => setPruning(false)}>{DONE_DELETING}</Button>
+            </div>
+          )}
           {s.step && (
             <StatusLine onStop={s.stoppable ? s.stop : undefined} stopLabel={STOP}>
               {s.step}
@@ -437,7 +523,8 @@ export function ChatScreen({
               onAttach={() => file.current?.click()}
               attachLabel={ATTACH}
               // The sensitive-content line replaces the keys hint while the person types about a visa or health.
-              hint={SENSITIVE_WORDS.test(draft) ? SENSITIVE_LINE : HINT}
+              hint={SENSITIVE_WORDS.test(draft) ? SENSITIVE_LINE : s.sendKey === 'ctrl-enter' ? HINT_CTRL : HINT}
+              sendWith={s.sendKey}
               // No coach picker in 2.0: one coach covers it all, and the picker returns with more coaches in 2.1.
             />
           </div>

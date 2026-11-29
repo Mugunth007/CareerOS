@@ -257,6 +257,16 @@ export const MESSAGE = 'Message'
 export const PLACEHOLDER = 'Paste a job, or pick one of the steps above'
 export const HIDE_CHECKS = 'Hide checks'
 export const HINT = 'Enter to send · Shift+Enter for a new line'
+// Deleting one message (PRD 6.7, #215)
+export const DELETE_A_MESSAGE = 'Delete a message…'
+export const DELETE = 'Delete'
+export const YOUR_MESSAGE = 'your message'
+export const deleteThisMessage = (who: string) => `Delete this message, from ${who}`
+export const MESSAGE_DELETED = 'Deleted the message. Facts, jobs, contacts and plans it added are kept.'
+export const WHAT_SURVIVES =
+  'Deleting a message removes only its words from this conversation. Your facts, jobs, contacts, plans, drafts and resumes stay.'
+export const DONE_DELETING = 'Done'
+export const HINT_CTRL = 'Ctrl+Enter to send · Enter for a new line'
 /** Beside the composer when the person types about a visa, their health or a patient (PRD 6.3). */
 export const SENSITIVE_LINE = "What you type here is sent to Claude. Deal-breaker answers aren't."
 /** The words that show it: fixed, checked by code. */

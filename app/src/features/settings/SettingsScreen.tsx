@@ -5,8 +5,20 @@ import type { Repo } from '../../model/repo'
 import type { Prefs, Theme } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
-import { Banner, Button, Card, Field, PageHeader, Segmented, Switch, announce, applyTheme, focusSoon } from '../../ui'
-import { SAVE_FAILED, STEP_FAILED } from '../messages'
+import {
+  Banner,
+  Button,
+  Card,
+  Field,
+  KeyboardMap,
+  PageHeader,
+  Segmented,
+  Switch,
+  announce,
+  applyTheme,
+  focusSoon
+} from '../../ui'
+import { KEYMAP, KEYMAP_CLOSE, KEYMAP_TITLE, SAVE_FAILED, STEP_FAILED } from '../messages'
 import {
   ABOUT_COACHES,
   APPEARANCE,
@@ -62,7 +74,17 @@ import {
   YOUR_DATA,
   savedAs,
   version,
-  workProgress
+  workProgress,
+  HEAR,
+  HEAR_AS_IT_ARRIVES,
+  HEAR_COMPLETE,
+  HEAR_HINT,
+  SEND_CTRL_ENTER,
+  SEND_ENTER,
+  SEND_WITH,
+  SEND_WITH_HINT,
+  SHOW_SHORTCUTS,
+  TYPING
 } from './copy'
 import './settings.css'
 
@@ -103,6 +125,7 @@ export function SettingsScreen({
   const [install, setInstall] = useState<'available' | 'installed' | 'unavailable'>('unavailable')
   const [browser, setBrowser] = useState(true)
   const [prefs, setPrefsShown] = useState<Prefs | null>(null)
+  const [keymap, setKeymap] = useState(false)
   const [convs, setConvs] = useState<number | null>(null)
   const [confirmAll, setConfirmAll] = useState(false)
   const [deletingAll, setDeletingAll] = useState(false)
@@ -322,6 +345,45 @@ export function SettingsScreen({
               onChange={(on) => void choose({ showChecks: on })}
             />
           </>
+        )}
+      </Section>
+
+      <Section title={TYPING}>
+        {prefs && (
+          <>
+            <div className="stack-tight">
+              <p className="settings-label">{SEND_WITH}</p>
+              <Segmented<'enter' | 'ctrl-enter'>
+                label={SEND_WITH}
+                options={[
+                  { id: 'enter', label: SEND_ENTER },
+                  { id: 'ctrl-enter', label: SEND_CTRL_ENTER }
+                ]}
+                value={prefs.sendKey ?? 'enter'}
+                onChange={(k) => void choose({ sendKey: k })}
+              />
+              <p className="hint">{SEND_WITH_HINT}</p>
+            </div>
+            <div className="stack-tight">
+              <p className="settings-label">{HEAR}</p>
+              <Segmented<'complete' | 'as-it-arrives'>
+                label={HEAR}
+                options={[
+                  { id: 'complete', label: HEAR_COMPLETE },
+                  { id: 'as-it-arrives', label: HEAR_AS_IT_ARRIVES }
+                ]}
+                value={prefs.hear ?? 'complete'}
+                onChange={(h) => void choose({ hear: h })}
+              />
+              <p className="hint">{HEAR_HINT}</p>
+            </div>
+          </>
+        )}
+        <div className="row-start">
+          <Button onClick={() => setKeymap(true)}>{SHOW_SHORTCUTS}</Button>
+        </div>
+        {keymap && (
+          <KeyboardMap title={KEYMAP_TITLE} closeLabel={KEYMAP_CLOSE} items={KEYMAP} onClose={() => setKeymap(false)} />
         )}
       </Section>
 

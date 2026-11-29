@@ -18,7 +18,11 @@ import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
 import { listFull, onListFull } from './runtime/limits'
 import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, TabBar, applyTheme } from './ui'
-import { TOO_MANY_ITEMS } from './features/messages'
+import { NOT_NOW, PICK_UP, TOO_MANY_ITEMS, WELCOME_BACK } from './features/messages'
+import { daysBetween, localDay } from './domain/days'
+
+/** Away this many days or more, the app says welcome back. */
+const AWAY_DAYS = 21
 import './shell.css'
 
 // The component gallery is for building the app. It loads on demand in development, and the release leaves it out.
@@ -56,6 +60,23 @@ export function Shell({
   const [busy, setBusy] = useState(false)
   const [full, setFull] = useState(listFull)
   useEffect(() => onListFull(() => setFull(true)), [])
+  // After weeks away, a quiet welcome back with one way in, never a list of what is overdue (PRD 6.7, #215).
+  const [welcome, setWelcome] = useState(false)
+  useEffect(() => {
+    let alive = true
+    const today = localDay(new Date())
+    void repo.prefs().then(
+      async (p) => {
+        if (!alive) return
+        if ((daysBetween(p.lastSeen, today) ?? 0) >= AWAY_DAYS) setWelcome(true)
+        if (p.lastSeen !== today) await repo.setPrefs({ lastSeen: today }).catch(() => undefined)
+      },
+      () => undefined
+    )
+    return () => {
+      alive = false
+    }
+  }, [repo])
   const busyRef = useRef(false)
   const mounted = useRef(false)
   const newButton = useRef<HTMLButtonElement>(null)
@@ -347,6 +368,21 @@ export function Shell({
           {full && (
             <div className="page shell-banner">
               <Banner tone="error">{TOO_MANY_ITEMS}</Banner>
+            </div>
+          )}
+          {welcome && (
+            <div className="page shell-banner" role="region" aria-label={WELCOME_BACK}>
+              <Banner>
+                {WELCOME_BACK}{' '}
+                {data.conversations[0] && (
+                  <a href={chatHash(data.conversations[0].id)} onClick={() => setWelcome(false)}>
+                    {PICK_UP}
+                  </a>
+                )}{' '}
+                <Button size="sm" variant="ghost" onClick={() => setWelcome(false)}>
+                  {NOT_NOW}
+                </Button>
+              </Banner>
             </div>
           )}
           {screen}

@@ -107,6 +107,8 @@ export interface ChatState extends AsyncSlice {
   /** The name of each source, for the cards that point at one. */
   sources: Map<string, string>
   showChecks: boolean
+  /** How the composer sends (Settings, #215). */
+  sendKey: 'enter' | 'ctrl-enter'
   /** What the person said they want and won't accept, as the fit read uses it; null until answered or skipped. */
   direction: Direction | null
   /** The jobs the conversation's cards point at, their latest fit reads, and what the person said about must-haves. */
@@ -181,6 +183,10 @@ export interface ChatState extends AsyncSlice {
   answerDraft(messageId: Id, field: 'appliedOn' | 'newThing', value: string): Promise<void>
   /** The person copied a draft: the day is kept, so Today can offer a follow-up later (#210). */
   draftCopied(messageId: Id): Promise<void>
+  /** Deletes one message (PRD 6.7); the message and its place, for Undo, or null when nothing was deleted. */
+  deleteMessage(messageId: Id): Promise<{ msg: Message; at: number } | null>
+  /** Undo: puts a deleted message back where it was. */
+  restoreMessage(removed: { msg: Message; at: number }): Promise<void>
   /** The person's own explanation of a flag, or null to remove it. */
   saveFlagNote(messageId: Id, key: string, text: string | null): Promise<void>
   stop(): void
@@ -264,7 +270,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         repo.contacts.all(),
         readRecords()
       ])
-      set({ showChecks: prefs.showChecks, direction, contacts })
+      set({ showChecks: prefs.showChecks, sendKey: prefs.sendKey ?? 'enter', direction, contacts })
       await readJobs()
     }
     const ctx = { set, refresh, saveFailed: SAVE_FAILED }
@@ -593,6 +599,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       records: [],
       sources: new Map(),
       showChecks: false,
+      sendKey: 'enter',
       direction: null,
       targets: new Map(),
       fits: new Map(),
@@ -1017,6 +1024,26 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             .slice(0, CONTACT_LIMITS.edit)
           return { kind: 'card', card: t ? { ...rest, edited: t } : rest }
         }),
+      async deleteMessage(messageId) {
+        const conv = get().conv
+        if (!conv || !get().saved || get().busy || get().step) return null
+        const at = conv.messages.findIndex((m) => m.id === messageId)
+        if (at < 0) return null
+        const msg = conv.messages[at]
+        const ok = await commit({
+          ...conv,
+          messages: conv.messages.filter((m) => m.id !== messageId),
+          updatedAt: now()
+        })
+        return ok ? { msg, at } : null
+      },
+      async restoreMessage({ msg, at }) {
+        const conv = get().conv
+        if (!conv || conv.messages.some((m) => m.id === msg.id)) return
+        const messages = [...conv.messages]
+        messages.splice(Math.min(at, messages.length), 0, msg)
+        await commit({ ...conv, messages, updatedAt: now() })
+      },
       draftCopied: (messageId) =>
         changeCard(messageId, (b) =>
           b.card.type === 'draft' && !b.card.copiedOn

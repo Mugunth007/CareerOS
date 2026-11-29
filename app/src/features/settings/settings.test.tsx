@@ -369,6 +369,17 @@ describe('Settings', () => {
         })
     }
 
+    it('keeps how a message is sent and when a reply is heard, and shows the keyboard map (#215)', async () => {
+      const { repo } = open()
+      const typing = await screen.findByRole('region', { name: 'Typing and listening' })
+      fireEvent.click(await within(typing).findByRole('button', { name: 'Ctrl+Enter' }))
+      await waitFor(async () => expect((await repo.prefs()).sendKey).toBe('ctrl-enter'))
+      fireEvent.click(within(typing).getByRole('button', { name: 'As it arrives' }))
+      await waitFor(async () => expect((await repo.prefs()).hear).toBe('as-it-arrives'))
+      fireEvent.click(within(typing).getByRole('button', { name: 'Show keyboard shortcuts' }))
+      expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy()
+    })
+
     it('shows the support lines, always', () => {
       open()
       const support = screen.getByRole('region', { name: 'Support' })
