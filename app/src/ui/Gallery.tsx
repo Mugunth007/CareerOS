@@ -33,6 +33,7 @@ import {
   Entry,
   EntryList,
   FactChip,
+  FactNumber,
   FactStatus,
   Field,
   Fill,
@@ -115,9 +116,9 @@ const TYPE: { name: string; size: string; display?: boolean; mono?: boolean }[] 
   { name: 'Page title · 30', size: 'var(--text-3xl)', display: true },
   { name: 'Card title · 20', size: 'var(--text-xl)', display: true },
   { name: 'Conversation title · 17', size: 'var(--text-lg)', display: true },
-  { name: 'Body · 15', size: 'var(--text-md)' },
-  { name: 'Meta · 13', size: 'var(--text-sm)' },
-  { name: 'Kicker and floor · 12', size: 'var(--text-xs)' },
+  { name: 'Body · 16', size: 'var(--text-md)' },
+  { name: 'Chips, hints, labels · 14', size: 'var(--text-sm)' },
+  { name: 'The floor · 13', size: 'var(--text-xs)' },
   { name: 'F1 F4 · mono 12', size: 'var(--text-xs)', mono: true }
 ]
 const SPACE = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -177,7 +178,7 @@ const FACTS: Record<string, Fact> = {
 }
 const STATE_WORD: Record<FactState, string> = {
   confirmed: 'Confirmed',
-  unconfirmed: 'unconfirmed',
+  unconfirmed: 'needs your OK',
   rejected: 'rejected'
 }
 
@@ -222,7 +223,18 @@ export function Gallery() {
         state={f.state}
         label={f.short}
         word={f.state === 'confirmed' ? undefined : STATE_WORD[f.state]}
-        name={`Fact: ${f.text}. ${STATE_WORD[f.state]}. Open in the side panel.`}
+        name={`Fact: ${f.text}. ${STATE_WORD[f.state]}. Open it in Details.`}
+        onOpen={() => setFact(id)}
+      />
+    )
+  }
+  const num = (id: string, n: number) => {
+    const f = FACTS[id]
+    return (
+      <FactNumber
+        n={n}
+        state={f.state}
+        name={`Fact: ${n}, ${f.text}. ${STATE_WORD[f.state]}. Open it in Details.`}
         onOpen={() => setFact(id)}
       />
     )
@@ -443,7 +455,7 @@ export function Gallery() {
               onChange={setFilter}
               options={[
                 { id: 'all', label: 'All' },
-                { id: 'un', label: 'Unconfirmed (2)' },
+                { id: 'un', label: 'Needs your OK (2)' },
                 { id: 'ok', label: 'Confirmed' }
               ]}
             />
@@ -465,11 +477,11 @@ export function Gallery() {
             >
               <Bubble>
                 <p>
-                  <Sentence gutter="general">
+                  <Sentence gutter="general" general>
                     Hi, I’m the Career coach. I help with the whole search: what to aim for, which jobs are worth your
                     time, and how to get in.
                   </Sentence>
-                  <Sentence gutter="general">Before anything else, how are things right now?</Sentence>
+                  <Sentence gutter="general" general>Before anything else, how are things right now?</Sentence>
                 </p>
               </Bubble>
               <QuickReplies
@@ -479,7 +491,7 @@ export function Gallery() {
                   { id: 'laid-off', label: 'Just laid off', primary: true },
                   { id: 'while', label: 'Been searching a while' },
                   { id: 'fields', label: 'Changing fields' },
-                  { id: 'skip', label: 'Skip for now' }
+                  { id: 'skip', label: 'Not now' }
                 ]}
               />
             </CoachMessage>
@@ -489,31 +501,31 @@ export function Gallery() {
               https://acme.example/jobs/4821
             </PastedBlock>
             <StatusLine onStop={() => toast.show('Stopped')} stopLabel="Stop">
-              Checking deal-breakers, then 4 requirements against your facts…
+              Looking at your deal-breakers, then reading 4 requirements against your facts…
             </StatusLine>
             <CoachMessage name="Career coach" initial="C">
               <Bubble>
                 <p>
-                  <Sentence gutter="F1" facts={chip('f1')}>
+                  <Sentence gutter={num('f1', 1)} facts={chip('f1')}>
                     Their main ask is platform migrations, and you led the migration of order events to Kafka at
                     Northwind.
                   </Sentence>
-                  <Sentence gutter="F4" facts={chip('f4')}>
+                  <Sentence gutter={num('f4', 2)} facts={chip('f4')}>
                     You also cut p99 latency on the dispatch API by 40%, which speaks to the reliability work in the
                     posting.
                   </Sentence>
-                  <Sentence gutter="F5" facts={chip('f5')}>
+                  <Sentence gutter={num('f5', 3)} facts={chip('f5')}>
                     You mentored engineers, which you set aside as not yours to claim.
                   </Sentence>
                 </p>
-                <LeftOutLine summary="I left out a sentence that wasn’t backed by your facts">
+                <LeftOutLine summary="I kept this to what your facts show">
                   <p>
                     The rule that failed: <strong>numbers</strong>. It used a number none of your facts contain. A
                     left-out sentence is never shown.
                   </p>
                 </LeftOutLine>
                 <CheckedLine onOpen={() => toast.show('Opens the four facts')}>
-                  Checked against 4 of your facts
+                  Checked against 4 of your facts, 1 needs your OK
                 </CheckedLine>
               </Bubble>
               <QuickReplies
@@ -539,10 +551,10 @@ export function Gallery() {
             >
               <Bubble>
                 <p>
-                  <Sentence gutter="F3" facts={chip('f3')}>
+                  <Sentence gutter={num('f3', 1)} facts={chip('f3')}>
                     You’ve run services on containers at Northwind, so start by describing that in your own words.
                   </Sentence>
-                  <Sentence gutter="general">Then a short hands-on project can cover the rest.</Sentence>
+                  <Sentence gutter="general" general>Then a short hands-on project can cover the rest.</Sentence>
                 </p>
                 <CheckedLine onOpen={() => toast.show('Opens the fact')}>Checked against 1 of your facts</CheckedLine>
               </Bubble>
@@ -577,7 +589,7 @@ export function Gallery() {
           <Demo title="Fact status">
             <div className="gallery-row">
               <FactStatus state="confirmed">Confirmed</FactStatus>
-              <FactStatus state="unconfirmed">Unconfirmed</FactStatus>
+              <FactStatus state="unconfirmed">Needs your OK</FactStatus>
               <span data-coach="skill">
                 <FactStatus state="confirmed">All confirmed</FactStatus>
               </span>
@@ -706,7 +718,7 @@ export function Gallery() {
                     </>
                   }
                 />
-                <Row label="People management" trailing={<Tag>Needs a role to get</Tag>} />
+                <Row label="People management" trailing={<Tag>Usually learned in a role</Tag>} />
               </Rows>
               <NextStep lead="Next step:" actions={<Button variant="primary">Draft a “who do you know?” note</Button>}>
                 ask your network who they know at Acme. A referral counts for more here than a cold application.
@@ -748,7 +760,7 @@ export function Gallery() {
                 <Row label={<b>Terraform</b>} trailing={<Tag tone="new">Learnable in weeks</Tag>}>
                   Must-have in 2 of 6 jobs
                 </Row>
-                <Row label={<b>People management</b>} trailing={<Tag>Needs a role to get</Tag>}>
+                <Row label={<b>People management</b>} trailing={<Tag>Usually learned in a role</Tag>}>
                   Nice to have in 2 of 6 jobs
                 </Row>
               </Rows>
@@ -888,7 +900,7 @@ export function Gallery() {
             <PageHeader
               titleAs="h2"
               title="Your facts"
-              lede="7 facts · 5 confirmed · 2 unconfirmed. Coaches can only say what these show."
+              lede="7 facts · 5 confirmed · 2 need your OK. Coaches can only say what these show."
               actions={<Button>Add a fact</Button>}
             />
           </Demo>
@@ -982,7 +994,7 @@ export function Gallery() {
                 }
                 canvas={
                   shellCanvas ? (
-                    <Canvas title="Fit read" closeLabel="Close the side panel" onClose={() => setShellCanvas(false)}>
+                    <Canvas title="Fit read" closeLabel="Close Details" onClose={() => setShellCanvas(false)}>
                       <p>The full fit read opens here, beside the conversation.</p>
                       <Verdict tone="positive">Apply with a referral</Verdict>
                     </Canvas>
@@ -993,7 +1005,7 @@ export function Gallery() {
                   <CoachMessage name="Career coach" initial="C">
                     <Bubble>
                       <p>
-                        <Sentence gutter="general">The fit read is ready. Open it beside the conversation.</Sentence>
+                        <Sentence gutter="general" general>The fit read is ready. Open it beside the conversation.</Sentence>
                       </p>
                     </Bubble>
                     <Actions>
@@ -1098,7 +1110,7 @@ export function Gallery() {
       </div>
 
       {shown && (
-        <Canvas title="Fact" closeLabel="Close the side panel" onClose={() => setFact(null)}>
+        <Canvas title="Fact" closeLabel="Close Details" onClose={() => setFact(null)}>
           <h3 className="type-display gallery-canvas-title">{shown.text}</h3>
           <p className="gallery-quote">“{shown.quote}”</p>
           <p className="gallery-meta">{shown.source}</p>
