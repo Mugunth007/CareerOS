@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import answer from '../../../fixtures/ai/assessFit.acme.json'
 import posting from '../../../fixtures/ai/readPosting.acme.json'
 import type { FitAnswer } from '../../ai/tasks/assessFit'
-import type { Direction, Target } from '../../model/types'
+import type { Direction, EligibilityAnswer, Target } from '../../model/types'
 import { TargetScreen } from '../../features/fit'
 import { Announcer } from '../../ui'
 import { aSource, fakeRuntime, seededRepo } from '../builders'
@@ -31,15 +31,49 @@ interface Opts {
   /** Save Jordan's records; true unless false. */
   records?: boolean
   direction?: Direction
+  /**
+   * The deal-breakers the job screen checks first (PRD 9.9): answered yes (work authorisation, and the place and office
+   * days) unless false, so the read's own verdict shows. Jordan's roles span enough years either way.
+   */
+  answered?: boolean
 }
+
+/** Jordan's records, with the earliest role starting early enough to count the years the Acme job asks for. */
+const DATED = RECORDS.map((r) => (r.id === 'rec_pos_dash' && r.kind === 'position' ? { ...r, start: '2019-01' } : r))
+/** Yes to the Acme job's work authorisation and its place and office days, as the job screen asks them. */
+export const DEAL_BREAKERS_MET: EligibilityAnswer[] = [
+  {
+    key: 'work-authorization',
+    kind: 'work-authorization',
+    asked: TARGET.requirements[0].text,
+    answer: 'yes',
+    updatedAt: TARGET.addedAt
+  },
+  {
+    key: `location:${TARGET.location!.toLowerCase()}`,
+    kind: 'location',
+    asked: TARGET.location!,
+    answer: 'yes',
+    updatedAt: TARGET.addedAt
+  },
+  // The pay the Acme posting gives, once a pasted posting is read into the job.
+  {
+    key: `pay:${posting.pay.toLowerCase()}`,
+    kind: 'other',
+    asked: posting.pay,
+    answer: 'yes',
+    updatedAt: TARGET.addedAt
+  }
+]
 export async function setup(o: Opts = {}) {
   const rt = fakeRuntime({
     ai: { assessFit: 'ai' in o ? o.ai : fresh(), readPosting: JSON.parse(JSON.stringify(posting)) }
   })
   const repo = await seededRepo(rt, {
     targets: o.target !== null ? [{ ...TARGET, ...o.target }] : [],
-    records: o.records !== false ? RECORDS : []
+    records: o.records !== false ? DATED : []
   })
+  if (o.answered !== false) for (const a of DEAL_BREAKERS_MET) await repo.setAnswer(a)
   if (o.direction) await repo.setDirection(o.direction)
   await repo.sources.put(ACME_SOURCE)
   const mount = (id = TARGET.id) =>

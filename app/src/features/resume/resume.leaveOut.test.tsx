@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { RESUME_RECORDS } from '../../test/fixtures/resumeFixtures'
-import { latest, setup, write } from '../../test/screens/resume'
+import { DATED, latest, setup, write } from '../../test/screens/resume'
 
 // Leaving a role, school, credential or year off one resume, and folding older roles (#72).
 afterEach(() => {
@@ -98,7 +97,7 @@ describe('leaving things off one resume', () => {
     expect(within(earlier).getByText('Product Manager, Dashboards, Acme Analytics')).toBeTruthy()
     const work = screen.getByRole('region', { name: 'Work Experience' })
     expect(within(work).queryByText(/Raised trial-to-active/)).toBeNull()
-    expect(screen.queryByText('Jan 2022 - Feb 2023')).toBeNull()
+    expect(screen.queryByText('Jan 2019 - Feb 2023')).toBeNull()
     expect(
       within(leftOutList()).getByText(
         '2 roles from Product Manager, Growth at Northwind Labs on, shown under Earlier Experience without dates'
@@ -117,6 +116,6 @@ describe('leaving things off one resume', () => {
     await waitFor(async () => expect((await repo.resumes.all()).length).toBe(2))
     expect((await latest(repo)).leaveOut).toEqual({ records: ['rec_pos_dash'], dates: [] })
     expect(prompts[1]).toBe(prompts[0])
-    expect(await repo.records.all()).toEqual(RESUME_RECORDS)
+    expect(await repo.records.all()).toEqual(DATED)
   })
 })

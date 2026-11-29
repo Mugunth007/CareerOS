@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla'
 import { AiError, aiNotice } from '../../ai/errors'
-import { dealBreakers, type DealBreakerCheck } from '../../domain/dealBreakers'
+import { jobVerdict, type DealBreakerCheck } from '../../domain/dealBreakers'
 import { answerKey, gateKind } from '../../domain/eligibility'
 import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import { titleOf } from '../../domain/targets'
@@ -29,8 +29,8 @@ import { MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PASTE_BYTES } from '../../runtime/
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { jobChatHash } from '../../router'
-import { SAVE_FAILED } from '../messages'
-import { keepAnswer, runFit } from '../fit'
+import { SAVE_FAILED, failedWhat } from '../messages'
+import { keepAnswer, runFit, settleTarget } from '../fit'
 import { createProfileStore } from '../profile'
 import { NeedsDetails, TargetError, addTarget, normalizeUrl, removeTarget } from '../targets'
 import {
@@ -74,7 +74,7 @@ import {
   type ReadResult,
   type Turn
 } from './engine'
-import { failedWhat, fitSentences, jobConversationOf, newJobConversation } from './job'
+import { fitSentences, jobConversationOf, newJobConversation } from './job'
 
 export interface ChatState extends AsyncSlice {
   /** The conversation shown. A new one is a draft that is saved with the first thing the person does. */
@@ -658,10 +658,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           if (!records.length)
             return void (await coachSays(say(NO_PROFILE), { kind: 'replies', options: ['add-resume'] }))
           // Deal-breakers first, by code: a failed one is a Skip whatever the skills, an unknown one is asked.
-          const dbs = dealBreakers(target, records, get().answers, get().direction, today())
-          const failed = dbs.find((d) => d.state === 'not-met')
-          if (failed) return void (await coachSays(card({ type: 'fit', targetId }), say(stoppedAt(failedWhat(failed)))))
-          const unknown = dbs.find((d) => d.state === 'unknown')
+          const { failed, unknown } = jobVerdict(target, null, records, get().answers, get().direction, today())
+          if (failed) {
+            // The job on Jobs says the same: Skip, from this deal-breaker.
+            await runSave(ctx, () => settleTarget(repo, targetId))
+            return void (await coachSays(card({ type: 'fit', targetId }), say(stoppedAt(failedWhat(failed)))))
+          }
           if (unknown)
             return void (await coachSays(
               say(BEFORE_FIT),
@@ -700,7 +702,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           const req = target.requirements.find((r) => answerKey(r) === key)
           if (req) asked = { asked: req.text, kind: gateKind(req.text) }
         } else {
-          const d = dealBreakers(target, usable(get().records), get().answers, get().direction, today()).find(
+          const d = jobVerdict(target, null, get().records, get().answers, get().direction, today()).dealBreakers.find(
             (x) => x.key === key
           )
           if (d) asked = { asked: d.asked, kind: d.kind }

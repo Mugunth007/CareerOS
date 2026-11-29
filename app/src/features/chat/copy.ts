@@ -308,15 +308,6 @@ export const JOB_GONE = 'This job is no longer in your list.'
 
 // The Question for you card
 export const QUESTION_KIND = 'Question for you'
-export const CAN_YOU_MEET = 'Can you meet this?'
-export const placeQuestion = (company: string, where: string) => `${company} lists this: ${where}`
-export const CAN_YOU_WORK_THERE = 'Can you work there, on those terms?'
-export const YEARS_UNCOUNTED = 'Some of your roles have no dates, so I can’t count your years from them.'
-export const HAVE_YEARS = 'Do you have this much experience?'
-export const payQuestion = (company: string, pay: string) => `${company} pays ${pay}`
-export const PAY_OK = 'Is that at or above the lowest pay you’d take?'
-export const ANSWER_KEPT = 'Your answer carries over to other jobs that ask the same, and never goes on your resume.'
-export const ANSWER_WORDS = { yes: 'Yes', no: 'No', 'with-sponsorship': 'With sponsorship' } as const
 export const answerTo = (answer: string, question: string) => `${answer}: ${question}`
 export const youSaid = (answer: string) => `You said: ${answer}.`
 export const CHANGE_ANSWER = 'Change your answer'
@@ -324,28 +315,6 @@ export const QUESTION_GONE = 'This question is no longer asked: the job or its r
 
 // The Fit read card
 export const FIT_KIND = 'Fit read'
-export const DEAL_BREAKERS = 'Deal-breakers, checked first'
-export const CHECK_NAMES = {
-  work: 'Work authorisation',
-  place: 'Location and office days',
-  years: 'Years of experience',
-  pay: 'Pay'
-} as const
-export const MET = 'Met'
-export const NOT_MET = 'Not met'
-export const NOT_ANSWERED = 'Not answered yet'
-export const ANSWER_NOTES = {
-  yes: 'you said yes',
-  no: 'you said no',
-  'with-sponsorship': 'you said with sponsorship'
-} as const
-export const SPONSOR_RULED_OUT = 'the posting rules out sponsorship'
-export const countedYears = (n: number) => `${n === 1 ? '1 year' : `${n} years`}, counted from the dates of your roles`
-export const aboveFloor = (floor: string) => `at or above your lowest figure of ${floor}`
-export const belowFloor = (floor: string) => `below your lowest figure of ${floor}`
-export const failedReason = (what: string) => `A deal-breaker isn’t met: ${what}.`
-export const SKIP_LINE =
-  "A skip means this posting asks for things your facts don't show yet. It isn't a verdict on you."
 export const GAPS = 'Gaps'
 export const MUST_HAVE_TAG = 'Must-have'
 export const NICE_TAG = 'Nice to have'
@@ -357,6 +326,7 @@ export const nextContact = (contact: string, company: string) =>
   `Ask ${contact}, the contact you added, about the role at ${company}, or for a referral.`
 export const nextNetwork = (company: string) =>
   `Ask your own network who they know at ${company}. If nobody, an informational chat with someone there is next, and applying cold last.`
+export const NEXT_DEAL_BREAKER = 'Answer the question about a deal-breaker first: Read my fit asks it.'
 export const NEXT_READ = 'Read the fit once the deal-breakers are settled.'
 export const TAILOR = 'Tailor a resume'
 export const tailorFor = (title: string) => `Tailor a resume for ${title}`

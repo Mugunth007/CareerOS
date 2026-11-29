@@ -1,14 +1,15 @@
 import { createStore } from 'zustand'
 import { aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
-import type { EligibilityAnswer, FitRead, GateAnswer, Id, Rec, Target } from '../../model/types'
+import type { DealBreaker } from '../../domain/dealBreakers'
+import type { Direction, EligibilityAnswer, FitRead, GateAnswer, Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runClaude, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { READING, SAVE_FAILED, STEP_FAILED } from '../messages'
 import { announceStep } from '../../ui'
 import { FIT_READ_DONE, POSTING_READ_DONE } from './copy'
 import { FitError, usable } from '../../domain/profile'
-import { answerGate, forgetAnswer, profileChanged, readPastedPosting, runFit } from './fit'
+import { answerGate, forgetAnswer, keepAnswer, profileChanged, readPastedPosting, runFit } from './fit'
 
 export interface FitState extends AsyncSlice {
   /** The first read failed: the screen says so and offers to try again. */
@@ -20,10 +21,14 @@ export interface FitState extends AsyncSlice {
   changed: boolean
   /** What the person has said about must-haves. */
   answers: EligibilityAnswer[]
+  /** What the person wants and won't accept: the lowest pay figure is read from it. */
+  direction: Direction | null
   /** Claude is reading the fit or a pasted posting. Answering or forgetting a must-have does not set this. */
   reading: boolean
   load(): Promise<void>
   answer(requirementId: Id, answer: GateAnswer): Promise<boolean>
+  /** The answer to a deal-breaker question (PRD 9.9), kept for every job as the conversation keeps it. */
+  answerDealBreaker(d: DealBreaker, answer: GateAnswer): Promise<boolean>
   forget(key: string): Promise<boolean>
   read(): Promise<boolean>
   pastePosting(text: string): Promise<boolean>
@@ -36,7 +41,9 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
       const fit = target ? await repo.latestFit(targetId) : null
       const records = usable(await repo.records.all())
       const answers = await repo.answers()
+      const direction = await repo.direction()
       set({
+        direction,
         target,
         fit,
         records,
@@ -66,9 +73,12 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
       records: [],
       changed: false,
       answers: [],
+      direction: null,
       reading: false,
       load: withLoad(ctx),
       answer: (requirementId, answer) => runSave(ctx, () => answerGate(repo, targetId, requirementId, answer)),
+      answerDealBreaker: (d, answer) =>
+        runSave(ctx, () => keepAnswer(repo, { key: d.key, kind: d.kind, asked: d.asked, answer })),
       forget: (key) => runSave(ctx, () => forgetAnswer(repo, key)),
       read: () =>
         announceStep({ start: READING, done: FIT_READ_DONE, failed: STEP_FAILED }, () =>

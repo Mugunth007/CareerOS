@@ -410,3 +410,81 @@ describe('the job’s own conversation', () => {
     expect(await within(log()).findByText(/The Skill coach’s help with gaps arrives in a later update/)).toBeTruthy()
   })
 })
+
+describe('one verdict for a job, wherever it is shown', () => {
+  /** The verdict words on the job screen, after the conversation has shown its card. */
+  const jobScreen = async () => {
+    location.hash = `#/targets/${TARGET.id}`
+    await screen.findByRole('heading', { level: 1, name: 'Acme · Senior Product Manager, Payments' })
+    return screen.findByRole('region', { name: 'Deal-breakers, checked first' })
+  }
+
+  it('a failed deal-breaker is Skip in the conversation, on the job screen and on Jobs', async () => {
+    const { repo } = await boot(`#/c/new?job=${TARGET.id}&then=fit`, {
+      data: { targets: [acme()], fitReads: [fitRead()] },
+      direction: FLOOR,
+      answers: [{ ...ANSWERED[0], answer: 'no' }, ANSWERED[1]]
+    })
+    const fit = await waitFor(() => lastCard('Fit read'))
+    await waitFor(() => expect(within(fit).getByText('Skip this one', { selector: '.ui-verdict' })).toBeTruthy())
+    await waitFor(async () => expect((await repo.targets.get(TARGET.id))!.tier).toBe(4))
+    await jobScreen()
+    expect(screen.getByRole('heading', { name: 'Skip this one' })).toBeTruthy()
+    expect(screen.getByText(SKIP_LINE)).toBeTruthy()
+    expect(screen.getByText(`A deal-breaker isn’t met: ${REQUIREMENTS[0].text}.`)).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: /^Apply/ })).toBeNull()
+  })
+
+  it('an unknown deal-breaker is the same question before any verdict, in both places', async () => {
+    await boot(`#/c/new?job=${TARGET.id}&then=fit`, {
+      data: { targets: [acme()], fitReads: [fitRead()] },
+      direction: FLOOR
+    })
+    const q = await waitFor(() => lastCard('Question for you'))
+    expect(within(q).getByRole('heading', { name: REQUIREMENTS[0].text })).toBeTruthy()
+    expect(within(q).getByText('Can you meet this?')).toBeTruthy()
+    // The read from before shows no verdict until the deal-breaker is answered.
+    expect(within(lastCard('Fit read')).queryByText(/^Apply|^Skip this one/, { selector: '.ui-verdict' })).toBeNull()
+    const dbs = within(await jobScreen())
+    expect(dbs.getByRole('group', { name: `Can you meet this? ${REQUIREMENTS[0].text}` })).toBeTruthy()
+    expect(dbs.getByRole('button', { name: `With sponsorship: ${REQUIREMENTS[0].text}` })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: /^Apply|^Skip this one/ })).toBeNull()
+  })
+
+  it('with every deal-breaker met, both show the read’s own verdict', async () => {
+    await boot(`#/c/new?job=${TARGET.id}`, {
+      data: { targets: [acme()], fitReads: [fitRead({ verdict: 'apply' })] },
+      direction: FLOOR,
+      answers: ANSWERED
+    })
+    const fit = await waitFor(() => lastCard('Fit read'))
+    expect(within(fit).getByText('Apply', { selector: '.ui-verdict' })).toBeTruthy()
+    const dbs = within(await jobScreen())
+    expect(dbs.getAllByText('Met')).toHaveLength(3)
+    expect(screen.getByRole('heading', { name: 'Apply' })).toBeTruthy()
+    expect(screen.queryByText(SKIP_LINE)).toBeNull()
+  })
+})
+
+describe('stopping a read', () => {
+  it('Stop while Claude reads the posting saves nothing and says so', async () => {
+    let finish = () => {}
+    const { repo } = await boot('#/c/new', {
+      ai: {
+        readPosting: () =>
+          new Promise((done) => {
+            finish = () => done(JSON.parse(JSON.stringify(posting)))
+          })
+      }
+    })
+    await screen.findByRole('log', { name: 'Conversation' })
+    send(POSTING)
+    fireEvent.click(await within(log()).findByRole('button', { name: 'Read this as a job' }))
+    expect(await screen.findByText('Reading the posting…')).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Stop' })[0])
+    finish()
+    expect(await within(log()).findByText('Stopped. Nothing more was read.')).toBeTruthy()
+    expect(await repo.targets.all()).toEqual([])
+    expect(await jobConvs(repo)).toEqual([])
+  })
+})

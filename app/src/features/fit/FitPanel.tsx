@@ -1,9 +1,18 @@
 import { useState } from 'react'
 import type { EligibilityAnswer, FitRead, FitResult, GateAnswer, Rec, Requirement, Target } from '../../model/types'
+import type { JobVerdict } from '../../domain/dealBreakers'
 import { answerFor, answerKey, offersSponsorship } from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { READING, RESULT_LABELS, REVIEW_TONE, REVIEW_WORDS, VERDICT_WORDS } from '../messages'
+import {
+  READING,
+  RESULT_LABELS,
+  REVIEW_TONE,
+  REVIEW_WORDS,
+  SKIP_LINE,
+  VERDICT_WORDS,
+  dealBreakerReason
+} from '../messages'
 import { groupRequirements } from './fit'
 import {
   ANSWER_KEPT,
@@ -156,6 +165,7 @@ export function FitPanel({
   busy,
   reading,
   answers = [],
+  v,
   onAgain,
   onAnswer = () => undefined,
   onForget = () => undefined
@@ -168,12 +178,18 @@ export function FitPanel({
   /** Claude is reading the fit again (not just an answer being saved). */
   reading: boolean
   answers?: EligibilityAnswer[]
+  /** The one verdict for the job (`jobVerdict`), as the conversation shows it: deal-breakers first. */
+  v: JobVerdict
   onAgain: () => void
   onAnswer?: (requirementId: string, answer: GateAnswer) => void
   onForget?: (key: string) => void
 }) {
   const [showStandard, setShowStandard] = useState(false)
   const { groups, boilerplate } = groupRequirements(target.requirements)
+  // A must-have that is a deal-breaker is asked above, with the deal-breakers, not again on its line.
+  const askedAbove = new Set(
+    v.dealBreakers.flatMap((d) => ('requirementId' in d && d.requirementId ? [d.requirementId] : []))
+  )
   const item = (id: string) => fit.items.find((i) => i.requirementId === id)
   const gaps = fit.gaps
     .map((id) => target.requirements.find((r) => r.id === id))
@@ -182,9 +198,14 @@ export function FitPanel({
   return (
     <div className="stack fit-panel">
       <section className="verdict" aria-label={VERDICT}>
-        <h2 className="verdict-word">{VERDICT_WORDS[fit.verdict]}</h2>
-        <p className="verdict-reason">{fit.reason}</p>
-        {target.tierSetBy === 'person' && <p className="hint">{claudesRead(fit.reason)}</p>}
+        {v.verdict && <h2 className="verdict-word">{VERDICT_WORDS[v.verdict]}</h2>}
+        {v.verdict === 'skip' && <p className="verdict-skip">{SKIP_LINE}</p>}
+        {v.failed ? (
+          <p className="verdict-reason">{dealBreakerReason(v.failed)}</p>
+        ) : (
+          v.verdict && <p className="verdict-reason">{fit.reason}</p>
+        )}
+        {target.tierSetBy === 'person' && v.verdict && !v.failed && <p className="hint">{claudesRead(fit.reason)}</p>}
         <div className="row-start">
           <span className="hint">{readOn(dateOf(fit.createdAt))}</span>
           <Button disabled={busy} onClick={onAgain}>
@@ -222,9 +243,11 @@ export function FitPanel({
                 req={r}
                 item={item(r.id)}
                 records={records}
-                asked={fit.asks?.includes(r.id) ?? false}
+                asked={(fit.asks?.includes(r.id) ?? false) && !askedAbove.has(r.id)}
                 answered={
-                  r.tier === 'gate' && (item(r.id)?.recordIds.length ?? 0) === 0 ? answerFor(r, answers) : undefined
+                  r.tier === 'gate' && !askedAbove.has(r.id) && (item(r.id)?.recordIds.length ?? 0) === 0
+                    ? answerFor(r, answers)
+                    : undefined
                 }
                 busy={busy}
                 onAnswer={(a) => onAnswer(r.id, a)}

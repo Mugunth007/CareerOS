@@ -1,4 +1,15 @@
-import type { Direction, EligibilityAnswer, GateAnswer, GateKind, Id, Rec, Requirement, Target } from '../model/types'
+import type {
+  Direction,
+  EligibilityAnswer,
+  FitRead,
+  GateAnswer,
+  GateKind,
+  Id,
+  Rec,
+  Requirement,
+  Target,
+  Verdict
+} from '../model/types'
 import { answerFor, answerKey, gateKind, meets } from './eligibility'
 
 // The four deal-breakers a recruiter checks before anything else (PRD 9.9), checked by code in this order, before any
@@ -244,4 +255,43 @@ export function dealBreakers(
   }
 
   return out
+}
+
+/** What every screen shows for a job: its deal-breakers, the first failed and first unknown one, and the verdict. */
+export interface JobVerdict {
+  dealBreakers: DealBreaker[]
+  failed?: DealBreaker
+  unknown?: DealBreaker
+  /** Skip when a deal-breaker is not met; none while one is unknown; else the fit read's own, or none without one. */
+  verdict: Verdict | null
+}
+
+/**
+ * The one verdict for a job, wherever it is shown (the conversation's Fit read card, the job screen, Jobs and Today):
+ * deal-breakers first (PRD 9.9), so a failed one is Skip whatever the read said, and an unknown one is asked before any
+ * verdict. Rejected records are left out here.
+ */
+export function jobVerdict(
+  target: Target,
+  fit: Pick<FitRead, 'verdict'> | null | undefined,
+  records: Rec[],
+  answers: EligibilityAnswer[],
+  direction: Direction | null,
+  today: Date
+): JobVerdict {
+  const dbs = dealBreakers(
+    target,
+    records.filter((r) => r.prov.review !== 'rejected'),
+    answers,
+    direction,
+    today
+  )
+  const failed = dbs.find((d) => d.state === 'not-met')
+  const unknown = failed ? undefined : dbs.find((d) => d.state === 'unknown')
+  return {
+    dealBreakers: dbs,
+    ...(failed ? { failed } : {}),
+    ...(unknown ? { unknown } : {}),
+    verdict: failed ? 'skip' : unknown ? null : (fit?.verdict ?? null)
+  }
 }

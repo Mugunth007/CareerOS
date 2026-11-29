@@ -8,6 +8,7 @@ import { TargetsScreen } from '../targets'
 import { aSource } from '../../test/builders'
 import { fresh, readFit, setup } from '../../test/screens/fit'
 import { NOT_FOUND } from '../../domain/profile'
+import { SKIP_LINE } from '../messages'
 
 afterEach(() => {
   cleanup()
@@ -39,9 +40,11 @@ describe('reading the fit', () => {
     const { mount } = await setup()
     mount()
     await readFit()
-    // Work authorization is the person's to answer, so the read asks instead of judging it.
-    expect(within(screen.getByRole('region', { name: 'Must have' })).getByText('New to you')).toBeTruthy()
-    expect(within(screen.getByRole('region', { name: 'Must have' })).getByText('Can you meet this?')).toBeTruthy()
+    // Work authorization is the person's to say: their answer, not a record, meets it.
+    expect(within(screen.getByRole('region', { name: 'Must have' })).getByText('You have this')).toBeTruthy()
+    expect(
+      within(screen.getByRole('region', { name: 'Must have' })).getByText('You said you can meet this.')
+    ).toBeTruthy()
     const core = within(screen.getByRole('region', { name: 'Core' }))
     expect(core.getByText('You have this')).toBeTruthy()
     expect(core.getByText('Transferable')).toBeTruthy()
@@ -168,26 +171,31 @@ describe('getting there', () => {
 })
 
 describe('asking about a must-have (#47)', () => {
-  it('answers in place, keeps the answer for other jobs, and changes the verdict without asking Claude again', async () => {
+  it('asks the deal-breakers first, keeps the answer for other jobs, and a No is a Skip without asking Claude', async () => {
     let calls = 0
-    const { mount, repo } = await setup({ ai: () => (calls++, fresh()) })
+    const { mount, repo } = await setup({ ai: () => (calls++, fresh()), answered: false })
     mount()
-    await readFit()
-    const must = within(screen.getByRole('region', { name: 'Must have' }))
-    expect(must.getByRole('button', { name: /^With sponsorship: / })).toBeTruthy()
-    fireEvent.click(must.getByRole('button', { name: /^No: / }))
+    // Before any verdict, the deal-breakers: work authorisation is asked first, and the fit can't be read yet.
+    const first = within(await screen.findByRole('region', { name: 'Deal-breakers, checked first' }))
+    expect(first.getByRole('button', { name: /^With sponsorship: / })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Read the fit' })).toBeNull()
+    fireEvent.click(first.getByRole('button', { name: /^No: / }))
     await screen.findByRole('heading', { name: 'Skip this one' })
+    expect(screen.getByText(SKIP_LINE)).toBeTruthy()
     expect((await repo.answers()).map((a) => [a.kind, a.answer])).toEqual([['work-authorization', 'no']])
-    expect((await repo.targets.get('tgt_acme'))!.tier).toBe(4)
+    await waitFor(async () => expect((await repo.targets.get('tgt_acme'))!.tier).toBe(4))
+    expect(calls).toBe(0)
+    // Changing the answer asks again; then the place and office days; then the fit can be read.
+    fireEvent.click(screen.getByRole('button', { name: /^Change your answer: Legally/ }))
+    const dbs = () => within(screen.getByRole('region', { name: 'Deal-breakers, checked first' }))
+    fireEvent.click(await dbs().findByRole('button', { name: /^Yes: Legally/ }))
+    fireEvent.click(await dbs().findByRole('button', { name: /^Yes: Acme lists this/ }))
+    await readFit()
+    expect(screen.getByRole('heading', { name: 'Apply, with a referral' })).toBeTruthy()
     expect(calls).toBe(1)
-    fireEvent.click(screen.getByRole('button', { name: /^Change your answer: / }))
-    await screen.findByRole('heading', { name: 'Apply, with a referral' })
-    expect(await repo.answers()).toEqual([])
-    fireEvent.click(within(screen.getByRole('region', { name: 'Must have' })).getByRole('button', { name: /^Yes: / }))
     await waitFor(async () =>
       expect((await repo.targets.get('tgt_acme'))!.nextStep).toBe('Find someone at Acme who can refer you')
     )
-    expect(screen.getByText('You said you can meet this.')).toBeTruthy()
   })
 })
 

@@ -7,9 +7,12 @@ import { titleOf } from '../../domain/targets'
 import { ResumeNeedsFit, ResumePanel } from '../resume'
 import { LoadFailed } from '../LoadFailed'
 import { FitPanel } from './FitPanel'
+import { DealBreakersPanel } from './DealBreakers'
+import { jobVerdict } from '../../domain/dealBreakers'
+import { SKIP_LINE, VERDICT_WORDS, dealBreakerReason } from '../messages'
 import { NOT_FOUND, NO_PROFILE } from '../../domain/profile'
 import { READING } from '../messages'
-import { BACK_TO_JOBS, GO_TO_PROFILE, NO_REQUIREMENTS, PASTE_POSTING, READ_PASTED, READ_THE_FIT } from './copy'
+import { BACK_TO_JOBS, GO_TO_PROFILE, NO_REQUIREMENTS, PASTE_POSTING, READ_PASTED, READ_THE_FIT, VERDICT } from './copy'
 import { createFitStore } from './fitStore'
 import './fit.css'
 import { SaveError } from '../SaveError'
@@ -41,6 +44,7 @@ export function TargetScreen({
   const [store] = useState(() => createFitStore(repo, rt, targetId))
   const s = useStore(store)
   const [text, setText] = useState('')
+  const [today] = useState(() => new Date())
   const Frame = inPanel ? 'div' : 'main'
   const back = inPanel ? null : <Back />
   useEffect(() => {
@@ -75,6 +79,17 @@ export function TargetScreen({
     )
   }
 
+  // The one verdict, as the conversation shows it: deal-breakers first, then the latest read.
+  const v = jobVerdict(t, s.fit, s.records, s.answers, s.direction, today)
+  const dealBreakersPanel = (
+    <DealBreakersPanel
+      v={v}
+      company={t.company}
+      busy={s.busy}
+      onAnswer={(d, a) => void s.answerDealBreaker(d, a)}
+      onForget={(key) => void s.forget(key)}
+    />
+  )
   let body
   if (t.requirements.length === 0) {
     body = (
@@ -107,20 +122,33 @@ export function TargetScreen({
       />
     )
   } else if (!s.fit) {
+    // A failed deal-breaker is a Skip without asking Claude; an unknown one is answered before the fit is read.
     body = (
       <div className="stack">
-        <div className="row-start">
-          <Button variant="primary" disabled={s.busy} onClick={() => void s.read()}>
-            {READ_THE_FIT}
-          </Button>
-          {s.reading && <span className="hint">{READING}</span>}
-        </div>
+        {dealBreakersPanel}
+        {v.failed ? (
+          <section className="verdict stack-tight" aria-label={VERDICT}>
+            <h2 className="verdict-word">{VERDICT_WORDS.skip}</h2>
+            <p className="verdict-skip">{SKIP_LINE}</p>
+            <p className="verdict-reason">{dealBreakerReason(v.failed)}</p>
+          </section>
+        ) : (
+          !v.unknown && (
+            <div className="row-start">
+              <Button variant="primary" disabled={s.busy} onClick={() => void s.read()}>
+                {READ_THE_FIT}
+              </Button>
+              {s.reading && <span className="hint">{READING}</span>}
+            </div>
+          )
+        )}
         <ResumeNeedsFit />
       </div>
     )
   } else {
     body = (
       <div className="stack">
+        {dealBreakersPanel}
         <FitPanel
           target={t}
           fit={s.fit}
@@ -129,6 +157,7 @@ export function TargetScreen({
           busy={s.busy}
           reading={s.reading}
           answers={s.answers}
+          v={v}
           onAgain={() => void s.read()}
           onAnswer={(id, a) => void s.answer(id, a)}
           onForget={(key) => void s.forget(key)}

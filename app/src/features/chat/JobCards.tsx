@@ -1,76 +1,73 @@
 import { useRef, useState } from 'react'
 import { Aside, Button, Card, NextStep, Outcome, Row, Rows, Sentence, Tag, Verdict, focusSoon } from '../../ui'
-import { dealBreakers, type DealBreaker } from '../../domain/dealBreakers'
+import { jobVerdict, type DealBreaker } from '../../domain/dealBreakers'
 import { answerKey, offersSponsorship } from '../../domain/eligibility'
-import { usable } from '../../domain/profile'
 import { titleOf } from '../../domain/targets'
 import type { GateAnswer, Id, Message, Target } from '../../model/types'
-import { VERDICT_WORDS } from '../messages'
+import {
+  ANSWER_WORDS,
+  CAN_YOU_MEET,
+  CHECK_NAMES,
+  DEAL_BREAKERS,
+  DEAL_BREAKER_KEPT,
+  MET,
+  NOT_ANSWERED,
+  NOT_MET,
+  SKIP_LINE,
+  VERDICT_WORDS,
+  dealBreakerNote,
+  dealBreakerQuestion,
+  dealBreakerReason
+} from '../messages'
 import type { MessageActions } from './actions'
 import { Chip, gutterId } from './Chip'
 import {
-  ANSWER_KEPT,
-  ANSWER_WORDS,
   BATCH_KIND,
-  CAN_YOU_MEET,
-  CAN_YOU_WORK_THERE,
   CHANGE_ANSWER,
-  CHECK_NAMES,
-  DEAL_BREAKERS,
   FIT_KIND,
   GAPS,
   GENERAL,
-  HAVE_YEARS,
   JOBS_READ,
   JOB_GONE,
   JOB_KIND,
-  MET,
   MUST_HAVES,
   MUST_HAVE_TAG,
   NEXT_STEP_LEAD,
   NICE_TAG,
   NICE_TO_HAVES,
-  NOT_ANSWERED,
-  NOT_MET,
   NO_REQUIREMENTS_YET,
   OPEN,
-  PAY_OK,
   QUESTION_GONE,
   QUESTION_KIND,
   READ_MY_FIT,
   RELATED_WORK,
   REMOVE,
   REPLY_WORDS,
-  SKIP_LINE,
   TAILOR,
   TALK_ABOUT,
   UNDO,
-  YEARS_UNCOUNTED,
   answerTo,
   batchLeft,
   batchNotRead,
   batchTitle,
-  failedReason,
   jobRemoved,
   openFit,
   openJob,
-  payQuestion,
-  placeQuestion,
   removeJob,
   tailorFor,
   talkAbout,
   undoRemove,
   youSaid
 } from './copy'
-import { dealBreakerFacts, dealBreakerNote, failedWhat, nextStepOf, readRestsOn, verdictOf } from './job'
+import { dealBreakerFacts, nextStepOf, readRestsOn } from './job'
 
 /** A control inside this card, found again after the screen is drawn. Keys are made from ids and fixed words. */
 const inCard = (root: HTMLElement | null, key: string) => () =>
   [...(root?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find((el) => el.dataset.focus === key)
 
-/** The deal-breakers of a job as they are now: the records, the answers and the person's lowest figure. */
-const dealBreakersOf = (t: Target, a: MessageActions) =>
-  dealBreakers(t, usable(a.records), a.answers, a.direction, a.today)
+/** The one verdict for the job, as every screen shows it: deal-breakers first, then the latest read. */
+const verdictOf = (t: Target, a: MessageActions) =>
+  jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today)
 
 /** A job removed from a card: it says so, and Undo puts it back while this session holds what was removed. */
 function Gone({ kind, targetId, a }: { kind: string; targetId: Id; a: MessageActions }) {
@@ -178,18 +175,8 @@ function questionOf(
     const req = t.requirements.find((r) => answerKey(r) === key)
     return req ? { title: req.text, ask: CAN_YOU_MEET, sponsor: offersSponsorship(req) } : null
   }
-  const d = dealBreakersOf(t, a).find((x) => x.key === key)
-  if (!d) return null
-  switch (d.check) {
-    case 'work':
-      return { title: d.asked, ask: CAN_YOU_MEET, sponsor: true }
-    case 'place':
-      return { title: placeQuestion(t.company, d.asked), ask: CAN_YOU_WORK_THERE, sponsor: false }
-    case 'years':
-      return { title: d.asked, sub: YEARS_UNCOUNTED, ask: HAVE_YEARS, sponsor: false }
-    case 'pay':
-      return { title: payQuestion(t.company, d.asked), ask: PAY_OK, sponsor: false }
-  }
+  const d = verdictOf(t, a).dealBreakers.find((x) => x.key === key)
+  return d ? dealBreakerQuestion(d, t.company) : null
 }
 
 /**
@@ -252,7 +239,7 @@ export function QuestionCard({
             </div>
           </>
         )}
-        <p className="chat-meta">{ANSWER_KEPT}</p>
+        <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
       </Card>
     </div>
   )
@@ -293,10 +280,9 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
   const t = a.targets.get(targetId)
   if (!t) return <Gone kind={FIT_KIND} targetId={targetId} a={a} />
   const title = titleOf(t)
-  const dbs = dealBreakersOf(t, a)
-  const failed = dbs.find((d) => d.state === 'not-met')
+  const v = verdictOf(t, a)
+  const { dealBreakers: dbs, failed, verdict } = v
   const fit = a.fits.get(targetId) ?? null
-  const verdict = verdictOf(dbs, fit)
   const rests = fit ? readRestsOn(fit, a.records).slice(0, 3) : []
   const items = new Map(fit?.items.map((i) => [i.requirementId, i]))
   const gaps =
@@ -347,8 +333,8 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
       )}
       {verdict === 'skip' && <Aside>{SKIP_LINE}</Aside>}
       {failed ? (
-        <p>{failedReason(failedWhat(failed))}</p>
-      ) : fit ? (
+        <p>{dealBreakerReason(failed)}</p>
+      ) : fit && verdict ? (
         <p>
           <Sentence
             gutter={rests.length ? rests.map((r) => gutterId(r.id)).join(' ') : GENERAL}
@@ -403,7 +389,7 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
           ) : undefined
         }
       >
-        {nextStepOf(t, verdict, fit)}
+        {nextStepOf(t, v, fit)}
       </NextStep>
     </Card>
   )

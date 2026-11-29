@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { localDay } from '../../domain/days'
+import { jobVerdict } from '../../domain/dealBreakers'
 import type { Repo } from '../../model/repo'
 import { Empty } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
@@ -19,16 +20,24 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
     let alive = true
     void (async () => {
       try {
-        const [targets, recs, resumes, fits] = await Promise.all([
+        const [targets, recs, resumes, reads, answers, direction] = await Promise.all([
           repo.targets.all(),
           repo.records.all(),
           repo.resumes.all(),
-          repo.fitReads.all()
+          repo.fitReads.all(),
+          repo.answers(),
+          repo.direction()
         ])
+        // A job whose deal-breaker fails is a Skip here too, as on every screen (jobVerdict).
+        const now = today()
+        const failed = new Set(
+          targets.filter((t) => jobVerdict(t, null, recs, answers, direction, now).failed).map((t) => t.id)
+        )
+        const fits = reads.map((f) => (failed.has(f.targetId) ? { ...f, verdict: 'skip' as const } : f))
         if (alive) {
           setFailed(false)
           setState({
-            actions: nextActions(targets, recs, resumes, localDay(today()), fits),
+            actions: nextActions(targets, recs, resumes, localDay(now), fits),
             hasTargets: targets.length > 0
           })
         }

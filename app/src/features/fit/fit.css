@@ -48,6 +48,13 @@
 .fit .hint {
   margin: 0;
 }
+/* The fixed line under every Skip: quiet, never red. */
+.fit .verdict-skip {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--rule);
+  color: var(--text-2);
+}
 .fit .btn {
   text-decoration: none;
 }

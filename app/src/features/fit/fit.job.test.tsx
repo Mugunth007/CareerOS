@@ -20,8 +20,8 @@ describe('what it does to the job', () => {
       tier: 2,
       tierSetBy: 'app',
       reason: answer.reason,
-      // The read asks whether the person may work in the US first (#47).
-      nextStep: 'Answer a question about a must-have at Acme'
+      // The deal-breakers are answered (see test/screens/fit.tsx), so the way in comes next.
+      nextStep: 'Find someone at Acme who can refer you'
     })
   })
   it('never overwrites a tier the person set, and offers only the reason', async () => {

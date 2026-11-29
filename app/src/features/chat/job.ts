@@ -1,27 +1,22 @@
-import type { DealBreaker } from '../../domain/dealBreakers'
+import type { DealBreaker, JobVerdict } from '../../domain/dealBreakers'
 import { labelOf } from '../../domain/labels'
 import { titleOf } from '../../domain/targets'
-import type { CoachId, Conversation, FitRead, Id, Rec, SentenceItem, Target, Verdict } from '../../model/types'
+import type { CoachId, Conversation, FitRead, Id, Rec, SentenceItem, Target } from '../../model/types'
 import {
-  CHECK_NAMES,
   GAPS_FIRST,
   NEXT_ANSWER,
+  NEXT_DEAL_BREAKER,
   NEXT_READ,
   NEXT_SKIP,
   SOME_UNCONFIRMED,
-  aboveFloor,
-  belowFloor,
   closestRole,
   closestWork,
-  countedYears,
   nextContact,
   nextNetwork,
   restsOnFact,
   restsOnRole,
   restsOnSkill,
-  restsOnWork,
-  ANSWER_NOTES,
-  SPONSOR_RULED_OUT
+  restsOnWork
 } from './copy'
 
 // The job conversation (docs/specs/chat.md): one per job, its cards drawn live from the job, the answers and the
@@ -49,32 +44,6 @@ export function newJobConversation(id: Id, target: Target, coach: CoachId, at: s
   }
 }
 
-/** The verdict to show: Skip when any deal-breaker is not met, whatever the skills; else the fit read's own. */
-export function verdictOf(dbs: DealBreaker[], fit: FitRead | null): Verdict | null {
-  if (dbs.some((d) => d.state === 'not-met')) return 'skip'
-  return fit?.verdict ?? null
-}
-
-/** What a deal-breaker row says beside its name: the job's words and how code settled it. */
-export function dealBreakerNote(d: DealBreaker): string {
-  const how =
-    d.check === 'years' && d.counted && !d.answer
-      ? countedYears(d.counted.years)
-      : d.check === 'pay' && d.floor
-        ? d.state === 'met'
-          ? aboveFloor(d.floor)
-          : belowFloor(d.floor)
-        : d.answer
-          ? d.answer === 'with-sponsorship' && d.state === 'not-met'
-            ? `${ANSWER_NOTES[d.answer]}, and ${SPONSOR_RULED_OUT}`
-            : ANSWER_NOTES[d.answer]
-          : null
-  return how ? `${d.asked} · ${how}` : d.asked
-}
-
-/** The words a failed deal-breaker is named by, for the reason and the coach's line. */
-export const failedWhat = (d: DealBreaker) => (d.check === 'pay' ? `${CHECK_NAMES.pay}, ${d.asked}` : d.asked)
-
 /** The records a deal-breaker row rests on: the roles counted for years. The rest only the person can say. */
 export const dealBreakerFacts = (d: DealBreaker): Id[] =>
   d.check === 'years' && d.counted && !d.answer ? d.counted.recordIds : []
@@ -83,8 +52,9 @@ export const dealBreakerFacts = (d: DealBreaker): Id[] =>
  * The next step, the way in (PRD principle 7): a contact the person added, else their own network, then an
  * informational chat, then applying cold. A contact is named only because the person added it.
  */
-export function nextStepOf(target: Target, verdict: Verdict | null, fit: FitRead | null): string {
-  if (verdict === 'skip') return NEXT_SKIP
+export function nextStepOf(target: Target, v: JobVerdict, fit: FitRead | null): string {
+  if (v.verdict === 'skip') return NEXT_SKIP
+  if (v.unknown) return NEXT_DEAL_BREAKER
   if (!fit) return NEXT_READ
   if (fit.asks?.length) return NEXT_ANSWER
   const contact = target.contact?.trim()

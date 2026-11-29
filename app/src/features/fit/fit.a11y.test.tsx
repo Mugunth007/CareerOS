@@ -39,8 +39,10 @@ describe('the fit, for a screen reader (#67)', () => {
     expect(screen.getByText(READING, { selector: '.hint' })).toBeTruthy()
     await screen.findByRole('heading', { name: /Apply|Skip this one/ })
     await waitFor(() => expect(screen.queryByText(READING, { selector: '.hint' })).toBeNull())
-    const must = within(screen.getByRole('region', { name: 'Must have' }))
-    fireEvent.click(must.getByRole('button', { name: /^No: / }))
+    // Change the work authorisation answer, then answer No to the question it asks again.
+    fireEvent.click(screen.getByRole('button', { name: /^Change your answer: Legally/ }))
+    const dbs = within(screen.getByRole('region', { name: 'Deal-breakers, checked first' }))
+    fireEvent.click(await dbs.findByRole('button', { name: /^No: / }))
     expect((screen.getByRole('button', { name: 'Read again' }) as HTMLButtonElement).disabled).toBe(true) // saving
     expect(screen.queryByText(READING, { selector: '.hint' })).toBeNull()
     await screen.findByRole('heading', { name: 'Skip this one' })
