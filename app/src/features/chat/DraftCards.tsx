@@ -116,7 +116,7 @@ import {
   type Part,
   type Recipient
 } from './drafts'
-import { hasDatedRoles, recruiterFlags, type Flag } from './flags'
+import { hasDatedRoles, recruiterFlags, type Flag } from '../../domain/flags'
 
 /** A control inside this card, found again after the screen is drawn. Keys are made from ids and fixed words. */
 const inCard = (root: HTMLElement | null, key: string) => () =>
@@ -716,7 +716,7 @@ function FlagRow({ f, text, note, msg, a }: { f: Flag; text: string; note?: stri
                 {note ? EDIT : EXPLAIN}
               </Button>
               {f.kind === 'gap' && (
-                <Button size="sm" aria-label={addBreakFor(text)} onClick={() => a.onGo('#/profile?hand')}>
+                <Button size="sm" aria-label={addBreakFor(text)} onClick={() => a.onGo('#/profile?break')}>
                   {ADD_BREAK}
                 </Button>
               )}

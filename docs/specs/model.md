@@ -18,6 +18,8 @@ Plain-words behaviour for the cases the tests cover.
 
 ## Contacts
 - A contact (collection `contacts`: id, name, company, role and how the person knows them if given, the person's own words it came from, addedAt, updatedAt) is saved only when the person adds it from a Contact card. Name and company are required; name and company at most 120 characters, role 120, how 300; at most 500 contacts (`runtime/limits.ts`). Contacts are never sent to Claude.
+- A career break (collection `careerBreaks`: id, start 'YYYY' or 'YYYY-MM', end the same or 'present' and optional, a label from a fixed list (personal, caring, health, study, relocation, other; "Personal reasons" by default), an optional private note, addedAt, updatedAt) is saved only when the person adds it in Profile. It is not a fact: resumes, drafts and Claude never read it, and the note stays in the record. It is in backups (#206).
+- A credential may carry a `region` and a `status` (active, in-progress, lapsed, expired) that only the person sets; a position, education, credential or skill may carry `aliases`, other spellings of its name that count as the name in the name check and never as evidence (#202).
 - They are removed by a wipe, and a backup holds them as an optional top-level field `contacts` (schema stays 1); a backup without them restores none. A contact that doesn't fit (no company, a field over its limit) makes the result bad-json and nothing changes.
 
 ## Ids
@@ -37,7 +39,7 @@ Plain-words behaviour for the cases the tests cover.
 - Given none, then null.
 
 ## Wipe
-- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too, and so are conversations, their pages, the plans kept from deleted conversations, the person's choices and their contacts.
+- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too, and so are conversations, their pages, the plans kept from deleted conversations, the person's choices, their contacts and their career breaks.
 
 ## Backup
 - Given data in every collection, when exported and imported into an empty repo, then all data is equal, and the file says app careeros, schema 1, and an ISO exportedAt.

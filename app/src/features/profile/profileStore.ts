@@ -3,7 +3,7 @@ import { AiError, aiNotice } from '../../ai/errors'
 import { addSourceAndRead, applyDrafts } from '../../ai/tasks/readResume'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
-import type { Achievement, Contact, Id, Rec, Review, Source } from '../../model/types'
+import type { Achievement, BreakLabel, CareerBreak, Contact, Id, Rec, Review, Source } from '../../model/types'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
@@ -49,6 +49,8 @@ import {
   UNSUPPORTED_FILE,
   YOUR_LINKEDIN,
   CONTACT_NEEDS,
+  BREAK_END_BAD,
+  BREAK_START_BAD,
   SPELLING_FULL,
   SPELLING_SAME,
   SPELLING_TWICE,
@@ -100,7 +102,23 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   removeContact(id: Id): Promise<Contact | null>
   /** Undo: puts a removed contact back as it was. */
   putBackContact(contact: Contact): Promise<boolean>
+  /** The career breaks the person added (PRD 6.5). */
+  breaks: CareerBreak[]
+  /** Adds a career break, or changes one with `id`: null when saved, else why not. */
+  saveBreak(fields: BreakFields, id?: Id): Promise<string | null>
+  /** Removes a career break; the removed one, for Undo, or null. */
+  removeBreak(id: Id): Promise<CareerBreak | null>
+  putBackBreak(b: CareerBreak): Promise<boolean>
 }
+
+/** A career break as the form holds it. */
+export interface BreakFields {
+  start: string
+  end: string
+  label: BreakLabel
+  reason: string
+}
+const BREAK_DATE = /^\d{4}(-(0[1-9]|1[0-2]))?$/
 
 /**
  * `quiet`: the read says nothing to screen readers itself, for a screen that already says the step and what was
@@ -114,12 +132,13 @@ export function createProfileStore(
   let running: AbortController | null = null
   return createStore<ProfileState>()((set, get) => {
     const refresh = async () => {
-      const [records, sources, contacts] = await Promise.all([
+      const [records, sources, contacts, breaks] = await Promise.all([
         repo.records.all(),
         repo.sources.all(),
-        repo.contacts.all()
+        repo.contacts.all(),
+        repo.careerBreaks.all()
       ])
-      set({ records, sources, contacts, loaded: true, loadError: false })
+      set({ records, sources, contacts, breaks, loaded: true, loadError: false })
     }
 
     async function typedSource(line: string): Promise<Source> {
@@ -433,6 +452,40 @@ export function createProfileStore(
         }),
       setHandOpen: (handOpen) => set({ handOpen }),
       contacts: [],
+      breaks: [],
+      async saveBreak(f, bid) {
+        const start = f.start.trim()
+        const end = f.end.trim().toLowerCase() === 'present' ? 'present' : f.end.trim()
+        if (!BREAK_DATE.test(start)) return BREAK_START_BAD
+        if (end && end !== 'present' && (!BREAK_DATE.test(end) || end < start)) return BREAK_END_BAD
+        const at = new Date().toISOString()
+        const had = bid ? get().breaks.find((b) => b.id === bid) : undefined
+        const reason = f.reason.replace(/\s+/g, ' ').trim()
+        const b: CareerBreak = {
+          id: had?.id ?? newId('brk'),
+          start,
+          ...(end ? { end } : {}),
+          label: f.label,
+          ...(reason ? { reason } : {}),
+          addedAt: had?.addedAt ?? at,
+          updatedAt: at
+        }
+        const ok = await write(() => repo.careerBreaks.put(b))
+        if (ok) set({ breaks: [...get().breaks.filter((x) => x.id !== b.id), b] })
+        return ok ? null : SAVE_FAILED
+      },
+      async removeBreak(bid) {
+        const had = get().breaks.find((b) => b.id === bid)
+        if (!had) return null
+        const ok = await write(() => repo.careerBreaks.remove(bid))
+        if (ok) set({ breaks: get().breaks.filter((b) => b.id !== bid) })
+        return ok ? had : null
+      },
+      async putBackBreak(b) {
+        const ok = await write(() => repo.careerBreaks.put(b))
+        if (ok) set({ breaks: [...get().breaks.filter((x) => x.id !== b.id), b] })
+        return ok
+      },
       async updateContact(cid, fields) {
         const had = get().contacts.find((c) => c.id === cid)
         if (!had) return null

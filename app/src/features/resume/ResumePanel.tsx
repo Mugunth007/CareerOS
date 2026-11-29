@@ -16,6 +16,8 @@ import type { Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { Banner, Button, Redline, Tag, announce, focusSoon, useToast, type FocusTarget } from '../../ui'
 import { DownloadDrawer } from './DownloadDrawer'
+import { recruiterFlags } from '../../domain/flags'
+import { jobFlagsHash } from '../../router'
 import { LineEditor } from './LineEditor'
 import { createResumeStore, type ResumeStore } from './resumeStore'
 import './resume.css'
@@ -26,6 +28,9 @@ import type { LeftOut } from '../../ai/tasks/writeResume'
 const addToProfileHref = (text: string) => `#/profile?add=${encodeURIComponent(text)}`
 import { LEFT_REASONS, WRITING } from '../messages'
 import {
+  SEE_THEM,
+  readerMayAsk,
+  seeThemLabel,
   COMPARE,
   CONFIRM_BEFORE_SENDING,
   DOWNLOAD,
@@ -292,6 +297,9 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
   // The download counts every printed item to confirm; the screen counts lines, as its words say.
   const toConfirm = useMemo(() => (doc ? needConfirming(doc, records) : 0), [doc, records])
   const linesToConfirm = useMemo(() => (doc ? unconfirmedLines(doc, records) : 0), [doc, records])
+  // Dates a reader may ask about (short jobs, overlaps, long gaps), found by code: offered here, never pushed.
+  const [today] = useState(() => new Date())
+  const flags = useMemo(() => recruiterFlags(records, today).length, [records, today])
   const yourWords = useMemo(() => {
     const bridges = new Set(records.filter((r) => r.kind === 'achievement' && r.bridgeOf).map((r) => r.id))
     return doc ? doc.lines.filter((l) => l.restsOn.some((id) => bridges.has(id))).length : 0
@@ -360,6 +368,14 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
           </div>
           {linesToConfirm > 0 && <p className="resume-count">{unconfirmedCount(linesToConfirm)}</p>}
           {yourWords > 0 && <p className="hint">{yourWordsCount(yourWords)}</p>}
+          {flags > 0 && (
+            <p className="hint">
+              {readerMayAsk(flags)}{' '}
+              <a href={jobFlagsHash(target.id)} aria-label={seeThemLabel}>
+                {SEE_THEM}
+              </a>
+            </p>
+          )}
           {s.dropped !== null && s.dropped > 0 && <p className="hint">{droppedLines(s.dropped)}</p>}
           {s.left.length > 0 && <LeftOutList left={s.left} />}
           {arranged.leftOut.length > 0 && (

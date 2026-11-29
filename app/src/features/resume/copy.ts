@@ -96,3 +96,11 @@ export const PARSER_PREVIEW_HINT = 'The text in both files, line by line, the wa
 
 // Said to screen readers (see ui/Announcer.tsx)
 export const RESUME_WRITTEN = 'Claude has written your resume. Check each line before you send it.'
+
+// Things a reader may ask about, offered while tailoring (PRD 6.5, #206)
+export const readerMayAsk = (n: number) =>
+  n === 1
+    ? 'Your dates have 1 thing a reader may ask about. You decide what, if anything, to say.'
+    : `Your dates have ${n} things a reader may ask about. You decide what, if anything, to say.`
+export const SEE_THEM = 'See them'
+export const seeThemLabel = 'See the things a reader may ask about, in this job’s conversation'

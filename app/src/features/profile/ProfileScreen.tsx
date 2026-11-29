@@ -23,6 +23,7 @@ import { EditsPanel } from '../linkedin'
 import { AnswersPanel } from '../fit'
 import { AddSource } from './AddSource'
 import { Contacts } from './Contacts'
+import { CareerBreaks } from './CareerBreaks'
 import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { RecordEditor } from './RecordEditor'
@@ -126,6 +127,7 @@ export function ProfileScreen({
   pause,
   add,
   hand,
+  addBreak = false,
   bridge
 }: {
   repo: Repo
@@ -137,6 +139,8 @@ export function ProfileScreen({
   bridge?: { id: string; for?: string }
   /** Open "Add by hand", empty. */
   hand?: boolean
+  /** Open "Add a career break" (from Things a reader may ask about). */
+  addBreak?: boolean
 }) {
   const [store] = useState(() => createProfileStore(repo, rt, { pause }))
   // Words to start "Add by hand" with: from a resume line or a fact the checks left out.
@@ -444,6 +448,14 @@ export function ProfileScreen({
       )}
 
       <AnswersPanel repo={repo} records={s.records} />
+      <CareerBreaks
+        breaks={s.breaks}
+        busy={s.busy}
+        startAdding={addBreak}
+        onSave={s.saveBreak}
+        onRemove={s.removeBreak}
+        onPutBack={s.putBackBreak}
+      />
       <Contacts
         contacts={s.contacts}
         busy={s.busy}

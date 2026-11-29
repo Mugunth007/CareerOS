@@ -20,6 +20,7 @@ async function snapshot(repo: Repo): Promise<Backup> {
   }
   const prefs = await repo.meta.get<Backup['prefs']>('prefs')
   const contacts = await repo.contacts.all()
+  const careerBreaks = await repo.careerBreaks.all()
   const keptPlans = await repo.keptPlans.all()
   return {
     app: 'careeros',
@@ -38,6 +39,7 @@ async function snapshot(repo: Repo): Promise<Backup> {
     ...(conversations.length ? { conversations } : {}),
     ...(prefs ? { prefs } : {}),
     ...(contacts.length ? { contacts } : {}),
+    ...(careerBreaks.length ? { careerBreaks } : {}),
     ...(keptPlans.length ? { keptPlans } : {})
   }
 }
@@ -85,6 +87,7 @@ async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, to
   const extra = [d.direction, d.linkedin, d.linkedinEdits, d.eligibility, d.setup, d.prefs].filter(Boolean).length
   const conversations = d.conversations ?? []
   const contacts = d.contacts ?? []
+  const careerBreaks = d.careerBreaks ?? []
   const keptPlans = d.keptPlans ?? []
   const writes =
     d.sources.length +
@@ -94,6 +97,7 @@ async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, to
     d.resumes.length +
     conversations.length +
     contacts.length +
+    careerBreaks.length +
     keptPlans.length +
     extra
   let wiped = 0
@@ -117,6 +121,7 @@ async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, to
   if (d.eligibility) await step(repo.meta.put('eligibility', d.eligibility))
   if (d.setup) await step(repo.meta.put(SETUP_ID, { id: SETUP_ID, dismissed: d.setup.dismissed }))
   for (const c of contacts) await step(repo.contacts.put(c))
+  for (const b of careerBreaks) await step(repo.careerBreaks.put(b))
   for (const c of conversations) await step(repo.chats.save(c))
   for (const k of keptPlans) await step(repo.keptPlans.put(k))
   if (d.prefs) await step(repo.setPrefs(d.prefs))

@@ -206,6 +206,8 @@ export interface ChatOptions {
   fitOnOpen?: boolean
   /** With `job`: draft a follow-up once it is open, as "Draft a follow-up" does. */
   followUpOnOpen?: boolean
+  /** With `job`: show Things a reader may ask about once it is open. */
+  flagsOnOpen?: boolean
   /** Today, for counting years from dates. */
   today?: () => Date
 }
@@ -606,6 +608,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             set({ loaded: true, loadError: false })
             if (opts.fitOnOpen && get().saved) void get().readFit(opts.job)
             else if (opts.followUpOnOpen && get().saved) void get().ask('draft-follow-up')
+            else if (opts.flagsOnOpen && get().saved) void get().ask('see-flags')
             return
           }
           const stored = id ? await repo.chats.get(id) : null

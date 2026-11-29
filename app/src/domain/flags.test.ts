@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Rec } from '../../model/types'
+import type { Rec } from '../model/types'
 import { recruiterFlags } from './flags'
 
 const TODAY = new Date('2026-11-28T12:00:00')

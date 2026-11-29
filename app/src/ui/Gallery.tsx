@@ -1284,6 +1284,76 @@ export function Gallery() {
               />
             </EntryList>
           </Demo>
+          <Demo title="Career break" wide>
+            <Card title="Career breaks" titleAs="h4" actions={<Button>Add a career break</Button>}>
+              <p className="gallery-note">
+                Dates and a label. A note you add stays here: it never goes into a resume, a draft or what Claude reads
+                unless you put it there yourself.
+              </p>
+              <Rows label="Career breaks">
+                <Row
+                  label="Caring for someone"
+                  trailing={
+                    <>
+                      <Button size="sm">Edit</Button>
+                      <Button size="sm" variant="ghost">
+                        Remove
+                      </Button>
+                    </>
+                  }
+                >
+                  2019-04 to 2025-01 · Private note: Looked after my mother.
+                </Row>
+                <Row
+                  label="Personal reasons"
+                  trailing={
+                    <>
+                      <Button size="sm">Edit</Button>
+                      <Button size="sm" variant="ghost">
+                        Remove
+                      </Button>
+                    </>
+                  }
+                >
+                  2016-02 to 2016-11
+                </Row>
+              </Rows>
+              <div className="gallery-row">
+                <Field label="From" value="2019-04" onChange={() => {}} />
+                <Field label="To (or present)" value="2025-01" onChange={() => {}} />
+                <Select
+                  label="Label"
+                  value="Caring for someone"
+                  options={['Personal reasons', 'Caring for someone', 'Health', 'Study', 'Relocation', 'Other']}
+                  onChange={() => {}}
+                />
+              </div>
+            </Card>
+          </Demo>
+          <Demo title="Things a reader may ask about" wide>
+            <Card
+              kind="Things a reader may ask about"
+              title="2 things in your dates a reader may ask about"
+              reassure="Many people have dates like these. You decide what, if anything, to say about them."
+            >
+              <p className="gallery-note">Shown only when you ask, or when you tailor a resume.</p>
+              <Rows label="Things a reader may ask about">
+                <Row
+                  label="A break of 5 years 9 months, after Finance Manager at Halden & Co"
+                  trailing={
+                    <>
+                      <Button size="sm">Explain it in my own words</Button>
+                      <Button size="sm">Add a career break</Button>
+                    </>
+                  }
+                />
+                <Row
+                  label="Analyst at Brightline, held for 8 months"
+                  trailing={<Button size="sm">Explain it in my own words</Button>}
+                />
+              </Rows>
+            </Card>
+          </Demo>
           <Demo title="Other spellings">
             <Spellings
               title="Other spellings of Tata Consultancy Services"

@@ -39,6 +39,21 @@
   margin-top: var(--space-3);
   color: var(--text);
 }
+.profile-break-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+  color: var(--text);
+}
+.profile-break-form .span2 {
+  grid-column: 1 / -1;
+}
+@media (max-width: 600px) {
+  .profile-break-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .answer-choices {
   margin-top: var(--space-2);
 }
