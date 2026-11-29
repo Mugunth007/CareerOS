@@ -152,7 +152,7 @@ describe('removing a target', () => {
     expect((await repo.fitReads.all()).map((s) => s.id)).toEqual(['fit_1'])
     expect((await repo.resumes.all()).map((s) => s.id)).toEqual(['res_1'])
     expect(screen.queryByText('Globex · GPM')).toBeNull()
-    expect(screen.getByText('Initech · PM')).toBeTruthy()
+    expect(screen.getAllByText('Initech · PM').length).toBeGreaterThan(0)
   })
 
   it('shows the banner when a remove fails to save', async () => {

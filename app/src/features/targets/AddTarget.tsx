@@ -15,7 +15,8 @@ import {
   READ_JOB_LINK,
   READ_PASTED,
   ROLE,
-  SAVE_JOB
+  SAVE_JOB,
+  OTHER_WAYS
 } from './copy'
 
 /** Add a job by link or pasted text. When Claude cannot read it, a short form asks for company and role. */
@@ -67,17 +68,23 @@ export function AddTarget({
         </Button>
         {reading && <span className="hint">{READING}</span>}
       </div>
-      <TextArea label={PASTE_POSTING} minRows={3} value={text} onChange={setText} hint={PASTE_POSTING_HINT} />
-      <div className="row-start">
-        <Button
-          disabled={reading || text.trim() === ''}
-          onClick={async () => {
-            if (await onText(text)) setText('')
-          }}
-        >
-          {READ_PASTED}
-        </Button>
-      </div>
+      {/* The link first; pasting the text is the other way (PRD 6.8). */}
+      <details className="other-ways">
+        <summary>{OTHER_WAYS}</summary>
+        <div className="stack-tight">
+          <TextArea label={PASTE_POSTING} minRows={3} value={text} onChange={setText} hint={PASTE_POSTING_HINT} />
+          <div className="row-start">
+            <Button
+              disabled={reading || text.trim() === ''}
+              onClick={async () => {
+                if (await onText(text)) setText('')
+              }}
+            >
+              {READ_PASTED}
+            </Button>
+          </div>
+        </div>
+      </details>
       {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
       {pending && (
         <form

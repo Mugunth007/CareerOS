@@ -153,9 +153,9 @@ describe('getting there', () => {
     const { repo, rt } = await setup()
     render(<TargetsScreen repo={repo} rt={rt} />)
     // The row's title is the link; its chevron opens the inline editor.
-    expect(
-      (await screen.findByRole('link', { name: 'Acme · Senior Product Manager, Payments' })).getAttribute('href')
-    ).toBe('#/targets/tgt_acme')
+    // Both the table row and the card link there.
+    const links = await screen.findAllByRole('link', { name: 'Acme · Senior Product Manager, Payments' })
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['#/targets/tgt_acme', '#/targets/tgt_acme'])
     expect(
       screen.getByRole('button', { name: 'Edit Acme · Senior Product Manager, Payments' }).getAttribute('aria-expanded')
     ).toBe('false')

@@ -122,9 +122,9 @@ describe('shell', () => {
     expect(within(rail).queryByText('Jordan Rivera')).toBeNull()
   })
 
-  it('opens on Today and shows a visible h1 on each screen', async () => {
+  it('opens on Jobs once there is a job (#209), and shows a visible h1 on each screen', async () => {
     await boot((r) => withData(r, { targets: 1 }))
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Today')
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jobs'))
     for (const [hash, h] of [
       ['#/profile', 'Profile'],
       ['#/targets', 'Jobs'],
@@ -142,7 +142,7 @@ describe('shell', () => {
 
   it('moves focus to the screen heading when the route changes', async () => {
     await boot((r) => withData(r, { targets: 1 }))
-    await screen.findByRole('heading', { level: 1, name: 'Today' })
+    await screen.findByRole('heading', { level: 1, name: 'Jobs' })
     act(() => {
       location.hash = '#/settings'
     })

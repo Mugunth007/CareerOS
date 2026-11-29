@@ -65,6 +65,28 @@ export const NONE_HERE_HINT = 'Pick All to see every job.'
 export const NO_JOBS_HINT =
   'Add a link or paste a posting above. Each job gets a tier, a reason, one next step and a status.'
 
+// The Jobs table (PRD 6.8, #209)
+export const JOBS_TABLE = 'Your jobs at a glance'
+export const COLUMNS = ['Job', 'Tier', 'Verdict', 'Top gap', 'Next step', 'Applied', 'Replied', 'Follow-up'] as const
+export const tierShort = (tier: Target['tier']) => TIER_HEADINGS[tier]
+export const NO_VERDICT = 'Not read yet'
+export const NEEDS_OK = 'Needs your OK'
+export const checkFacts = (title: string) =>
+  `The read for ${title} rests on facts that need your OK. Check them in Profile.`
+export const REPLIED_YES = 'Yes'
+export const NOT_YET = 'Not yet'
+export const FOLLOW_UP_DUE = 'Due now'
+export const DETAILS_HEAD = 'Each job, to change its status, dates and tier'
+// Paste many (PRD 6.8)
+export const PASTE_MANY = 'Paste several job links'
+export const PASTE_MANY_HINT = 'One per line, up to 10. Each is read on its own, and you can stop between them.'
+export const READ_ALL = 'Read all (up to 10)'
+export const readingN = (i: number, n: number) => `Reading ${i} of ${n}…`
+export const readDone = (ok: number, n: number) => `Read ${ok} of ${n}. Any that couldn't be read say why above.`
+export const STOP = 'Stop'
+export const NO_LINKS = 'No links found. Paste one link per line.'
+export const OTHER_WAYS = 'Other ways'
+
 // AddTarget
 export const JOB_LINK = 'Add a job link'
 export const JOB_LINK_HINT = "Claude reads the posting in the Claude app's browser. Nothing is written to any site."
