@@ -116,7 +116,7 @@ describe('facts, checks and coaches', () => {
     fireEvent.click(chip)
     expect(opened).toEqual([{ kind: 'fact', id: 'rec_role' }])
     expect(await screen.findByText('Fact rec_role')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Checked against 1 of your facts' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Checked against 1 of your facts, 1 needs your OK' }))
     expect(opened[1]).toMatchObject({ kind: 'panel', title: 'How this was checked' })
   })
 

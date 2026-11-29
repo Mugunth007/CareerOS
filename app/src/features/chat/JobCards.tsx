@@ -20,7 +20,7 @@ import {
   dealBreakerReason
 } from '../messages'
 import type { MessageActions } from './actions'
-import { Chip, gutterId } from './Chip'
+import { Chip, Gutter, numberer } from './Chip'
 import {
   BATCH_KIND,
   CHANGE_ANSWER,
@@ -339,8 +339,8 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
       ) : fit && verdict ? (
         <p>
           <Sentence
-            gutter={rests.length ? rests.map((r) => gutterId(r.id)).join(' ') : GENERAL}
-            checked={rests.length > 0}
+            gutter={rests.length ? <Gutter ids={rests.map((r) => r.id)} num={numberer()} a={a} /> : GENERAL}
+            general={rests.length === 0}
             facts={
               rests.length ? (
                 <>

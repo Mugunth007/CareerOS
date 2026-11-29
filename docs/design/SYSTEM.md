@@ -74,7 +74,7 @@ WCAG 2.2 AA, checked by `tokens.test.ts` in both themes:
 | Buttons, replies | Figtree | 14 | 600 | |
 | Chips, status words, hints, meta, labels | Figtree | `--text-sm` 14 | 400–600 | The size for everything small |
 | Kicker (card kind) | Figtree | `--text-sm` 14, uppercase, `--tracking-label` | 600 | |
-| Fact IDs in the gutter | `--font-mono` | 14 | 500 | Only in "Show checks" |
+| Fact numbers in the gutter | Figtree | `--text-sm` 14 | 600 | Only in "Show checks" |
 
 - **The floor is 13px** (`--text-xs`), kept for rare dense dates and counts. Chips, status words and hints are never below 14px (design decision 6, #189).
 - **Touch targets:** primary controls and icon buttons are 44px (`--target`). On touch screens (`pointer: coarse`), fact chips are 32px tall and menu items 44px.
@@ -137,12 +137,15 @@ Lucide (`lucide-react`), 1.75–2px stroke, sized 14 (inline), 16 (buttons), 20 
 
 These are the patterns that make the PRD's honesty promises (§9) visible. Each is a component in [COMPONENTS.md](COMPONENTS.md).
 
+**The check mark has one meaning: "you confirmed this".** It appears only on a confirmed chip and a confirmed status. Passing the code check is said in words, on the checked line, never with a ✓ (#192).
+
 | Pattern | Looks like | Rule |
 |---|---|---|
 | **Fact chip** | Pill after the sentence. Confirmed: accent wash and a check. Unconfirmed: dashed `--attention-ink` outline and the word "unconfirmed". Rejected: struck through. | Drawn by code from the record. Opens the fact in the canvas. 24px tall at least. |
-| **Check gutter** (Show checks) | Each sentence becomes a row; on the right, the fact IDs it rests on in mono, with a check. "general" for sentences not about the person. | Off by default, remembered per person. |
-| **Checked line** | "Checked against N of your facts", with a check, at the end of a message | Opens the list of facts. |
+| **Check gutter** (Show checks) | Each sentence becomes a row; on the right, a numbered button for each fact it rests on (1, 2, 3 within the message), drawn in the fact's real state: wash for confirmed, dashed apricot for needs your OK, struck through for rejected or removed. "general" for a sentence that rests on no fact, visual only. | Off by default, remembered per person. It changes only what is drawn. No internal IDs. |
+| **Checked line** | "Checked against 4 of your facts, 1 needs your OK" at the end of every message, with no check mark | Opens the list of facts. Always shown, with the gutter on or off. |
 | **Left-out line** | Rose wash, "I left out a sentence that wasn't backed by your facts" | Expands to the rule that failed, never the sentence. |
+| **General advice** | A sentence that rests on no fact, in `--text-2` ink | Never carries a check. Not a claim about the person. |
 | **Pasted block** | Grey quoted block with a label, not a blue bubble | Pasted text is material, not the person's own words. |
 | **Confirm this first** | Dashed apricot block in place of a draft sentence | Copy stays off until it is confirmed or left out. |
 | **Deal-breakers first** | Rows above the verdict, each with Met or Not met in words | A failed one means Skip. |

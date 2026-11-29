@@ -9,33 +9,34 @@ import './Checks.css'
  */
 
 /**
- * One checked sentence. Inline normally; when an ancestor has data-checks="on" it becomes a row with a mono
- * gutter on the right naming the facts it rests on (or "general"). Sentences in a paragraph are separated by a
- * space drawn in CSS, so callers place them side by side.
+ * One checked sentence. Inline normally; when an ancestor has data-checks="on" it becomes a row with a gutter on
+ * the right. The gutter numbers the facts the sentence rests on (see FactNumber), so a reader can look each one up.
+ * A general sentence rests on no fact: it is drawn in the general-advice style, never carries a check, and its
+ * gutter word is visual only, so a screen reader doesn't hear "general" after every sentence.
+ * Sentences in a paragraph are separated by a space drawn in CSS, so callers place them side by side.
  */
 export function Sentence({
   children,
   facts,
   gutter,
-  checked
+  general
 }: {
   children: ReactNode
   /** Fact chips that follow the text. */
   facts?: ReactNode
-  /** What the gutter says: the fact IDs, or a word such as "general". */
+  /** The gutter: FactNumber buttons for the facts, or a word such as "general". */
   gutter: ReactNode
-  /** Shows a check in the gutter: the sentence passed the check against the facts named there. */
-  checked?: boolean
+  /** The sentence rests on no fact: general advice, not a claim about the person. */
+  general?: boolean
 }) {
   return (
-    <span className="ui-sentence">
+    <span className={`ui-sentence${general ? ' general' : ''}`}>
       <span className="ui-sentence-text">
         {children}
         {facts && <> {facts}</>}
       </span>
-      <span className="ui-sentence-gutter">
-        {checked && <Check size={12} aria-hidden />}
-        <span>{gutter}</span>
+      <span className="ui-sentence-gutter" aria-hidden={general || undefined}>
+        {gutter}
       </span>
     </span>
   )
@@ -85,11 +86,37 @@ export function FactStatus({ state, children }: { state: 'confirmed' | 'unconfir
   )
 }
 
-/** "Checked against N of your facts" at the end of a message: opens the list of facts. */
+/**
+ * A fact's number in the Show checks gutter, drawn in the fact's real state: confirmed is the coach wash,
+ * needs-your-OK is the dashed attention outline, rejected or removed is struck through. Pressing opens the fact.
+ * Numbers run 1, 2, 3 within one message, so they can be read aloud and looked up.
+ */
+export function FactNumber({
+  n,
+  state,
+  name,
+  onOpen
+}: {
+  n: number
+  state: FactState
+  /** The accessible name: the fact, its state and what pressing does. */
+  name: string
+  onOpen: () => void
+}) {
+  return (
+    <button type="button" className={`ui-fact-num ${state}`} data-state={state} aria-label={name} onClick={onOpen}>
+      {n}
+    </button>
+  )
+}
+
+/**
+ * "Checked against 4 of your facts, 1 needs your OK" at the end of a message: opens the list of facts.
+ * It carries no check mark: a check means only "you confirmed this", on a chip (#192).
+ */
 export function CheckedLine({ children, onOpen }: { children: ReactNode; onOpen: () => void }) {
   return (
     <button type="button" className="ui-checked" onClick={onOpen}>
-      <Check size={14} aria-hidden />
       <span>{children}</span>
     </button>
   )
