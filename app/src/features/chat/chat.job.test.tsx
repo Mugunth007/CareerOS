@@ -230,18 +230,22 @@ describe('reading a job in a conversation', () => {
     expect(await jobConvs(repo)).toHaveLength(1)
   })
 
-  it('reads several links one at a time, each job its own card, with a Batch progress card at the end', async () => {
+  it('reads several links one at a time, each job its own card, with a Batch summary at the end', async () => {
     await boot('#/c/new')
     await screen.findByRole('log', { name: 'Conversation' })
     send(`${ACME_URL}\n${GLOBEX_URL}\nhttps://nowhere.example.test/1`)
     expect(await within(log()).findByText("Those are 3 links. I won't open any of them until you say so.")).toBeTruthy()
     fireEvent.click(within(log()).getByRole('button', { name: 'Read all (up to 10)' }))
-    const batch = await waitFor(() => lastCard('Batch progress'))
+    const batch = await waitFor(() => lastCard('Batch summary'))
     expect(within(batch).getByRole('heading', { name: '2 of 3 read as jobs' })).toBeTruthy()
     expect(within(batch).getByText('1 couldn’t be read; the reason is above.')).toBeTruthy()
     expect(card('Job')).toHaveLength(2)
-    // Each job's card opens its own conversation.
-    fireEvent.click(within(batch).getAllByRole('button', { name: /^Talk about this job: / })[1])
+    // Neither job's deal-breakers are answered yet, so both wait on a question, each with its next step.
+    const waiting = within(batch).getByRole('list', { name: 'Questions to answer first' })
+    expect(within(waiting).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(waiting).getAllByText('Next:')).toHaveLength(2)
+    // Open takes each job to its own conversation.
+    fireEvent.click(within(batch).getAllByRole('button', { name: /^Open / })[1])
     await screen.findByRole('heading', { level: 1, name: 'Acme · Senior Product Manager, Payments' })
   })
 })

@@ -33,7 +33,6 @@ import {
   FIT_KIND,
   GAPS,
   GENERAL,
-  JOBS_READ,
   JOB_GONE,
   JOB_KIND,
   MUST_HAVES,
@@ -75,7 +74,13 @@ import {
   SPONSORSHIP,
   changeAnswerTo,
   questionsTitle,
-  stillCare
+  stillCare,
+  BATCH_GROUPS,
+  BATCH_REASSURE,
+  NEXT_LEAD,
+  TOP_GAP,
+  jobsGone,
+  openJobIn
 } from './copy'
 import { nextStepOf, readRestsOn } from './job'
 
@@ -523,39 +528,83 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
   )
 }
 
-/** Several links read as jobs: how many were read, each one's own conversation, and what Stop left unread. */
+type Group = keyof typeof BATCH_GROUPS
+const ORDER: Group[] = ['apply', 'apply-with-referral', 'skip', 'questions', 'unread']
+
+/**
+ * The Batch summary (PRD 6.5): every job a batch read, sorted Apply, Apply with a referral, Skip, then those waiting on
+ * a question or a fit read, each with its verdict, top gap and next step, drawn live. The skip line shows once, by the
+ * Skips. Shown after every batch, a stopped one too, with what was not read.
+ */
 export function BatchCard({
+  msg,
   card,
   a
 }: {
+  msg: Message
   card: { total: number; tried: number; targetIds: Id[]; stopped?: boolean }
   a: MessageActions
 }) {
   const notRead = card.tried - card.targetIds.length
   const left = card.total - card.tried
+  const rows = card.targetIds.map((id) => {
+    const t = a.targets.get(id)
+    if (!t) return { id, group: null, t: null }
+    const v = verdictOf(t, a)
+    const fit = a.fits.get(id) ?? null
+    const group: Group = v.verdict ?? (v.unknown || fit?.asks?.length ? 'questions' : 'unread')
+    const gap = v.failed
+      ? undefined
+      : fit?.gaps.map((g) => t.requirements.find((r) => r.id === g)).find((r) => r && !mayNotBeNeeded(r))
+    return { id, group, t, v, gap, next: nextStepOf(t, v, fit, { contacts: a.contacts, today: a.today }).text }
+  })
+  const gone = rows.filter((r) => !r.t)
   return (
-    <Card kind={BATCH_KIND} title={batchTitle(card.targetIds.length, card.total)}>
-      {card.targetIds.length > 0 && (
-        <Rows label={JOBS_READ}>
-          {card.targetIds.map((id) => {
-            const t = a.targets.get(id)
-            const title = t ? titleOf(t) : JOB_GONE
-            return (
-              <Row
-                key={id}
-                label={title}
-                trailing={
-                  t ? (
-                    <Button size="sm" aria-label={talkAbout(title)} onClick={() => a.onTalk(id)}>
-                      {TALK_ABOUT}
-                    </Button>
-                  ) : undefined
-                }
-              />
-            )
-          })}
-        </Rows>
-      )}
+    <Card
+      kind={BATCH_KIND}
+      title={batchTitle(card.targetIds.length, card.total)}
+      reassure={card.targetIds.length ? BATCH_REASSURE : undefined}
+    >
+      {ORDER.map((g) => {
+        const these = rows.filter((r) => r.group === g)
+        if (!these.length) return null
+        return (
+          <section key={g} className="chat-fit-part" aria-label={BATCH_GROUPS[g]}>
+            <h4>{BATCH_GROUPS[g]}</h4>
+            {g === 'skip' && <SkipLine employer={false} first={a.firstSkip === `${msg.id}:batch`} />}
+            <Rows label={BATCH_GROUPS[g]}>
+              {these.map((r) => {
+                const title = titleOf(r.t!)
+                return (
+                  <Row
+                    key={r.id}
+                    label={title}
+                    trailing={
+                      <Button size="sm" aria-label={openJobIn(title)} onClick={() => a.onTalk(r.id)}>
+                        {OPEN}
+                      </Button>
+                    }
+                  >
+                    {r.v?.failed ? (
+                      <span className="chat-batch-line">{dealBreakerReason(r.v.failed)}</span>
+                    ) : (
+                      r.gap && (
+                        <span className="chat-batch-line">
+                          <strong>{TOP_GAP}</strong> {r.gap.text}
+                        </span>
+                      )
+                    )}
+                    <span className="chat-batch-line">
+                      <strong>{NEXT_LEAD}</strong> {r.next}
+                    </span>
+                  </Row>
+                )
+              })}
+            </Rows>
+          </section>
+        )
+      })}
+      {gone.length > 0 && <p className="chat-meta">{jobsGone(gone.length)}</p>}
       {notRead > 0 && <p className="chat-meta">{batchNotRead(notRead)}</p>}
       {card.stopped && left > 0 && <p className="chat-meta">{batchLeft(left)}</p>}
     </Card>

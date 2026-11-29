@@ -393,3 +393,9 @@
 .chat-why-skip p {
   margin: var(--space-2) 0 0;
 }
+
+/* The Batch summary: each job's top gap and next step, one line each (#205). */
+.chat-batch-line {
+  display: block;
+  color: var(--text-2);
+}

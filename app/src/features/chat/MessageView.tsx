@@ -132,7 +132,7 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
         case 'questions':
           return <QuestionsCard msg={msg} card={card} a={a} />
         case 'batch':
-          return <BatchCard card={card} a={a} />
+          return <BatchCard msg={msg} card={card} a={a} />
         case 'handover':
           return <HandoverCard msg={msg} card={card} a={a} />
         case 'gaps':
