@@ -196,6 +196,7 @@ What a screen reader hears, and when, is the contract in [docs/specs/accessibili
 - WCAG 2.2 AA. Contrast is tested (section 2).
 - **Targets:** 44px for primary controls (buttons, replies, the composer, rail items). Inline controls (fact chips, the checked line) are at least 24px.
 - **Dashed means one thing:** a fact that needs the person's OK (the unconfirmed chip and status, and "Confirm this first"), always in `--attention-ink`. Replies, suggestions, the coach picker, empty states, editable drafts, drop zones and dividers use solid lines or a wash. `scripts/check-css.mjs` fails on any other dashed line (#191).
+- **Undo lasts.** A toast with Undo has no timer: it stays until the person's next action somewhere else (a click, a tap, a key other than Tab), and a newer Undo replaces it. Plain toasts go after four seconds and wait while the pointer or focus is on them. Each Undo says where else the change can be made (#197).
 - **Focus:** a 2px `--accent` ring, offset 2px, on every focusable thing, including fields, selects, text areas and the composer (which carries the ring for its text box). Never removed, and never replaced by a border change or a soft wash (#190).
 - **The conversation** is a `role="log"` with `aria-live="polite"`; a status line is `role="status"`.
 - **Menus** (coach picker) are `role="menu"`, opened by click or `@`, closed by Escape, arrow keys move.

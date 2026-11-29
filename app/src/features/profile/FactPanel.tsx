@@ -9,6 +9,7 @@ import { REVIEW_TONE, REVIEW_WORDS } from '../messages'
 import { SaveError } from '../SaveError'
 import {
   BRING_BACK,
+  UNCONFIRM,
   CONFIRM,
   EDIT,
   FACT_GONE,
@@ -95,6 +96,11 @@ export function FactPanel({ repo, rt, id }: { repo: Repo; rt: Runtime; id: Id })
           {review !== 'rejected' && (
             <Button ref={editRef} disabled={s.busy} aria-label={editLabel(who)} onClick={() => setEditing(true)}>
               {EDIT}
+            </Button>
+          )}
+          {review === 'confirmed' && (
+            <Button disabled={s.busy} onClick={() => void s.restore([{ id: rec.id, review: 'unreviewed' }])}>
+              {UNCONFIRM}
             </Button>
           )}
           {review === 'rejected' ? (

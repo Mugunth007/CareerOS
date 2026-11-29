@@ -79,6 +79,8 @@ export const rejectedToast = (who: string) => `Rejected ${who}`
 export const rejectedList = (n: number) => `Rejected (${n})`
 export const REJECTED_HINT = 'Facts you rejected are not used anywhere. Bring one back if you rejected it by mistake.'
 export const BRING_BACK = 'Bring back'
+/** On a confirmed fact: take the confirmation back, so it needs the person's OK again (#197). */
+export const UNCONFIRM = 'Mark as needing my OK'
 export const bringBackLabel = (who: string) => `Bring back ${who}`
 export const addByHandLabel = (words: string) => `Add by hand: ${words}`
 export const SHOW_LEFT_OUT = 'Show what was left out'

@@ -236,6 +236,17 @@ describe('Facts found', () => {
     expect(opened).toContainEqual({ kind: 'fact', id: role.id })
   })
 
+  it('confirming in the conversation offers Undo, which puts the fact back to need the person’s OK', async () => {
+    const { repo, card } = await read()
+    const role = (await repo.records.all()).find((r) => r.kind === 'position' && r.title.includes('Monetization'))!
+    fireEvent.click(
+      within(card).getByRole('button', { name: 'Confirm Senior Product Manager, Monetization at Northwind Labs' })
+    )
+    expect(await screen.findByText(/You can change this later on Profile\./)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(async () => expect((await repo.records.get(role.id))?.prov.review).toBe('unreviewed'))
+  })
+
   it('Reject collapses the fact into "Rejected (1) · Undo", and Undo brings it back unconfirmed', async () => {
     const { repo, card } = await read()
     const skill = (await repo.records.all()).find((r) => r.kind === 'skill')!

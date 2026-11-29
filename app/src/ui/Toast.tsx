@@ -18,13 +18,20 @@ const subscribe = (l: () => void) => {
 }
 const snapshot = () => items
 
-/** Shows a message for four seconds, or ten when it has an action. It waits while the pointer or focus is on it. */
+/**
+ * Shows a message. A plain message goes after four seconds, waiting while the pointer or focus is on it. A message
+ * with an action (Undo) has no timer: it stays until the person's next action anywhere else, so someone who reads
+ * slowly or listens to a screen reader never misses it (#197). A newer Undo replaces an older one.
+ */
 function show(message: string, action?: ToastAction) {
   const el = document.activeElement
   const from = action && el instanceof HTMLElement && el !== document.body ? el : undefined
-  items = [...items, { id: ++seq, message, ...(action ? { action, from } : {}), ms: action ? 10000 : 4000 }]
+  if (action) items = items.filter((i) => !i.action)
+  items = [...items, { id: ++seq, message, ...(action ? { action, from } : {}), ms: action ? Infinity : 4000 }]
   emit()
 }
+/** Keys that are not an action: moving focus, or a modifier on its own. */
+const NOT_AN_ACTION = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'])
 function dismiss(id: number) {
   items = items.filter((i) => i.id !== id)
   emit()
@@ -44,6 +51,7 @@ function ToastItem({ item }: { item: Item }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const run = () => {
     clearTimeout(timer.current)
+    if (left.current === Infinity) return
     since.current = Date.now()
     timer.current = setTimeout(() => dismiss(item.id), left.current)
   }
@@ -61,12 +69,33 @@ function ToastItem({ item }: { item: Item }) {
     run()
     return () => clearTimeout(timer.current)
   }, [item.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // An Undo stays until the person does something else: a click, a tap or a key outside the toast. Listening starts
+  // on the next turn, so the click that made the toast doesn't dismiss it.
+  const self = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!item.action) return
+    const next = (e: Event) => {
+      if (self.current?.contains(e.target as Node)) return
+      if (e instanceof KeyboardEvent && NOT_AN_ACTION.has(e.key)) return
+      dismiss(item.id)
+    }
+    const t = setTimeout(() => {
+      document.addEventListener('pointerdown', next, true)
+      document.addEventListener('keydown', next, true)
+    }, 0)
+    return () => {
+      clearTimeout(t)
+      document.removeEventListener('pointerdown', next, true)
+      document.removeEventListener('keydown', next, true)
+    }
+  }, [item.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const on = (which: typeof hover, value: boolean) => {
     which.current = value
     update()
   }
   return (
     <div
+      ref={self}
       className="toast"
       onMouseEnter={() => on(hover, true)}
       onMouseLeave={() => on(hover, false)}
