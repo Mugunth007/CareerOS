@@ -169,6 +169,9 @@ export const REJECT = 'Reject'
 export const EDIT = 'Edit'
 export const CONFIRM_GROUP = 'Confirm group'
 export const UNDO = 'Undo'
+/** After confirming in the conversation: what was confirmed, and where else it can be changed. */
+export const confirmedInChat = (n: number, label?: string) =>
+  (n === 1 && label ? `Confirmed ${label}.` : `Confirmed ${n} facts.`) + ' You can change this later on Profile.'
 export const CONFIRMED_WORD = 'Confirmed'
 export const UNCONFIRMED_WORD = 'Needs your OK'
 export const ALL_CONFIRMED = 'All confirmed'

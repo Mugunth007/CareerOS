@@ -93,7 +93,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 | `Redline` | A changed line, with insertions and deletions. Added and removed words carry hidden "[added: …]" and "[removed: …]" for screen readers (`addedLabel`, `removedLabel`). |
 | `Banner` | An in-page notice (`role="note"`, or `alert` for an error). |
 | `Stepper` | Progress through numbered steps. |
-| `ToastHost`, `useToast` | A short message that goes away. |
+| `ToastHost`, `useToast` | A short message that goes away. A plain one after four seconds; one with an action (Undo) only at the person's next action elsewhere. A newer Undo replaces an older one. |
 | `Announcer`, `announce` | Polite screen reader announcements. |
 
 ## Extending

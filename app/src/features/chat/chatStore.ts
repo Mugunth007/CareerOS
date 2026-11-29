@@ -135,9 +135,9 @@ export interface ChatState extends AsyncSlice {
   rename(title: string): Promise<boolean>
   setShowChecks(on: boolean): Promise<void>
   /** Facts found: confirm, reject, or bring back rejected facts (as unconfirmed). They save as on Profile. */
-  confirmFacts(ids: Id[]): Promise<void>
-  rejectFact(id: Id): Promise<void>
-  bringBack(ids: Id[]): Promise<void>
+  confirmFacts(ids: Id[]): Promise<boolean>
+  rejectFact(id: Id): Promise<boolean>
+  bringBack(ids: Id[]): Promise<boolean>
   /** Ticks or unticks an item of the First-week plan in this message; the tick is saved with the conversation. */
   setPlanItem(messageId: Id, item: FirstWeekItem, done: boolean): Promise<void>
   /** "I'm safe": the support card in this message folds away; its lines stay reachable. */
@@ -342,9 +342,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     }
 
     /** Writes to the records, then reads them again so every chip and card shows what is stored. */
-    async function review(fn: () => Promise<void>) {
-      await runSave(ctx, fn)
+    async function review(fn: () => Promise<void>): Promise<boolean> {
+      const ok = await runSave(ctx, fn)
       await get().reloadRecords()
+      return ok
     }
 
     async function commit(next: Conversation): Promise<boolean> {

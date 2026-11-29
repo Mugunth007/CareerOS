@@ -118,19 +118,25 @@ describe('Toast timing', () => {
     wait(200)
     expect(toast()).toBeNull()
   })
-  it('waits while focus is inside it, and the pointer leaving does not start it again', () => {
+  it('keeps an Undo with no timer, until the person does something else', () => {
     show(true)
     const undo = screen.getByRole('button', { name: 'Undo' })
-    fireEvent.mouseEnter(toast()!)
-    fireEvent.focus(undo)
-    fireEvent.mouseLeave(toast()!)
-    wait(60_000)
+    wait(10 * 60_000)
     expect(toast()).not.toBeNull()
-    fireEvent.blur(undo, { relatedTarget: document.body })
-    wait(9900)
+    // Moving focus with Tab, or acting inside the toast, is not the next action.
+    fireEvent.keyDown(document, { key: 'Tab' })
+    fireEvent.pointerDown(undo)
     expect(toast()).not.toBeNull()
-    wait(200)
+    // A click or a key anywhere else is.
+    fireEvent.pointerDown(document.body)
     expect(toast()).toBeNull()
+  })
+  it('replaces an older Undo with a newer one', () => {
+    show(true)
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Say' }))
+    })
+    expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(1)
   })
 })
 

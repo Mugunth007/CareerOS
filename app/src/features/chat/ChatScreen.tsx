@@ -10,13 +10,15 @@ import {
   StatusLine,
   Suggestions,
   Switch,
-  focusSoon
+  focusSoon,
+  useToast
 } from '../../ui'
 import type { Repo } from '../../model/repo'
 import type { CoachId, Message, ReplyId } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { chatHash, jobChatHash, navigate, redirect } from '../../router'
 import { titleOf } from '../../domain/targets'
+import { labelOf } from '../../domain/labels'
 import { TargetScreen } from '../fit'
 import { useCanvas } from '../canvas'
 import { LoadFailed } from '../LoadFailed'
@@ -43,6 +45,8 @@ import {
   SHOW_CHECKS,
   START_ONE,
   STOP,
+  UNDO,
+  confirmedInChat,
   SUGGESTIONS
 } from './copy'
 import type { MessageActions } from './actions'
@@ -105,6 +109,7 @@ export function ChatScreen({
   const store = held.store
   const s = useStore(store)
   const canvas = useCanvas()
+  const toast = useToast()
   const [draft, setDraft] = useState('')
   const pasted = useRef<string[]>([])
   const [picker, setPicker] = useState(false)
@@ -192,7 +197,16 @@ export function ChatScreen({
     },
     onAsk: (reply) => void s.ask(reply),
     onGo: navigate,
-    onConfirm: (ids) => void s.confirmFacts(ids),
+    onConfirm: (ids) =>
+      void s.confirmFacts(ids).then((ok) => {
+        // Confirming in the conversation can be undone, and changed later on Profile (#197).
+        const one = ids.length === 1 ? byId.get(ids[0]) : undefined
+        if (ok)
+          toast.show(confirmedInChat(ids.length, one && labelOf(one)), {
+            label: UNDO,
+            run: () => void s.bringBack(ids)
+          })
+      }),
     onReject: (fid) => void s.rejectFact(fid),
     onBringBack: (ids) => void s.bringBack(ids),
     onPlan: (mid, item, done) => void s.setPlanItem(mid, item, done),
