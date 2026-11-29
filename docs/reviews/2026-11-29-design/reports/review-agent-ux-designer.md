@@ -1,0 +1,61 @@
+# Agent UX designer (Mateo Alvarez): review of CareerOS 0.1.4 (2.0 "Coaching room" design)
+
+## Verdict
+I would ship this direction, but not this build. The honesty patterns are the best I've seen in a coaching product: fact chips say their state in words, the left-out line shows which rule failed, the canvas shows the source words, and Copy stays off until each sentence is settled. The gaps are in the mental model and in control. The UI tells people every coach message is Claude when in this build none of it is. The check gutter uses IDs a person can't look up. Confirming facts in chat can't be undone.
+
+Can a tired, anxious person tell at a glance what is confirmed, what is a guess and what to do next? Mostly yes for facts. The dashed apricot "unconfirmed" chip is clear. They can't tell who wrote what. And the gutter's check mark blurs "checked" with "confirmed".
+
+The screen I would redesign first is the **Facts found card**. It is where the person turns guesses into confirmed facts, often in the first hour after a layoff, and it is where the review cost and the missing undo hit hardest.
+
+## What works
+1. **Fact chips carry the state in words.** Unconfirmed is a dashed outline plus "· unconfirmed". Rejected is struck through plus "· rejected". The accessible name says the fact, its state and what pressing does (`app/src/ui/Checks.tsx` FactChip; gallery, Conversation section).
+2. **Nothing is read until the person says so.** I typed a link and got a grey "Pasted link · read only if you choose" block, then "That's a link. I won't open it until you say what it is." with three choices. That is consent shown on screen, not just promised.
+3. **The left-out line shows the rule, never the sentence.** The rose line opens to plain reasons such as "A figure in it isn't in the facts it cited." (`features/chat/copy.ts` RULE_WORDS). This is honest without bringing back the bad claim.
+4. **The canvas fact panel is real provenance.** It shows the state tag, "source says" with the file name, the quote, and Confirm / Edit / Reject / Bring back in place (`features/profile/FactPanel.tsx`).
+5. **Confirm this first in drafts.** A dashed block stands in for the sentence, with "Confirm the fact" and "Leave it out". Copy stays off with "Copy turns on once the sentence is settled." (gallery, Draft message · Referral ask). Of all the patterns, this one respects the person's attention best.
+
+## Findings
+| # | Severity | Area | Finding | Evidence | Recommendation |
+|---|---|---|---|---|---|
+| 1 | Major | Mental model | Every coach's info panel says "This is Claude, following CareerOS's instructions…". In this build, though, every coach message is a fixed template filled by code, and Claude only reads files, links and fits. Nothing on a message says which parts were Claude's and which were code's, so the person's model is wrong from the first message. | `features/chat/copy.ts:17-18` notAPerson; chat.md lines 1, 381 and 456 ("Nothing here is Claude's words"); the info panel opened from "Career coach (i)" on `#/c/conv_start` | **Ideal:** a quiet line in each message's footer: "Written by CareerOS from your facts" or "Claude read this, then code checked it against N facts". **Cheap:** change the info panel copy to say that for now the coach's words are fixed by CareerOS and Claude is used only to read your resume, jobs and fit. |
+| 2 | Major | Provenance (Show checks) | The gutter IDs are the last four characters of internal record IDs (`id.slice(-4).toUpperCase()`). They appear nowhere else: not in the chips, the "Checked against" panel, the fact panel or Profile. The gutter names facts the person can't look up, so it adds noise without adding provenance. | `features/chat/Chip.tsx:14` gutterId; `Panels.tsx` ChecksPanel lists chips, not IDs; FactPanel shows no ID | **Ideal:** each gutter entry is a 24px button that opens the fact, and the same ID shows on the fact panel and on Profile. **Cheap:** number the facts per message (1, 2, 3) and show the same numbers beside the chips in the "Checked against N" panel. |
+| 3 | Major | Mental model | One check glyph means two things. On a confirmed chip it means "you confirmed this". In the gutter and on "Checked against N", it means "passed the claim check", even when the fact is unconfirmed. In the gallery, the sentence resting on an unconfirmed fact shows "✓ F1" in the gutter, the same as a confirmed one. A tired eye reads the check as "confirmed". | Gallery with Show checks on: "✓ F1" beside "Northwind · Kafka migration · unconfirmed"; `ui/Checks.tsx` Sentence (`checked` draws a Check) | **Ideal:** in the gutter, draw each ID in its fact's state (dashed apricot underline for unconfirmed, struck through for rejected), and use the check only for confirmed. **Cheap:** drop the check icon from the gutter and from CheckedLine, and say "Checked against 4 facts, 1 unconfirmed". |
+| 4 | Major | Control / undo | Confirm and "Confirm group" in the Facts found card give no Undo. The fact panel has no way to un-confirm either. Profile shows a "Confirmed n facts" toast with Undo, and PRD principle 4 says every card action shows Undo for 10 seconds. A batch confirm on nine facts in chat is a one-way door. | `features/chat/ChatScreen.tsx:190` (`onConfirm` with no toast); `features/profile/copy.ts` confirmedToast + UNDO, used in ProfileScreen; PRD v2 §5.4 | **Cheap:** reuse Profile's confirmed toast with Undo in chat. **Ideal:** add "Mark unconfirmed" in the fact panel as well, so the change can be reversed later, not just within 10 seconds. |
+| 5 | Major | Confirm cost | The card says "2 reworded by Claude: compare each with its source words and confirm them one by one", but no row says which facts were reworded. The person has to diff every row by eye. Reworded facts are exactly where Claude's judgment entered. | `features/chat/Cards.tsx:146,168` (count only); FactRow renders the label and quote the same way for every fact | **Ideal:** on reworded rows, show the fact over its quote with the existing `Redline` word diff, so the change is visible in one glance. **Cheap:** a "Reworded" tag (Tag tone `marker`) on those rows, sorted to the top of the group. |
+| 6 | Major | Errors | Chat errors are plain coach bubbles with no Retry. On "Read this job" I got "…You can paste the page text instead." but the only button was "Open Jobs", which does not match the advice. Chat copy has no Retry string at all, while PRD §6.4 calls for an error card with Retry. | Screen: `#/c/conv_start` after "Read this job"; `features/messages.ts:22`; grep of `features/chat/copy.ts` for "retry" finds nothing | **Cheap:** add replies "Paste the text instead" (focuses the composer) and "Try again". **Ideal:** an error card in `--problem-wash` that says what happened, why and the next step, with Retry, as the PRD describes. |
+| 7 | Major | Guided vs free | The composer placeholder "Ask about a job, a skill or your next step" invites exactly what gets "I can't answer open questions yet". I asked "Should I take a contract role while I look?" and hit that wall. Anxious people type questions; the wall feels like being dismissed. | Screen `#/c/conv_start`; `chat.md` "How the coach answers" | **Cheap:** placeholder "Paste a job link or text, or pick a reply above", plus a one-line hint: "Open questions arrive in a later update." **Ideal:** when the person types a question, show that hint under the composer before they send it. |
+| 8 | Minor | Control | Older quick replies stay live after the conversation moves on. After three turns, "Add my resume" appeared twice and three sets of replies were all clickable at once. The person can't tell which question is current. | Screen `#/c/conv_start` after typing a question and a link | Lock or fade (`aria-disabled`, kept readable) the replies of every coach message except the latest. |
+| 9 | Minor | Waiting | The Stop control in the status line uses an outline `Square` icon, which reads as an unticked checkbox in an app full of checklists. | `ui/StatusLine.tsx` (`<Square size={12}/>`); gallery at phone width | Fill the square (`fill="currentColor"`) or drop the icon and keep the word "Stop". |
+| 10 | Minor | Waiting | While a read runs, the composer is locked ("nothing new can be sent"), and the status line gives no sense of how long it takes or what the person can do meanwhile. *Assumption:* a resume read takes tens of seconds in the desktop app. | `chat.md` "The composer"; `ui/StatusLine.tsx` | **Cheap:** after 10 seconds, add "This can take up to a minute. You can look at Profile meanwhile; it keeps reading here." **Ideal:** a step counter ("Step 2 of 3: checking facts") and leaving the screen without stopping the read. |
+| 11 | Minor | Density, phone | At phone width the gutter takes an 84px column of hex IDs out of a narrow bubble. With Show checks off, the unconfirmed chip wraps so "· unconfirmed" floats away from its label. | `ui/Checks.css:39-44`; gallery at 375px | Under 768px, put the gutter on its own line under the sentence, and keep the chip's word attached to its label (`white-space: nowrap` on the word). |
+| 12 | Idea | Mental model | "See a sample first" lands on the 1.x report page (`#/sample`). That page shows none of the 2.0 language: no chips, no gutter, no Confirm this first. The best moment to teach the model goes unused. | Screen `#/sample` | **Ideal:** a read-only sample conversation with Jordan Rivera. **Cheap:** a short "How to read a coach's message" strip on the sample page, built from the gallery's chip, left-out line and checked-line components. |
+
+## Missing for someone like me
+1. **A per-message answer to "who wrote this".** It would draw a line between code templates, Claude's reads and the person's own words (finding 1).
+2. **Undo on confirmation in chat,** and a way to un-confirm later (finding 4).
+3. **A gutter I can act on.** IDs should open the fact, and its marks should show the fact's state, not only that the check passed (findings 2 and 3).
+4. **Error cards with Retry and a next step that matches the advice** (finding 6).
+5. **Honest waiting:** how long it takes and what to do meanwhile (finding 10).
+
+**The Facts found redesign I'd hand a developer:**
+- Sort rows that need judgment first: reworded, then unconfirmed, then confirmed. Collapse confirmed rows to one line.
+- On each reworded row, show the fact over its quote as a `Redline` diff.
+- Pin the "Confirm group (n in the source's own words)" button at the top of the group. It shows a toast with Undo, and its count excludes reworded facts.
+- At the bottom: "n left. You can confirm these later on Profile."
+
+## Questions for the owner
+1. Until the coach runtime ships, should coach messages say they come from CareerOS templates, or do you want the "This is Claude" framing kept for when the runtime lands?
+2. Should facts get a short, stable, human ID that shows the same on Profile, the fact panel and the gutter? Or should the gutter use the chip labels and have no IDs?
+3. Is undo on confirmation enough as a 10-second toast, or should "Mark unconfirmed" exist in the fact panel permanently?
+
+## How I reviewed
+- **Read:** `docs/reviews/PROTOCOL.md`, `docs/design/SYSTEM.md`, `docs/design/COMPONENTS.md`, `docs/specs/chat.md`, and the PRD v2 (§5–6.5) from `origin/docs/154-v2-prd`. I grepped the prototype's gutter code. I also read `ui/Checks.tsx`, `ui/StatusLine.tsx`, `ui/Checks.css`, `features/chat/{Chip,MessageView,Cards,Panels,ChatScreen,copy}.ts(x)` and `features/profile/{FactPanel.tsx,copy.ts}`, and checked the open issues.
+- **Ran, in my own tab (tab-5) on the existing dev server:**
+  - `#/c/new`
+  - `#/start`: picked "Just laid off", typed an open question, typed a link, then "Read this job", which hit the link error in this environment
+  - the coach info canvas
+  - `#/sample`
+  - `#/gallery`, with Show checks on and off, at desktop and 375px, then reset to desktop
+- **This left data in the shared local store:** my session saved a Getting started conversation (`conv_start`) with those messages. I did not add facts or jobs.
+- **Judged on paper only:** the resume read, the Facts found card, the fit read, drafts and the gutter on real records. There was no seeded Claude, so I used the gallery, the spec and the code for those.
+- I did not read `my-trial/`.
