@@ -1,9 +1,11 @@
 import type { ButtonHTMLAttributes, Ref } from 'react'
+import './coach.css'
 import './Button.css'
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'ghost' | 'danger'
-  size?: 'lg'
+  /** lg is 44px, for the main action on a screen; sm is 32px, for inline row actions only. */
+  size?: 'lg' | 'sm'
   /** React 19 passes a ref to a function component as a prop. */
   ref?: Ref<HTMLButtonElement>
 }

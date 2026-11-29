@@ -1,0 +1,25 @@
+.ui-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+.ui-page-header-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.ui-page-header-title {
+  margin: 0;
+  font-size: var(--text-3xl);
+  line-height: var(--leading-tight);
+}
+.ui-page-header p {
+  margin: 6px 0 0;
+  max-width: 60ch;
+  color: var(--text-2);
+}
+@media (max-width: 767px) {
+  .ui-page-header-title {
+    font-size: var(--text-2xl);
+  }
+}

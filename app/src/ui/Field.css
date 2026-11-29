@@ -3,7 +3,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--space-1);
   min-width: 0;
 }
 .field > .label-row {
@@ -14,16 +14,16 @@
 }
 .field label,
 .field .flabel {
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--text-2);
-  font-weight: 500;
+  font-weight: 600;
 }
 .field .meta {
   margin-left: auto;
   display: inline-flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -35,8 +35,9 @@
   background: none;
   padding: 0;
   color: var(--attention-ink);
-  font-size: 12px;
+  font-size: var(--text-xs);
   cursor: pointer;
+  min-height: var(--target-min);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -50,10 +51,13 @@
   width: 100%;
   border: 1px solid var(--control);
   background: var(--surface);
-  border-radius: var(--r-sm);
-  padding: 7px 10px;
+  border-radius: var(--r-md);
+  min-height: var(--target);
+  padding: 10px var(--space-3);
   outline: none;
-  transition: border-color 0.12s, box-shadow 0.12s;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 .input:hover,
 .textarea:hover,
@@ -71,7 +75,7 @@
   color: var(--text-3);
 }
 .hint {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--text-2);
 }
 

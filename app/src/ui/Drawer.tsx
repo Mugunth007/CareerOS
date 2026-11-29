@@ -62,7 +62,7 @@ export function Drawer({
         <div className="drawer-head">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <X size={16} aria-hidden />
+            <X size={20} aria-hidden />
           </button>
         </div>
         <div className="drawer-body">{children}</div>

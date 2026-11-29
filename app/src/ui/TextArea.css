@@ -1,10 +1,10 @@
 .textarea {
   resize: none;
-  line-height: 1.55;
+  line-height: var(--leading);
   overflow: hidden;
 }
 .prose {
   font-family: var(--font-ui);
-  font-size: 16.5px;
-  line-height: 1.55;
+  font-size: var(--text-md);
+  line-height: var(--leading);
 }

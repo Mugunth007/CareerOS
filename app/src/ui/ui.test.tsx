@@ -288,4 +288,11 @@ describe('Gallery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Light' }))
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
   })
+  it('turns the check gutter on with Show checks', () => {
+    render(<Gallery />)
+    const root = document.querySelector('.gallery') as HTMLElement
+    expect(root.getAttribute('data-checks')).toBe('off')
+    fireEvent.click(screen.getByRole('switch', { name: /Show checks/ }))
+    expect(root.getAttribute('data-checks')).toBe('on')
+  })
 })

@@ -1,0 +1,19 @@
+/*
+ * Coach colour scoping. A data-coach attribute on any ancestor sets the four local --coach* properties from that
+ * coach's tokens in tokens.css; with no attribute the Career coach (the accent) applies. Components that show a
+ * coach colour read --coach, --coach-hover, --coach-wash and --on-coach only. A new coach adds its four tokens to
+ * tokens.css and one rule here (coach.test.ts checks that every coach token has its rule).
+ */
+:root,
+[data-coach='career'] {
+  --coach: var(--coach-career);
+  --coach-hover: var(--coach-career-hover);
+  --coach-wash: var(--coach-career-wash);
+  --on-coach: var(--on-coach-career);
+}
+[data-coach='skill'] {
+  --coach: var(--coach-skill);
+  --coach-hover: var(--coach-skill-hover);
+  --coach-wash: var(--coach-skill-wash);
+  --on-coach: var(--on-coach-skill);
+}

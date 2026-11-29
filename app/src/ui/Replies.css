@@ -1,0 +1,62 @@
+/* ───────── quick replies */
+.ui-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ui-reply {
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border: 1.5px solid var(--coach);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--coach);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    opacity var(--dur) var(--ease-out);
+}
+.ui-reply:hover:not([aria-disabled='true']) {
+  background: var(--coach-wash);
+}
+.ui-reply.primary {
+  background: var(--coach);
+  color: var(--on-coach);
+}
+.ui-reply.primary:hover:not([aria-disabled='true']) {
+  background: var(--coach-hover);
+  border-color: var(--coach-hover);
+}
+.ui-replies.locked .ui-reply {
+  cursor: default;
+  opacity: 0.45;
+}
+.ui-replies.locked .ui-reply[aria-pressed='true'] {
+  opacity: 1;
+  background: var(--coach-wash);
+  color: var(--coach);
+}
+
+/* ───────── suggestions */
+.ui-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ui-suggestion {
+  min-height: var(--target);
+  padding: 6px 14px;
+  border: 1px dashed var(--coach);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--coach);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ui-suggestion:hover {
+  background: var(--coach-wash);
+}

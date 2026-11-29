@@ -4,14 +4,14 @@
 }
 .menu {
   position: absolute;
-  z-index: 40;
+  z-index: var(--z-popover);
   min-width: 240px;
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-2);
-  padding: 5px;
-  animation: pop 0.12s ease-out;
+  padding: var(--space-1);
+  animation: pop var(--dur-fast) var(--ease-out);
 }
 @keyframes pop {
   from {
@@ -20,10 +20,10 @@
   }
 }
 .menu.up {
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--space-2));
 }
 .menu.down {
-  top: calc(100% + 6px);
+  top: calc(100% + var(--space-2));
 }
 .menu.left {
   left: 0;
@@ -35,16 +35,18 @@
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
+  min-height: 40px;
   border: 0;
   background: none;
-  border-radius: var(--r-sm);
-  padding: 7px 9px;
+  border-radius: var(--r-md);
+  padding: var(--space-2) var(--space-3);
   text-align: left;
   cursor: pointer;
-  font-size: 13.5px;
+  font-size: 14px;
 }
-.menu button:hover {
+.menu button:hover,
+.menu button:focus-visible {
   background: var(--sunk);
 }
 .menu button.danger {
@@ -53,12 +55,15 @@
 .menu hr {
   border: 0;
   border-top: 1px solid var(--rule);
-  margin: 5px 4px;
+  margin: var(--space-1);
 }
 .menu .menu-label {
-  font-size: 12px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   color: var(--text-3);
-  padding: 6px 9px 2px;
+  padding: var(--space-2) var(--space-3) var(--space-1);
 }
 
 @media (max-width: 720px) {
