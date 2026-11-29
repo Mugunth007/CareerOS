@@ -99,7 +99,9 @@ export function ChatScreen({
     })
   })
   const [held, setHeld] = useState(make)
-  if (held.key !== key && held.store.getState().conv?.id !== id) setHeld(make())
+  // The same conversation under its new address keeps its store, now known by that address, so a later #/c/new (or
+  // #/c/new?job=…) is a new key and gets a new store: a fresh conversation, or the job's own one.
+  if (held.key !== key) setHeld(held.store.getState().conv?.id === id && id !== null ? { ...held, key } : make())
   const store = held.store
   const s = useStore(store)
   const canvas = useCanvas()

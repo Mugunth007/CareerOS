@@ -8,6 +8,7 @@ A conversation with the coaches (PRD §6). The coach runtime is not built yet (P
 - `#/c/new` opens a new conversation with the Career coach; `#/c/new?coach=skill` starts it with the Skill coach, which opens with the Gaps across jobs card (see The Skill coach). A coach that is not enabled, or not known, starts the Career coach.
 - `#/c/new?job=<targetId>` opens that job's conversation, or starts and saves it at once (one per job; see The job conversation), and the address becomes `#/c/<id>`. With `&then=fit` it also reads the fit; with `&then=follow-up` (from Today) it drafts a follow-up, as "Draft a follow-up" does. A job that is not stored says "This job is no longer in your list."
 - `#/c/<id>` opens a stored conversation. An id that is not stored shows "This conversation isn't here any more." with "Start a new conversation".
+- "New conversation" (`#/c/new`) always starts a fresh one, also from inside a conversation; `#/c/new?job=<id>` opens or continues that job's one conversation.
 - A new conversation is not saved until the person does something: sends a message, picks a starter prompt or attaches a file. Then it is saved with the coach's welcome first, and the address becomes `#/c/<id>` without a new history entry.
 
 ## Getting started (the first run, PRD 6.2)
@@ -206,6 +207,7 @@ Every word of a draft is a fixed template in `copy.ts`, filled by code from the 
 - It deletes the conversation's messages only. Facts, jobs, resumes and contacts made in it are stored on their own and stay; its plans are kept apart first (model.md), so Today still lists them.
 - A toast says "Deleted “<title>”. Your facts, jobs, plans and resumes are kept." with Undo for ten seconds. Undo puts the conversation back as it was (its plans back in it), opens it again if it was open, and focuses it: its heading if it was open, else its link in the rail. If it can't be put back: "The conversation couldn't be put back. Check your connection and try again." If the delete fails: "The conversation wasn't deleted. Check your connection and try again."
 - Deleting the open conversation goes to the home address (shell.md), which opens the most recent one left, or Today; in the drawer rail it closes the drawer. Focus goes to the new screen's heading.
+- Work a coach started in a conversation before it was deleted (from the rail, while a read or reply is still running) ends without saving it again; once Undo puts it back, it saves as usual.
 - "Delete all conversations" is in Settings (settings.md).
 
 ## Limits
@@ -225,6 +227,5 @@ Every word of a draft is a fixed template in `copy.ts`, filled by code from the 
 - Gap kinds are read from words, so a requirement worded unusually can get "Kind not known" or the wrong kind; the kind is a hint, and the counts are what code is sure of. Gaps match across jobs only by the same words.
 - Contacts are read from a few fixed patterns of the person's words, so a contact named another way gets no card (the person can say it again plainly); a company name in lower case isn't read. A draft's edit is checked sentence by sentence against the facts and the job's words, so the known limits of the line rules apply to it (honesty.md), and a sentence that reads the same as one in the built draft isn't checked again.
 - Flags read dates only: a title that doesn't fit a level isn't judged (PRD appendix C).
-- Deleting a conversation from the rail while a coach is still working in it lets that work finish, which can save the conversation again; the header's Delete is off while a coach works.
 - Undo after deleting a conversation puts back the conversation as it was when deleted: a tick made on its kept plan in Today in those ten seconds is not carried back.
 - Undo after removing a job from a card lasts while the conversation is open; after that the job is gone, as from Jobs. The PRD's fuller chat claim check (negation, posting text as evidence, names against the whole profile, counts in prose, the second opinion) arrives with the coach runtime.

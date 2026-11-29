@@ -8,6 +8,7 @@ import { renderWithStore } from '../../test/render'
 import { chatLog, openChat } from '../../test/screens/chat'
 import { ChatScreen } from './ChatScreen'
 import { createChatStore } from './chatStore'
+import { deleteConversation, restoreConversation } from '../../domain/conversations'
 import type { CoachEngine } from './engine'
 import { guidedEngine } from './engine'
 import { CAREER_HELLO, NOT_YET, SAW_LINK, joined, notAPerson } from './copy'
@@ -231,5 +232,23 @@ describe('the claim check before storing', () => {
     expect(await store.getState().send([{ kind: 'words', text: 'hello' }])).toBe(false)
     expect(store.getState().notice).toMatch(/200 conversations/)
     expect(await repo.chats.list()).toHaveLength(200)
+  })
+})
+
+describe('a conversation deleted while its store is still working', () => {
+  it('is not saved again by that work, and saves again once Undo puts it back', async () => {
+    const rt = fakeRuntime()
+    const conv = aConversation({ id: 'conv_busy', messages: [aCoachMessage([CAREER_HELLO], 'm1')] })
+    const repo = await seededRepo(rt, { conversations: [conv] })
+    const store = createChatStore(repo, rt, { id: 'conv_busy', coach: 'career' })
+    await store.getState().load()
+    const d = (await deleteConversation(repo, 'conv_busy'))!
+    // What the coach's work would save next: a message, a rename.
+    expect(await store.getState().send([{ kind: 'words', text: 'Still here?' }])).toBe(false)
+    expect(await store.getState().rename('Back')).toBe(false)
+    expect(await repo.chats.list()).toEqual([])
+    await restoreConversation(repo, d)
+    expect(await store.getState().rename('Back')).toBe(true)
+    expect((await repo.chats.get('conv_busy'))?.title).toBe('Back')
   })
 })

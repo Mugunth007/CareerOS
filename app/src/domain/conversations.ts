@@ -24,6 +24,16 @@ export interface Deleted {
   keptId: Id | null
 }
 
+// The conversations deleted while the app is open. Work a coach started in one before it was deleted (a read, a
+// reply) must not save it back: the conversation's store asks here before it saves one that was already saved.
+const deleted = new Set<Id>()
+/** Whether this conversation was deleted (and not put back) since the app opened. */
+export const wasDeleted = (id: Id) => deleted.has(id)
+/** A new conversation saved under an id that was deleted before (Getting started has a fixed id) is not deleted. */
+export const savedAgain = (id: Id) => {
+  deleted.delete(id)
+}
+
 let seq = 0
 const keptId = (conv: Conversation) => `kept_${conv.id}_${Date.now().toString(36)}${(seq++).toString(36)}`
 
@@ -34,12 +44,14 @@ export async function deleteConversation(repo: Repo, id: Id): Promise<Deleted | 
   const kid = keptId(conv)
   const kept = keptPlansOf(conv, kid)
   if (kept) await repo.keptPlans.put(kept)
+  deleted.add(id)
   await repo.chats.remove(id)
   return { conv, keptId: kept ? kid : null }
 }
 
 /** Undo: the conversation back as it was, and its plans back in it rather than kept apart. */
 export async function restoreConversation(repo: Repo, d: Deleted): Promise<void> {
+  deleted.delete(d.conv.id)
   await repo.chats.save(d.conv)
   if (d.keptId) await repo.keptPlans.remove(d.keptId)
 }

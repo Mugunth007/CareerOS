@@ -166,3 +166,45 @@ describe('Settings and the conversation stay in step', () => {
     await waitFor(async () => expect((await repo.prefs()).theme).toBe('system'))
   })
 })
+
+describe('New conversation', () => {
+  const pressNew = () => fireEvent.click(screen.getByRole('button', { name: 'New conversation' }))
+  const startOne = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'What can you do?' }))
+    await waitFor(() => expect(location.hash).toMatch(/^#\/c\/conv_/))
+    return location.hash
+  }
+
+  it('twice gives two conversations, and from inside one opens a fresh one', async () => {
+    const { repo } = await boot('#/today')
+    await screen.findByRole('heading', { level: 1, name: 'Today' })
+    pressNew()
+    expect(await screen.findByRole('heading', { level: 1, name: 'New conversation' })).toBeTruthy()
+    const first = await startOne()
+    pressNew()
+    await waitFor(() => expect(location.hash).toBe('#/c/new'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'New conversation' })).toBeTruthy()
+    const second = await startOne()
+    expect(second).not.toBe(first)
+    expect((await repo.chats.list()).filter((h) => h.title === 'What can you do?')).toHaveLength(2)
+  })
+
+  it('from a stored conversation opens a fresh one', async () => {
+    await boot('#/c/c_old')
+    await screen.findByRole('heading', { level: 1, name: 'Old topic' })
+    pressNew()
+    expect(await screen.findByRole('heading', { level: 1, name: 'New conversation' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'What can you do?' })).toBeTruthy()
+  })
+
+  it("a job's address opens or continues that job's one conversation", async () => {
+    const { repo } = await boot('#/c/new?job=tgt_1')
+    await waitFor(() => expect(location.hash).toMatch(/^#\/c\/conv_/))
+    const job = location.hash
+    location.hash = '#/c/new'
+    expect(await screen.findByRole('heading', { level: 1, name: 'New conversation' })).toBeTruthy()
+    location.hash = '#/c/new?job=tgt_1'
+    await waitFor(() => expect(location.hash).toBe(job))
+    expect((await repo.chats.list()).filter((h) => h.topic.kind === 'job')).toHaveLength(1)
+  })
+})

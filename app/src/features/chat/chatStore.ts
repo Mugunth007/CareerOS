@@ -1,3 +1,4 @@
+import { savedAgain, wasDeleted } from '../../domain/conversations'
 import { createStore } from 'zustand/vanilla'
 import { AiError, aiNotice } from '../../ai/errors'
 import { jobVerdict, type DealBreakerCheck } from '../../domain/dealBreakers'
@@ -348,6 +349,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
 
     async function commit(next: Conversation): Promise<boolean> {
       const wasSaved = get().saved
+      // Deleted while a coach was working in it: the work ends here, unsaved.
+      if (wasSaved && wasDeleted(next.id)) return false
+      if (!wasSaved) savedAgain(next.id)
       const ok = await runSave(ctx, async () => {
         await repo.chats.save(next)
         set({ conv: next, saved: true, notice: null })
