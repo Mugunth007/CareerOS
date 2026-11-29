@@ -76,6 +76,7 @@ The checks that keep a resume true live in `honesty/`. `checkLine` in `honesty/c
 | Size and count limits | `ai/size.ts` (prompt and source sizes), `runtime/limits.ts` (store limits) |
 | Domain helpers used by more than one feature | `domain/` |
 | Test data and builders | `src/test/`: `builders.ts` (`aRecord`, `aTarget`, `aSource`, `fakeRuntime`, `seededRepo`), `render.tsx` (`renderWithStore`), `fixtures/`, and `screens/` for the setup that several test files of one screen share. Never imported by production code. |
+| The side panel (canvas) | the shell draws it; a screen opens it with `useCanvas()` from `features/canvas.ts`, with a fact id (the shell shows the profile's `FactPanel`) or its own title and content |
 | Component gallery | `ui/Gallery.tsx`, loaded only in development |
 | Design tokens | `ui/tokens.css`, described in [docs/design/SYSTEM.md](design/SYSTEM.md) |
 | Component styles | next to the component in `ui/` (for example `Drawer.css`), imported by it; `ui/base.css` holds the reset and layout helpers |

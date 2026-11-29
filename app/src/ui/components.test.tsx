@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -301,6 +301,34 @@ describe('Canvas', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Close the side panel' }))
     expect(onClose).toHaveBeenCalled()
+  })
+})
+
+describe('RailItem', () => {
+  it('is a link when given an address, with its trailing count, and a button otherwise', () => {
+    const onClick = vi.fn()
+    render(
+      <>
+        <RailItem title="Jobs" href="#/targets" trailing="3" current />
+        <RailItem title="Getting started" onClick={onClick} />
+      </>
+    )
+    const link = screen.getByRole('link', { name: /^Jobs\s?3$/ })
+    expect(link.getAttribute('href')).toBe('#/targets')
+    expect(link.getAttribute('aria-current')).toBe('page')
+    fireEvent.click(screen.getByRole('button', { name: 'Getting started' }))
+    expect(onClick).toHaveBeenCalled()
+  })
+
+  it('when disabled stays readable and does nothing', () => {
+    const onClick = vi.fn()
+    render(<RailItem title="Profile" href="#/profile" disabled onClick={onClick} />)
+    const link = screen.getByRole('link', { name: 'Profile' })
+    expect(link.getAttribute('aria-disabled')).toBe('true')
+    const e = createEvent.click(link)
+    fireEvent(link, e)
+    expect(e.defaultPrevented).toBe(true)
+    expect(onClick).not.toHaveBeenCalled()
   })
 })
 

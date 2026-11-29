@@ -141,3 +141,7 @@ export const fromSource = (name: string | undefined) => `From ${name ?? 'a sourc
 
 // Said to screen readers (see ui/Announcer.tsx)
 export const READ_DONE = 'Claude has read it. Check the new facts below.'
+
+// The fact view in the shell's side panel.
+export const FACT_GONE = "This fact isn't in your profile any more."
+export const FACT_REJECTED = 'You rejected this fact, so it is not used anywhere.'

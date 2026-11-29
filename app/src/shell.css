@@ -1,97 +1,40 @@
-/* The app frame: a sidebar beside the screen, and a bar above it on a narrow window. */
-.shell {
-  display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  min-height: 100vh;
-}
-.side {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 20px 12px;
-  border-right: 1px solid var(--rule);
-  background: var(--bg);
-}
-.shell-main {
-  min-width: 0;
-  background: var(--surface);
-}
-.who {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 8px;
-  min-width: 0;
-}
-.avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--accent-wash);
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 13px;
-}
-.who-name {
-  font-weight: 600;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.nav a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: var(--r-sm);
-  color: var(--text-2);
-  text-decoration: none;
-}
-.nav a:hover {
-  background: var(--sunk);
+/* The app frame (ui/AppShell) and what the shell adds: the brand, New conversation, the scrolling main area. */
+.shell-brand {
+  padding: 0 var(--space-2);
+  font-size: 22px;
   color: var(--text);
 }
-.nav a[aria-current='page'] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 0 0 1px var(--rule);
-  font-weight: 550;
+.shell-new {
+  justify-content: flex-start;
+  width: 100%;
 }
-.nav a[aria-disabled='true'] {
-  opacity: 0.5;
-  cursor: not-allowed;
+.shell-convs {
+  display: grid;
+  gap: var(--space-2);
 }
-.nav svg {
-  flex: none;
-  opacity: 0.8;
+.shell-pages {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule);
 }
-.nav .label {
+/* The main area scrolls on its own; a conversation fills it and scrolls its log instead. */
+.shell-content {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--surface);
 }
-.nav .n {
-  color: var(--text-3);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+.shell-content.is-chat {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
 }
 .skip-link {
   position: absolute;
   left: 8px;
   top: -48px;
-  z-index: 60;
+  z-index: var(--z-toast);
   padding: 8px 14px;
   border-radius: var(--r-sm);
   background: var(--text);
@@ -106,64 +49,12 @@
   place-items: center;
   min-height: 60vh;
 }
-.shell-main h1:focus {
+.shell-content h1:focus {
   border-radius: var(--r-sm);
 }
 /* focus moves to the page title after navigation; a pointer user gets a quiet underline, a keyboard user the ring */
-.shell-main h1:focus:not(:focus-visible) {
+.shell-content h1:focus:not(:focus-visible) {
   outline: none;
   text-decoration: underline 2px var(--accent);
   text-underline-offset: 6px;
-}
-
-/* ───────── narrow: the sidebar becomes a bar across the top */
-@media (max-width: 720px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .side {
-    position: static;
-    height: auto;
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    border-right: 0;
-    border-bottom: 1px solid var(--rule);
-  }
-  .who {
-    flex: none;
-    padding: 0;
-  }
-  .who-name {
-    display: none;
-  }
-  .nav {
-    flex: 1;
-    min-width: 0;
-    flex-direction: row;
-    gap: 2px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .nav a {
-    flex: none;
-    gap: 6px;
-    padding: 0 8px;
-    white-space: nowrap;
-  }
-}
-/* On a phone only the screen you are on keeps its word; the icons carry the rest. */
-@media (max-width: 520px) {
-  .nav a:not([aria-current='page']) .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .nav a:not([aria-current='page']) .n {
-    display: none;
-  }
 }

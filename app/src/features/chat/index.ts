@@ -1,2 +1,2 @@
 export { ChatScreen } from './ChatScreen'
-export { coachFrom } from './coaches'
+export { coachFrom, coachOf } from './coaches'

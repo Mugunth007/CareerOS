@@ -115,17 +115,11 @@ describe('shell', () => {
     expect(document.getElementById('content')).toBeTruthy()
   })
 
-  it("shows the person's name, or CareerOS when there is no person record or it was rejected", async () => {
+  it('shows the brand at the top of the rail, not the person', async () => {
     await boot((r) => withData(r, { name: 'Jordan Rivera' }))
-    expect(await screen.findByText('Jordan Rivera')).toBeTruthy()
-    cleanup()
-    await boot(async (r) => {
-      await withData(r)
-      await r.records.put(person('Pat Gone', 'rejected'))
-    })
-    await screen.findByRole('navigation', { name: 'Main' })
-    expect(screen.queryByText('Pat Gone')).toBeNull()
-    expect(within(document.querySelector('aside')!).getByText('CareerOS')).toBeTruthy()
+    const rail = await screen.findByRole('complementary', { name: 'Conversations and pages' })
+    expect(within(rail).getByText('CareerOS')).toBeTruthy()
+    expect(within(rail).queryByText('Jordan Rivera')).toBeNull()
   })
 
   it('opens on Today and shows a visible h1 on each screen', async () => {
