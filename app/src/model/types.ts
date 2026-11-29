@@ -314,6 +314,11 @@ type Card =
    * through the profile's own path; `dismissed` when the person chose not to.
    */
   | { type: 'bridge'; recordId: Id; gap: string; savedId?: Id; dismissed?: boolean }
+  /**
+   * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the word map, drawn live.
+   * `picked` is the title the person aimed for (perhaps edited); `dismissed` when they chose none.
+   */
+  | { type: 'roles'; picked?: string; dismissed?: boolean }
   /** A learning plan for one gap, for the jobs that asked for it; `done` holds the steps ticked, by their place. */
   | { type: 'plan'; gap: string; targetIds: Id[]; done: number[]; removed?: boolean }
   /**

@@ -227,6 +227,87 @@
   background: var(--sunk);
   overflow-wrap: anywhere;
 }
+/* Word-map suggestions: marked as suggestions, each a button that changes the words in the box. */
+.chat-suggest {
+  display: grid;
+  gap: var(--space-2);
+}
+.chat-suggest ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chat-suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.chat-suggestion:hover:not(:disabled) {
+  background: var(--sunk);
+}
+.chat-suggestion:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+.chat-suggestion:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Roles that fit: a role title, its actions, and the facts behind it. */
+.chat-roles {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chat-role {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--rule);
+}
+.chat-role:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.chat-role-title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+.chat-role-from {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+.chat-role-edit {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.chat-role-edit .field {
+  flex: 1;
+  min-width: 0;
+}
 .chat-plan-panel {
   display: grid;
   gap: var(--space-3);
@@ -237,7 +318,8 @@
   display: block;
 }
 @media (max-width: 600px) {
-  .chat-bridge {
+  .chat-bridge,
+  .chat-role {
     grid-template-columns: minmax(0, 1fr);
   }
 }

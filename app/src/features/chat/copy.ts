@@ -462,6 +462,29 @@ export const editWords = (text: string) => `Edit your words in Details: ${text}`
 export const BRIDGE_DISMISSED = 'Dismissed. Your fact stays as it is.'
 export const BRIDGE_GONE = 'That fact is no longer in your profile.'
 export const SAVED_YOURS = 'Saved as your words. A resume tailored for these roles can use them.'
+export const SUGGESTIONS_LABEL = 'Words the new field often uses'
+export const SUGGESTION_TAG = 'Suggestion'
+export const SUGGESTIONS_NOTE =
+  'Suggestions from a fixed word list, not facts. They change the words, never what you did.'
+export const swapWord = (from: string, to: string) => `“${to}” for “${from}”`
+export const swapWordLabel = (from: string, to: string) => `Use the suggestion “${to}” in place of “${from}”`
+
+// The Roles that fit card (PRD 6.2 step 6)
+export const ROLES_KIND = 'Roles that fit'
+export const ROLES_TITLE = 'Roles your facts point to'
+export const ROLES_INTRO = 'Here are some role titles to aim for, from your facts. Pick one, change it, or skip this.'
+export const ROLES_REASSURE = 'Code matched these from a fixed word list. They are suggestions, not a judgment of you.'
+export const ROLES_NONE =
+  'Your facts don’t point to a role title I can suggest. You can name the role you want in the questions below.'
+export const BECAUSE = 'From'
+export const AIM = 'Aim for this'
+export const aimLabel = (title: string) => `Aim for ${title}`
+export const editRoleLabel = (title: string) => `Edit the title ${title}`
+export const ROLE_TITLE_LABEL = 'Role title'
+export const aimingFor = (title: string) =>
+  `You’re aiming for ${title}. Saved as the role you want; change it any time.`
+export const ROLES_DISMISSED = 'Dismissed. Tell me the role you want whenever you like.'
+export const DISMISS_ROLES = 'Dismiss these suggestions'
 
 // The Learning plan card
 export const PLAN_KIND = 'Learning plan'

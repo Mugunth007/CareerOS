@@ -291,6 +291,11 @@ export function DirectionCard({ a }: { a: MessageActions }) {
   useEffect(() => {
     if (!editing && moved.current) focusSoon(inCard(ref.current, 'change'))
   }, [editing])
+  // A role picked on a Roles that fit card fills the empty box, so the two cards never disagree.
+  const picked = d?.wants ?? ''
+  useEffect(() => {
+    if (picked) setWants((w) => w || picked)
+  }, [picked])
   const save = async (skipped: boolean) => {
     // Skipping keeps an answer given before; with none, it is recorded as skipped, as the 1.x first run did.
     const ok =

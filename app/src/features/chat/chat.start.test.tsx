@@ -369,6 +369,17 @@ describe('the questions carried over from the 1.x first run', () => {
     await waitFor(() => expect(document.activeElement?.textContent).toBe('Change answers'))
   })
 
+  it('Changing fields offers Roles that fit before the questions, from the facts just read (#203)', async () => {
+    await start()
+    pick('Changing fields')
+    await within(log()).findByText(RESUME_OFFER)
+    attach()
+    await factsCard()
+    const roles = await screen.findByRole('group', { name: 'Roles your facts point to' })
+    const questions = await screen.findByRole('group', { name: 'What you want next' }, { timeout: 3000 })
+    expect(roles.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('Not now records the direction as skipped, as the 1.x first run did', async () => {
     const { repo } = await start()
     pick('Been searching a while')

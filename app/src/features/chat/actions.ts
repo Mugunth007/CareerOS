@@ -59,6 +59,8 @@ export interface MessageActions {
   onGap(action: 'describe' | 'plan', key: string): void
   onSaveBridge(messageId: Id, text: string): Promise<string | null>
   onDismissBridge(messageId: Id): void
+  onAimFor(messageId: Id, title: string): Promise<boolean>
+  onDismissRoles(messageId: Id): void
   onPlanStep(messageId: Id, step: number, done: boolean): void
   onRemovePlan(messageId: Id, removed: boolean): void
   /** The contacts the person added, and those removed from a card in this session that Undo can put back. */
