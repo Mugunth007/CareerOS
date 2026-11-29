@@ -85,6 +85,7 @@ import {
   TALK_LATER,
   yourRole
 } from './copy'
+import { WHY_CAREEROS } from '../messages'
 import { proposeContact } from './contacts'
 import { contactAt, draftFacts, firstName, sameCompany } from './drafts'
 import { MAX_LINKS, classifyPaste, linksIn } from './paste'
@@ -377,7 +378,7 @@ const flagsTurn = (): Turn => ({
 export const guidedEngine: CoachEngine = {
   welcome(ctx) {
     const { coach, records, conv } = ctx
-    if (isStart(conv)) return [say(START_HELLO, PRIVACY_LINE, HOW_ARE_YOU), replies([...MOODS])]
+    if (isStart(conv)) return [say(START_HELLO, WHY_CAREEROS, PRIVACY_LINE, HOW_ARE_YOU), replies([...MOODS])]
     const role = currentRole(records)
     const mine = role ? [{ text: yourRole(role.title, role.organization), facts: [role.id] }] : []
     // The Skill coach opens with the gaps across the saved jobs, or says plainly that it needs saved jobs.

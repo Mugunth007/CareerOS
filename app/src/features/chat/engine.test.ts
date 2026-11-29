@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { WHY_CAREEROS } from '../messages'
 import { describe, expect, it } from 'vitest'
 import type { Block, Message, ReplyId } from '../../model/types'
 import { aConversation, aPersonMessage, aRecord, AT } from '../../test/builders'
@@ -179,7 +180,8 @@ describe('Getting started', () => {
 
   it('opens with a short hello and the privacy line, then the welcome buttons with none picked', () => {
     const blocks = engine.welcome({ ...ctx, conv: welcome() })
-    expect(texts(blocks)).toEqual([START_HELLO, PRIVACY_LINE, HOW_ARE_YOU])
+    // One line on why CareerOS rather than a general chat (PRD 4.1, #218).
+    expect(texts(blocks)).toEqual([START_HELLO, WHY_CAREEROS, PRIVACY_LINE, HOW_ARE_YOU])
     expect(repliesOf(blocks)).toEqual({
       kind: 'replies',
       options: [
