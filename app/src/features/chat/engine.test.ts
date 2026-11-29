@@ -14,6 +14,7 @@ import {
   HOW_ARE_YOU,
   MOOD_ACK,
   PLAN_INTRO,
+  ROLES_INTRO,
   READ_STOPPED,
   RESUME_OFFER,
   SAW_LINKS,
@@ -200,7 +201,13 @@ describe('Getting started', () => {
     expect(out[2].at(-1)).toEqual({ kind: 'card', card: { type: 'direction' } })
   })
 
-  it.each(['mood-searching', 'mood-changing', 'mood-skip', undefined] as const)(
+  it('after the first read, a career changer gets Roles that fit, then the questions and the ask for a job', () => {
+    const out = engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, conv: welcome('mood-changing') })
+    expect(out.map(texts)).toEqual([['Found 9 facts.', CONFIRM_LATER], [ROLES_INTRO], [DIRECTION_INTRO], [GOT_A_JOB]])
+    expect(out[1].at(-1)).toEqual({ kind: 'card', card: { type: 'roles' } })
+  })
+
+  it.each(['mood-searching', 'mood-skip', undefined] as const)(
     'after the first read, %s gets the questions and the ask for a job',
     (mood) => {
       const out = engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, conv: welcome(mood) })

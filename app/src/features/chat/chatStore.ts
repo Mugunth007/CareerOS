@@ -155,6 +155,9 @@ export interface ChatState extends AsyncSlice {
   gapAction(action: 'describe' | 'plan', key: string): Promise<void>
   /** Saves the person's words on a Bridge wording card through the profile's own path: null when saved, else why not. */
   saveBridge(messageId: Id, text: string): Promise<string | null>
+  /** Aims for a role from a Roles that fit card: saves it as the role wanted, keeping what the person won't accept. */
+  aimFor(messageId: Id, title: string): Promise<boolean>
+  dismissRoles(messageId: Id): Promise<void>
   dismissBridge(messageId: Id): Promise<void>
   /** Ticks or unticks a step of a learning plan; the tick is saved with the conversation. */
   setPlanStep(messageId: Id, step: number, done: boolean): Promise<void>
@@ -882,6 +885,21 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         await coachSays(say({ text: SAVED_YOURS, facts: [saved.id] }))
         return null
       },
+      async aimFor(messageId, title) {
+        const t = title.replace(/\s+/g, ' ').trim()
+        if (!t) return false
+        const had = get().direction
+        const ok = await get().saveDirection({ wants: t, limits: had?.limits ?? '', skipped: false })
+        if (ok)
+          await changeCard(messageId, (b) =>
+            b.card.type === 'roles' ? { kind: 'card', card: { type: 'roles', picked: t } } : null
+          )
+        return ok
+      },
+      dismissRoles: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'roles' && !b.card.picked ? { kind: 'card', card: { type: 'roles', dismissed: true } } : null
+        ),
       dismissBridge: (messageId) =>
         changeCard(messageId, (b) =>
           b.card.type === 'bridge' && !b.card.savedId ? { kind: 'card', card: { ...b.card, dismissed: true } } : null

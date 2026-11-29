@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
-import { Button, Card, Checklist, Row, Rows, Tag, TextArea, focusSoon } from '../../ui'
+import { Button, Card, Checklist, Field, Row, Rows, Tag, TextArea, focusSoon } from '../../ui'
 import { labelOf } from '../../domain/labels'
 import type { Id, Message } from '../../model/types'
 import type { MessageActions } from './actions'
 import { Chip } from './Chip'
 import { planWeeks } from './plans'
 import { coachOf } from './coaches'
+import { hasPhrase, rolesThatFit, suggestionsFor, swapPhrase as swap, type RoleFit } from '../../honesty/wordmap'
 import {
   BRIDGE_DISMISSED,
   BRIDGE_GONE,
@@ -59,7 +60,24 @@ import {
   unreadJobs,
   GAP_REASSURE,
   GAP_TERMS,
-  WHAT_IT_MEANS
+  SUGGESTIONS_LABEL,
+  SUGGESTIONS_NOTE,
+  SUGGESTION_TAG,
+  WHAT_IT_MEANS,
+  swapWord,
+  swapWordLabel,
+  AIM,
+  BECAUSE,
+  DISMISS_ROLES,
+  ROLES_DISMISSED,
+  ROLES_KIND,
+  ROLES_NONE,
+  ROLES_REASSURE,
+  ROLES_TITLE,
+  ROLE_TITLE_LABEL,
+  aimLabel,
+  aimingFor,
+  editRoleLabel
 } from './copy'
 import { gapsAcross, listOf, type Gap } from './skill'
 
@@ -222,6 +240,8 @@ export function BridgeCard({
   const rec = a.byId.get(card.recordId)
   const saved = card.savedId ? a.byId.get(card.savedId) : undefined
   const title = bridgeTitle(card.gap)
+  const factWords = rec ? (rec.kind === 'achievement' ? rec.text : labelOf(rec)) : ''
+  const suggestions = suggestionsFor(factWords)
   if (!rec || (rec.prov.review === 'rejected' && !saved))
     return (
       <Card kind={BRIDGE_KIND} title={title}>
@@ -305,6 +325,31 @@ export function BridgeCard({
           {fact}
           <div className="chat-bridge-side">
             <TextArea label={IN_YOUR_WORDS} minRows={2} value={text} onChange={setText} hint={BRIDGE_HINT} />
+            {suggestions.length > 0 && (
+              <div className="chat-suggest" role="group" aria-label={SUGGESTIONS_LABEL}>
+                <span className="chat-bridge-label">{SUGGESTIONS_LABEL}</span>
+                <ul>
+                  {suggestions.map((x) => {
+                    const base = text || factWords
+                    const can = hasPhrase(base, x.from)
+                    return (
+                      <li key={x.to}>
+                        <button
+                          type="button"
+                          className="chat-suggestion"
+                          disabled={!can}
+                          aria-label={swapWordLabel(x.from, x.to)}
+                          onClick={() => setText(swap(base, x.from, x.to))}
+                        >
+                          <Tag tone="outline">{SUGGESTION_TAG}</Tag> {swapWord(x.from, x.to)}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <p className="chat-meta">{SUGGESTIONS_NOTE}</p>
+              </div>
+            )}
             {problem && (
               <p className="chat-meta" role="alert">
                 {problem}
@@ -415,6 +460,115 @@ export function PlanCard({
             meanwhile: meanwhile(w.meanwhile)
           }))}
         />
+      </Card>
+    </div>
+  )
+}
+
+/** One proposed role: its title, the facts behind it, and Aim for this or Edit (the edited title is aimed for). */
+function RoleRow({ role, a, onAim }: { role: RoleFit; a: MessageActions; onAim: (title: string) => void }) {
+  const [editing, setEditing] = useState(false)
+  const [title, setTitle] = useState(role.title)
+  return (
+    <li className="chat-role">
+      {editing ? (
+        <form
+          className="chat-role-edit"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (title.trim()) onAim(title)
+          }}
+        >
+          <Field label={ROLE_TITLE_LABEL} value={title} onChange={setTitle} />
+          <Button type="submit" variant="primary" disabled={a.busy || !title.trim()} aria-label={aimLabel(title)}>
+            {AIM}
+          </Button>
+        </form>
+      ) : (
+        <>
+          <span className="chat-role-title">{role.title}</span>
+          <div className="ui-actions">
+            <Button
+              variant="primary"
+              disabled={a.busy}
+              aria-label={aimLabel(role.title)}
+              onClick={() => onAim(role.title)}
+            >
+              {AIM}
+            </Button>
+            <Button variant="ghost" aria-label={editRoleLabel(role.title)} onClick={() => setEditing(true)}>
+              {EDIT}
+            </Button>
+          </div>
+        </>
+      )}
+      <p className="chat-role-from">
+        <span className="chat-bridge-label">{BECAUSE}</span>{' '}
+        {role.factIds.map((id) => (
+          <Chip key={id} id={id} a={a} />
+        ))}
+      </p>
+    </li>
+  )
+}
+
+/**
+ * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the fixed word map, each with
+ * the facts behind it. Aim for this saves the title, perhaps edited, as the role wanted; Dismiss keeps nothing.
+ */
+export function RolesCard({
+  msg,
+  card,
+  a
+}: {
+  msg: Message
+  card: { picked?: string; dismissed?: boolean }
+  a: MessageActions
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const roles = rolesThatFit(a.records)
+  const body = card.picked ? (
+    <p data-focus="picked">{aimingFor(card.picked)}</p>
+  ) : card.dismissed ? (
+    <p data-focus="dismissed">{ROLES_DISMISSED}</p>
+  ) : roles.length ? (
+    <ul className="chat-roles">
+      {roles.map((r) => (
+        <RoleRow
+          key={r.title}
+          role={r}
+          a={a}
+          onAim={async (t) => {
+            if (await a.onAimFor(msg.id, t)) focusSoon(inCard(ref.current, 'picked'))
+          }}
+        />
+      ))}
+    </ul>
+  ) : (
+    <p>{ROLES_NONE}</p>
+  )
+  return (
+    <div ref={ref}>
+      <Card
+        kind={ROLES_KIND}
+        title={ROLES_TITLE}
+        reassure={ROLES_REASSURE}
+        actions={
+          !card.picked && !card.dismissed && roles.length ? (
+            <Button
+              variant="ghost"
+              aria-label={DISMISS_ROLES}
+              onClick={() => {
+                a.onDismissRoles(msg.id)
+                focusSoon(inCard(ref.current, 'dismissed'))
+              }}
+            >
+              {DISMISS}
+            </Button>
+          ) : undefined
+        }
+      >
+        {body}
       </Card>
     </div>
   )

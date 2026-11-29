@@ -155,6 +155,9 @@ These are the patterns that make the PRD's honesty promises (§9) visible. Each 
 | **Confirm this first** | Dashed apricot block in place of a draft sentence | Copy stays off until it is confirmed or left out. |
 | **Deal-breakers first** | Rows above the verdict, each with Met or Not met in words | A failed one means Skip. |
 | **Verdict** | Pill: accent wash for Apply and Apply with a referral, neutral for Skip | Always the words. Skip carries the fixed skip line. |
+| **Word-map suggestion** | On the Your words card: an outline "Suggestion" tag and "“learners” for “students”", in a pill button under the box, with the line "Suggestions from a fixed word list, not facts" | Pressing it changes the person's words, never the fact. It counts only once they save it. The list is `honesty/wordmap.ts`, reviewed like copy (#203). |
+| **Roles that fit** | Role titles in Fraunces, each with Aim for this, Edit and the fact chips behind it, under a fixed line that they are suggestions, not a judgment | Code proposes from the person's facts and the word map, at most four. Shown after the first read for "Changing fields". Aim for this saves the title as the role wanted (#203). |
+| **Credential status** | A tag after the credential's name: Active, In progress, Lapsed, Expired, or "Status not set" in outline | Only the person sets it, so "in progress" is never shown as held (#202). |
 
 ## 9. Voice in the interface
 

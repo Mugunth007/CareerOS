@@ -260,6 +260,7 @@ const CardSchema = z.discriminatedUnion('type', [
     savedId: opt,
     dismissed: z.boolean().optional()
   }),
+  z.object({ type: z.literal('roles'), picked: opt, dismissed: z.boolean().optional() }),
   z.object({
     type: z.literal('plan'),
     gap: str,

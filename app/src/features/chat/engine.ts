@@ -28,6 +28,7 @@ import {
   JUST_ASK,
   MOOD_ACK,
   PLAN_INTRO,
+  ROLES_INTRO,
   RESUME_OFFER,
   SAMPLE_WHILE,
   KEPT_AS_MATERIAL,
@@ -174,6 +175,9 @@ function nextSteps(conv?: Conversation | null): Block[][] {
   const direction = [say(DIRECTION_INTRO), { kind: 'card', card: { type: 'direction' } } as Block]
   if (moodOf(conv) === 'mood-laid-off')
     return [[say(PLAN_INTRO), { kind: 'card', card: { type: 'first-week', done: [] } }], direction]
+  // Changing fields: role titles from the person's facts come before the question about the role wanted (PRD 6.2).
+  if (moodOf(conv) === 'mood-changing')
+    return [[say(ROLES_INTRO), { kind: 'card', card: { type: 'roles' } }], direction, [say(GOT_A_JOB)]]
   return [direction, [say(GOT_A_JOB)]]
 }
 
