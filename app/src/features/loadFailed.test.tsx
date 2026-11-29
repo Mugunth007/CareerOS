@@ -11,7 +11,7 @@ import { App } from '../App'
 import { useShellData } from '../shellData'
 import { TARGET } from '../test/fixtures/fitFixtures'
 import { TargetScreen } from './fit'
-import { FirstRun } from './firstrun'
+import { ChatScreen } from './chat'
 import { PROFILE_URL, linkedInRuntime } from '../test/fixtures/linkedinFixtures'
 import { LINKEDIN_MAY_BE_PARTIAL, ProfileScreen } from './profile'
 import { NO_PDF_LINE, NO_PDF_NAME } from './resume/copy'
@@ -53,7 +53,7 @@ describe('a screen whose first read fails says so and offers to try again (revie
     ['Jobs', (repo, rt) => <TargetsScreen repo={repo} rt={rt} />],
     ['a job', (repo, rt) => <TargetScreen repo={repo} rt={rt} targetId={TARGET.id} />],
     ['Today', (repo) => <TodayScreen repo={repo} />],
-    ['first run', (repo, rt) => <FirstRun repo={repo} rt={rt} />]
+    ['Getting started', (repo, rt) => <ChatScreen repo={repo} rt={rt} id={null} start />]
   ]
   it.each(screens)('%s', async (_name, el) => {
     const { rt, repo, heal } = flaky()

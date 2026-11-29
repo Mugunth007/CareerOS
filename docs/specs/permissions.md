@@ -1,6 +1,6 @@
 # What CareerOS can do
 
-At `#/permissions`: each permission CareerOS asks for, what uses it, and what happens if the person says no. Reached from every first-run step and from Settings (under Privacy). It reads and writes nothing, and opens during a first run without the flow taking over.
+At `#/permissions`: each permission CareerOS asks for, what uses it, and what happens if the person says no. Reached from Settings (under Privacy), and by its address at any time, before anything is set up too. It reads and writes nothing.
 
 There is one entry for each capability in `app/src/runtime/capabilities.json`, in the same order, and a test keeps the two equal. Each entry shows its name, "What uses it", "If you say no", and "Asked for as:" with the capability's key.
 

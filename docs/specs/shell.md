@@ -3,24 +3,30 @@
 The 2.0 frame (PRD §6.1), built on `AppShell` in `ui/`: the rail, the main area and the canvas. `src/Shell.tsx`.
 
 ## The rail
+
 - At the top, the brand "CareerOS", then "New conversation", which opens `#/c/new`.
 - Under "Conversations" (a navigation landmark), the conversations grouped as Topics and Jobs, most recently updated first. Each shows the coach's initial, the title and the coach's role name, links to `#/c/<id>`, and the one shown is marked current. With no conversations the group is left out.
 - Under "Main" (a navigation landmark), the pages from `nav.ts`, in order: Today, Profile, Jobs, Feedback, Settings. Jobs shows how many jobs there are once there is one. The page shown is marked current; a job counts as Jobs, the permissions screen as Settings.
 - The rail is read again after every write, so a new conversation, a renamed one or a new job shows at once.
 
 ## The main area
-- Shows the screen for the address. Today is still the home address. The 1.x screens work in it unchanged and scroll on their own; a conversation fills it and scrolls its log.
+
+- Shows the screen for the address.
+- The home address (`#/`, or none) opens the most recent conversation. With no conversation yet, a new person (no sources, records or jobs, and 1.x setup not skipped) goes to Getting started (`#/start`); anyone else gets Today there. `#/today` is always Today.
+- The 1.x screens work in it unchanged and scroll on their own; a conversation fills it and scrolls its log.
 - "Skip to content" is the first thing on the page and moves focus to the screen's heading.
 - A new address moves focus to its heading once the screen has drawn it.
-- First run: while there is nothing yet and setup was not skipped, any address but the first-run flow, Settings, the sample, the permissions screen and the gallery goes to `#/start`.
+- Only the home address redirects. A new person who opens another page by its address (Profile, Jobs, Settings) gets that page, so nobody is held in setup.
 - When a list comes back as full as one read allows, a banner says "CareerOS has more saved items than it can show at once. Export a backup and tell us."
 - While Settings restores a backup or deletes everything, Settings stays on screen whatever the address, and every rail link and New conversation are turned off.
 - The gallery (`#/gallery`) is only in development.
 
 ## The canvas
+
 - Any screen opens it with `useCanvas()` (`features/canvas.ts`): with a fact id, or with its own title and content.
 - A fact shows what it says, its state, the words it was read from and their source, and Confirm, Edit and Reject (Bring back for a rejected fact). These save the same way as on Profile, and every chip that cites the fact follows.
 - At 1200px and up it is a third column (a complementary region); below that it is a modal dialog over the page with a scrim, a full sheet on a phone. Escape or the close button closes it, and focus goes back to what opened it. A new address closes it.
 
 ## Narrow screens
+
 - Under 768px the rail is a drawer behind a menu button ("Open conversations"). It is a modal dialog while open; Escape or the scrim closes it and focus returns to the button; picking a conversation or a page closes it.

@@ -2,12 +2,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { useState, type ReactNode } from 'react'
 import readResumeJordan from '../../../fixtures/ai/readResume.jordan.json'
-import { Canvas } from '../../ui'
-import { CanvasContext, type CanvasPanel } from '../canvas'
-import { aConversation, aCoachMessage, aRecord, fakeRuntime, seededRepo, type StoreData } from '../../test/builders'
+import { aConversation, aCoachMessage, aRecord, fakeRuntime, seededRepo } from '../../test/builders'
 import { renderWithStore } from '../../test/render'
+import { chatLog, openChat } from '../../test/screens/chat'
 import { ChatScreen } from './ChatScreen'
 import { createChatStore } from './chatStore'
 import type { CoachEngine } from './engine'
@@ -21,47 +19,8 @@ beforeEach(() => {
   location.hash = '#/c/new'
 })
 
-/** A stand-in for the shell's canvas: it shows panels and remembers which facts were opened. */
-function TestCanvas({ children, opened }: { children: ReactNode; opened: CanvasPanel[] }) {
-  const [panel, setPanel] = useState<CanvasPanel | null>(null)
-  return (
-    <CanvasContext.Provider
-      value={{
-        open: (p) => {
-          opened.push(p)
-          setPanel(p)
-        },
-        close: () => setPanel(null)
-      }}
-    >
-      {children}
-      {panel && (
-        <Canvas
-          title={panel.kind === 'fact' ? 'Fact' : panel.title}
-          closeLabel="Close the side panel"
-          onClose={() => setPanel(null)}
-        >
-          {panel.kind === 'fact' ? <p>Fact {panel.id}</p> : panel.body}
-        </Canvas>
-      )}
-    </CanvasContext.Provider>
-  )
-}
-
-async function open(o: { id?: string | null; data?: StoreData; ai?: Record<string, unknown> } = {}) {
-  const rt = fakeRuntime({ ai: o.ai })
-  const repo = await seededRepo(rt, o.data)
-  const opened: CanvasPanel[] = []
-  const view = renderWithStore({ rt, repo }, (s) => (
-    <TestCanvas opened={opened}>
-      <ChatScreen repo={s.repo} rt={s.rt} id={o.id ?? null} />
-    </TestCanvas>
-  ))
-  await screen.findByRole('log', { name: 'Conversation' })
-  return { ...view, opened, box: () => screen.getByRole('textbox', { name: 'Message' }) }
-}
-
-const log = () => screen.getByRole('log', { name: 'Conversation' })
+const open = openChat
+const log = chatLog
 
 describe('a new conversation', () => {
   it('shows the coach, what it does and three starter prompts, and saves nothing yet', async () => {
@@ -131,11 +90,12 @@ describe('pasting', () => {
     const add = await screen.findByRole('button', { name: 'Add this to my profile' })
     expect(await repo.records.all()).toEqual([])
     fireEvent.click(add)
-    expect(await screen.findByText('Added to your profile', {}, { timeout: 3000 })).toBeTruthy()
+    expect(await screen.findByText('Facts found', {}, { timeout: 3000 })).toBeTruthy()
     const records = await repo.records.all()
     expect(records.length).toBeGreaterThan(0)
-    expect(screen.getByText(new RegExp(`^${records.length} facts are from this`))).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Review in Profile' })).toBeTruthy()
+    expect(
+      screen.getByRole('heading', { level: 3, name: `${records.length} facts, ${records.length} waiting for you` })
+    ).toBeTruthy()
   })
 })
 

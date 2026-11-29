@@ -16,4 +16,4 @@ A made-up person and two made-up jobs, at `#/sample`, so a sceptic can see what 
 - The data is in `features/sample/sampleData.ts`: Jordan Rivera (the same made-up person as the test fixtures, with example.com email and a 555 number), two made-up jobs, and Claude's answers written ahead of time.
 - `buildSample()` runs those answers through `checkAnswer` in `ai/task.ts`, the same schema and check every real answer from Claude goes through (`runTask` uses it too), and lays the resume out with `arrange` from `export/resumeModel.ts`. If a check changed, what the sample shows would change with it.
 - It never calls Claude, and never reads or writes the person's store: it is worked out in memory each time the screen opens. A person with data sees none of it here, and none of the sample mixes into theirs.
-- It opens during a first run without the first-run flow taking over, and leaves the person at the same step.
+- It opens from Getting started ("See a sample first") and writes nothing; "Start with your own resume" goes back to Getting started (`#/start`), where the person left it.

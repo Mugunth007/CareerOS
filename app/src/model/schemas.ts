@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MAX_OWN_WORDS } from './types'
+import { FIRST_WEEK_ITEMS, MAX_OWN_WORDS } from './types'
 
 const str = z.string()
 const opt = z.string().optional()
@@ -174,14 +174,26 @@ const REPLY_IDS = [
   'add-to-profile',
   'just-talk',
   'open-profile',
-  'open-jobs'
+  'open-jobs',
+  'mood-laid-off',
+  'mood-searching',
+  'mood-changing',
+  'mood-skip',
+  'see-sample',
+  'just-ask'
 ] as const
 const reply = z.enum(REPLY_IDS)
 const TopicSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('topic') }),
   z.object({ kind: z.literal('job'), targetId: str })
 ])
-const CardSchema = z.discriminatedUnion('type', [z.object({ type: z.literal('source'), sourceId: str })])
+const CardSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('source'), sourceId: str }),
+  z.object({ type: z.literal('facts'), sourceId: str }),
+  z.object({ type: z.literal('first-week'), done: z.array(z.enum(FIRST_WEEK_ITEMS)) }),
+  z.object({ type: z.literal('direction') }),
+  z.object({ type: z.literal('wellbeing'), dismissed: z.boolean().optional() })
+])
 const BlockSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('words'),

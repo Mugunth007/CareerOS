@@ -3,9 +3,9 @@ import { parseRoute } from './router'
 
 describe('parseRoute', () => {
   it.each([
-    ['', { name: 'today' }],
-    ['#', { name: 'today' }],
-    ['#/', { name: 'today' }],
+    ['', { name: 'home' }],
+    ['#', { name: 'home' }],
+    ['#/', { name: 'home' }],
     ['#/today', { name: 'today' }],
     ['#/profile', { name: 'profile' }],
     ['#/targets', { name: 'targets' }],

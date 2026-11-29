@@ -201,7 +201,7 @@ describe('shell', () => {
       release()
     })
     await waitFor(() => expect(location.hash).toBe('#/start'))
-    expect(await screen.findByRole('heading', { level: 1, name: 'What are you looking for?' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Getting started' })).toBeTruthy()
   })
 
   it('leaves Settings mounted with its progress line when the address changes during a restore', async () => {
@@ -247,53 +247,90 @@ describe('shell', () => {
   })
 })
 
-describe('first run', () => {
-  it.each(['#/today', '#/profile', '#/targets', '#/feedback', '#/targets/x', ''])(
-    'shows the flow instead of %s when there is nothing yet',
-    async (hash) => {
-      location.hash = hash
-      await boot()
-      expect(await screen.findByRole('heading', { level: 1, name: 'What are you looking for?' })).toBeTruthy()
-      expect(location.hash).toBe('#/start')
-    }
-  )
+describe('first run and the home address', () => {
+  it.each(['', '#', '#/'])('a new person at the home address "%s" lands in Getting started', async (hash) => {
+    location.hash = hash
+    await boot()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Getting started' })).toBeTruthy()
+    expect(screen.getByText('Before anything else, how are things right now?')).toBeTruthy()
+    expect(location.hash).toBe('#/start')
+  })
+
+  it('once Getting started is saved, the home address opens it at its own address', async () => {
+    await boot()
+    fireEvent.click(await screen.findByRole('button', { name: 'Just laid off' }))
+    await waitFor(() => expect(location.hash).toBe('#/c/conv_start'))
+    const convs = await screen.findByRole('navigation', { name: 'Conversations' }, { timeout: 3000 })
+    expect(
+      within(convs)
+        .getByRole('link', { name: /Getting started/ })
+        .getAttribute('aria-current')
+    ).toBe('page')
+    act(() => {
+      location.hash = ''
+    })
+    await waitFor(() => expect(location.hash).toBe('#/c/conv_start'))
+  })
+
+  it('a returning person at the home address goes to the most recent conversation', async () => {
+    await boot(async (r) => {
+      await withData(r)
+      await r.chats.save({
+        id: 'c_old',
+        title: 'Old',
+        titleBy: 'app',
+        topic: { kind: 'topic' },
+        coach: 'career',
+        createdAt: T,
+        updatedAt: T,
+        messages: []
+      })
+      await r.chats.save({
+        id: 'c_new',
+        title: 'Newer',
+        titleBy: 'app',
+        topic: { kind: 'topic' },
+        coach: 'career',
+        createdAt: T,
+        updatedAt: '2026-11-05T00:00:00.000Z',
+        messages: []
+      })
+    })
+    await waitFor(() => expect(location.hash).toBe('#/c/c_new'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Newer' })).toBeTruthy()
+  })
+
+  it('a person with data and no conversation yet gets Today at the home address', async () => {
+    await boot((r) => withData(r, { name: 'Jordan Rivera' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeTruthy()
+    expect(location.hash).toBe('')
+  })
 
   it.each([
+    ['#/today', 'Today'],
+    ['#/profile', 'Profile'],
     ['#/settings', 'Settings'],
     ['#/gallery', 'CareerOS design system']
-  ])('leaves %s alone', async (hash, h) => {
+  ])('a new person who opens %s by hand gets that page', async (hash, h) => {
     location.hash = hash
     await boot()
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(h)
     expect(location.hash).toBe(hash)
   })
 
-  it('does not show for a person who has data, even with no direction', async () => {
+  it('a person who chose "Set up later" in 1.x and has nothing gets Today, not Getting started', async () => {
+    await boot(async (r) => {
+      await r.meta.put('setup', { id: 'setup', dismissed: true })
+    })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeTruthy()
+    expect(location.hash).toBe('')
+  })
+
+  it('shows a page for a person with data even with no direction', async () => {
     location.hash = '#/profile'
     await boot(async (r) => {
       await r.records.put(person('Jordan Rivera'))
     })
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Profile')
-  })
-
-  it('does not come back after Set up later', async () => {
-    await boot()
-    fireEvent.click(await screen.findByRole('button', { name: 'Set up later' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeTruthy()
-    expect(await screen.findByText("Add a job you're aiming for")).toBeTruthy()
-    act(() => {
-      location.hash = '#/profile'
-    })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Profile' })).toBeTruthy()
-  })
-
-  it('stays on the flow while the first source is saved, and resumes at step three after a restart', async () => {
-    const rt = localRuntime()
-    const repo = createRepo(rt.store)
-    await repo.setDirection({ wants: '', limits: '', skipped: true })
-    await repo.sources.put({ id: 's', kind: 'resume', name: 'r', text: 't', addedAt: T })
-    location.hash = '#/profile'
-    render(<App boot={() => Promise.resolve(rt)} />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Profile' })).toBeTruthy()
   })
 })

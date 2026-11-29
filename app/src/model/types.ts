@@ -225,16 +225,36 @@ export type ReplyId =
   | 'just-talk'
   | 'open-profile'
   | 'open-jobs'
+  // Getting started (docs/specs/chat.md): how the person is, then where to begin.
+  | 'mood-laid-off'
+  | 'mood-searching'
+  | 'mood-changing'
+  | 'mood-skip'
+  | 'see-sample'
+  | 'just-ask'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
   facts: Id[]
 }
+/** The items of the First-week plan, in order. Their words are in the chat feature's copy. */
+export const FIRST_WEEK_ITEMS = ['tell', 'job', 'dates', 'proud', 'break'] as const
+export type FirstWeekItem = (typeof FIRST_WEEK_ITEMS)[number]
 /**
- * A card: a typed result that points at the records it shows, never a copy of their text. One type for now; later
- * cards (facts found, job, fit read, plans) add a member here and to the schema.
+ * A card: a typed result that points at the records it shows, never a copy of their text. Later cards (job, fit read,
+ * learning plans) add a member here and to the schema.
  */
-type Card = { type: 'source'; sourceId: Id }
+type Card =
+  /** "Added to your profile", from before Facts found; stored conversations may still hold it. */
+  | { type: 'source'; sourceId: Id }
+  /** The records read from one source, drawn live from the records. */
+  | { type: 'facts'; sourceId: Id }
+  /** The fixed First-week plan; `done` is what the person ticked. */
+  | { type: 'first-week'; done: FirstWeekItem[] }
+  /** The optional questions about the role wanted and what the person won't accept, saved as the direction. */
+  | { type: 'direction' }
+  /** Fixed support resources, shown when the person's words match a crisis phrase (PRD 9.6). */
+  | { type: 'wellbeing'; dismissed?: boolean }
 /** Typed text this long or longer is not the person's own words: it is treated as pasted (PRD 9.3). */
 export const MAX_OWN_WORDS = 2000
 export type Block =

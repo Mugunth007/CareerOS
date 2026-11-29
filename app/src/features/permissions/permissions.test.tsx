@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import capabilities from '../../runtime/capabilities.json'
 import { App } from '../../App'
@@ -34,12 +34,11 @@ describe('What CareerOS can do', () => {
     expect(within(browser).getByText('Paste the page text instead. Everything else works the same.')).toBeTruthy()
   })
 
-  it('opens from first run, before anything is set up, and from Settings', async () => {
+  it('opens before anything is set up, and from Settings', async () => {
+    location.hash = '#/permissions'
     render(<App boot={() => Promise.resolve(localRuntime())} />)
-    await screen.findByRole('heading', { level: 1, name: 'What are you looking for?' })
-    fireEvent.click(screen.getByRole('link', { name: 'What CareerOS can do' }))
-    await waitFor(() => expect(location.hash).toBe('#/permissions'))
     await screen.findByRole('heading', { level: 1, name: 'What CareerOS can do' })
+    expect(location.hash).toBe('#/permissions')
 
     location.hash = '#/settings'
     const link = await screen.findByRole('link', { name: 'What CareerOS can do' })
