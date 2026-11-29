@@ -59,6 +59,11 @@
 /* Narrow: the rail is a drawer behind the menu button. */
 .ui-shell[data-layout='narrow'] {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+/* The phone's bottom bar sits under the main area, in the grid, so nothing is hidden behind it. */
+.ui-shell-tabs {
+  grid-column: 1 / -1;
 }
 .ui-shell[data-layout='narrow'] .ui-shell-rail {
   position: fixed;

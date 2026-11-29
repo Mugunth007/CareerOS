@@ -169,6 +169,18 @@ describe('landmarks', () => {
 })
 
 describe('on a phone', () => {
+  it('has a bottom bar with Chat, Jobs, Today and Profile, marking the page shown', async () => {
+    window.innerWidth = 500
+    await boot()
+    const bar = screen.getByRole('navigation', { name: 'Main sections' })
+    expect(
+      within(bar)
+        .getAllByRole('link')
+        .map((l) => l.textContent)
+    ).toEqual(['Chat', 'Jobs', 'Today', 'Profile'])
+    expect(within(bar).getByRole('link', { name: 'Today' }).getAttribute('aria-current')).toBe('page')
+  })
+
   it('hides the rail behind a menu button, and picking a page closes it', async () => {
     window.innerWidth = 500
     await boot()
