@@ -67,7 +67,10 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'just-ask': 'Just ask a question',
   'read-jobs': 'Read these as jobs',
   'draft-note': 'Draft a “who do you know?” note',
-  'ask-skill-gap': 'Ask the Skill coach about a gap'
+  'ask-skill-gap': 'Ask the Skill coach about a gap',
+  'learn-first': 'What should I learn first?',
+  'to-skill': 'Switch to the Skill coach',
+  'rethink-targets': 'Rethink my targets'
 }
 
 // ───────── Getting started (the first run as a conversation)
@@ -281,8 +284,6 @@ export const SOME_UNCONFIRMED = 'Some facts this read rests on aren’t confirme
 export const GAPS_FIRST = 'The gaps on the card are where to look before you apply.'
 export const NOTE_LATER =
   'Drafting a “who do you know?” note arrives in the next update of CareerOS. Until then, the next step on the card says who to ask.'
-export const SKILL_GAP_LATER =
-  'The Skill coach’s help with gaps arrives in a later update. The gaps on the card are the ones to start with.'
 export const batchDone = (read: number, total: number) =>
   read === total
     ? `I read all ${total} as jobs. Each has its own conversation: open one with Talk about this job.`
@@ -340,3 +341,110 @@ export const batchNotRead = (n: number) =>
 export const batchLeft = (n: number) =>
   n === 1 ? '1 was not read, because you stopped.' : `${n} were not read, because you stopped.`
 export const JOBS_READ = 'Jobs read'
+
+// ───────── the Skill coach: hand-overs, gaps across jobs, your words and learning plans (docs/specs/chat.md)
+// Every sentence here is general or cites the record it names. None names a course, a provider or a link.
+export const HANDOVER_KIND = 'Hand-over'
+export const HANDOVER_TITLE = 'The Skill coach is best for this.'
+export const HANDOVER_NOTE = 'It maps skills to your jobs and makes learning plans. It will see this conversation.'
+export const SWITCH = 'Switch'
+export const STAY = 'Stay'
+export const switchTo = (name: string) => `Switch to the ${name}`
+export const stayWith = (name: string) => `Stay with the ${name}`
+export const LEARNING_IS_SKILL =
+  'Learning plans are the Skill coach’s job, and it can see all of your saved jobs at once.'
+export const stayTop = (gap: string) => `Short version: of what your saved jobs ask for, ${gap} comes up most often.`
+export const STAY_NO_GAPS =
+  'Short version: none of your fit reads has found a gap yet, so there is nothing to learn for them yet.'
+export const SKILL_ANYTIME = 'The Skill coach can make a learning plan whenever you want.'
+export const NEEDS_JOBS =
+  'I work from your saved jobs, and there are none yet. Paste a job’s link or text here, and once its fit is read I can show the gaps across your jobs.'
+export const START_WITH_WORDS =
+  'Start by describing that in your own words. Then a short piece of hands-on work can cover the rest.'
+export const rethinkMost = (gap: string) =>
+  `${gap} is a must-have in most of your jobs, and it usually comes with a role rather than a course. It may be worth rethinking which roles you target.`
+export const PLAN_KEEPS_SEARCH =
+  'Each week of a learning plan keeps one search step, so learning doesn’t hold up applying.'
+export const RETHINK_ROLE = 'Some gaps come only with a role that has them, and no course closes them.'
+export const RETHINK_HOW =
+  'Roles a step closer often ask for them only as a nice-to-have. Your answers below are what a fit read uses, and Jobs is where to look again.'
+
+// The Gaps across jobs card
+export const GAPS_KIND = 'Gaps across jobs'
+export const savedJobs = (n: number) => (n === 1 ? '· 1 saved job' : `· ${n} saved jobs`)
+export const gapsTitle = (n: number) => (n === 1 ? '1 gap, most-asked first' : `${n} gaps, most-asked first`)
+export const GAPS_LABEL = 'Gaps'
+export const NO_JOBS_TITLE = 'No saved jobs yet'
+export const NO_READS_TITLE = 'No fit reads yet'
+export const NO_READS =
+  'Gaps come from fit reads. Read the fit of a saved job, and the requirements no fact meets show here.'
+export const NO_GAPS_TITLE = 'No gaps in your fit reads'
+export const NO_GAPS =
+  'Every requirement your read jobs ask for is met by a fact, or is something only you can say, such as where you can work.'
+export const gapCount = (must: number, nice: number, of: number) =>
+  [
+    ...(must ? [`Must-have in ${must} of ${of} ${of === 1 ? 'job' : 'jobs'}`] : []),
+    ...(nice ? [`${must ? 'nice' : 'Nice'} to have in ${nice} of ${of} ${of === 1 ? 'job' : 'jobs'}`] : [])
+  ].join(', ')
+export const unreadJobs = (n: number) =>
+  n === 1
+    ? '1 saved job has no fit read yet, so it isn’t counted.'
+    : `${n} saved jobs have no fit read yet, so they aren’t counted.`
+export const moreGaps = (n: number) =>
+  n === 1 ? '1 more gap is on your jobs’ fit reads.' : `${n} more gaps are on your jobs’ fit reads.`
+export const GAP_KINDS = {
+  related: 'Related work',
+  learnable: 'Learnable in weeks',
+  role: 'Needs a role to get',
+  unknown: 'Kind not known'
+} as const
+export const DESCRIBE_IT = 'Describe it in my own words'
+export const MAKE_PLAN = 'Make a learning plan'
+export const RETHINK = 'Rethink my targets'
+export const forGap = (action: string, gap: string) => `${action}: ${gap}`
+
+// The Bridge wording card
+export const BRIDGE_KIND = 'Bridge wording'
+export const bridgeTitle = (gap: string) => `In your words, for ${gap}`
+export const BRIDGE_INTRO = 'Write it the way you’d say it to someone in the new field.'
+export const BRIDGE_YOURS = 'I check it stays true to your fact, but the words are yours.'
+export const YOUR_FACT = 'Your fact'
+export const IN_YOUR_WORDS = 'In your words'
+export const BRIDGE_HINT =
+  'Ordinary words and the job’s words are free. A figure, a name or a bigger title must already be in your fact.'
+export const SAVE_AS_MINE = 'Save as my words'
+export const DISMISS = 'Dismiss'
+export const SAVED_WORDS = 'Saved as your words'
+export const editWords = (text: string) => `Edit your words in the side panel: ${text}`
+export const BRIDGE_DISMISSED = 'Dismissed. Your fact stays as it is.'
+export const BRIDGE_GONE = 'That fact is no longer in your profile.'
+export const SAVED_YOURS = 'Saved as your words. A resume tailored for these roles can use them.'
+
+// The Learning plan card
+export const PLAN_KIND = 'Learning plan'
+export const planTitle = (gap: string) => `Three weeks toward ${gap}`
+export const planFor = (companies: string) => `For the jobs that ask for it: ${companies}.`
+export const PLAN_LABEL = 'Learning plan steps'
+export const MEANWHILE = 'Meanwhile:'
+export const week = (n: number, step: string) => `Week ${n}. ${step}`
+export const planRead = (companies: string, one: boolean, gap: string) =>
+  `Read how ${companies} ${one ? 'describes' : 'describe'} ${gap}, and write down the tasks it covers.`
+export const THOSE_JOBS = 'the jobs that ask for it'
+export const PLAN_DO =
+  'Do one small piece of hands-on work that uses it, and note what you did and what got in the way.'
+export const PLAN_WRITE =
+  'Write down what you did in your own words, so you can add it to your profile and talk about it in an interview.'
+export const meanwhileApply = (title: string) => `apply to ${title}.`
+export const MEANWHILE_LOOK = 'look at one new job and decide whether to apply.'
+export const meanwhileContact = (contact: string, company: string) =>
+  `ask ${contact}, the contact you added, about ${company}.`
+export const meanwhileWho = (company: string) => `ask two or three people who they know at ${company}.`
+export const MEANWHILE_WHO = 'ask two or three people who they know at a company on your list.'
+export const meanwhileFollow = (company: string) => `follow up on ${company} if you haven’t heard back.`
+export const MEANWHILE_FOLLOW = 'follow up on any application with no reply after a week.'
+export const NO_COURSES = 'I left out courses and links, because I don’t have a source for one I’d stand behind.'
+export const HANDS_ON = 'Hands-on work you can describe later is worth more in an interview anyway.'
+export const OPEN_PLAN = 'Open the plan in the side panel'
+export const removePlan = (gap: string) => `Remove the plan for ${gap}`
+export const PLAN_REMOVED = 'You removed this plan.'
+export const undoPlan = (gap: string) => `Undo: bring back the plan for ${gap}`

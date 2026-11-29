@@ -236,6 +236,10 @@ export type ReplyId =
   | 'read-jobs'
   | 'draft-note'
   | 'ask-skill-gap'
+  // The Skill coach (docs/specs/chat.md): what to learn first, a switch after Stay, and rethinking the target roles.
+  | 'learn-first'
+  | 'to-skill'
+  | 'rethink-targets'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
@@ -270,6 +274,17 @@ type Card =
   | { type: 'fit'; targetId: Id }
   /** Several links read as jobs: how many were tried, the jobs read, and whether the person stopped it. */
   | { type: 'batch'; total: number; tried: number; targetIds: Id[]; stopped?: boolean }
+  /** A coach suggests a switch, and the waiting question goes to that coach on Switch (PRD 6.6). `choice` is the pick. */
+  | { type: 'handover'; to: CoachId; choice?: 'switch' | 'stay' }
+  /** The gaps across every saved job's latest fit read, drawn live (docs/specs/chat.md). */
+  | { type: 'gaps' }
+  /**
+   * A fact beside the person's wording of it for a gap (PRD decision 2). `savedId` is the "your words" record saved
+   * through the profile's own path; `dismissed` when the person chose not to.
+   */
+  | { type: 'bridge'; recordId: Id; gap: string; savedId?: Id; dismissed?: boolean }
+  /** A learning plan for one gap, for the jobs that asked for it; `done` holds the steps ticked, by their place. */
+  | { type: 'plan'; gap: string; targetIds: Id[]; done: number[]; removed?: boolean }
 /** Typed text this long or longer is not the person's own words: it is treated as pasted (PRD 9.3). */
 export const MAX_OWN_WORDS = 2000
 export type Block =

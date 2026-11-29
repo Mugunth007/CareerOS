@@ -183,7 +183,10 @@ const REPLY_IDS = [
   'just-ask',
   'read-jobs',
   'draft-note',
-  'ask-skill-gap'
+  'ask-skill-gap',
+  'learn-first',
+  'to-skill',
+  'rethink-targets'
 ] as const
 const reply = z.enum(REPLY_IDS)
 const TopicSchema = z.discriminatedUnion('kind', [
@@ -210,6 +213,22 @@ const CardSchema = z.discriminatedUnion('type', [
     tried: z.number().int().nonnegative(),
     targetIds: z.array(str),
     stopped: z.boolean().optional()
+  }),
+  z.object({ type: z.literal('handover'), to: coach, choice: z.enum(['switch', 'stay']).optional() }),
+  z.object({ type: z.literal('gaps') }),
+  z.object({
+    type: z.literal('bridge'),
+    recordId: str,
+    gap: str,
+    savedId: opt,
+    dismissed: z.boolean().optional()
+  }),
+  z.object({
+    type: z.literal('plan'),
+    gap: str,
+    targetIds: z.array(str),
+    done: z.array(z.number().int().nonnegative()),
+    removed: z.boolean().optional()
   })
 ])
 const BlockSchema = z.discriminatedUnion('kind', [
