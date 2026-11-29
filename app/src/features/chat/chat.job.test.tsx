@@ -239,6 +239,10 @@ describe('reading a job in a conversation', () => {
     const batch = await waitFor(() => lastCard('Batch summary'))
     expect(within(batch).getByRole('heading', { name: '2 of 3 read as jobs' })).toBeTruthy()
     expect(within(batch).getByText('1 couldn’t be read; the reason is above.')).toBeTruthy()
+    // A conversation titled for what was pasted takes the jobs' own names (#219).
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^Acme · Senior Product Manager, Payments and 1 more$/ })
+    ).toBeTruthy()
     expect(card('Job')).toHaveLength(2)
     // Neither job's deal-breakers are answered yet, so both wait on a question, each with its next step.
     const waiting = within(batch).getByRole('list', { name: 'Questions to answer first' })

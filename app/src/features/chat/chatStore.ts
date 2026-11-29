@@ -78,7 +78,8 @@ import {
   CONTACT_NEEDS,
   TOO_MANY_CONTACTS,
   contactSaved,
-  reading
+  reading,
+  andMore
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany } from './drafts'
@@ -226,6 +227,9 @@ const now = () => new Date().toISOString()
 const bytes = (t: string) => new TextEncoder().encode(t).length
 
 /** A title made by code from the first thing the person sent: their first words, the file's name, or the kind of paste. */
+/** Titles code gave a conversation from what was pasted, which a job's own name replaces. */
+const GENERIC_TITLES = new Set<string>([PASTED_LINK_TITLE, PASTED_TEXT_TITLE])
+
 function titleFrom(blocks: Block[]): string | null {
   for (const b of blocks) {
     if (b.kind === 'words') {
@@ -552,6 +556,13 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         }
         const stopped = ctl.signal.aborted
         set({ step: null, stoppable: false })
+        // A conversation titled for what was pasted takes the jobs' own names, company and role (#219).
+        const here = get().conv
+        const first = read.map((id) => get().targets.get(id)).find((t) => t !== undefined)
+        if (here && first && here.titleBy === 'app' && GENERIC_TITLES.has(here.title)) {
+          const title = read.length > 1 ? andMore(titleOf(first), read.length - 1) : titleOf(first)
+          set({ conv: { ...here, title } })
+        }
         await coachSays(
           say(stopped ? batchStopped(read.length, total) : batchDone(read.length, total)),
           card({ type: 'batch', total, tried, targetIds: read, ...(stopped ? { stopped: true } : {}) })

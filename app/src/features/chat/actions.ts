@@ -23,6 +23,8 @@ export interface MessageActions {
   byId: Map<Id, Rec>
   /** The first Skip in the conversation, as `messageId:targetId` (or `messageId:batch`): the one that shows the skip line. */
   firstSkip: string | null
+  /** The newest message with replies: older groups can't be picked any more (#219). */
+  latestReplies: Id | null
   records: Rec[]
   sources: Map<Id, string>
   /** What the person said they want and won't accept; null until answered or skipped. */

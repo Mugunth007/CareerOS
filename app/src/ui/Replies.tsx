@@ -17,7 +17,8 @@ export function QuickReplies({
   label,
   options,
   onPick,
-  picked: pickedProp
+  picked: pickedProp,
+  stale = false
 }: {
   /** The group's accessible name, such as "Replies". */
   label: string
@@ -25,10 +26,12 @@ export function QuickReplies({
   onPick: (id: string) => void
   /** The reply already chosen, for a conversation read back later. Without it the group tracks its own pick. */
   picked?: string
+  /** A newer message has come since: the group stays readable but can't be picked (#219). */
+  stale?: boolean
 }) {
   const [own, setOwn] = useState<string | undefined>(undefined)
   const picked = pickedProp ?? own
-  const locked = picked !== undefined
+  const locked = picked !== undefined || stale
   return (
     <div className={`ui-replies${locked ? ' locked' : ''}`} role="group" aria-label={label}>
       {options.map((o) => (

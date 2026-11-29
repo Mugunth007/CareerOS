@@ -158,6 +158,7 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           label={questionOf(msg) ?? REPLIES}
           options={block.options.map((id, i) => ({ id, label: REPLY_WORDS[id], primary: i === 0 && !block.picked }))}
           picked={block.picked}
+          stale={!block.picked && !!a.latestReplies && a.latestReplies !== msg.id}
           onPick={(id) => {
             if (!a.busy) a.onPick(msg.id, id as ReplyId)
           }}

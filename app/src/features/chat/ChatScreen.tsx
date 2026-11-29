@@ -62,7 +62,8 @@ import {
   MESSAGE_DELETED,
   WHAT_SURVIVES,
   YOUR_MESSAGE,
-  deleteThisMessage
+  deleteThisMessage,
+  TAKES_A_MINUTE
 } from './copy'
 import type { MessageActions } from './actions'
 import { MessageView } from './MessageView'
@@ -262,6 +263,7 @@ export function ChatScreen({
   const a: MessageActions = {
     byId,
     firstSkip: firstSkipIn(conv, { ...s, today }),
+    latestReplies: [...conv.messages].reverse().find((m) => m.blocks.some((b) => b.kind === 'replies'))?.id ?? null,
     records: s.records,
     sources: s.sources,
     direction: s.direction,
@@ -479,7 +481,7 @@ export function ChatScreen({
             </div>
           )}
           {s.step && (
-            <StatusLine onStop={s.stoppable ? s.stop : undefined} stopLabel={STOP}>
+            <StatusLine onStop={s.stoppable ? s.stop : undefined} stopLabel={STOP} slowHint={TAKES_A_MINUTE}>
               {s.step}
             </StatusLine>
           )}
