@@ -22,8 +22,9 @@ Suggested waves:
 1. Product and trust: agentic-pm, agent-ux-designer, claude-architect, honesty-red-team, privacy-counsel.
 2. Career specialists: career-coach, recruiter, placement-agent, ats-specialist, fair-hiring-advisor.
 3. The ten job seekers, then the five hiring managers.
-4. Launch: product-marketing, outplacement-buyer, oss-maintainer, plugin-directory-reviewer.
-5. `panel-chair` over everything.
+4. Architecture: claude-architect, security-engineer, data-reliability-engineer, llm-eval-engineer, frontend-performance-engineer.
+5. Launch: product-marketing, outplacement-buyer, oss-maintainer, plugin-directory-reviewer.
+6. `panel-chair` over everything.
 
 ## Product and AI (`product/`)
 
@@ -91,6 +92,17 @@ Honesty, privacy, fair hiring and accessibility.
 | `honesty-red-team` | opus | Noor Haddad, AI red-teamer who breaks LLM products for a living. |
 | `privacy-counsel` | opus | Ines Duarte, privacy lawyer for consumer tech and HR-tech companies. |
 
+## Engineering (`engineering/`)
+
+Review the architecture: security, data, evaluation and speed.
+
+| Agent | Model | Who |
+|---|---|---|
+| `data-reliability-engineer` | opus | Hannah Lindgren, data reliability engineer for offline-first and synced client apps. |
+| `frontend-performance-engineer` | sonnet | Kenji Watanabe, web platform and performance engineer for single-page apps on low-end phones. |
+| `llm-eval-engineer` | opus | Dr. Amara Nwankwo, LLM evaluation engineer who builds eval suites and quality gates for AI products. |
+| `security-engineer` | opus | Rafael Ortiz, application security engineer and threat modeller for browser apps and plugins. |
+
 ## Open source and distribution (`open-source/`)
 
 The project as open source, and as a plugin submission.
@@ -110,4 +122,5 @@ Merge what the others say into one list.
 
 ## Past runs
 
+- [2026-11-29 architecture](../reviews/2026-11-29-architecture/README.md): ten personas on the architecture blueprint, with the synthesis.
 - [2026-11-27](../reviews/2026-11-27/README.md): all 33 reviewers on CareerOS 0.1.1, with the synthesis. That run used the old `review-*` names; for example `review-hm-startup-cto` is now `startup-cto` and `review-synthesizer` is now `panel-chair`.
