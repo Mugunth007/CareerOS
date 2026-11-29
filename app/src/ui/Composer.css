@@ -12,6 +12,9 @@
 }
 .ui-composer:focus-within {
   border-color: var(--accent);
+  /* The composer's text box has no outline of its own, so the whole composer carries the 2px ring. */
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .ui-composer textarea {
   min-height: var(--target);

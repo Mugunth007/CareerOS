@@ -68,7 +68,9 @@
 .textarea:focus,
 .select:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-wash);
+  /* The same 2px ring as buttons, not a soft wash: focus must be as visible on a field as on a button. */
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .input::placeholder,
 .textarea::placeholder {

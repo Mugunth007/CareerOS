@@ -162,7 +162,7 @@ The words follow the house style already used in 1.x copy: plain English, short 
 
 - WCAG 2.2 AA. Contrast is tested (section 2).
 - **Targets:** 44px for primary controls (buttons, replies, the composer, rail items). Inline controls (fact chips, the checked line) are at least 24px.
-- **Focus:** a 2px `--accent` ring, offset 2px, on every focusable thing. Never removed.
+- **Focus:** a 2px `--accent` ring, offset 2px, on every focusable thing, including fields, selects, text areas and the composer (which carries the ring for its text box). Never removed, and never replaced by a border change or a soft wash (#190).
 - **The conversation** is a `role="log"` with `aria-live="polite"`; a status line is `role="status"`.
 - **Menus** (coach picker) are `role="menu"`, opened by click or `@`, closed by Escape, arrow keys move.
 - **Canvas** is a dialog when it overlays (`aria-modal`), a complementary region when it is a column. Escape closes it.
