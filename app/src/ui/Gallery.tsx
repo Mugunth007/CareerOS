@@ -772,31 +772,25 @@ export function Gallery() {
             </Card>
 
             <Card kind="Questions for this job" title="What Globex asks first">
-              <Rows label="Questions">
-                <Row
-                  label="Will you need them to sponsor you?"
-                  trailing={
-                    <>
-                      <Button variant="primary">Yes</Button>
-                      <Button>No</Button>
-                    </>
-                  }
-                >
+              <div className="gallery-question" role="group" aria-label="Will you need them to sponsor you?">
+                <strong>Will you need them to sponsor you?</strong>
+                <span className="gallery-note">
                   Doesn’t sponsor: “We are unable to sponsor work visas for this role.”
-                </Row>
-                <Row
-                  label="Globex lists this: London, hybrid 2 days"
-                  trailing={
-                    <>
-                      <Button variant="primary">Yes</Button>
-                      <Button>Yes, with adjustments</Button>
-                      <Button>No</Button>
-                    </>
-                  }
-                >
-                  Can you work there, on those terms?
-                </Row>
-              </Rows>
+                </span>
+                <div className="gallery-row">
+                  <Button variant="primary">Yes</Button>
+                  <Button>No</Button>
+                </div>
+              </div>
+              <div className="gallery-question" role="group" aria-label="Globex lists this: London, hybrid 2 days">
+                <strong>Globex lists this: London, hybrid 2 days</strong>
+                <span>Can you work there, on those terms?</span>
+                <div className="gallery-row">
+                  <Button variant="primary">Yes</Button>
+                  <Button>Yes, with adjustments</Button>
+                  <Button>No</Button>
+                </div>
+              </div>
               <p className="gallery-note">
                 Asked together, once. Yes, with adjustments, counts as yes for this job only; nobody asks what they are.
               </p>
