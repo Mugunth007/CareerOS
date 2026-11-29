@@ -1,4 +1,9 @@
 import { createStore } from 'zustand/vanilla'
+import { AiError, aiNotice } from '../../ai/errors'
+import { dealBreakers, type DealBreakerCheck } from '../../domain/dealBreakers'
+import { answerKey, gateKind } from '../../domain/eligibility'
+import { FitError, NO_PROFILE, usable } from '../../domain/profile'
+import { titleOf } from '../../domain/targets'
 import { checkClaims } from '../../honesty/claims'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
@@ -7,19 +12,48 @@ import type {
   CoachId,
   Conversation,
   Direction,
+  EligibilityAnswer,
   FirstWeekItem,
+  FitRead,
+  GateAnswer,
   Id,
   Message,
   Rec,
-  ReplyId
+  ReplyId,
+  ResumeDoc,
+  SentenceItem,
+  Source,
+  Target
 } from '../../model/types'
 import { MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PASTE_BYTES } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
+import { jobChatHash } from '../../router'
 import { SAVE_FAILED } from '../messages'
+import { keepAnswer, runFit } from '../fit'
 import { createProfileStore } from '../profile'
+import { NeedsDetails, TargetError, addTarget, normalizeUrl, removeTarget } from '../targets'
 import {
+  ALREADY_HAVE,
+  BEFORE_FIT,
+  CHECKING,
   GETTING_STARTED,
+  JOB_GONE,
+  JOB_HERE,
+  LINK_NOT_READ,
+  NO_REQUIREMENTS_HERE,
+  ONE_MORE,
+  POSTING_NOT_READ,
+  READING_JOB_LINK,
+  READING_POSTING,
+  READ_FAILED_HOW,
+  READ_STOPPED,
+  batchDone,
+  batchStopped,
+  checkingThen,
+  jobRead,
+  readingJob,
+  stoppedAt,
   NEW_CONVERSATION,
   PASTE_TOO_LONG,
   PASTED_LINK_TITLE,
@@ -31,7 +65,16 @@ import {
   TOO_MANY_MESSAGES,
   reading
 } from './copy'
-import { START_ID, guidedEngine, type CoachEngine, type ReadRequest, type ReadResult, type Turn } from './engine'
+import {
+  START_ID,
+  guidedEngine,
+  type CoachEngine,
+  type JobRequest,
+  type ReadRequest,
+  type ReadResult,
+  type Turn
+} from './engine'
+import { failedWhat, fitSentences, jobConversationOf, newJobConversation } from './job'
 
 export interface ChatState extends AsyncSlice {
   /** The conversation shown. A new one is a draft that is saved with the first thing the person does. */
@@ -46,6 +89,14 @@ export interface ChatState extends AsyncSlice {
   showChecks: boolean
   /** What the person said they want and won't accept, as the fit read uses it; null until answered or skipped. */
   direction: Direction | null
+  /** The jobs the conversation's cards point at, their latest fit reads, and what the person said about must-haves. */
+  targets: Map<Id, Target>
+  fits: Map<Id, FitRead>
+  answers: EligibilityAnswer[]
+  /** Jobs removed from a Job card in this session, with their titles, which Undo can put back. */
+  undoable: Map<Id, string>
+  /** The address named a job that isn't stored. */
+  missingJob: boolean
   /** The step a read is on, for the status line; null when no read is running. */
   step: string | null
   /** A read that can be stopped is running. */
@@ -71,6 +122,12 @@ export interface ChatState extends AsyncSlice {
   /** "I'm safe": the support card in this message folds away; its lines stay reachable. */
   dismissWellbeing(messageId: Id): Promise<void>
   saveDirection(d: Direction): Promise<boolean>
+  /** Deal-breakers first (PRD 9.9), a question when one is unknown, then the fit read; all into this conversation. */
+  readFit(targetId: Id): Promise<void>
+  /** The person's answer to a Question for you card, kept for every job; then the fit read goes on, if it was waiting. */
+  answer(messageId: Id, targetId: Id, check: DealBreakerCheck | 'must', key: string, answer: GateAnswer): Promise<void>
+  removeJob(targetId: Id): Promise<void>
+  undoRemove(targetId: Id): Promise<void>
   stop(): void
   /** What the coach's first message would be, for a conversation that has none yet. */
   welcome(): Block[]
@@ -92,6 +149,12 @@ export interface ChatOptions {
   go?: (hash: string) => void
   /** Puts the person in the composer. */
   focus?: () => void
+  /** The conversation about this job: opened if there is one, else started and saved at once (one per job). */
+  job?: Id
+  /** With `job`: read its fit once it is open. */
+  fitOnOpen?: boolean
+  /** Today, for counting years from dates. */
+  today?: () => Date
 }
 
 const now = () => new Date().toISOString()
@@ -122,9 +185,28 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
       set({ records, sources: new Map(sources.map((x) => [x.id, x.name])) })
     }
+    /** The jobs the cards in this conversation point at, their latest reads, and the answers about must-haves. */
+    const readJobs = async () => {
+      const ids = new Set<Id>()
+      const conv = get().conv
+      if (conv?.topic.kind === 'job') ids.add(conv.topic.targetId)
+      for (const m of conv?.messages ?? [])
+        for (const b of m.blocks)
+          if (b.kind === 'card' && 'targetId' in b.card) ids.add(b.card.targetId)
+          else if (b.kind === 'card' && b.card.type === 'batch') b.card.targetIds.forEach((t) => ids.add(t))
+      const [all, answers] = await Promise.all([repo.targets.all(), repo.answers()])
+      const fits = new Map<Id, FitRead>()
+      for (const t of all) {
+        if (!ids.has(t.id)) continue
+        const f = await repo.latestFit(t.id)
+        if (f) fits.set(t.id, f)
+      }
+      set({ targets: new Map(all.map((t) => [t.id, t])), fits, answers })
+    }
     const refresh = async () => {
       const [prefs, direction] = await Promise.all([repo.prefs(), repo.direction(), readRecords()])
       set({ showChecks: prefs.showChecks, direction })
+      await readJobs()
     }
     const ctx = { set, refresh, saveFailed: SAVE_FAILED }
     const engineCtx = () => ({ coach: get().conv?.coach ?? opts.coach, records: get().records, conv: get().conv })
@@ -164,7 +246,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       const firstFromPerson = !saved || !conv.messages.some((m) => m.from === 'person')
       const person = msgs.find((m) => m.from === 'person')
       const title =
-        conv.titleBy === 'app' && conv.id !== START_ID && firstFromPerson && person
+        conv.titleBy === 'app' && conv.id !== START_ID && conv.topic.kind === 'topic' && firstFromPerson && person
           ? (titleFrom(person.blocks) ?? conv.title)
           : conv.title
       const next: Conversation = { ...conv, title, messages, updatedAt: now() }
@@ -269,10 +351,145 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         else if (turn.after) opts.focus?.()
         return
       }
+      if (turn.kind === 'job') {
+        await readJobsFrom(turn.jobs)
+        return
+      }
       await finishRead(await runRead(turn.read))
     }
 
     const fromPerson = (blocks: Block[]): Message => ({ id: newId('msg'), at: now(), from: 'person', blocks })
+    const say = (...items: (string | SentenceItem)[]): Block => ({
+      kind: 'sentences',
+      items: items.map((i) => (typeof i === 'string' ? { text: i, facts: [] } : i)),
+      leftOut: [],
+      checkedAgainst: []
+    })
+    const card = (c: (Block & { kind: 'card' })['card']): Block => ({ kind: 'card', card: c })
+    const coachSays = (...blocks: Block[]) => append(fromCoach(get().conv?.coach ?? opts.coach, blocks))
+    const today = () => opts.today?.() ?? new Date()
+
+    let jobRun: AbortController | null = null
+    /** What was removed with a job, kept in memory so Undo can put it all back. */
+    const removed = new Map<Id, { target: Target; source: Source | null; fits: FitRead[]; resumes: ResumeDoc[] }>()
+
+    type JobOutcome = { target: Target; existed: boolean } | { stopped: true } | { text: string; byHand: boolean }
+
+    /** Reads one job exactly as the Jobs screen does. A link to a job already saved is that job. */
+    async function readOneJob(job: JobRequest, signal: AbortSignal): Promise<JobOutcome> {
+      if ('url' in job) {
+        const want = normalizeUrl(job.url)
+        const have = (await repo.targets.all()).find((t) => t.url && normalizeUrl(t.url) === want)
+        if (have) return { target: have, existed: true }
+      }
+      try {
+        return { target: await addTarget(repo, rt, job, signal), existed: false }
+      } catch (e) {
+        if (e instanceof TargetError) return { text: e.message, byHand: false }
+        if (e instanceof NeedsDetails) {
+          if (e.code === 'cancelled') return { stopped: true }
+          return { text: aiNotice(e.code) ?? ('url' in job ? LINK_NOT_READ : POSTING_NOT_READ), byHand: true }
+        }
+        return { text: SAVE_FAILED, byHand: false }
+      }
+    }
+
+    /**
+     * Reads pasted jobs. One job gets a Job card here, then its own conversation opens and reads the fit there.
+     * Several are read one at a time ("Reading job 2 of 4…"): each finished one is its own Job card, and Stop keeps them.
+     */
+    async function readJobsFrom(jobs: JobRequest[]): Promise<void> {
+      const ctl = new AbortController()
+      jobRun = ctl
+      const total = jobs.length
+      const read: Id[] = []
+      let tried = 0
+      try {
+        for (const [i, job] of jobs.entries()) {
+          if (ctl.signal.aborted) break
+          set({
+            step: total > 1 ? readingJob(i + 1, total) : 'url' in job ? READING_JOB_LINK : READING_POSTING,
+            stoppable: true
+          })
+          tried++
+          const r = await readOneJob(job, ctl.signal)
+          if ('stopped' in r) {
+            tried--
+            break
+          }
+          if (total === 1) {
+            set({ step: null, stoppable: false })
+            if ('text' in r) {
+              await coachSays(say(r.text, ...(r.byHand ? [READ_FAILED_HOW] : [])), {
+                kind: 'replies',
+                options: ['open-jobs']
+              })
+              return
+            }
+            await get().reloadRecords()
+            if (
+              !(await coachSays(
+                say(r.existed ? ALREADY_HAVE : jobRead(titleOf(r.target))),
+                card({ type: 'job', targetId: r.target.id })
+              ))
+            )
+              return
+            const here = get().conv?.topic
+            if (here?.kind === 'job' && here.targetId === r.target.id) {
+              if (!r.existed) await get().readFit(r.target.id)
+            } else opts.go?.(jobChatHash(r.target.id, !r.existed))
+            return
+          }
+          if ('text' in r) await coachSays(say(r.text))
+          else {
+            read.push(r.target.id)
+            await get().reloadRecords()
+            await coachSays(card({ type: 'job', targetId: r.target.id }))
+          }
+        }
+        if (total === 1) {
+          await coachSays(say(READ_STOPPED))
+          return
+        }
+        const stopped = ctl.signal.aborted
+        set({ step: null, stoppable: false })
+        await coachSays(
+          say(stopped ? batchStopped(read.length, total) : batchDone(read.length, total)),
+          card({ type: 'batch', total, tried, targetIds: read, ...(stopped ? { stopped: true } : {}) })
+        )
+      } finally {
+        jobRun = null
+        set({ step: null, stoppable: false })
+      }
+    }
+
+    /** Finds or starts the conversation about one job, saving a new one at once with its Job card. */
+    async function openJob(targetId: Id): Promise<void> {
+      const found = jobConversationOf(await repo.chats.list(), targetId)
+      const stored = found ? await repo.chats.get(found.id) : null
+      if (stored) {
+        set({ conv: stored, saved: true, missing: false })
+        await readJobs()
+        opts.onCreated?.(stored.id)
+        return
+      }
+      const target = await repo.targets.get(targetId)
+      if (!target) {
+        set({ conv: null, saved: false, missingJob: true })
+        return
+      }
+      const draft = newJobConversation(newId('conv'), target, opts.coach, now())
+      set({ conv: draft, saved: false, missing: false })
+      if (!(await roomForOne())) return
+      const first = fromCoach(opts.coach, [say(JOB_HERE), card({ type: 'job', targetId })])
+      const fit = await repo.latestFit(targetId)
+      const records = get().records
+      // A job read before, on Jobs, brings its fit read along.
+      const more = fit
+        ? [fromCoach(opts.coach, [card({ type: 'fit', targetId }), say(...fitSentences(fit, target, records))])]
+        : []
+      await commit({ ...draft, messages: [first, ...more], updatedAt: now() })
+    }
 
     return {
       ...asyncSlice(set),
@@ -284,15 +501,27 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       sources: new Map(),
       showChecks: false,
       direction: null,
+      targets: new Map(),
+      fits: new Map(),
+      answers: [],
+      undoable: new Map(),
+      missingJob: false,
       step: null,
       stoppable: false,
       load: withLoad({
         set,
         refresh: async () => {
           await refresh()
+          if (opts.job && !id) {
+            await openJob(opts.job)
+            set({ loaded: true, loadError: false })
+            if (opts.fitOnOpen && get().saved) void get().readFit(opts.job)
+            return
+          }
           const stored = id ? await repo.chats.get(id) : null
           if (stored) {
             set({ conv: stored, saved: true, missing: false })
+            await readJobs()
             // Getting started has one address once it is saved.
             if (opts.start) opts.onCreated?.(stored.id)
           } else if (id && !opts.start) {
@@ -319,6 +548,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async reloadRecords() {
         try {
           await readRecords()
+          await readJobs()
         } catch {
           /* the chips keep what they showed */
         }
@@ -416,8 +646,106 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (ok) set({ direction: d })
         return ok
       },
+      async readFit(targetId) {
+        if (get().busy || get().step) return
+        set({ step: CHECKING, stoppable: false })
+        try {
+          await refresh()
+          const target = get().targets.get(targetId)
+          if (!target) return void (await coachSays(say(JOB_GONE)))
+          if (!target.requirements.length) return void (await coachSays(say(NO_REQUIREMENTS_HERE)))
+          const records = usable(get().records)
+          if (!records.length)
+            return void (await coachSays(say(NO_PROFILE), { kind: 'replies', options: ['add-resume'] }))
+          // Deal-breakers first, by code: a failed one is a Skip whatever the skills, an unknown one is asked.
+          const dbs = dealBreakers(target, records, get().answers, get().direction, today())
+          const failed = dbs.find((d) => d.state === 'not-met')
+          if (failed) return void (await coachSays(card({ type: 'fit', targetId }), say(stoppedAt(failedWhat(failed)))))
+          const unknown = dbs.find((d) => d.state === 'unknown')
+          if (unknown)
+            return void (await coachSays(
+              say(BEFORE_FIT),
+              card({ type: 'question', targetId, check: unknown.check, key: unknown.key })
+            ))
+          set({ step: checkingThen(target.requirements.filter((r) => r.tier !== 'boilerplate').length) })
+          let fit: FitRead | undefined
+          try {
+            fit = await runFit(repo, rt, targetId)
+          } catch (e) {
+            const text =
+              e instanceof FitError
+                ? e.message
+                : e instanceof AiError
+                  ? (aiNotice(e.code) ?? READ_STOPPED)
+                  : SAVE_FAILED
+            return void (await coachSays(say(text)))
+          }
+          if (!fit) return void (await coachSays(say(JOB_GONE)))
+          await readJobs()
+          const latest = get().fits.get(targetId) ?? fit
+          const blocks = [card({ type: 'fit', targetId }), say(...fitSentences(latest, target, get().records))]
+          // Another must-have the profile can't show (a licence, a clearance): asked here, and the read follows the answer.
+          const ask = target.requirements.find((r) => r.id === latest.asks?.[0])
+          if (ask) blocks.push(say(ONE_MORE), card({ type: 'question', targetId, check: 'must', key: answerKey(ask) }))
+          await coachSays(...blocks)
+        } finally {
+          set({ step: null, stoppable: false })
+        }
+      },
+      async answer(messageId, targetId, check, key, ans) {
+        const target = get().targets.get(targetId)
+        if (!target || get().busy || get().step) return
+        let asked: { asked: string; kind: EligibilityAnswer['kind'] } | undefined
+        if (check === 'must') {
+          const req = target.requirements.find((r) => answerKey(r) === key)
+          if (req) asked = { asked: req.text, kind: gateKind(req.text) }
+        } else {
+          const d = dealBreakers(target, usable(get().records), get().answers, get().direction, today()).find(
+            (x) => x.key === key
+          )
+          if (d) asked = { asked: d.asked, kind: d.kind }
+        }
+        if (!asked) return
+        const a = asked
+        if (!(await runSave(ctx, () => keepAnswer(repo, { key, ...a, answer: ans })))) return
+        // A deal-breaker asked before the fit read: once it is answered, the read goes on.
+        const conv = get().conv
+        if (check !== 'must' && conv?.messages[conv.messages.length - 1]?.id === messageId)
+          await get().readFit(targetId)
+      },
+      async removeJob(targetId) {
+        const target = get().targets.get(targetId)
+        if (!target) return
+        const snap = {
+          target,
+          source: await repo.sources.get(target.sourceId),
+          fits: (await repo.fitReads.all()).filter((f) => f.targetId === targetId),
+          resumes: (await repo.resumes.all()).filter((r) => r.targetId === targetId)
+        }
+        if (await runSave(ctx, () => removeTarget(repo, targetId))) {
+          removed.set(targetId, snap)
+          set({ undoable: new Map([...get().undoable, [targetId, titleOf(target)]]) })
+        }
+      },
+      async undoRemove(targetId) {
+        const snap = removed.get(targetId)
+        if (!snap) return
+        const ok = await runSave(ctx, async () => {
+          if (snap.source) await repo.sources.put(snap.source)
+          for (const f of snap.fits) await repo.fitReads.put(f)
+          for (const r of snap.resumes) await repo.resumes.put(r)
+          await repo.targets.put(snap.target)
+        })
+        if (ok) {
+          removed.delete(targetId)
+          const rest = new Map(get().undoable)
+          rest.delete(targetId)
+          set({ undoable: rest })
+        }
+      },
       stop() {
         reader?.getState().cancelImport()
+        jobRun?.abort()
       },
       welcome() {
         const conv = get().conv

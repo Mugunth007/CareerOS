@@ -3,6 +3,7 @@ import { daysBetween, localDay } from '../../domain/days'
 import { titleOf } from '../../domain/targets'
 import type { ReqTier, Target } from '../../model/types'
 import { Banner, Button, Entry, Field, Select, Tag, focusSoon } from '../../ui'
+import { jobChatHash } from '../../router'
 import { STATUSES, type TargetEdit } from './targetLogic'
 import {
   CONTACT,
@@ -19,6 +20,7 @@ import {
   REMOVE_ASK,
   REQUIREMENTS,
   STATUS,
+  TALK_ABOUT,
   TIER,
   TIER_HEADINGS,
   TIER_LABEL,
@@ -31,6 +33,7 @@ import {
   posted,
   removeJob,
   statusAge,
+  talkAbout,
   yesRemove
 } from './copy'
 
@@ -220,6 +223,9 @@ export function TargetRow({
           </Banner>
         ) : (
           <div className="row-start">
+            <a className="btn" href={jobChatHash(t.id)} aria-label={talkAbout(title)}>
+              {TALK_ABOUT}
+            </a>
             {t.url && /^https:\/\//i.test(t.url) && (
               <Button variant="ghost" onClick={() => onOpen(t.url!)} aria-label={openPosting(title)}>
                 {OPEN_POSTING}

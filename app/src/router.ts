@@ -5,8 +5,11 @@ export type Route =
   | { name: 'home' }
   | { name: 'today' | 'profile' | 'targets' | 'feedback' | 'settings' | 'start' | 'gallery' | 'sample' | 'permissions' }
   | { name: 'target'; id: string }
-  /** A conversation: one that is stored (`id`), or a new one (`id` null) that starts with `coach`. */
-  | { name: 'chat'; id: string | null; coach?: string }
+  /**
+   * A conversation: one that is stored (`id`), or a new one (`id` null) that starts with `coach`. With `job`, the
+   * conversation about that job, opened or started (one per job); `fit` reads its fit once it is open.
+   */
+  | { name: 'chat'; id: string | null; coach?: string; job?: string; fit?: boolean }
   /** Profile with "Add by hand" open on an achievement in these words (from a line the resume check left out). */
   | { name: 'profile'; add: string }
   /** Profile with "Describe in your own words" open on one record, for one job requirement. */
@@ -55,6 +58,14 @@ export function parseRoute(hash: string): Route {
       return { name: 'profile' }
     }
   }
+  const job = /^#\/c\/new\?job=([^&]+)(&then=fit)?$/.exec(hash)
+  if (job) {
+    try {
+      return { name: 'chat', id: null, job: decodeURIComponent(job[1]), ...(job[2] ? { fit: true } : {}) }
+    } catch {
+      return { name: 'today' }
+    }
+  }
   const chat = /^#\/c\/([^/?]+)(?:\?coach=([a-z-]+))?$/.exec(hash)
   if (chat) {
     if (chat[1] === 'new') return { name: 'chat', id: null, ...(chat[2] ? { coach: chat[2] } : {}) }
@@ -97,3 +108,6 @@ export function redirect(hash: string) {
 }
 
 export const chatHash = (id: string) => `#/c/${encodeURIComponent(id)}`
+/** The conversation about one job: opened if there is one, started if not. `fit` reads the fit once it is open. */
+export const jobChatHash = (targetId: string, fit = false) =>
+  `#/c/new?job=${encodeURIComponent(targetId)}${fit ? '&then=fit' : ''}`

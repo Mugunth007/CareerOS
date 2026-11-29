@@ -63,3 +63,7 @@
   overflow-wrap: anywhere;
 }
 .fit .fit-bridge { color: var(--accent); }
+/* In the side panel, from a conversation: the panel gives the space and the title. */
+.page.fit.is-panel {
+  padding: 0;
+}

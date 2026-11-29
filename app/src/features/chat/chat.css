@@ -126,6 +126,19 @@
 .chat-facts .ui-row-trailing {
   align-items: center;
 }
+.chat-fit-part {
+  display: grid;
+  gap: var(--space-2);
+}
+.chat-fit-part h4 {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.chat-fit .ui-row-trailing,
+.chat-job .ui-row-trailing {
+  align-items: center;
+}
 .chat-quote {
   display: block;
   margin-top: 2px;

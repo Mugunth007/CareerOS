@@ -118,6 +118,15 @@ export async function answerGate(repo: Repo, targetId: Id, requirementId: Id, an
   await reapplyAnswers(repo)
 }
 
+/**
+ * Keeps an answer the job conversation asked for (a deal-breaker, PRD 9.9), under its own key, and applies it to every
+ * job's latest read, as an answer given on the job screen is.
+ */
+export async function keepAnswer(repo: Repo, a: Omit<EligibilityAnswer, 'updatedAt'>): Promise<void> {
+  await repo.setAnswer({ ...a, updatedAt: new Date().toISOString() })
+  await reapplyAnswers(repo)
+}
+
 /** Forgets an answer, so the jobs that rested on it ask again. */
 export async function forgetAnswer(repo: Repo, key: string): Promise<void> {
   await repo.removeAnswer(key)

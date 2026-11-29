@@ -1,4 +1,16 @@
-import type { Direction, FirstWeekItem, Id, Message, Rec, ReplyId } from '../../model/types'
+import type { DealBreakerCheck } from '../../domain/dealBreakers'
+import type {
+  Direction,
+  EligibilityAnswer,
+  FirstWeekItem,
+  FitRead,
+  GateAnswer,
+  Id,
+  Message,
+  Rec,
+  ReplyId,
+  Target
+} from '../../model/types'
 
 /** What a message needs from the screen: the live records and what happens on a press. */
 export interface MessageActions {
@@ -20,6 +32,22 @@ export interface MessageActions {
   onPlan(messageId: Id, item: FirstWeekItem, done: boolean): void
   onSafe(messageId: Id): void
   onDirection(d: Direction): Promise<boolean>
+  /** The jobs the cards point at, their latest fit reads, the answers about must-haves, and today. */
+  targets: Map<Id, Target>
+  fits: Map<Id, FitRead>
+  answers: EligibilityAnswer[]
+  today: Date
+  /** The job this conversation is about, if it is a job's conversation. */
+  jobId: Id | null
+  /** Jobs removed from a card in this session that Undo can put back, with their titles. */
+  undoable: Map<Id, string>
+  onReadFit(targetId: Id): void
+  onAnswer(messageId: Id, targetId: Id, check: DealBreakerCheck | 'must', key: string, answer: GateAnswer): void
+  onOpenJob(targetId: Id): void
+  onTalk(targetId: Id): void
+  onTailor(targetId: Id): void
+  onRemoveJob(targetId: Id): void
+  onUndoRemove(targetId: Id): void
   /** Replies can't be picked while the coach is busy. */
   busy: boolean
 }

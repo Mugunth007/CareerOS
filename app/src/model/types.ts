@@ -232,6 +232,10 @@ export type ReplyId =
   | 'mood-skip'
   | 'see-sample'
   | 'just-ask'
+  // The job conversation (docs/specs/chat.md): several links at once, and the fit read's actions not built yet.
+  | 'read-jobs'
+  | 'draft-note'
+  | 'ask-skill-gap'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
@@ -255,6 +259,17 @@ type Card =
   | { type: 'direction' }
   /** Fixed support resources, shown when the person's words match a crisis phrase (PRD 9.6). */
   | { type: 'wellbeing'; dismissed?: boolean }
+  /** A saved job, drawn live from the target. */
+  | { type: 'job'; targetId: Id }
+  /**
+   * A deal-breaker or must-have the profile doesn't show (PRD 9.9): "Can you meet this?". `check` is which deal-breaker,
+   * or 'must' for another must-have the fit read asks about; `key` is the answer's key, so the answer is drawn live.
+   */
+  | { type: 'question'; targetId: Id; check: 'work' | 'place' | 'years' | 'pay' | 'must'; key: string }
+  /** The fit read of a job: its deal-breakers, then the latest read, drawn live. */
+  | { type: 'fit'; targetId: Id }
+  /** Several links read as jobs: how many were tried, the jobs read, and whether the person stopped it. */
+  | { type: 'batch'; total: number; tried: number; targetIds: Id[]; stopped?: boolean }
 /** Typed text this long or longer is not the person's own words: it is treated as pasted (PRD 9.3). */
 export const MAX_OWN_WORDS = 2000
 export type Block =

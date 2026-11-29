@@ -50,10 +50,7 @@ export function sortTargets(ts: Target[]): Target[] {
 // A job id in the query is part of the job's identity; everything else in the query is not.
 const ID_PARAMS = new Set(['gh_jid', 'jobid', 'job_id', 'id'])
 
-/**
- * The same job at the same address, ignoring case, `www.`, a trailing slash, the fragment and tracking in the query.
- * @internal test seam
- */
+/** The same job at the same address, ignoring case, `www.`, a trailing slash, the fragment and tracking in the query. */
 export function normalizeUrl(url: string): string {
   try {
     const u = new URL(url.trim())
@@ -80,7 +77,7 @@ export interface TargetInput {
  * Reads a posting and saves it as a target at tier 3, "To apply". Throws TargetError when the input is refused
  * and NeedsDetails when Claude could not read it; in both cases nothing is saved.
  */
-export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Promise<Target> {
+export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput, signal?: AbortSignal): Promise<Target> {
   let url: string | undefined
   let host = PASTED_POSTING
   if (input.url !== undefined) {
@@ -110,6 +107,7 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
       )
     }
     if (tooLong(text)) throw new TargetError(new PageTextError('long').message)
+    if (signal?.aborted) throw new NeedsDetails('cancelled', text, url)
   } else if (tooLong(text)) {
     throw new TargetError(new PageTextError('long').message)
   } else if (text.trim().length < MIN_CHARS) {
@@ -131,7 +129,7 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
   } else {
     try {
       await assertFits(rt, readPosting.prompt({ source }))
-      read = await runTask(rt, readPosting, { source })
+      read = await runTask(rt, readPosting, { source }, signal)
     } catch (e) {
       throw new NeedsDetails(e instanceof AiError ? e.code : 'failed', text, url)
     }
@@ -139,6 +137,8 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     if (!read.company || !read.role) throw new NeedsDetails('failed', text, url)
   }
 
+  // Stopped while Claude read: nothing is saved.
+  if (signal?.aborted) throw new NeedsDetails('cancelled', text, url)
   source.name = `${read.company} · ${read.role}`
   const target: Target = {
     id: newId('tgt'),

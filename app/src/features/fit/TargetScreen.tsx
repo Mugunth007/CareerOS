@@ -28,16 +28,21 @@ export function TargetScreen({
   repo,
   rt,
   targetId,
-  firstRun = false
+  firstRun = false,
+  inPanel = false
 }: {
   repo: Repo
   rt: Runtime
   targetId: string
   firstRun?: boolean
+  /** Shown in the side panel from a conversation: the panel has the title, and the page has its own main landmark. */
+  inPanel?: boolean
 }) {
   const [store] = useState(() => createFitStore(repo, rt, targetId))
   const s = useStore(store)
   const [text, setText] = useState('')
+  const Frame = inPanel ? 'div' : 'main'
+  const back = inPanel ? null : <Back />
   useEffect(() => {
     void s.load()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -50,23 +55,23 @@ export function TargetScreen({
 
   if (!s.loaded) {
     return (
-      <main className="page fit">
+      <Frame className="page fit">
         {s.loadError && (
           <>
-            <Back />
+            {back}
             <LoadFailed onRetry={() => void s.load()} />
           </>
         )}
-      </main>
+      </Frame>
     )
   }
   const t = s.target
   if (!t) {
     return (
-      <main className="page fit">
-        <Back />
+      <Frame className="page fit">
+        {back}
         <Empty title={NOT_FOUND} />
-      </main>
+      </Frame>
     )
   }
 
@@ -134,13 +139,13 @@ export function TargetScreen({
   }
 
   return (
-    <main className="page fit">
-      <Back />
-      <h1>{titleOf(t)}</h1>
+    <Frame className={`page fit${inPanel ? ' is-panel' : ''}`}>
+      {back}
+      {!inPanel && <h1>{titleOf(t)}</h1>}
       {(t.location || t.pay) && <p className="lede">{[t.location, t.pay].filter(Boolean).join(' · ')}</p>}
       <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {s.notice && <Banner tone="error">{s.notice}</Banner>}
       {body}
-    </main>
+    </Frame>
   )
 }

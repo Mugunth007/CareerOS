@@ -73,7 +73,8 @@ describe('pasting', () => {
     fireEvent.click(read)
     await waitFor(() => expect(read.getAttribute('aria-pressed')).toBe('true'))
     for (const b of within(group).getAllByRole('button')) expect(b.getAttribute('aria-disabled')).toBe('true')
-    expect(await within(log()).findByText(/Reading a job here arrives in the next update/)).toBeTruthy()
+    // The job is read as Jobs reads it; with no browser here, it says so in Jobs' own words.
+    expect(await within(log()).findByText(/Reading links works when CareerOS is open/)).toBeTruthy()
     fireEvent.click(within(group).getByRole('button', { name: 'Just talk about it' }))
     const [head] = await repo.chats.list()
     const conv = await repo.chats.get(head.id)

@@ -128,8 +128,11 @@ describe('the list', () => {
     expect(rt.opened).toEqual(['https://globex.example.test/jobs/1'])
     await openRow('Initech · B')
     expect(screen.queryByRole('button', { name: 'Open the posting for Initech · B' })).toBeNull()
-    // The only link is the one to the job's own screen; the posting is never a link.
-    expect(document.querySelector('a:not([href^="#/targets/"])')).toBeNull()
+    // The only links are to the job's own screen and its conversation; the posting is never a link.
+    expect(document.querySelector('a:not([href^="#/targets/"]):not([href^="#/c/new?job="])')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Talk about this job: Globex · A' }).getAttribute('href')).toBe(
+      '#/c/new?job=tgt_0'
+    )
   })
 
   it('shows text from a posting as text, not markup', async () => {

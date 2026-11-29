@@ -1,0 +1,247 @@
+import type { Direction, EligibilityAnswer, GateAnswer, GateKind, Id, Rec, Requirement, Target } from '../model/types'
+import { answerFor, answerKey, gateKind, meets } from './eligibility'
+
+// The four deal-breakers a recruiter checks before anything else (PRD 9.9), checked by code in this order, before any
+// verdict. None of this calls Claude. The words for each are the chat feature's; this returns only what code found.
+
+export type DealBreakerCheck = 'work' | 'place' | 'years' | 'pay'
+
+type DealBreakerState = 'met' | 'not-met' | 'unknown'
+
+interface Base {
+  check: DealBreakerCheck
+  state: DealBreakerState
+  /** The key the person's answer is kept under, so it carries over to other jobs that ask the same. */
+  key: string
+  kind: GateKind
+  /** What the job asks, in its own words, as the answer keeps it. */
+  asked: string
+  /** The person's answer, when there is one. */
+  answer?: GateAnswer
+}
+
+/** One deal-breaker: what the job asks, what code found, and how. */
+export type DealBreaker =
+  | (Base & { check: 'work' | 'place'; requirementId?: Id })
+  | (Base & {
+      check: 'years'
+      requirementId: Id
+      /** The minimum the job asks for, in years. */
+      wanted: number
+      /** Whole years counted from the dates of the person's roles, and the roles counted; absent when none have dates. */
+      counted?: { years: number; recordIds: Id[] }
+    })
+  | (Base & {
+      check: 'pay'
+      /** The person's lowest figure, as they wrote it, when they gave one. */
+      floor?: string
+    })
+
+const plain = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
+
+/** Must-haves and core asks: the ones a recruiter holds as deal-breakers. "Also listed" never is. */
+const firm = (r: Requirement) => r.tier === 'gate' || r.tier === 'core'
+
+// "5 or more years", "8+ years", "3-5 years" (the lower end), "at least 4 years".
+const YEARS = /(\d{1,2})\s*(?:\+|plus|or more|(?:-|–|to)\s*\d{1,2})?\s*years?\b/i
+
+/**
+ * The minimum years a requirement asks for ("5 or more years", "8+ years"), or undefined.
+ * @internal test seam
+ */
+export function yearsWanted(text: string): number | undefined {
+  const m = YEARS.exec(text)
+  const n = m ? Number(m[1]) : NaN
+  return n > 0 && n < 60 ? n : undefined
+}
+
+/** A position date ('YYYY', 'YYYY-MM' or 'present') as a month count, or undefined. */
+function month(d: string | undefined, today: Date, end: boolean): number | undefined {
+  if (!d) return undefined
+  if (/^(present|current|now)$/i.test(d.trim())) return today.getFullYear() * 12 + today.getMonth()
+  const m = /^(\d{4})(?:-(\d{2}))?$/.exec(d.trim())
+  if (!m) return undefined
+  const mm = m[2] ? Number(m[2]) - 1 : end ? 11 : 0
+  return Number(m[1]) * 12 + mm
+}
+
+/**
+ * Whole years of work counted from the dates of the person's roles that are not rejected, with overlaps counted once.
+ * A role with a start and no end counts to today only when it says "present"; one with no start is not counted.
+ * @internal test seam
+ */
+export function countYears(records: Rec[], today: Date): { years: number; recordIds: Id[]; undated: number } {
+  const spans: [number, number, Id][] = []
+  let undated = 0
+  for (const r of records) {
+    if (r.kind !== 'position' || r.prov.review === 'rejected') continue
+    const a = month(r.start, today, false)
+    const b = month(r.end, today, true)
+    if (a === undefined || b === undefined || b < a) {
+      undated++
+      continue
+    }
+    spans.push([a, b + 1, r.id])
+  }
+  spans.sort((x, y) => x[0] - y[0])
+  let months = 0
+  let reach = -Infinity
+  for (const [a, b] of spans) {
+    const from = Math.max(a, reach)
+    if (b > from) months += b - from
+    reach = Math.max(reach, b)
+  }
+  return { years: Math.floor(months / 12), recordIds: spans.map((s) => s[2]), undated }
+}
+
+interface Money {
+  low: number
+  high: number
+  currency: string
+  hourly: boolean
+}
+
+const AMOUNT = /([$£€₹])?\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(k|K|m|M)?\b/g
+
+/** The money figures in some words: "$150,000 - $180,000", "£60k", "120k". Bare small numbers are not money. */
+function money(text: string): Money | undefined {
+  const found: { n: number; currency: string }[] = []
+  for (const m of text.matchAll(AMOUNT)) {
+    const [, cur, digits, unit] = m
+    let n = Number(digits.replace(/,/g, ''))
+    if (unit === 'k' || unit === 'K') n *= 1000
+    if (unit === 'm' || unit === 'M') n *= 1_000_000
+    // A figure with no currency and no thousands is not pay ("2 days a week", "5 years").
+    if (!cur && !unit && n < 1000) continue
+    found.push({ n, currency: cur ?? '' })
+  }
+  if (!found.length) return undefined
+  const currencies = new Set(found.map((f) => f.currency).filter(Boolean))
+  if (currencies.size > 1) return undefined
+  const ns = found.map((f) => f.n)
+  return {
+    low: Math.min(...ns),
+    high: Math.max(...ns),
+    currency: [...currencies][0] ?? '',
+    hourly: /\b(?:an? hour|per hour|hourly|\/\s?h(?:ou)?r)\b/i.test(text)
+  }
+}
+
+/**
+ * The lowest pay figure the person gave in what they won't accept ("nothing under $120k"), as they wrote it. Only
+ * their own words are read; the posting never sets it (PRD 9.5).
+ * @internal test seam
+ */
+export function payFloor(direction: Direction | null): { text: string; money: Money } | undefined {
+  const limits = direction && !direction.skipped ? direction.limits : ''
+  const m = limits ? money(limits) : undefined
+  if (!m) return undefined
+  const shown = new Intl.NumberFormat('en-US').format(m.low)
+  return { text: `${m.currency}${shown}`, money: m }
+}
+
+/** The job's place and office policy, from a must-have about it or from where the job says it is. */
+function placeOf(target: Target): { requirementId?: Id; asked: string; kind: GateKind; key: string } | undefined {
+  const req = target.requirements.find(
+    (r) => r.tier === 'gate' && ['relocation', 'onsite', 'location'].includes(gateKind(r.text))
+  )
+  if (req) return { requirementId: req.id, asked: req.text, kind: gateKind(req.text), key: answerKey(req) }
+  const where = target.location?.trim()
+  // A fully remote job has no place to be; anything else does.
+  if (!where || (/\bremote\b/i.test(where) && !/hybrid|on-?site|in[- ]office|days? (?:a|per|in)/i.test(where)))
+    return undefined
+  return { asked: where, kind: 'location', key: `location:${plain(where)}` }
+}
+
+const fromAnswer = (asked: Pick<Requirement, 'text'>, a: EligibilityAnswer | undefined): DealBreakerState =>
+  !a ? 'unknown' : meets(asked, a.answer) ? 'met' : 'not-met'
+
+/**
+ * The deal-breakers this job raises, in PRD 9.9 order: work authorisation, place and office policy, years of
+ * experience, pay. A check the job does not raise is left out. Work and place are things only the person can say, so
+ * their answer decides them. Years are counted from the person's dates, and asked only when the dates can't settle
+ * it. Pay is compared with the lowest figure the person gave, and asked when they gave none.
+ */
+export function dealBreakers(
+  target: Target,
+  records: Rec[],
+  answers: EligibilityAnswer[],
+  direction: Direction | null,
+  today: Date
+): DealBreaker[] {
+  const out: DealBreaker[] = []
+
+  const work = target.requirements.find((r) => r.tier === 'gate' && gateKind(r.text) === 'work-authorization')
+  if (work) {
+    const a = answerFor(work, answers)
+    out.push({
+      check: 'work',
+      requirementId: work.id,
+      key: answerKey(work),
+      kind: 'work-authorization',
+      asked: work.text,
+      state: fromAnswer(work, a),
+      ...(a ? { answer: a.answer } : {})
+    })
+  }
+
+  const place = placeOf(target)
+  if (place) {
+    const a = answers.find((x) => x.key === place.key)
+    out.push({
+      check: 'place',
+      ...place,
+      state: fromAnswer({ text: place.asked }, a),
+      ...(a ? { answer: a.answer } : {})
+    })
+  }
+
+  const yearsReq = target.requirements.find((r) => firm(r) && yearsWanted(r.text) !== undefined)
+  if (yearsReq) {
+    const wanted = yearsWanted(yearsReq.text)!
+    const c = countYears(records, today)
+    const key = answerKey(yearsReq)
+    const a = answers.find((x) => x.key === key)
+    const base = {
+      check: 'years' as const,
+      requirementId: yearsReq.id,
+      wanted,
+      key,
+      kind: gateKind(yearsReq.text),
+      asked: yearsReq.text
+    }
+    const counted = c.recordIds.length ? { counted: { years: c.years, recordIds: c.recordIds } } : {}
+    // The dates settle it when they show enough years, or when every role has dates. Otherwise the person is asked.
+    const settled = c.recordIds.length > 0 && (c.years >= wanted || c.undated === 0)
+    const state: DealBreakerState = settled ? (c.years >= wanted ? 'met' : 'not-met') : fromAnswer(yearsReq, a)
+    out.push({ ...base, ...counted, state, ...(!settled && a ? { answer: a.answer } : {}) })
+  }
+
+  const pay = target.pay?.trim()
+  const range = pay ? money(pay) : undefined
+  if (pay) {
+    const floor = payFloor(direction)
+    const key = `pay:${plain(pay)}`
+    const a = answers.find((x) => x.key === key)
+    const comparable =
+      floor &&
+      range &&
+      floor.money.hourly === range.hourly &&
+      (!floor.money.currency || !range.currency || floor.money.currency === range.currency)
+    const state: DealBreakerState = comparable
+      ? range.high >= floor.money.low
+        ? 'met'
+        : 'not-met'
+      : fromAnswer({ text: pay }, a)
+    out.push({
+      check: 'pay',
+      key,
+      kind: 'other',
+      asked: pay,
+      state,
+      ...(comparable ? { floor: floor.text } : a ? { answer: a.answer } : {})
+    })
+  }
+
+  return out
+}

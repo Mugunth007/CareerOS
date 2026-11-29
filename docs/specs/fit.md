@@ -41,6 +41,9 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 ## For a screen reader
 - Reading the fit or a pasted posting says "Claude is reading. This can take a minute." when it starts, and "Claude has read the fit. The answer is under the job title.", "Claude has read the posting." or "That didn't finish. The message on the screen says why." when it ends. "Claude is reading" shows beside the buttons only while Claude reads, not while an answer to a must-have is saved.
 
+## From a conversation
+- The job conversation reads the fit with the same read (`runFit`) after checking deal-breakers first, and keeps its answers with these (see chat.md, The job conversation). The job screen opens in the side panel from its cards, without its back link and heading.
+
 ## Getting there
 - A job's row on the Jobs screen links to `#/targets/<id>`. "Back to jobs" returns to `#/targets`. An unknown id says "This job isn't here any more."
 - A "Transferable" or "Partly" requirement that rests on an achievement or position links to "Describe this in your own words" for that fact (see profile.md, Your words).
