@@ -395,7 +395,7 @@ describe('the job’s own conversation', () => {
     expect(await waitFor(() => within(lastCard('Job')).getByRole('button', { name: /^Open / }))).toBeTruthy()
   })
 
-  it('says honestly that the note and the Skill coach’s gap help are not built yet', async () => {
+  it('says honestly that the note is not built yet', async () => {
     await boot(`#/c/new?job=${TARGET.id}`, {
       data: { targets: [acme()], fitReads: [fitRead()] },
       direction: FLOOR,
@@ -406,8 +406,6 @@ describe('the job’s own conversation', () => {
     expect(
       await within(log()).findByText(/Drafting a “who do you know\?” note arrives in the next update/)
     ).toBeTruthy()
-    fireEvent.click(within(lastCard('Fit read')).getByRole('button', { name: 'Ask the Skill coach about a gap' }))
-    expect(await within(log()).findByText(/The Skill coach’s help with gaps arrives in a later update/)).toBeTruthy()
   })
 })
 

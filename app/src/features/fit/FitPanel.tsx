@@ -4,6 +4,7 @@ import type { JobVerdict } from '../../domain/dealBreakers'
 import { answerFor, answerKey, offersSponsorship } from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
+import { relatedFact } from '../../domain/related'
 import {
   READING,
   RESULT_LABELS,
@@ -41,11 +42,8 @@ type Item = FitRead['items'][number]
 /** A met requirement reads as good news; the rest stay neutral, and their words say how close they are. */
 const resultTone = (r: FitResult) => (r === 'met' ? 'new' : 'neutral')
 
-/** The fact to describe in new words for a requirement: the first achievement it rests on, else its first position. */
-function bridgeTo(item: Item, records: Rec[]): string | undefined {
-  const mine = item.recordIds.map((id) => records.find((r) => r.id === id)).filter((r): r is Rec => !!r)
-  return (mine.find((r) => r.kind === 'achievement' && !r.bridgeOf) ?? mine.find((r) => r.kind === 'position'))?.id
-}
+/** The fact to describe in new words for a requirement (domain/related.ts). */
+const bridgeTo = (item: Item, records: Rec[]): string | undefined => relatedFact(item.recordIds, records)?.id
 /** Profile with "Describe in your own words" open on that fact (see router.ts). */
 const bridgeHref = (id: string, req: string) =>
   `#/profile?bridge=${encodeURIComponent(id)}&for=${encodeURIComponent(req)}`

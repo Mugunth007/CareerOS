@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { DealBreakerCheck } from '../../domain/dealBreakers'
 import type {
   Direction,
@@ -48,6 +49,15 @@ export interface MessageActions {
   onTailor(targetId: Id): void
   onRemoveJob(targetId: Id): void
   onUndoRemove(targetId: Id): void
+  /** The Skill coach's cards: a hand-over pick, an action on a gap, your words, and a learning plan's steps. */
+  onHandover(messageId: Id, choice: 'switch' | 'stay'): void
+  onGap(action: 'describe' | 'plan', key: string): void
+  onSaveBridge(messageId: Id, text: string): Promise<string | null>
+  onDismissBridge(messageId: Id): void
+  onPlanStep(messageId: Id, step: number, done: boolean): void
+  onRemovePlan(messageId: Id, removed: boolean): void
+  /** Opens something in the side panel under its own title. */
+  onPanel(title: string, body: ReactNode): void
   /** Replies can't be picked while the coach is busy. */
   busy: boolean
 }

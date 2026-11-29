@@ -198,7 +198,14 @@ export function ChatScreen({
     onTalk: (tid) => navigate(jobChatHash(tid)),
     onTailor: (tid) => navigate(`#/targets/${encodeURIComponent(tid)}`),
     onRemoveJob: (tid) => void s.removeJob(tid),
-    onUndoRemove: (tid) => void s.undoRemove(tid)
+    onUndoRemove: (tid) => void s.undoRemove(tid),
+    onHandover: (mid, choice) => void s.handover(mid, choice),
+    onGap: (action, k) => void s.gapAction(action, k),
+    onSaveBridge: (mid, text) => s.saveBridge(mid, text),
+    onDismissBridge: (mid) => void s.dismissBridge(mid),
+    onPlanStep: (mid, i, done) => void s.setPlanStep(mid, i, done),
+    onRemovePlan: (mid, removed) => void s.removePlan(mid, removed),
+    onPanel: (t, body) => canvas?.open({ kind: 'panel', title: t, body })
   }
   const shown: Message[] =
     s.saved || conv.messages.length

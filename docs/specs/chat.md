@@ -1,11 +1,11 @@
 # Conversations
 
-A conversation with the coaches (PRD §6). The coach runtime is not built yet (PRD phase 0), so every coach message is built by code from fixed templates and the person's records, through a `CoachEngine`. The guided engine in `features/chat/engine.ts` is the only one for now; later issues (#164, #165) add the rest of the flows.
+A conversation with the coaches (PRD §6). The coach runtime is not built yet (PRD phase 0), so every coach message is built by code from fixed templates and the person's records, through a `CoachEngine`. The guided engine in `features/chat/engine.ts` is the only one for now; later issues (#165) add the rest of the flows.
 
 ## Addresses
 
 - `#/start` opens Getting started, the first run (below). Once it is saved it lives at `#/c/conv_start`, and `#/start` goes there.
-- `#/c/new` opens a new conversation with the Career coach; `#/c/new?coach=skill` starts it with the Skill coach. A coach that is not enabled, or not known, starts the Career coach.
+- `#/c/new` opens a new conversation with the Career coach; `#/c/new?coach=skill` starts it with the Skill coach, which opens with the Gaps across jobs card (see The Skill coach). A coach that is not enabled, or not known, starts the Career coach.
 - `#/c/new?job=<targetId>` opens that job's conversation, or starts and saves it at once (one per job; see The job conversation), and the address becomes `#/c/<id>`. With `&then=fit` it also reads the fit. A job that is not stored says "This job is no longer in your list."
 - `#/c/<id>` opens a stored conversation. An id that is not stored shows "This conversation isn't here any more." with "Start a new conversation".
 - A new conversation is not saved until the person does something: sends a message, picks a starter prompt or attaches a file. Then it is saved with the coach's welcome first, and the address becomes `#/c/<id>` without a new history entry.
@@ -104,7 +104,7 @@ Nothing here is Claude's words: the job is read by the Jobs screen's own reading
   - The reason: for a failed deal-breaker "A deal-breaker isn't met: <what>."; else the read's checked reason, with chips for up to three records the read rests on.
   - Up to three gaps from the read, tagged "Must-have" or "Nice to have", and "Related work" when the read found it partly or in another setting.
   - The next step, the way in (PRD principle 7): a contact the person added on the job ("Ask <contact>, the contact you added, …"), else "Ask your own network who they know at <company>. If nobody, an informational chat with someone there is next, and applying cold last."; for a Skip, "Put this time into a better-fit job. Your answers are kept for the others."; with a must-have still to answer, "Answer the question about a must-have below first."
-  - Actions: "Open" (the job screen, with the fit read and the resume, in the side panel), "Tailor a resume" (the job screen, where the resume is tailored), "Draft a "who do you know?" note" and "Ask the Skill coach about a gap". The last two are not built yet and say so: the note arrives with #165, the Skill coach's help with #164.
+  - Actions: "Open" (the job screen, with the fit read and the resume, in the side panel), "Tailor a resume" (the job screen, where the resume is tailored), "Draft a "who do you know?" note" and "Ask the Skill coach about a gap". The note is not built yet and says so (it arrives with #165). "Ask the Skill coach about a gap" switches at once, with no hand-over card, because the person chose it (see The Skill coach).
 - **After the card**, the coach's sentences are built by code from the read and the records, each citing the record it names, and go through the claim check like any coach message: "The read rests most on your role as <title> at <organisation>." (or the skill, achievement or fact a met requirement rests on), "The nearest you have to one of their asks: …" for related work, "Some facts this read rests on aren't confirmed yet. Confirming them makes it firmer." and "The gaps on the card are where to look before you apply." A sentence citing a fact rejected since the read is left out, with the left-out line; the rest end with "Checked against N of your facts".
 - Another must-have the read could not show (a licence, a clearance) is asked after the card: "One more must-have your profile doesn't show. Your answer changes the read above at once." with its Question for you card.
 
@@ -112,7 +112,48 @@ Nothing here is Claude's words: the job is read by the Jobs screen's own reading
 
 - The registry (`features/chat/coaches.ts`): Career coach (the default) and Skill coach are enabled; Interview coach is listed as "Coming in 2.1" and can't be picked. Each has a role name, an initial, a colour through `data-coach`, and a scope line under its name in the list.
 - Every coach message shows the coach's name and an info button ("About the Career coach") that opens the canvas: "This is Claude, following CareerOS's instructions in the role of a career coach. It isn't a person.", what it leads and hands over, and that everything it says about the person is checked against their facts first.
-- Switching coach in a saved conversation adds a divider, "Skill coach joined. It sees this conversation.", and the coach's first line. The next message goes to that coach. In a new conversation, switching changes who welcomes the person.
+- Switching coach in a saved conversation adds a divider, "Skill coach joined. It sees this conversation.", and the coach's first line. The next message goes to that coach, and the coach picker in the composer shows it. In a new conversation, switching changes who welcomes the person.
+
+## The Skill coach (PRD 6.5, 6.6, 8.2)
+
+Everything here is code over the saved jobs, their latest fit reads, the answers about must-haves and the records. Nothing is sent to Claude, and no card or sentence names a course, a provider or a link: the coach has no source for one. Its messages and cards are in its own colour (`data-coach="skill"`).
+
+### Hand-overs
+
+- A coach suggests a switch only with a **Hand-over** card: "The Skill coach is best for this.", "It maps skills to your jobs and makes learning plans. It will see this conversation.", with "Switch" (in the Skill coach's colour) and "Stay". Once one is pressed, both stay readable and focusable, the chosen one pressed, and the pick is saved.
+- The Career coach offers it when the person asks what to learn: the reply "What should I learn first?" (a starter prompt for the Skill coach, and offered after "What can you do?"), or the person's own words matching a fixed phrase ("what should I learn", "what do I study", "learn first", "learning plan", "skill gaps", "gaps across", "which skills should I"). Nothing else in free text is understood; any other question still gets the honest reply. It says "Learning plans are the Skill coach's job, and it can see all of your saved jobs at once." with the card.
+- **Switch:** the divider "Skill coach joined. It sees this conversation.", then the Skill coach answers the waiting question at once (the Gaps across jobs card below). The conversation's coach becomes the Skill coach.
+- **Stay:** the Career coach answers in its own scope, so it is never a dead end: "Short version: of what your saved jobs ask for, <the top gap> comes up most often." (or that no fit read has found a gap yet), "The Skill coach can make a learning plan whenever you want." and the reply "Switch to the Skill coach".
+- "Ask the Skill coach about a gap" on a Fit read card, and "Switch to the Skill coach", switch directly: the person chose it.
+- Asked of the Skill coach itself, the same question gets the Gaps across jobs card with no hand-over.
+
+### Gaps across jobs
+
+- Computed by code from every saved job with a fit read: a requirement is a gap when the job's latest read found it "New to you" or "Partly". Left out: standard wording, requirements the read met (or met in another setting), must-haves only the person can say (work authorisation, relocation, on-site days, location, travel, notice) and must-haves the person said yes to.
+- The same requirement in two jobs is one gap when its words match, ignoring case, punctuation and spacing. Each gap says how many of the jobs read ask for it: "Must-have in 4 of 6 jobs" (a must-have or core requirement), "Nice to have in 2 of 6 jobs", or both; a job that lists it both ways counts once, as a must-have.
+- Must-haves first: most jobs as a must-have, then most as a nice-to-have, then by words. At most five are listed; the rest are counted ("2 more gaps are on your jobs' fit reads."). Saved jobs with no fit read are said, not counted ("1 saved job has no fit read yet, so it isn't counted.").
+- **The kind of each gap**, written out (colour only repeats it), by these rules in order:
+  1. **Related work** when a fit read found it "Partly" or "Transferable" and rests on a fact to describe: the first achievement it cites that is not already "your words", else its first position, never a rejected fact. This is the same fact the fit read's "Describe this in your own words" link opens (`domain/related.ts`).
+  2. **Needs a role to get** when its words ask for time in a role: a number of years, "years of", a track record, "proven", managing or leading people or teams, direct reports, seniority, executive, P&L, or a clearance.
+  3. **Learnable in weeks** when it asks for familiarity ("familiarity", "knowledge", "understanding", "exposure", "comfort", "basic" first), or names a tool or method (a proper term or acronym) in six words or fewer.
+  4. Otherwise **Kind not known**. Code says so plainly rather than guess.
+- **Actions, by kind:** "Describe it in my own words" (related work, the primary action), "Make a learning plan" (learnable in weeks) and "Rethink my targets" (needs a role). A gap whose kind is not known has none.
+- After the card, the coach's sentences: for the first gap with related work, "The nearest you have to one of their asks: <the fact>." citing it, then "Start by describing that in your own words. …"; for a needs-a-role gap that is a must-have in more than half of the jobs read, "<gap> is a must-have in most of your jobs, and it usually comes with a role rather than a course. It may be worth rethinking which roles you target."; and "Each week of a learning plan keeps one search step, so learning doesn't hold up applying."
+- "Rethink my targets": "Some gaps come only with a role that has them, and no course closes them." and that roles a step closer often ask for them only as a nice-to-have, with the questions card (what role you want next, what you won't accept) and "Open Jobs".
+- The card is drawn live. With saved jobs but no fit read: "No fit reads yet" and that gaps come from fit reads, with "Open Jobs"; with reads but no gaps: "No gaps in your fit reads". A new conversation with the Skill coach opens with the card when there are saved jobs; with none it says "I work from your saved jobs, and there are none yet. …" and offers no card.
+
+### Bridge wording (your words)
+
+- "Describe it in my own words" adds "Write it the way you'd say it to someone in the new field. I check it stays true to your fact, but the words are yours." and the **Bridge wording** card: the fact (with its chip) beside a box "In your words". There is no suggested wording: the words are the person's.
+- "Save as my words" saves through the profile's own path (`bridge` on the profile store, from `features/profile/index.ts`): the same check (honesty/bridge.ts) and the same "your words" record, confirmed, linked to the fact and under its position (see profile.md, Your words). A word the check refuses says why in the profile's words, in place, and nothing is saved. Once saved the card shows the fact beside the saved words, with "Edit" (the words in the side panel), and the coach says "Saved as your words. A resume tailored for these roles can use them.", citing the new record.
+- "Dismiss" saves nothing: "Dismissed. Your fact stays as it is."
+
+### Learning plans
+
+- "Make a learning plan" adds the **Learning plan** card, "Three weeks toward <gap>", "For the jobs that ask for it: <companies>.", then "I left out courses and links, because I don't have a source for one I'd stand behind." and that hands-on work is worth more in an interview.
+- Three weeks from fixed templates, each tied to the gap and its jobs: read how those jobs describe it and write down the tasks; do one small piece of hands-on work; write it down in your own words, to add to the profile and talk about.
+- Each week has a **Meanwhile** search step from the person's own jobs (not those closed: accepted, declined, rejected, withdrawn, skipped): week 1 applying to the first job still to apply to that isn't a skip; week 2 asking who people know at a job (the contact the person added on a job, by name, if any); week 3 following up on a job applied to. With no such job, a fixed step of the same kind.
+- Ticks ("Mark done") are saved with the conversation. "Open" shows the plan in the side panel; "Remove" folds it to "You removed this plan." with "Undo".
 
 ## The claim check
 
@@ -143,5 +184,6 @@ Nothing here is Claude's words: the job is read by the Jobs screen's own reading
 ## Known limits
 
 - The Support card's lines are reachable only in the conversation that showed them; PRD 9.6 also wants them in Settings.
-- The guided engine writes no sentence about the person except the role line in the welcome and the job conversation's sentences after a fit read, each of which cites its record.
+- The guided engine writes no sentence about the person except the role line in the welcome, the job conversation's sentences after a fit read, and the Skill coach's related-work and "your words" sentences, each of which cites its record. General sentences may carry a job's own words (a gap's requirement), which are not checked against the records.
+- Gap kinds are read from words, so a requirement worded unusually can get "Kind not known" or the wrong kind; the kind is a hint, and the counts are what code is sure of. Gaps match across jobs only by the same words.
 - Undo after removing a job from a card lasts while the conversation is open; after that the job is gone, as from Jobs. The PRD's fuller chat claim check (negation, posting text as evidence, names against the whole profile, counts in prose, the second opinion) arrives with the coach runtime.

@@ -61,6 +61,14 @@ import {
   READING_LINK,
   READING_PASTE,
   REPLY_WORDS,
+  BRIDGE_INTRO,
+  BRIDGE_YOURS,
+  DESCRIBE_IT,
+  HANDS_ON,
+  MAKE_PLAN,
+  NO_COURSES,
+  SAVED_YOURS,
+  forGap,
   TOO_MANY_CONVERSATIONS,
   TOO_MANY_MESSAGES,
   reading
@@ -75,6 +83,7 @@ import {
   type Turn
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
+import { gapsAcross } from './skill'
 
 export interface ChatState extends AsyncSlice {
   /** The conversation shown. A new one is a draft that is saved with the first thing the person does. */
@@ -128,6 +137,17 @@ export interface ChatState extends AsyncSlice {
   answer(messageId: Id, targetId: Id, check: DealBreakerCheck | 'must', key: string, answer: GateAnswer): Promise<void>
   removeJob(targetId: Id): Promise<void>
   undoRemove(targetId: Id): Promise<void>
+  /** The person answered a Hand-over card in this message: the card locks, then the chosen coach answers. */
+  handover(messageId: Id, choice: 'switch' | 'stay'): Promise<void>
+  /** An action on one gap of the Gaps across jobs card: describe the related fact in their words, or plan to learn it. */
+  gapAction(action: 'describe' | 'plan', key: string): Promise<void>
+  /** Saves the person's words on a Bridge wording card through the profile's own path: null when saved, else why not. */
+  saveBridge(messageId: Id, text: string): Promise<string | null>
+  dismissBridge(messageId: Id): Promise<void>
+  /** Ticks or unticks a step of a learning plan; the tick is saved with the conversation. */
+  setPlanStep(messageId: Id, step: number, done: boolean): Promise<void>
+  /** Removes a learning plan, or brings it back. */
+  removePlan(messageId: Id, removed: boolean): Promise<void>
   stop(): void
   /** What the coach's first message would be, for a conversation that has none yet. */
   welcome(): Block[]
@@ -185,21 +205,16 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
       set({ records, sources: new Map(sources.map((x) => [x.id, x.name])) })
     }
-    /** The jobs the cards in this conversation point at, their latest reads, and the answers about must-haves. */
+    /**
+     * Every saved job, the latest fit read of each, and the answers about must-haves: the cards point at some jobs, and
+     * the Skill coach works across all of them.
+     */
     const readJobs = async () => {
-      const ids = new Set<Id>()
-      const conv = get().conv
-      if (conv?.topic.kind === 'job') ids.add(conv.topic.targetId)
-      for (const m of conv?.messages ?? [])
-        for (const b of m.blocks)
-          if (b.kind === 'card' && 'targetId' in b.card) ids.add(b.card.targetId)
-          else if (b.kind === 'card' && b.card.type === 'batch') b.card.targetIds.forEach((t) => ids.add(t))
-      const [all, answers] = await Promise.all([repo.targets.all(), repo.answers()])
+      const [all, reads, answers] = await Promise.all([repo.targets.all(), repo.fitReads.all(), repo.answers()])
       const fits = new Map<Id, FitRead>()
-      for (const t of all) {
-        if (!ids.has(t.id)) continue
-        const f = await repo.latestFit(t.id)
-        if (f) fits.set(t.id, f)
+      for (const f of reads) {
+        const had = fits.get(f.targetId)
+        if (!had || f.createdAt > had.createdAt) fits.set(f.targetId, f)
       }
       set({ targets: new Map(all.map((t) => [t.id, t])), fits, answers })
     }
@@ -209,7 +224,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       await readJobs()
     }
     const ctx = { set, refresh, saveFailed: SAVE_FAILED }
-    const engineCtx = () => ({ coach: get().conv?.coach ?? opts.coach, records: get().records, conv: get().conv })
+    const engineCtx = () => ({
+      coach: get().conv?.coach ?? opts.coach,
+      records: get().records,
+      conv: get().conv,
+      targets: get().targets,
+      fits: get().fits,
+      answers: get().answers
+    })
 
     /** A coach message, with every sentence run through the claim check before it can be stored. */
     const fromCoach = (coach: CoachId, blocks: Block[]): Message => {
@@ -353,6 +375,16 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       }
       if (turn.kind === 'job') {
         await readJobsFrom(turn.jobs)
+        return
+      }
+      if (turn.kind === 'switch') {
+        // The new coach joins (the divider says it sees this conversation) and answers at once; the next message is theirs.
+        const conv = get().conv
+        if (!conv) return
+        set({ conv: { ...conv, coach: turn.coach } })
+        const ok = await append(fromCoach(turn.coach, [{ kind: 'divider', coach: turn.coach }, ...turn.blocks]))
+        const after = get().conv
+        if (!ok && after) set({ conv: { ...after, coach: conv.coach } })
         return
       }
       await finishRead(await runRead(turn.read))
@@ -745,6 +777,75 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           set({ undoable: rest })
         }
       },
+      async handover(messageId, choice) {
+        if (get().busy || get().step) return
+        let open = false
+        await changeCard(messageId, (b) => {
+          if (b.card.type !== 'handover' || b.card.choice) return null
+          open = true
+          return { kind: 'card', card: { ...b.card, choice } }
+        })
+        if (!open) return
+        await refresh()
+        await play(engine.handover(choice, engineCtx()))
+      },
+      async gapAction(action, key) {
+        if (get().busy || get().step) return
+        await refresh()
+        const { targets, fits, records, answers } = get()
+        const gap = gapsAcross([...targets.values()], fits, records, answers).gaps.find((g) => g.key === key)
+        if (!gap || (action === 'describe' && !gap.relatedId)) return
+        const words = forGap(action === 'describe' ? DESCRIBE_IT : MAKE_PLAN, gap.text).slice(0, 400)
+        if (!(await append(fromPerson([{ kind: 'words', text: words }])))) return
+        if (action === 'describe' && gap.relatedId)
+          await coachSays(
+            say(BRIDGE_INTRO, BRIDGE_YOURS),
+            card({ type: 'bridge', recordId: gap.relatedId, gap: gap.text })
+          )
+        else
+          await coachSays(
+            card({ type: 'plan', gap: gap.text, targetIds: gap.targetIds, done: [] }),
+            say(NO_COURSES, HANDS_ON)
+          )
+      },
+      async saveBridge(messageId, text) {
+        const block = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'bridge')
+        if (block?.kind !== 'card' || block.card.type !== 'bridge' || block.card.savedId) return null
+        const recordId = block.card.recordId
+        const before = new Set((await repo.records.all()).map((r) => r.id))
+        // The profile's own path: its checks (honesty/bridge.ts), its "your words" record and its errors.
+        const why = await createProfileStore(repo, rt, { quiet: true }).getState().bridge(recordId, text)
+        if (why) return why
+        const saved = (await repo.records.all()).find(
+          (r) => r.kind === 'achievement' && r.bridgeOf === recordId && !before.has(r.id)
+        )
+        await get().reloadRecords()
+        if (!saved) return null
+        await changeCard(messageId, (b) =>
+          b.card.type === 'bridge' ? { kind: 'card', card: { ...b.card, savedId: saved.id } } : null
+        )
+        await coachSays(say({ text: SAVED_YOURS, facts: [saved.id] }))
+        return null
+      },
+      dismissBridge: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'bridge' && !b.card.savedId ? { kind: 'card', card: { ...b.card, dismissed: true } } : null
+        ),
+      setPlanStep: (messageId, step, done) =>
+        changeCard(messageId, (b) => {
+          if (b.card.type !== 'plan') return null
+          const rest = b.card.done.filter((d) => d !== step)
+          return { kind: 'card', card: { ...b.card, done: done ? [...rest, step].sort() : rest } }
+        }),
+      removePlan: (messageId, removed) =>
+        changeCard(messageId, (b) => {
+          if (b.card.type !== 'plan') return null
+          const { removed: _was, ...rest } = b.card
+          void _was
+          return { kind: 'card', card: removed ? { ...rest, removed: true } : rest }
+        }),
       stop() {
         reader?.getState().cancelImport()
         jobRun?.abort()

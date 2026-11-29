@@ -1,4 +1,16 @@
-import type { Block, CoachId, Conversation, Id, Message, Rec, ReplyId, SentenceItem } from '../../model/types'
+import type {
+  Block,
+  CoachId,
+  Conversation,
+  EligibilityAnswer,
+  FitRead,
+  Id,
+  Message,
+  Rec,
+  ReplyId,
+  SentenceItem,
+  Target
+} from '../../model/types'
 import { coachOf } from './coaches'
 import {
   ADD_RESUME_HOW,
@@ -22,7 +34,18 @@ import {
   NO_POSTING,
   NOTE_LATER,
   SAW_LINKS,
-  SKILL_GAP_LATER,
+  LEARNING_IS_SKILL,
+  NEEDS_JOBS,
+  PLAN_KEEPS_SEARCH,
+  RETHINK_HOW,
+  RETHINK_ROLE,
+  SKILL_ANYTIME,
+  START_WITH_WORDS,
+  STAY_NO_GAPS,
+  closestRole,
+  closestWork,
+  rethinkMost,
+  stayTop,
   OPEN_LATER,
   PASTE_A_JOB,
   READ_STOPPED,
@@ -34,6 +57,7 @@ import {
   yourRole
 } from './copy'
 import { MAX_LINKS, classifyPaste, linksIn } from './paste'
+import { asksAboutLearning, gapsAcross, rethinkTargets } from './skill'
 import { wellbeingOf } from './wellbeing'
 
 /** The Getting started conversation, the first run (docs/specs/chat.md). There is only ever one. */
@@ -44,6 +68,10 @@ interface EngineContext {
   coach: CoachId
   records: Rec[]
   conv?: Conversation | null
+  /** Every saved job, its latest fit read and the answers about must-haves: what the Skill coach works from. */
+  targets?: Map<Id, Target>
+  fits?: Map<Id, FitRead>
+  answers?: EligibilityAnswer[]
 }
 
 /** A read the screen runs through the existing resume path (the profile feature), never through the coach. */
@@ -61,6 +89,8 @@ export type Turn =
   | { kind: 'read'; read: ReadRequest }
   | { kind: 'job'; jobs: JobRequest[] }
   | { kind: 'go'; hash: string }
+  /** Another coach joins (a divider says so) and answers at once with these blocks. */
+  | { kind: 'switch'; coach: CoachId; blocks: Block[] }
 
 /** How a read went, in the profile's own words, and the source it saved. */
 export interface ReadResult {
@@ -85,6 +115,8 @@ export interface CoachEngine {
   pick(reply: ReplyId, about: Message | undefined, ctx: EngineContext): Turn
   /** A coach joined the conversation. */
   joined(coach: CoachId, ctx: EngineContext): Block[]
+  /** The person answered a Hand-over card: Switch to the coach it names, or Stay with this one. */
+  handover(choice: 'switch' | 'stay', ctx: EngineContext): Turn
   /** A read the screen ran has finished: one or more coach messages. */
   afterRead(result: ReadResult, ctx: EngineContext): Block[][]
 }
@@ -131,6 +163,41 @@ function nextSteps(conv?: Conversation | null): Block[][] {
   return [direction, [say(GOT_A_JOB)]]
 }
 
+/**
+ * The Skill coach's answer to "what should I learn?": the Gaps across jobs card, then sentences built by code. The one
+ * about the person cites the record it names, so the claim check runs on it; the rest are general. With no saved jobs,
+ * an honest note that it needs them.
+ */
+function gapsAnswer(ctx: EngineContext): Block[] {
+  const targets = [...(ctx.targets?.values() ?? [])]
+  if (!targets.length) return [say(NEEDS_JOBS)]
+  const view = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [])
+  const out: Block[] = [{ kind: 'card', card: { type: 'gaps' } }]
+  if (!view.gaps.length) return out
+  const items: (string | SentenceItem)[] = []
+  const near = view.gaps.map((g) => ctx.records.find((r) => r.id === g.relatedId)).find((r) => r)
+  if (near?.kind === 'achievement') items.push({ text: closestWork(near.text), facts: [near.id] }, START_WITH_WORDS)
+  else if (near?.kind === 'position')
+    items.push({ text: closestRole(near.title, near.organization), facts: [near.id] }, START_WITH_WORDS)
+  const rethink = view.gaps.find((g) => rethinkTargets(g, view.read))
+  if (rethink) items.push(rethinkMost(rethink.text))
+  items.push(PLAN_KEEPS_SEARCH)
+  out.push(say(...items))
+  return out
+}
+
+/** "What should I learn first?": the Skill coach answers; the Career coach offers a hand-over (PRD 6.6). */
+function learnTurn(ctx: EngineContext): Turn {
+  if (ctx.coach === 'skill') return { kind: 'say', blocks: gapsAnswer(ctx) }
+  return { kind: 'say', blocks: [say(LEARNING_IS_SKILL), { kind: 'card', card: { type: 'handover', to: 'skill' } }] }
+}
+
+/** The person chose the Skill coach: it joins and answers with the gaps across their jobs. */
+function toSkill(ctx: EngineContext): Turn {
+  if (ctx.coach === 'skill') return { kind: 'say', blocks: gapsAnswer(ctx) }
+  return { kind: 'switch', coach: 'skill', blocks: gapsAnswer({ ...ctx, coach: 'skill' }) }
+}
+
 /** The person's own words in a message, without anything pasted. */
 const ownWords = (message: Message) => message.blocks.flatMap((b) => (b.kind === 'words' ? [b.text] : [])).join(' ')
 
@@ -139,20 +206,21 @@ const ownWords = (message: Message) => message.blocks.flatMap((b) => (b.kind ===
  * records, never from free text. An open question gets an honest reply that the coaches can't answer those yet.
  */
 export const guidedEngine: CoachEngine = {
-  welcome({ coach, records, conv }) {
+  welcome(ctx) {
+    const { coach, records, conv } = ctx
     if (isStart(conv)) return [say(CAREER_HELLO, HOW_ARE_YOU), replies([...MOODS])]
     const role = currentRole(records)
-    return [
-      say(
-        coachOf(coach).hello,
-        ...(role ? [{ text: yourRole(role.title, role.organization), facts: [role.id] }] : []),
-        FOR_NOW
-      )
-    ]
+    const mine = role ? [{ text: yourRole(role.title, role.organization), facts: [role.id] }] : []
+    // The Skill coach opens with the gaps across the saved jobs, or says plainly that it needs saved jobs.
+    if (coach === 'skill') return [say(coachOf(coach).hello, ...mine), ...gapsAnswer(ctx)]
+    return [say(coachOf(coach).hello, ...mine, FOR_NOW)]
   },
 
-  suggestions({ records }) {
-    return hasProfile(records) ? ['look-at-job', 'what-can-you-do'] : ['add-resume', 'look-at-job', 'what-can-you-do']
+  suggestions({ records, coach }) {
+    const first: ReplyId = coach === 'skill' ? 'learn-first' : 'look-at-job'
+    const rest: ReplyId[] = coach === 'skill' ? ['look-at-job', 'what-can-you-do'] : ['what-can-you-do']
+    const add: ReplyId[] = ['add-resume', first, ...rest]
+    return hasProfile(records) ? [first, ...rest] : add.slice(0, 3)
   },
 
   answer(message, ctx) {
@@ -178,6 +246,8 @@ export const guidedEngine: CoachEngine = {
     }
     // Distress gets the acknowledgement and a smaller step, never a push to do more.
     if (feeling === 'distress') return { kind: 'say', blocks: first }
+    // A fixed phrase asking what to learn; nothing else in free text is understood yet.
+    if (asksAboutLearning(ownWords(message))) return learnTurn(ctx)
     return {
       kind: 'say',
       blocks: [say(NOT_YET, FOR_NOW), replies(guidedEngine.suggestions(ctx))]
@@ -201,7 +271,7 @@ export const guidedEngine: CoachEngine = {
       case 'look-at-job':
         return { kind: 'say', blocks: [say(PASTE_A_JOB)] }
       case 'what-can-you-do':
-        return { kind: 'say', blocks: [say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER)] }
+        return { kind: 'say', blocks: [say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER), replies(['learn-first'])] }
       case 'read-job':
         return pasted?.kind === 'pasted' && pasted.as === 'link'
           ? { kind: 'job', jobs: [{ url: pasted.text }] }
@@ -219,7 +289,19 @@ export const guidedEngine: CoachEngine = {
       case 'draft-note':
         return { kind: 'say', blocks: [say(NOTE_LATER)] }
       case 'ask-skill-gap':
-        return { kind: 'say', blocks: [say(SKILL_GAP_LATER)] }
+      case 'to-skill':
+        return toSkill(ctx)
+      case 'learn-first':
+        return learnTurn(ctx)
+      case 'rethink-targets':
+        return {
+          kind: 'say',
+          blocks: [
+            say(RETHINK_ROLE, RETHINK_HOW),
+            { kind: 'card', card: { type: 'direction' } },
+            replies(['open-jobs'])
+          ]
+        }
       case 'read-page':
         return pasted?.kind === 'pasted' && pasted.as === 'link'
           ? { kind: 'read', read: { kind: 'link', url: pasted.text } }
@@ -239,6 +321,17 @@ export const guidedEngine: CoachEngine = {
 
   joined(coach) {
     return [{ kind: 'divider', coach }, say(coachOf(coach).hello)]
+  },
+
+  handover(choice, ctx) {
+    if (choice === 'switch') return toSkill(ctx)
+    // Stay: a short answer in the Career coach's own words, so the person never hits a dead end.
+    const targets = [...(ctx.targets?.values() ?? [])]
+    const top = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? []).gaps[0]
+    return {
+      kind: 'say',
+      blocks: [say(top ? stayTop(top.text) : STAY_NO_GAPS, SKILL_ANYTIME), replies(['to-skill'])]
+    }
   },
 
   afterRead(result, { conv }) {
