@@ -130,7 +130,7 @@ describe('the sidebar reads only what it needs once past first run (review B, fi
     }
     const { result } = renderHook(() => useShellData(repo, '#/today', onWrite))
     await waitFor(() => expect(result.current.first).toBe(false))
-    expect(result.current.name).toBe('Jordan Rivera')
+    expect(result.current.conversations).toEqual([])
     list.mockClear()
     await repo.targets.put({ ...TARGET, id: 't1' })
     listeners.forEach((fn) => fn())

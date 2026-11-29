@@ -1,21 +1,24 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Plus } from 'lucide-react'
 import type { Repo } from './model/repo'
+import type { ConversationHead } from './model/types'
 import type { Runtime } from './runtime/types'
+import { CanvasContext, type CanvasApi, type CanvasPanel } from './features/canvas'
+import { ChatScreen, coachFrom, coachOf } from './features/chat'
 import { FeedbackScreen } from './features/feedback'
 import { FirstRun } from './features/firstrun'
 import { PermissionsScreen } from './features/permissions'
 import { SampleScreen } from './features/sample'
 import { TargetScreen } from './features/fit'
-import { ProfileScreen } from './features/profile'
+import { FactPanel, ProfileScreen } from './features/profile'
 import { SettingsScreen } from './features/settings'
 import { TargetsScreen } from './features/targets'
 import { TodayScreen } from './features/today'
-import { ChatScreen, coachFrom } from './features/chat'
 import { NAV } from './nav'
-import { redirect, useRoute, type Route } from './router'
+import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
 import { listFull, onListFull } from './runtime/limits'
-import { Banner } from './ui'
+import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection } from './ui'
 import { TOO_MANY_ITEMS } from './features/messages'
 import './shell.css'
 
@@ -24,17 +27,23 @@ const Gallery = __RELEASE__ ? null : lazy(() => import('./ui/Gallery').then((m) 
 
 // The sample and the permissions screen read no data, so a new person can open them before setting anything up.
 const EXEMPT: Route['name'][] = ['start', 'gallery', 'settings', 'sample', 'permissions']
-const initials = (name: string) =>
-  (
-    name
-      .split(/\s+/)
-      .map((w) => w.match(/\p{L}/u)?.[0] ?? '')
-      .filter(Boolean)
-      .slice(0, 2)
-      .join('') || 'C'
-  ).toUpperCase()
 
-/** The sidebar (a top bar on a narrow screen), the skip link and the screen for the current address. */
+// The app frame's own few words (see the note at the top of features/messages.ts).
+const BRAND = 'CareerOS'
+const RAIL_LABEL = 'Conversations and pages'
+const MENU_LABEL = 'Open conversations'
+const NEW_CONVERSATION = 'New conversation'
+const CONVERSATIONS = 'Conversations'
+const TOPICS = 'Topics'
+const JOBS = 'Jobs'
+const MAIN = 'Main'
+const FACT = 'Fact'
+const CLOSE_PANEL = 'Close the side panel'
+
+/**
+ * The 2.0 frame (docs/specs/shell.md): the rail with the conversations and the pages, the screen for the current
+ * address in the main area, and the canvas, a side panel any screen can open through `useCanvas()`.
+ */
 export function Shell({
   rt,
   repo,
@@ -52,6 +61,32 @@ export function Shell({
   useEffect(() => onListFull(() => setFull(true)), [])
   const busyRef = useRef(false)
   const mounted = useRef(false)
+
+  // The canvas: what it shows, and the control that opened it, so closing can give focus back.
+  // It belongs to the address it was opened at, so a new address closes it.
+  const [opened, setPanel] = useState<{ panel: CanvasPanel; at: string } | null>(null)
+  const panel = opened && opened.at === hash ? opened.panel : null
+  const opener = useRef<HTMLElement | null>(null)
+  const close = useCallback(() => {
+    setPanel(null)
+    const back = opener.current
+    opener.current = null
+    // After the canvas is gone; Canvas also returns focus to the control that first opened it.
+    setTimeout(() => {
+      if (back && back.isConnected) back.focus()
+    }, 0)
+  }, [])
+  const canvas: CanvasApi = useMemo(
+    () => ({
+      open(p) {
+        const active = document.activeElement as HTMLElement | null
+        if (active && !active.closest('.ui-canvas')) opener.current = active
+        setPanel({ panel: p, at: location.hash })
+      },
+      close
+    }),
+    [close]
+  )
 
   // Whatever is known about a first run is only trusted for the address it was read at, unless there is data.
   const ready = data.first !== null
@@ -148,11 +183,12 @@ export function Shell({
   const current =
     shown.name === 'target'
       ? 'targets'
-      : shown.name === 'gallery' || shown.name === 'start' || shown.name === 'sample'
+      : shown.name === 'gallery' || shown.name === 'start' || shown.name === 'sample' || shown.name === 'chat'
         ? ''
         : shown.name === 'permissions'
           ? 'settings'
           : shown.name
+  const currentChat = shown.name === 'chat' ? shown.id : null
   const toContent = (e: React.MouseEvent) => {
     e.preventDefault()
     const content = document.getElementById('content')
@@ -170,45 +206,87 @@ export function Shell({
         <p role="status">Opening CareerOS…</p>
       </main>
     )
+
+  const topics = data.conversations.filter((c) => c.topic.kind === 'topic')
+  const jobs = data.conversations.filter((c) => c.topic.kind === 'job')
+  const item = (c: ConversationHead) => {
+    const coach = coachOf(c.coach)
+    return (
+      <RailItem
+        key={c.id}
+        icon={<Avatar initial={coach.initial} coach={c.coach} size="sm" />}
+        title={c.title}
+        sub={coach.name}
+        href={chatHash(c.id)}
+        current={currentChat === c.id}
+        disabled={busy}
+      />
+    )
+  }
+
+  const rail = (
+    <>
+      <div className="shell-brand type-display">{BRAND}</div>
+      <Button
+        className="shell-new"
+        disabled={busy}
+        onClick={() => {
+          if (!busyRef.current) navigate('#/c/new')
+        }}
+      >
+        <Plus size={16} aria-hidden />
+        {NEW_CONVERSATION}
+      </Button>
+      {data.conversations.length > 0 && (
+        <nav aria-label={CONVERSATIONS} className="shell-convs">
+          {topics.length > 0 && <RailSection title={TOPICS}>{topics.map(item)}</RailSection>}
+          {jobs.length > 0 && <RailSection title={JOBS}>{jobs.map(item)}</RailSection>}
+        </nav>
+      )}
+      <nav aria-label={MAIN} className="shell-pages">
+        <RailSection>
+          {NAV.map(({ id, label, hash: to, icon: Icon }) => (
+            <RailItem
+              key={id}
+              icon={<Icon size={18} aria-hidden />}
+              title={label}
+              href={to}
+              current={current === id}
+              disabled={busy}
+              trailing={id === 'targets' && data.targets > 0 ? String(data.targets) : undefined}
+            />
+          ))}
+        </RailSection>
+      </nav>
+    </>
+  )
+
   return (
-    <div className="shell">
+    <CanvasContext.Provider value={canvas}>
       <a className="skip-link" href="#content" onClick={toContent}>
         Skip to content
       </a>
-      <aside className="side">
-        <div className="who">
-          <span className="avatar" aria-hidden>
-            {initials(data.name)}
-          </span>
-          <span className="who-name">{data.name}</span>
+      <AppShell
+        railLabel={RAIL_LABEL}
+        menuLabel={MENU_LABEL}
+        rail={rail}
+        canvas={
+          panel ? (
+            <Canvas title={panel.kind === 'fact' ? FACT : panel.title} closeLabel={CLOSE_PANEL} onClose={close}>
+              {panel.kind === 'fact' ? <FactPanel key={panel.id} repo={repo} rt={rt} id={panel.id} /> : panel.body}
+            </Canvas>
+          ) : undefined
+        }
+      >
+        <div id="content" className={`shell-content${shown.name === 'chat' ? ' is-chat' : ''}`}>
+          {full && (
+            <div className="page shell-banner">
+              <Banner tone="error">{TOO_MANY_ITEMS}</Banner>
+            </div>
+          )}
+          {screen}
         </div>
-        <nav aria-label="Main" className="nav">
-          {NAV.map(({ id, label, hash: to, icon: Icon }) => (
-            <a
-              key={id}
-              href={to}
-              title={label}
-              aria-current={current === id ? 'page' : undefined}
-              aria-disabled={busy ? 'true' : undefined}
-              onClick={(e) => {
-                if (busyRef.current) e.preventDefault()
-              }}
-            >
-              <Icon size={16} aria-hidden />
-              <span className="label">{label}</span>
-              {id === 'targets' && data.targets > 0 && <span className="n">{data.targets}</span>}
-            </a>
-          ))}
-        </nav>
-      </aside>
-      <div id="content" className="shell-main">
-        {full && (
-          <div className="page shell-banner">
-            <Banner tone="error">{TOO_MANY_ITEMS}</Banner>
-          </div>
-        )}
-        {screen}
-      </div>
-    </div>
+      </AppShell>
+    </CanvasContext.Provider>
   )
 }

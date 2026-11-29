@@ -1,0 +1,167 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { App } from './App'
+import { createRepo, type Repo } from './model/repo'
+import { localRuntime } from './runtime/local'
+import { aCoachMessage, aConversation, aRecord, aSource } from './test/builders'
+
+const width = window.innerWidth
+afterEach(() => {
+  cleanup()
+  window.innerWidth = width
+})
+beforeEach(() => {
+  location.hash = ''
+  window.innerWidth = 1280
+})
+
+const role = aRecord('position', {
+  id: 'rec_role',
+  organization: 'Northwind',
+  title: 'Analyst',
+  review: 'unreviewed',
+  prov: { sourceId: 'src_1', quote: 'Analyst, Northwind' }
+})
+
+async function boot(fill?: (repo: Repo) => Promise<void>) {
+  const rt = localRuntime()
+  const repo = createRepo(rt.store)
+  await repo.sources.put(aSource({ id: 'src_1', name: 'resume.pdf', text: 'Analyst, Northwind' }))
+  await repo.records.put(role)
+  await repo.setDirection({ wants: '', limits: '', skipped: true })
+  if (fill) await fill(repo)
+  render(<App boot={() => Promise.resolve(rt)} />)
+  await screen.findByRole('navigation', { name: 'Main' })
+  return { rt, repo }
+}
+
+describe('the rail', () => {
+  it('lists conversations under Topics and Jobs, most recent first, and marks the one shown', async () => {
+    location.hash = '#/c/c_new'
+    await boot(async (r) => {
+      const at = (d: string) => `2026-11-${d}T00:00:00.000Z`
+      await r.chats.save(aConversation({ id: 'c_old', title: 'Old topic', updatedAt: at('01') }))
+      await r.chats.save(aConversation({ id: 'c_new', title: 'New topic', coach: 'skill', updatedAt: at('05') }))
+      await r.chats.save(
+        aConversation({
+          id: 'c_job',
+          title: 'Acme · Analyst',
+          topic: { kind: 'job', targetId: 't1' },
+          updatedAt: at('03')
+        })
+      )
+    })
+    const convs = screen.getByRole('navigation', { name: 'Conversations' })
+    const headings = within(convs)
+      .getAllByRole('heading', { level: 2 })
+      .map((h) => h.textContent)
+    expect(headings).toEqual(['Topics', 'Jobs'])
+    const links = within(convs).getAllByRole('link')
+    // The avatar's initial is decorative (aria-hidden); the title and the coach name are the text.
+    expect(links.map((l) => l.textContent)).toEqual([
+      'SNew topicSkill coach',
+      'COld topicCareer coach',
+      'CAcme · AnalystCareer coach'
+    ])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['#/c/c_new', '#/c/c_old', '#/c/c_job'])
+    expect(links[0].getAttribute('aria-current')).toBe('page')
+    expect(links[1].getAttribute('aria-current')).toBeNull()
+  })
+
+  it('shows no conversation list before there are any', async () => {
+    await boot()
+    expect(screen.queryByRole('navigation', { name: 'Conversations' })).toBeNull()
+  })
+
+  it('New conversation opens a new one, and the rail lists it once it is saved', async () => {
+    await boot()
+    fireEvent.click(screen.getByRole('button', { name: 'New conversation' }))
+    await waitFor(() => expect(location.hash).toBe('#/c/new'))
+    const box = await screen.findByRole('textbox', { name: 'Message' })
+    fireEvent.change(box, { target: { value: 'Where do I start?' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    await waitFor(() => expect(location.hash).toMatch(/^#\/c\/conv_/))
+    const convs = await screen.findByRole('navigation', { name: 'Conversations' }, { timeout: 3000 })
+    const link = within(convs).getByRole('link', { name: /Where do I start\?/ })
+    expect(link.getAttribute('aria-current')).toBe('page')
+    // The screen kept its place: the answer is there after the address changed.
+    expect(await screen.findByText(/I can't answer open questions yet/)).toBeTruthy()
+  })
+})
+
+describe('the canvas', () => {
+  it('opens a fact from a chip, shows its quote and source, confirms it, and returns focus on close', async () => {
+    location.hash = '#/c/c1'
+    const { repo } = await boot(async (r) => {
+      await r.chats.save(
+        aConversation({
+          id: 'c1',
+          messages: [
+            {
+              ...aCoachMessage([], 'm1'),
+              blocks: [
+                {
+                  kind: 'sentences',
+                  items: [{ text: 'Your facts include your role as Analyst at Northwind.', facts: ['rec_role'] }],
+                  leftOut: [],
+                  checkedAgainst: ['rec_role']
+                }
+              ]
+            }
+          ]
+        })
+      )
+    })
+    const chip = await screen.findByRole('button', { name: /^Fact: Analyst at Northwind\. Unconfirmed\./ })
+    chip.focus()
+    fireEvent.click(chip)
+    const panel = await screen.findByRole('complementary', { name: 'Fact' })
+    expect(within(panel).getByText('Analyst, Northwind')).toBeTruthy()
+    expect(within(panel).getByText('From resume.pdf')).toBeTruthy()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Confirm Analyst at Northwind' }))
+    await waitFor(async () => expect((await repo.records.get('rec_role'))?.prov.review).toBe('confirmed'))
+    // Every chip that cites the fact follows the record.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Fact: Analyst at Northwind\. Confirmed\./ })).toBeTruthy()
+    )
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close the side panel' }))
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Fact' })).toBeNull())
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Fact: Analyst at Northwind/ }))
+    )
+  })
+
+  it('is a modal dialog over the page below 1200px, and Escape closes it', async () => {
+    window.innerWidth = 900
+    location.hash = '#/c/c1'
+    await boot(async (r) => {
+      await r.chats.save(aConversation({ id: 'c1', messages: [aCoachMessage(['Hello.'], 'm1')] }))
+    })
+    const info = await screen.findByRole('button', { name: 'About the Career coach' })
+    info.focus()
+    fireEvent.click(info)
+    const dialog = await screen.findByRole('dialog', { name: 'Career coach' })
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(within(dialog).getByText(/It isn't a person\./)).toBeTruthy()
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Career coach' })).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(info))
+  })
+})
+
+describe('on a phone', () => {
+  it('hides the rail behind a menu button, and picking a page closes it', async () => {
+    window.innerWidth = 500
+    await boot()
+    const menu = screen.getByRole('button', { name: 'Open conversations' })
+    const rail = document.querySelector('.ui-shell-rail') as HTMLElement
+    expect(rail.hasAttribute('inert')).toBe(true)
+    fireEvent.click(menu)
+    expect(screen.getByRole('dialog', { name: 'Conversations and pages' })).toBe(rail)
+    fireEvent.click(within(rail).getByRole('link', { name: 'Profile' }))
+    expect(menu.getAttribute('aria-expanded')).toBe('false')
+    expect(rail.hasAttribute('inert')).toBe(true)
+  })
+})

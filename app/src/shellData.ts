@@ -3,22 +3,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isFirstRun, readProgress } from './features/firstrun'
 import type { Repo } from './model/repo'
-import type { Rec } from './model/types'
+import type { ConversationHead } from './model/types'
 
 export interface ShellData {
   /** The address this was read for; null before the first read. */
   hash: string | null
   /** Nothing added yet and setup not skipped. null until known. */
   first: boolean | null
-  name: string
   targets: number
+  /** Every conversation's head, most recently updated first. */
+  conversations: ConversationHead[]
 }
 
 const WAIT = 120
 
-/** What the sidebar and the first-run gate need, read again after writes and, until known, on each new address. */
+const newestFirst = (a: ConversationHead, b: ConversationHead) => b.updatedAt.localeCompare(a.updatedAt)
+// The rail still works when the conversations can't be read: it lists none.
+const heads = (repo: Repo) =>
+  repo.chats.list().then(
+    (all) => all.sort(newestFirst),
+    () => []
+  )
+
+/** What the rail and the first-run gate need, read again after writes and, until known, on each new address. */
 export function useShellData(repo: Repo, hash: string, onWrite: (listener: () => void) => () => void): ShellData {
-  const [data, setData] = useState<ShellData>({ hash: null, first: null, name: 'CareerOS', targets: 0 })
+  const [data, setData] = useState<ShellData>({ hash: null, first: null, targets: 0, conversations: [] })
   const seq = useRef(0)
   const at = useRef(hash)
   at.current = hash
@@ -29,23 +38,23 @@ export function useShellData(repo: Repo, hash: string, onWrite: (listener: () =>
     const mine = ++seq.current
     const forHash = at.current
     try {
-      const nameOf = (records: Rec[]) => {
-        const person = records.find((r) => r.kind === 'person' && r.prov.review !== 'rejected')
-        return (person?.kind === 'person' && person.name.trim()) || 'CareerOS'
-      }
-      // Past first run the sidebar needs only the person's name and the number of jobs. With nothing left
+      // Past first run the rail needs only the number of jobs and the conversations. With nothing left
       // (everything was deleted) the whole progress is read again, so first run can come back.
       if (known.current === false) {
-        const [records, targets] = await Promise.all([repo.records.all(), repo.targets.all()])
+        const [records, targets, conversations] = await Promise.all([
+          repo.records.all(),
+          repo.targets.all(),
+          heads(repo)
+        ])
         if (mine !== seq.current) return
         if (records.length > 0 || targets.length > 0) {
-          setData({ hash: forHash, first: false, name: nameOf(records), targets: targets.length })
+          setData({ hash: forHash, first: false, targets: targets.length, conversations })
           return
         }
       }
-      const p = await readProgress(repo)
+      const [p, conversations] = await Promise.all([readProgress(repo), heads(repo)])
       if (mine !== seq.current) return
-      setData({ hash: forHash, first: isFirstRun(p, p.skipped), name: nameOf(p.records), targets: p.targets.length })
+      setData({ hash: forHash, first: isFirstRun(p, p.skipped), targets: p.targets.length, conversations })
     } catch {
       // The screens say it when a read fails. A failed first read must not hold the whole app back or trap anyone in setup.
       if (mine === seq.current) setData((d) => (d.first === null ? { ...d, hash: forHash, first: false } : d))

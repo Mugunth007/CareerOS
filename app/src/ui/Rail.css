@@ -34,7 +34,25 @@
 .ui-rail-item.no-icon {
   grid-template-columns: minmax(0, 1fr);
 }
-.ui-rail-item:hover {
+.ui-rail-item.has-trailing {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+}
+.ui-rail-item.no-icon.has-trailing {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+a.ui-rail-item {
+  text-decoration: none;
+}
+.ui-rail-item[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ui-rail-trailing {
+  font-size: var(--text-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.ui-rail-item:not([aria-disabled='true']):hover {
   background: var(--sunk);
 }
 .ui-rail-item[aria-current='page'] {

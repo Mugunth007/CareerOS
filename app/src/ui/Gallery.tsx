@@ -924,6 +924,7 @@ export function Gallery() {
                       <RailItem
                         icon={<Briefcase size={18} aria-hidden />}
                         title="Jobs"
+                        trailing="6"
                         onClick={() => setShellPage('jobs')}
                         current={shellPage === 'jobs'}
                       />
