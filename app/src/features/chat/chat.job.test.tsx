@@ -122,7 +122,6 @@ describe('reading a job in a conversation', () => {
     expect(await within(log()).findByText(/Copy the posting's text from the page and paste it here/)).toBeTruthy()
   })
 
-
   it('reads a pasted posting as a job, opens its own conversation, asks the deal-breakers first, then reads the fit', async () => {
     const { repo, asked } = await boot('#/c/new', { direction: FLOOR })
     await screen.findByRole('log', { name: 'Conversation' })
