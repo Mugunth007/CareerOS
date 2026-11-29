@@ -3,7 +3,6 @@ import { useStore } from 'zustand'
 import {
   Banner,
   Button,
-  CoachPicker,
   Composer,
   Empty,
   Field,
@@ -26,7 +25,7 @@ import { useCanvas } from '../canvas'
 import { LoadFailed } from '../LoadFailed'
 import { SaveError } from '../SaveError'
 import { createChatStore } from './chatStore'
-import { COACHES, coachOf } from './coaches'
+import { coachOf } from './coaches'
 import {
   ATTACH,
   CANCEL,
@@ -45,7 +44,6 @@ import {
   SEND,
   SENSITIVE_LINE,
   SENSITIVE_WORDS,
-  SEND_TO,
   SHOW_CHECKS,
   HIDE_CHECKS,
   START_ONE,
@@ -118,7 +116,6 @@ export function ChatScreen({
   const narrow = useLayout() === 'narrow'
   const [draft, setDraft] = useState('')
   const pasted = useRef<string[]>([])
-  const [picker, setPicker] = useState(false)
   const [renaming, setRenaming] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [today] = useState(() => new Date())
@@ -408,22 +405,7 @@ export function ChatScreen({
               attachLabel={ATTACH}
               // The sensitive-content line replaces the keys hint while the person types about a visa or health.
               hint={SENSITIVE_WORDS.test(draft) ? SENSITIVE_LINE : HINT}
-              picker={
-                <CoachPicker
-                  label={SEND_TO}
-                  coaches={COACHES.map((c) => ({
-                    id: c.id,
-                    name: c.name,
-                    initial: c.initial,
-                    note: c.scope,
-                    disabled: !c.enabled
-                  }))}
-                  value={conv.coach}
-                  open={picker}
-                  onOpenChange={setPicker}
-                  onChange={(c) => void s.switchCoach(c as CoachId)}
-                />
-              }
+              // No coach picker in 2.0: one coach covers it all, and the picker returns with more coaches in 2.1.
             />
           </div>
           <input

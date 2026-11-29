@@ -24,7 +24,7 @@ export const BY_CAREEROS = 'Written by CareerOS from your facts'
 export const BY_CLAUDE = 'Claude read this, then code checked it'
 export const CAREER_LEADS = [
   'Leads: the first week, jobs and fit, networking, follow-ups, resume and LinkedIn, screen prep and stories.',
-  'Hands over: skills and learning plans, to the Skill coach.'
+  'Also: skills, gaps across your jobs and learning plans.'
 ]
 export const SKILL_LEADS = [
   'Leads: skills, gaps across jobs and learning plans.',
@@ -76,7 +76,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'just-ask': 'Just ask a question',
   'read-jobs': 'Read all (up to 10)',
   'draft-note': 'Draft a “who do you know?” note',
-  'ask-skill-gap': 'Ask the Skill coach about a gap',
+  'ask-skill-gap': 'Plan for a gap',
   'learn-first': 'What should I learn first?',
   'to-skill': 'Switch to the Skill coach',
   'rethink-targets': 'Look at other roles',
@@ -224,7 +224,6 @@ export const SEND = 'Send'
 export const STOP = 'Stop'
 export const ATTACH = 'Attach a file'
 export const FILE_INPUT = 'Resume file'
-export const SEND_TO = 'Send to'
 export const REPLIES = 'Replies'
 export const SUGGESTIONS = 'Suggestions'
 export const SHOW_CHECKS = CHECKS_NAME
@@ -393,8 +392,10 @@ export const SWITCH = 'Switch'
 export const STAY = 'Stay'
 export const switchTo = (name: string) => `Switch to the ${name}`
 export const stayWith = (name: string) => `Stay with the ${name}`
-export const LEARNING_IS_SKILL =
-  'Learning plans are the Skill coach’s job, and it can see all of your saved jobs at once.'
+/** A gap asked about from one job's fit read: that job's gap first, then the way in (#201). */
+export const thisJobGap = (gap: string) =>
+  `For this job, the gap to start with is ${gap}. Here it is with the gaps across your jobs.`
+export const THEN_WAY_IN = 'Learning can run alongside the search. The next step on this job is still to find a way in.'
 export const stayTop = (gap: string) => `Short version: of what your saved jobs ask for, ${gap} comes up most often.`
 export const STAY_NO_GAPS =
   'Short version: none of your fit reads has found a gap yet, so there is nothing to learn for them yet.'

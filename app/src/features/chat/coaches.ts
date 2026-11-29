@@ -28,7 +28,7 @@ export interface CoachDef {
 }
 
 /** Every coach, in the order the picker lists them. Career is the default; Interview arrives in 2.1. */
-export const COACHES: readonly CoachDef[] = [
+const COACHES: readonly CoachDef[] = [
   {
     id: 'career',
     name: CAREER,

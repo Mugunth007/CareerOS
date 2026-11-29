@@ -162,6 +162,7 @@ The words follow the house style already used in 1.x copy: plain English, short 
 
 - **Buttons say what happens:** "Confirm the fact", "Draft the note", "Leave it out". Not "Submit" or "OK".
 - **Status lines name the step:** "Reading the Acme posting…", never "Thinking…".
+- **One coach in 2.0.** The Career coach answers everything, skills and learning plans included. There is no coach picker, no `@` and no hand-over until 2.1. The Skill coach's colours and components stay in the library for then (#201).
 - **Coaches are role names:** "Career coach", never a personal name. The info panel says it is Claude following CareerOS's instructions.
 - **No exclamation marks, no praise for using the app, no urgency that isn't real.**
 - **Errors** say what happened and what to do, in place, with "Try again". The buttons match the advice: a link that couldn't be read offers "Try again" and "Paste the text instead", never a button that sends the person somewhere the advice didn't mention (#195).

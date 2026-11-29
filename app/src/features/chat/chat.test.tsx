@@ -11,7 +11,7 @@ import { createChatStore } from './chatStore'
 import { deleteConversation, restoreConversation } from '../../domain/conversations'
 import type { CoachEngine } from './engine'
 import { guidedEngine } from './engine'
-import { CAREER_HELLO, NOT_YET, SAW_LINK, joined, notAPerson } from './copy'
+import { CAREER_HELLO, NOT_YET, SAW_LINK, notAPerson } from './copy'
 
 const resume = readFileSync(join(__dirname, '../../../fixtures/jordan/resume.txt'), 'utf8')
 
@@ -140,18 +140,12 @@ describe('facts, checks and coaches', () => {
     expect((screen.getByRole('switch', { name: 'Show checks' }) as HTMLInputElement).checked).toBe(true)
   })
 
-  it('switching coach in a saved conversation adds a divider, and the next answer is from that coach', async () => {
+  it('has no coach picker in 2.0: one coach covers it all, and a Skill coach conversation from before still shows (#201)', async () => {
     const conv = aConversation({ id: 'conv_s', messages: [aCoachMessage([CAREER_HELLO], 'm1')] })
-    const { repo, box } = await open({ id: 'conv_s', data: { conversations: [conv] } })
-    fireEvent.click(screen.getByRole('button', { name: /Career coach/, expanded: false }))
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Skill coach/ }))
-    expect(await within(log()).findByText(joined('Skill coach'))).toBeTruthy()
-    fireEvent.change(box(), { target: { value: 'hi' } })
-    fireEvent.keyDown(box(), { key: 'Enter' })
-    await within(log()).findByText(NOT_YET)
-    const saved = await repo.chats.get('conv_s')
-    expect(saved?.coach).toBe('skill')
-    expect(saved?.messages.at(-1)).toMatchObject({ from: 'coach', coach: 'skill' })
+    await open({ id: 'conv_s', data: { conversations: [conv] } })
+    await within(log()).findByText(CAREER_HELLO)
+    expect(screen.queryByRole('button', { name: /Career coach/, expanded: false })).toBeNull()
+    expect(screen.queryByRole('menu', { name: 'Send to' })).toBeNull()
   })
 
   it('typing @ is just a character: there is one coach in 2.0, so no coach list opens (#198)', async () => {
