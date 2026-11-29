@@ -239,6 +239,8 @@ export interface Prefs {
   hear?: 'complete' | 'as-it-arrives'
   /** The last day the app was opened, 'YYYY-MM-DD', for "Welcome back" after weeks away. */
   lastSeen?: string
+  /** When 2.0 first started for this person, after backing up any 1.x data (PRD 11.4); the notice shows once. */
+  upgradedAt?: string
 }
 export type Searching = 'us' | 'uk' | 'canada' | 'india' | 'australia' | 'elsewhere'
 export type Theme = 'system' | 'light' | 'dark'

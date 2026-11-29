@@ -356,3 +356,23 @@ describe('welcome back (#215)', () => {
     expect(screen.queryByRole('region', { name: 'Welcome back.' })).toBeNull()
   })
 })
+
+describe('the first start of 2.0 (#218)', () => {
+  it('backs up 1.x data in the account, then says so once', async () => {
+    const { repo } = await boot((r) => withData(r, { targets: 1 }))
+    const notice = await screen.findByRole('region', { name: /^Backed up your 1\.x data, then moved it to 2\.0/ })
+    const kept = await repo.meta.get<{ at: string; backup: string }>('upgrade')
+    expect(JSON.parse(kept!.backup)).toMatchObject({ app: 'careeros' })
+    expect((await repo.prefs()).upgradedAt).toBe(kept!.at)
+    fireEvent.click(within(notice).getByRole('button', { name: 'OK' }))
+    expect(screen.queryByRole('region', { name: /^Backed up your 1\.x data/ })).toBeNull()
+  })
+  it('says nothing to someone new, or once it has been said', async () => {
+    await boot(async (r) => {
+      await withData(r, { targets: 1 })
+      await r.setPrefs({ upgradedAt: '2026-11-01T00:00:00.000Z' })
+    })
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByRole('region', { name: /^Backed up your 1\.x data/ })).toBeNull()
+  })
+})

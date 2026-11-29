@@ -192,6 +192,13 @@ export const ENGLISH_PHRASES =
 /** The private note on a contact (PRD 11.1, decision C), the same words in a conversation and on Profile. */
 export const PRIVATE_NOTE = 'Private note'
 export const NEVER_TO_CLAUDE = 'Never sent to Claude, and never put in a draft.'
+/** Why CareerOS and not a general chat (PRD 4.1), said in one line on the first screen and in the coach's info. */
+export const WHY_CAREEROS =
+  'Unlike a general chat, CareerOS shows where each fact came from, checks what it says against them, says plainly when to skip, and keeps your jobs and plans in one place.'
+/** The first start of 2.0 with 1.x data (PRD 11.4), said once. */
+export const UPGRADED =
+  'Backed up your 1.x data, then moved it to 2.0. Your facts, jobs and resumes are all here, and the backup is kept in your account.'
+export const GOT_IT = 'OK'
 /** After weeks away (PRD 6.7, #215): no overdue list, one way back in. */
 export const WELCOME_BACK = 'Welcome back.'
 export const PICK_UP = 'Pick up where you left off?'

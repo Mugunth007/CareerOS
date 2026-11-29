@@ -18,7 +18,8 @@ import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
 import { listFull, onListFull } from './runtime/limits'
 import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, TabBar, applyTheme } from './ui'
-import { NOT_NOW, PICK_UP, TOO_MANY_ITEMS, WELCOME_BACK } from './features/messages'
+import { GOT_IT, NOT_NOW, PICK_UP, TOO_MANY_ITEMS, UPGRADED, WELCOME_BACK } from './features/messages'
+import { exportBackup } from './model/backup'
 import { daysBetween, localDay } from './domain/days'
 
 /** Away this many days or more, the app says welcome back. */
@@ -62,6 +63,8 @@ export function Shell({
   useEffect(() => onListFull(() => setFull(true)), [])
   // After weeks away, a quiet welcome back with one way in, never a list of what is overdue (PRD 6.7, #215).
   const [welcome, setWelcome] = useState(false)
+  // The first start of 2.0 with 1.x data (PRD 11.4): back it up in the account first, then say so, once.
+  const [upgraded, setUpgraded] = useState(false)
   useEffect(() => {
     let alive = true
     const today = localDay(new Date())
@@ -70,6 +73,25 @@ export function Shell({
         if (!alive) return
         if ((daysBetween(p.lastSeen, today) ?? 0) >= AWAY_DAYS) setWelcome(true)
         if (p.lastSeen !== today) await repo.setPrefs({ lastSeen: today }).catch(() => undefined)
+        if (!p.upgradedAt) {
+          const at = new Date().toISOString()
+          const [records, targets, convs] = await Promise.all([
+            repo.records.all(),
+            repo.targets.all(),
+            repo.chats.list()
+          ])
+          // 1.x kept facts and jobs and had no conversations.
+          if ((records.length || targets.length) && !convs.length) {
+            const ok = await exportBackup(repo).then(
+              (json) => repo.meta.put('upgrade', { at, backup: json }).then(() => true),
+              () => false
+            )
+            // Without a backup, nothing is marked: it is tried again next time, and nothing is said.
+            if (!ok) return
+            if (alive) setUpgraded(true)
+          }
+          await repo.setPrefs({ upgradedAt: at }).catch(() => undefined)
+        }
       },
       () => undefined
     )
@@ -368,6 +390,16 @@ export function Shell({
           {full && (
             <div className="page shell-banner">
               <Banner tone="error">{TOO_MANY_ITEMS}</Banner>
+            </div>
+          )}
+          {upgraded && (
+            <div className="page shell-banner" role="region" aria-label={UPGRADED}>
+              <Banner>
+                {UPGRADED}{' '}
+                <Button size="sm" variant="ghost" onClick={() => setUpgraded(false)}>
+                  {GOT_IT}
+                </Button>
+              </Banner>
             </div>
           )}
           {welcome && (

@@ -1,3 +1,4 @@
+import { WHY_CAREEROS } from '../messages'
 import type { Id, Rec } from '../../model/types'
 import type { CoachDef } from './coaches'
 import { CHECKED_FIRST, CHECKS_EXPLAINED, UNCONFIRMED_NOTE, checkedAgainst, notAPerson } from './copy'
@@ -14,6 +15,7 @@ export function CoachInfo({ coach }: { coach: CoachDef }) {
         ))}
         <li>{CHECKED_FIRST}</li>
       </ul>
+      <p className="hint">{WHY_CAREEROS}</p>
     </div>
   )
 }

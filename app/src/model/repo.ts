@@ -80,7 +80,7 @@ export interface Repo {
 }
 
 // The small named documents the app keeps; `setup` remembers that first-run setup was skipped.
-const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup', 'eligibility', 'prefs']
+const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup', 'eligibility', 'prefs', 'upgrade']
 const KEEP_VERSIONS = 5
 const COLLECTIONS = [
   'sources',
