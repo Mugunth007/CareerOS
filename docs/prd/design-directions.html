@@ -1,0 +1,441 @@
+<title>CareerOS 2.0 design directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Schibsted+Grotesk:wght@400;500;600&family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght,SOFT@9..144,400..600,100&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column for the page chrome; each direction is a band with
+   its rationale on the left and a live mock drawn in its own tokens on the right. */
+:root {
+  /* page chrome */
+  --pg-bg: #f4f5f4; --pg-surface: #ffffff; --pg-ink: #1a1f1d; --pg-muted: #59615e; --pg-line: #dde1de; --pg-accent: #1f6f5c;
+  --pg-ui: 'Schibsted Grotesk', system-ui, sans-serif;
+  --pg-display: 'Newsreader', Georgia, serif;
+
+  /* Direction 1: Folio, in conversation */
+  --f-bg: #f2f3f1; --f-sheet: #ffffff; --f-sunk: #ebedea; --f-ink: #1b2421; --f-muted: #5d6763; --f-rule: #e1e4e1;
+  --f-accent: #1f6f5c; --f-accent-wash: #e3f0eb; --f-on-accent: #ffffff;
+  --f-mark: #f6e7a8; --f-mark-ink: #7a5d0c; --f-mark-bar: #e0bf3e; --f-red: #b5432f; --f-red-wash: #f8e4df;
+  --f-ui: 'Schibsted Grotesk', system-ui, sans-serif; --f-read: 'Newsreader', Georgia, serif;
+
+  /* Direction 2: Coaching room */
+  --c-bg: #f3f4f8; --c-sheet: #ffffff; --c-sunk: #e8ebf3; --c-ink: #1d2233; --c-muted: #565d73; --c-rule: #dfe3ec;
+  --c-accent: #2a5c8f; --c-accent-wash: #e2ebf5; --c-on-accent: #ffffff;
+  --c-skill: #3f6b3a; --c-skill-wash: #e4eee0;
+  --c-mark: #f6dcc2; --c-mark-ink: #8a4a14; --c-red: #b03a48; --c-red-wash: #f7e1e4;
+  --c-ui: 'Figtree', system-ui, sans-serif; --c-display: 'Fraunces', Georgia, serif;
+
+  /* Direction 3: Ledger */
+  --l-bg: #f5f6f8; --l-sheet: #ffffff; --l-sunk: #eceef2; --l-ink: #14181f; --l-muted: #555d6b; --l-rule: #d9dde4;
+  --l-accent: #2c54d6; --l-accent-wash: #e5ebfc; --l-on-accent: #ffffff;
+  --l-ok: #1d7a4c; --l-ok-wash: #e1f2e8; --l-mark: #fbefd3; --l-mark-ink: #8a5a00; --l-red: #b3261e; --l-red-wash: #fbe3e1;
+  --l-ui: 'IBM Plex Sans', system-ui, sans-serif; --l-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pg-bg: #121514; --pg-surface: #1a1e1c; --pg-ink: #e4e9e6; --pg-muted: #a0a9a5; --pg-line: #2c3330; --pg-accent: #5cb79c;
+    --f-bg: #151918; --f-sheet: #1c2120; --f-sunk: #232927; --f-ink: #e6ebe8; --f-muted: #a0aaa5; --f-rule: #2c3331;
+    --f-accent: #5cb79c; --f-accent-wash: #1e3530; --f-on-accent: #0c1a16;
+    --f-mark: #4a4120; --f-mark-ink: #f1dc8a; --f-mark-bar: #c9a73a; --f-red: #ef8a76; --f-red-wash: #3e2621;
+    --c-bg: #14171f; --c-sheet: #1c2030; --c-sunk: #252a3b; --c-ink: #e7e9f1; --c-muted: #a3a9bd; --c-rule: #2d3346;
+    --c-accent: #86b2e3; --c-accent-wash: #1f3048; --c-on-accent: #0d1a2a;
+    --c-skill: #9ccb92; --c-skill-wash: #22331f;
+    --c-mark: #4a3220; --c-mark-ink: #f2c79c; --c-red: #f08a95; --c-red-wash: #3d2027;
+    --l-bg: #0e1116; --l-sheet: #151a21; --l-sunk: #1c222b; --l-ink: #e6e9ee; --l-muted: #9aa3b2; --l-rule: #2a313c;
+    --l-accent: #8aa6ff; --l-accent-wash: #1c2645; --l-on-accent: #0b1330;
+    --l-ok: #6fd19b; --l-ok-wash: #15301f; --l-mark: #3a2c10; --l-mark-ink: #f0c46a; --l-red: #ff9c94; --l-red-wash: #3d1a18;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --pg-bg: #121514; --pg-surface: #1a1e1c; --pg-ink: #e4e9e6; --pg-muted: #a0a9a5; --pg-line: #2c3330; --pg-accent: #5cb79c;
+  --f-bg: #151918; --f-sheet: #1c2120; --f-sunk: #232927; --f-ink: #e6ebe8; --f-muted: #a0aaa5; --f-rule: #2c3331;
+  --f-accent: #5cb79c; --f-accent-wash: #1e3530; --f-on-accent: #0c1a16;
+  --f-mark: #4a4120; --f-mark-ink: #f1dc8a; --f-mark-bar: #c9a73a; --f-red: #ef8a76; --f-red-wash: #3e2621;
+  --c-bg: #14171f; --c-sheet: #1c2030; --c-sunk: #252a3b; --c-ink: #e7e9f1; --c-muted: #a3a9bd; --c-rule: #2d3346;
+  --c-accent: #86b2e3; --c-accent-wash: #1f3048; --c-on-accent: #0d1a2a;
+  --c-skill: #9ccb92; --c-skill-wash: #22331f;
+  --c-mark: #4a3220; --c-mark-ink: #f2c79c; --c-red: #f08a95; --c-red-wash: #3d2027;
+  --l-bg: #0e1116; --l-sheet: #151a21; --l-sunk: #1c222b; --l-ink: #e6e9ee; --l-muted: #9aa3b2; --l-rule: #2a313c;
+  --l-accent: #8aa6ff; --l-accent-wash: #1c2645; --l-on-accent: #0b1330;
+  --l-ok: #6fd19b; --l-ok-wash: #15301f; --l-mark: #3a2c10; --l-mark-ink: #f0c46a; --l-red: #ff9c94; --l-red-wash: #3d1a18;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--pg-bg); color: var(--pg-ink); font: 15px/1.55 var(--pg-ui); }
+.page { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 64px; display: grid; gap: 48px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+.intro { display: grid; gap: 12px; max-width: 68ch; }
+.intro h1 { font: 500 clamp(28px, 4vw, 40px)/1.15 var(--pg-display); }
+.intro p { color: var(--pg-muted); }
+.label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--pg-muted); font-weight: 600; }
+
+.compare { overflow-x: auto; border: 1px solid var(--pg-line); border-radius: 10px; background: var(--pg-surface); }
+.compare table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 14px; }
+.compare th, .compare td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--pg-line); }
+.compare tr:last-child td { border-bottom: 0; }
+.compare th { font-weight: 600; }
+.compare td:first-child { color: var(--pg-muted); width: 150px; }
+
+.dir { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; align-items: start; padding-top: 40px; border-top: 1px solid var(--pg-line); }
+@media (max-width: 900px) { .dir { grid-template-columns: minmax(0, 1fr); } }
+.why { display: grid; gap: 18px; min-width: 0; }
+.why h2 { font: 500 28px/1.2 var(--pg-display); }
+.why .one { font-size: 17px; }
+.why h3 { font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--pg-muted); font-weight: 600; margin-bottom: 6px; }
+.why ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.sw { border: 1px solid var(--pg-line); border-radius: 8px; overflow: hidden; background: var(--pg-surface); font-size: 12px; }
+.sw i { display: block; height: 34px; }
+.sw span { display: block; padding: 5px 7px; line-height: 1.3; }
+.sw code { color: var(--pg-muted); font-size: 12px; }
+.type-spec { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--pg-line); border-radius: 8px; background: var(--pg-surface); }
+.type-spec small { color: var(--pg-muted); font-size: 12px; }
+
+/* ---------- shared mock skeleton ---------- */
+.mock { min-width: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--m-rule); background: var(--m-bg); color: var(--m-ink); font-family: var(--m-ui); font-size: 14px; }
+.mock-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--m-rule); background: var(--m-sheet); font-size: 13px; }
+.mock-bar b { font-weight: 600; }
+.mock-bar .ctx { color: var(--m-muted); }
+.thread { display: grid; gap: 16px; padding: 18px 16px; }
+.composer { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--m-rule); background: var(--m-sheet); flex-wrap: wrap; }
+.composer .box { flex: 1 1 200px; min-width: 0; padding: 10px 12px; border: 1px solid var(--m-control); border-radius: var(--m-r); color: var(--m-muted); background: var(--m-bg); }
+.btn { font: inherit; font-weight: 600; font-size: 13px; padding: 8px 12px; border-radius: var(--m-r); border: 1px solid transparent; cursor: pointer; }
+.btn.primary { background: var(--m-accent); color: var(--m-on-accent); }
+.btn.ghost { background: transparent; color: var(--m-ink); border-color: var(--m-control); }
+.btn:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+.picker { font-size: 13px; color: var(--m-muted); white-space: nowrap; }
+.picker b { color: var(--m-ink); }
+
+/* ---------- Direction 1 ---------- */
+.d-folio { --m-bg: var(--f-bg); --m-sheet: var(--f-sheet); --m-ink: var(--f-ink); --m-muted: var(--f-muted); --m-rule: var(--f-rule); --m-control: #808985; --m-accent: var(--f-accent); --m-on-accent: var(--f-on-accent); --m-ui: var(--f-ui); --m-r: 6px; }
+.d-folio .me { justify-self: end; max-width: 80%; padding: 8px 12px; background: var(--f-sunk); border-radius: 6px; font-size: 13.5px; }
+.d-folio .who { font-size: 12px; color: var(--f-muted); font-weight: 600; margin-bottom: 4px; }
+.d-folio .prose { font: 16px/1.6 var(--f-read); max-width: 60ch; }
+.d-folio .chip { font: 500 12px/1 var(--f-ui); padding: 2px 6px; border-radius: 4px; vertical-align: 2px; margin-left: 2px; white-space: nowrap; }
+.d-folio .chip.ok { background: var(--f-accent-wash); color: var(--f-accent); }
+.d-folio .chip.un { background: var(--f-mark); color: var(--f-mark-ink); }
+.d-folio .gone { font: 13px var(--f-ui); color: var(--f-red); border-left: 3px solid var(--f-red); padding-left: 10px; margin-top: 8px; }
+.d-folio .checked { font-size: 12px; color: var(--f-muted); margin-top: 8px; }
+.d-folio .card { background: var(--f-sheet); border-top: 1px solid var(--f-rule); border-bottom: 1px solid var(--f-rule); padding: 14px 16px; display: grid; gap: 10px; margin-inline: -16px; }
+.d-folio .card h4 { margin: 0; font: 500 18px/1.3 var(--f-read); }
+.d-folio .rowline { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--f-rule); font-size: 13.5px; }
+.d-folio .rowline span:last-child { color: var(--f-muted); text-align: right; }
+.d-folio .verdict { font: 500 22px/1.2 var(--f-read); color: var(--f-accent); }
+.d-folio .tag-mark { display: inline-block; background: var(--f-mark); color: var(--f-mark-ink); border-left: 3px solid var(--f-mark-bar); padding: 1px 6px; font-size: 12px; }
+
+/* ---------- Direction 2 ---------- */
+.d-coach { --m-bg: var(--c-bg); --m-sheet: var(--c-sheet); --m-ink: var(--c-ink); --m-muted: var(--c-muted); --m-rule: var(--c-rule); --m-control: #8a91a6; --m-accent: var(--c-accent); --m-on-accent: var(--c-on-accent); --m-ui: var(--c-ui); --m-r: 999px; }
+.d-coach .composer .box { border-radius: 22px; }
+.d-coach .me { justify-self: end; max-width: 80%; padding: 10px 14px; background: var(--c-accent); color: var(--c-on-accent); border-radius: 18px 18px 4px 18px; }
+.d-coach .msg { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: start; }
+.d-coach .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--c-display); background: var(--c-accent-wash); color: var(--c-accent); }
+.d-coach .avatar.skill { background: var(--c-skill-wash); color: var(--c-skill); }
+.d-coach .bubble { background: var(--c-sheet); border-radius: 4px 18px 18px 18px; padding: 12px 14px; display: grid; gap: 8px; box-shadow: 0 1px 2px rgba(29, 34, 51, .06); }
+.d-coach .who { font-size: 12px; font-weight: 600; color: var(--c-accent); }
+.d-coach .who.skill { color: var(--c-skill); }
+.d-coach .prose { font-size: 15px; line-height: 1.6; }
+.d-coach .chip { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.d-coach .chip.ok { background: var(--c-accent-wash); color: var(--c-accent); }
+.d-coach .chip.un { background: transparent; color: var(--c-mark-ink); border: 1.5px dashed var(--c-mark-ink); }
+.d-coach .gone { font-size: 13px; color: var(--c-red); background: var(--c-red-wash); border-radius: 10px; padding: 6px 10px; }
+.d-coach .checked { font-size: 12px; color: var(--c-muted); }
+.d-coach .card { background: var(--c-sheet); border-radius: 18px; padding: 16px; display: grid; gap: 10px; border: 1px solid var(--c-rule); }
+.d-coach .card h4 { margin: 0; font: 500 19px/1.25 var(--c-display); font-variation-settings: "SOFT" 100; }
+.d-coach .verdict { display: inline-block; justify-self: start; background: var(--c-accent-wash); color: var(--c-accent); font-weight: 700; padding: 4px 12px; border-radius: 999px; }
+.d-coach .rowline { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; }
+.d-coach .rowline span:last-child { color: var(--c-muted); text-align: right; }
+.d-coach .kind { font-size: 12px; font-weight: 600; color: var(--c-skill); background: var(--c-skill-wash); padding: 2px 8px; border-radius: 999px; }
+.d-coach .divider { text-align: center; font-size: 12px; color: var(--c-muted); }
+
+/* ---------- Direction 3 ---------- */
+.d-ledger { --m-bg: var(--l-bg); --m-sheet: var(--l-sheet); --m-ink: var(--l-ink); --m-muted: var(--l-muted); --m-rule: var(--l-rule); --m-control: #7d8594; --m-accent: var(--l-accent); --m-on-accent: var(--l-on-accent); --m-ui: var(--l-ui); --m-r: 4px; font-size: 13.5px; }
+.d-ledger .thread { gap: 0; padding: 0; }
+.d-ledger .turn { display: grid; grid-template-columns: 74px minmax(0, 1fr) 58px; border-bottom: 1px solid var(--l-rule); }
+.d-ledger .turn > * { padding: 10px 12px; min-width: 0; }
+.d-ledger .spk { font: 500 12px var(--l-mono); color: var(--l-muted); border-right: 1px solid var(--l-rule); }
+.d-ledger .gut { border-left: 1px solid var(--l-rule); font: 500 12px var(--l-mono); color: var(--l-muted); display: grid; align-content: start; gap: 6px; }
+.d-ledger .sent { display: grid; gap: 6px; }
+.d-ledger .s { line-height: 1.55; }
+.d-ledger .ref { font: 500 12px var(--l-mono); padding: 1px 5px; border-radius: 3px; white-space: nowrap; }
+.d-ledger .ref.ok { background: var(--l-ok-wash); color: var(--l-ok); }
+.d-ledger .ref.un { background: var(--l-mark); color: var(--l-mark-ink); }
+.d-ledger .pass { color: var(--l-ok); }
+.d-ledger .fail { color: var(--l-red); }
+.d-ledger .gone { color: var(--l-red); background: var(--l-red-wash); padding: 4px 8px; border-radius: 3px; font-size: 12.5px; }
+.d-ledger .card { margin: 10px 12px; border: 1px solid var(--l-rule); border-radius: 4px; background: var(--l-sheet); }
+.d-ledger .card h4 { margin: 0; padding: 8px 12px; font: 600 13px var(--l-ui); border-bottom: 1px solid var(--l-rule); display: flex; justify-content: space-between; gap: 8px; }
+.d-ledger .card h4 code { font: 500 12px var(--l-mono); color: var(--l-muted); }
+.d-ledger table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.d-ledger td { padding: 6px 12px; border-top: 1px solid var(--l-rule); vertical-align: top; }
+.d-ledger tr:first-child td { border-top: 0; }
+.d-ledger td:first-child { color: var(--l-muted); width: 38%; }
+.d-ledger .verdict { color: var(--l-accent); font-weight: 600; }
+.d-ledger .kbd { font: 500 12px var(--l-mono); border: 1px solid var(--l-rule); border-bottom-width: 2px; padding: 1px 5px; border-radius: 3px; color: var(--l-muted); }
+.d-ledger .composer .box { font-family: var(--l-mono); font-size: 12.5px; }
+@media (max-width: 520px) {
+  .d-ledger .turn { grid-template-columns: minmax(0, 1fr); }
+  .d-ledger .spk { border-right: 0; padding-bottom: 0; }
+  .d-ledger .gut { border-left: 0; display: flex; padding-top: 0; }
+}
+
+.rec { display: grid; gap: 12px; padding: 22px; border: 1px solid var(--pg-line); border-radius: 12px; background: var(--pg-surface); max-width: 80ch; }
+.rec h2 { font: 500 24px/1.2 var(--pg-display); }
+.rec ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+@media (prefers-reduced-motion: no-preference) { .btn { transition: filter .15s; } .btn:hover { filter: brightness(1.06); } }
+</style>
+
+<main class="page">
+  <header class="intro">
+    <span class="label">CareerOS 2.0 · for the owner's review</span>
+    <h1>Three design systems for the chat</h1>
+    <p>Each direction below shows the same moment from the PRD: a resume dropped in, a coach answer with fact chips, one sentence the check left out, and a fit read with its deal-breakers. All three keep the rules every direction must follow: no gradients, no sparkle icons for AI, colour is never the only cue, WCAG 2.2 AA in light and dark, and fonts bundled into the app.</p>
+  </header>
+
+  <section class="compare" aria-label="The three directions side by side">
+    <table>
+      <thead><tr><th scope="col"></th><th scope="col">1. Folio, in conversation</th><th scope="col">2. Coaching room</th><th scope="col">3. Ledger</th></tr></thead>
+      <tbody>
+        <tr><td>The idea</td><td>The chat is a document you can audit</td><td>The chat is a calm session with a coach</td><td>The chat is a workbench where every check is visible</td></tr>
+        <tr><td>Feels like</td><td>A well-edited report with margin notes</td><td>A good messaging app, slowed down</td><td>A code review, for your career</td></tr>
+        <tr><td>Best for</td><td>Continuity with 1.x and the site</td><td>Anxious people, low tech confidence, wellbeing</td><td>Tech workers, batches of jobs, sceptics</td></tr>
+        <tr><td>Main risk</td><td>Can still look "traditional"</td><td>Can look like any chatbot; less sense of rigour</td><td>Cold for people in distress; dense</td></tr>
+        <tr><td>Build cost</td><td>Lowest: same tokens, fonts and components</td><td>Medium: new tokens, fonts, bubble and coach components</td><td>Medium: new tokens and fonts, a gutter layout, keyboard layer</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ===================== 1 ===================== -->
+  <section class="dir" aria-labelledby="d1">
+    <div class="why">
+      <span class="label">Direction 1</span>
+      <h2 id="d1">Folio, in conversation</h2>
+      <p class="one">Keep today's paper, pine, marker and red pen, and turn the chat into a page that reads like an edited document. Coach answers are serif prose with no bubbles; your messages sit to the right in the interface face.</p>
+      <div>
+        <h3>Rationale</h3>
+        <ul>
+          <li>Promise 1 is the product. A document with margin marks says "you can check every line" better than any chat bubble.</li>
+          <li>The marker already means "not confirmed" and the red pen already means "left out" in 1.x, the site and the docs. People who used 1.x carry that meaning straight over.</li>
+          <li>The canvas shows the 1.x screens unchanged, so chat and canvas never look like two products.</li>
+          <li>Cheapest to build: the same tokens, fonts and contrast tests, plus a message and a card component.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Trade-offs</h3>
+        <ul>
+          <li>It answers "make it a chat" but not fully "make it feel less traditional". Long serif answers can read like a report.</li>
+          <li>One accent colour makes it harder to tell coaches apart; the coach's name has to do that job.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Tokens</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:var(--f-bg)"></i><span>paper<br><code>#f2f3f1</code></span></div>
+          <div class="sw"><i style="background:var(--f-ink)"></i><span>ink<br><code>#1b2421</code></span></div>
+          <div class="sw"><i style="background:var(--f-accent)"></i><span>pine<br><code>#1f6f5c</code></span></div>
+          <div class="sw"><i style="background:var(--f-mark)"></i><span>marker: unconfirmed<br><code>#f6e7a8</code></span></div>
+          <div class="sw"><i style="background:var(--f-red)"></i><span>red pen: left out<br><code>#b5432f</code></span></div>
+          <div class="sw"><i style="background:var(--f-sunk)"></i><span>sunk: your messages<br><code>#ebedea</code></span></div>
+        </div>
+      </div>
+      <div class="type-spec">
+        <span style="font: 500 22px/1.2 var(--f-read)">Newsreader for what people read</span>
+        <span style="font: 500 14px var(--f-ui)">Schibsted Grotesk for the interface and your messages</span>
+        <small>Radius 6 px · ruled lines, not boxes · 4 px spacing base · prose 16 px / 1.6</small>
+      </div>
+    </div>
+
+    <div class="mock d-folio" role="img" aria-label="Direction 1 mock: a coach answer as serif prose with chips, a left-out line, and a ruled fit read card">
+      <div class="mock-bar"><b>Acme · Staff Platform Engineer</b><span class="ctx">Career coach</span></div>
+      <div class="thread">
+        <div class="me">Here's a job I like. acme.com/jobs/staff-platform</div>
+        <div>
+          <div class="who">Career coach</div>
+          <p class="prose">Their main ask is platform migrations, and you led the Kafka migration at Northwind <span class="chip un">unconfirmed</span>. You've also run services on containers there <span class="chip ok">confirmed</span>.</p>
+          <p class="gone">I left out a sentence that wasn't backed by your facts. Why?</p>
+          <p class="checked">Checked against 3 of your facts</p>
+        </div>
+        <div class="card">
+          <h4>Fit read</h4>
+          <div class="verdict">Apply with a referral</div>
+          <div class="rowline"><span>Work authorisation</span><span>Met</span></div>
+          <div class="rowline"><span>Hybrid in Austin</span><span><span class="tag-mark">Can you work there?</span></span></div>
+          <div class="rowline"><span>Gap</span><span>Kubernetes in production</span></div>
+          <div class="rowline"><span>Next step</span><span>Ask your network who they know at Acme</span></div>
+        </div>
+      </div>
+      <div class="composer">
+        <span class="picker">To <b>Career coach</b></span>
+        <span class="box">Ask anything, or drop a file</span>
+        <button class="btn primary" type="button">Send</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 2 ===================== -->
+  <section class="dir" aria-labelledby="d2">
+    <div class="why">
+      <span class="label">Direction 2</span>
+      <h2 id="d2">Coaching room</h2>
+      <p class="one">A calm, low-contrast-in-feel but AA-in-fact space built on a cool mist grey, with soft rounded bubbles and a colour per coach: harbour blue for the Career coach, moss for the Skill coach. It should feel like talking to someone kind.</p>
+      <div>
+        <h3>Rationale</h3>
+        <ul>
+          <li>Most people arrive after a layoff. Cool, low-saturation colours and generous space lower arousal. The wellbeing psychologist persona's advice is to look calm, not cheerful.</li>
+          <li>Messaging-app shape means nothing to learn. That matters most for people like Denise (low tech confidence) and Aisha (returning after a gap).</li>
+          <li>A colour and initial per coach make hand-overs obvious, with no personal names or faces, as the PRD decided.</li>
+          <li>Unconfirmed is a dashed apricot outline: it reads as "not yet", not as a warning.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Trade-offs</h3>
+        <ul>
+          <li>Closest to what every chatbot looks like, so the checks need to be visible enough to set it apart.</li>
+          <li>Bubbles use more space, so a batch of ten fit reads scrolls further.</li>
+          <li>The canvas's 1.x screens need restyling to match, or they will look like a different app.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Tokens</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:var(--c-bg)"></i><span>mist<br><code>#f3f4f8</code></span></div>
+          <div class="sw"><i style="background:var(--c-ink)"></i><span>ink<br><code>#1d2233</code></span></div>
+          <div class="sw"><i style="background:var(--c-accent)"></i><span>harbour: Career coach<br><code>#2a5c8f</code></span></div>
+          <div class="sw"><i style="background:var(--c-skill)"></i><span>moss: Skill coach<br><code>#3f6b3a</code></span></div>
+          <div class="sw"><i style="background:var(--c-mark)"></i><span>apricot: unconfirmed<br><code>#f6dcc2</code></span></div>
+          <div class="sw"><i style="background:var(--c-red)"></i><span>rose: left out<br><code>#b03a48</code></span></div>
+        </div>
+      </div>
+      <div class="type-spec">
+        <span style="font: 500 22px/1.2 var(--c-display); font-variation-settings: 'SOFT' 100">Fraunces, soft, for card titles</span>
+        <span style="font: 500 14px var(--c-ui)">Figtree for messages and the interface</span>
+        <small>Radius 18 px bubbles, pill buttons · 8 px spacing base · text 15 px / 1.6</small>
+      </div>
+    </div>
+
+    <div class="mock d-coach" role="img" aria-label="Direction 2 mock: rounded bubbles, a coach avatar initial, dashed unconfirmed chip, a rounded fit read card and a Skill coach hand-over">
+      <div class="mock-bar"><b>Acme · Staff Platform Engineer</b><span class="ctx">2 coaches</span></div>
+      <div class="thread">
+        <div class="me">Here's a job I like. acme.com/jobs/staff-platform</div>
+        <div class="msg">
+          <span class="avatar" aria-hidden="true">C</span>
+          <div class="bubble">
+            <span class="who">Career coach</span>
+            <p class="prose">Their main ask is platform migrations, and you led the Kafka migration at Northwind <span class="chip un">unconfirmed</span>. You've also run services on containers there <span class="chip ok">confirmed</span>.</p>
+            <p class="gone">I left out a sentence that wasn't backed by your facts. Why?</p>
+            <p class="checked">Checked against 3 of your facts</p>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Fit read</h4>
+          <span class="verdict">Apply with a referral</span>
+          <div class="rowline"><span>Work authorisation</span><span>Met</span></div>
+          <div class="rowline"><span>Hybrid in Austin</span><span>Can you work there?</span></div>
+          <div class="rowline"><span>Next step</span><span>Ask your network who they know at Acme</span></div>
+        </div>
+        <p class="divider">Skill coach joined. It sees this conversation.</p>
+        <div class="msg">
+          <span class="avatar skill" aria-hidden="true">S</span>
+          <div class="bubble">
+            <span class="who skill">Skill coach</span>
+            <p class="prose">Kubernetes in production is your main gap <span class="kind">related work</span>. Start by describing your container work in your own words.</p>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <span class="picker">To <b>Skill coach</b></span>
+        <span class="box">Ask anything, or drop a file</span>
+        <button class="btn primary" type="button">Send</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 3 ===================== -->
+  <section class="dir" aria-labelledby="d3">
+    <div class="why">
+      <span class="label">Direction 3</span>
+      <h2 id="d3">Ledger</h2>
+      <p class="one">Treat the conversation like a reviewed change. Every turn is a row: who spoke on the left, sentences in the middle, and a check gutter on the right with a mark for each sentence. Facts are referenced by short ids in a mono face, and the keyboard drives everything.</p>
+      <div>
+        <h3>Rationale</h3>
+        <ul>
+          <li>The beachhead is US tech workers. They trust what they can inspect, and code review is a form they already read fluently.</li>
+          <li>It makes the honesty checks the visible difference from ChatGPT. Kevin's question, "is this better than my ChatGPT workflow?", gets answered at a glance.</li>
+          <li>Dense rows and tables suit "read these 10 links" and the batch progress card.</li>
+          <li>A keyboard layer (<span style="font-family:var(--l-mono)">⌘K</span>, <span style="font-family:var(--l-mono)">@</span> for coaches, <span style="font-family:var(--l-mono)">/</span> for actions) fits power users and screen-reader users equally.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Trade-offs</h3>
+        <ul>
+          <li>Feels technical and cool. For someone in their first week after a layoff it may read as an audit of them, not help.</li>
+          <li>The gutter needs careful text for screen readers so the marks aren't just symbols.</li>
+          <li>Narrows the audience beyond the beachhead: teachers, nurses and retail managers are less at home here.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Tokens</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:var(--l-bg)"></i><span>slate<br><code>#f5f6f8</code></span></div>
+          <div class="sw"><i style="background:var(--l-ink)"></i><span>ink<br><code>#14181f</code></span></div>
+          <div class="sw"><i style="background:var(--l-accent)"></i><span>cobalt: actions<br><code>#2c54d6</code></span></div>
+          <div class="sw"><i style="background:var(--l-ok)"></i><span>green: passed<br><code>#1d7a4c</code></span></div>
+          <div class="sw"><i style="background:var(--l-mark)"></i><span>amber: unconfirmed<br><code>#fbefd3</code></span></div>
+          <div class="sw"><i style="background:var(--l-red)"></i><span>red: left out<br><code>#b3261e</code></span></div>
+        </div>
+      </div>
+      <div class="type-spec">
+        <span style="font: 600 20px/1.2 var(--l-ui)">IBM Plex Sans for everything people read</span>
+        <span style="font: 500 13px var(--l-mono)">IBM Plex Mono for fact ids, counts and the check gutter</span>
+        <small>Radius 4 px · 1 px rules and tables · 4 px spacing base · text 13.5 px / 1.55</small>
+      </div>
+    </div>
+
+    <div class="mock d-ledger" role="img" aria-label="Direction 3 mock: conversation rows with a speaker column and a check gutter, mono fact ids, and a fit read as a table">
+      <div class="mock-bar"><b>Acme · Staff Platform Engineer</b><span class="ctx"><span class="kbd">⌘K</span> actions</span></div>
+      <div class="thread">
+        <div class="turn">
+          <span class="spk">you</span>
+          <div class="sent"><span class="s">Here's a job I like. acme.com/jobs/staff-platform</span></div>
+          <span class="gut"></span>
+        </div>
+        <div class="turn">
+          <span class="spk">career</span>
+          <div class="sent">
+            <span class="s">Their main ask is platform migrations, and you led the Kafka migration at Northwind <span class="ref un">f:8x2k unconfirmed</span></span>
+            <span class="s">You've also run services on containers there <span class="ref ok">f:3m9q</span></span>
+            <span class="gone">1 sentence left out: names a skill not in your facts</span>
+          </div>
+          <span class="gut"><span class="pass">✓ pass</span><span class="pass">✓ pass</span><span class="fail">✕ out</span></span>
+        </div>
+        <div class="card">
+          <h4>Fit read <code>3 facts · 2 deal-breakers</code></h4>
+          <table>
+            <tr><td>Verdict</td><td class="verdict">Apply with a referral</td></tr>
+            <tr><td>Work authorisation</td><td><span class="pass">✓</span> Met</td></tr>
+            <tr><td>Hybrid in Austin</td><td><span class="ref un">question</span> Can you work there?</td></tr>
+            <tr><td>Gap</td><td>Kubernetes in production (must-have, 4 of 6 jobs)</td></tr>
+            <tr><td>Next step</td><td>Ask your network who they know at Acme</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="composer">
+        <span class="picker"><span class="kbd">@</span> <b>career</b></span>
+        <span class="box">Ask, paste a link, or type / for actions</span>
+        <button class="btn primary" type="button">Send ⏎</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="rec" aria-labelledby="rec">
+    <span class="label">My recommendation, for your decision</span>
+    <h2 id="rec">Direction 2, with Ledger's check gutter as an option</h2>
+    <ul>
+      <li>You said the current app feels too traditional. Direction 2 answers that most directly, and it suits the people who most need help: anxious, recently laid off, not all technical.</li>
+      <li>Its biggest weakness is looking like every chatbot. Fix that by borrowing one thing from Direction 3: a "Show checks" view that turns on the per-sentence gutter and fact ids for people who want to inspect.</li>
+      <li>Direction 1 is the safe fallback if build time matters most: it reuses everything and still keeps the honesty language people already know.</li>
+    </ul>
+  </section>
+</main>
