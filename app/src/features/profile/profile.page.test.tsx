@@ -47,7 +47,7 @@ describe('the page header (#166)', () => {
         aRecord('skill', { id: 'k4', name: 'Cobol', review: 'rejected' })
       ]
     })
-    expect(await screen.findByText(/^3 facts · 1 confirmed · 2 unconfirmed\./)).toBeTruthy()
+    expect(await screen.findByText(/^3 facts · 1 confirmed · 2 need your OK\./)).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: 'Profile' })).toBeTruthy()
   })
 })
@@ -68,7 +68,7 @@ describe('the filter (#166)', () => {
     expect(within(region('Skills')).getByText('SQL', { selector: '.entry-title' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Person' })).toBeNull()
 
-    fireEvent.click(filter(/^Unconfirmed \(\d+\)$/))
+    fireEvent.click(filter(/^Needs your OK \(\d+\)$/))
     expect(within(region('Skills')).queryByText('SQL', { selector: '.entry-title' })).toBeNull()
     expect(region('Person')).toBeTruthy()
 
@@ -82,13 +82,13 @@ describe('the filter (#166)', () => {
 
   it('keeps a fact confirmed under Unconfirmed in view until the filter changes, and says when nothing waits', async () => {
     await open({ records: [aRecord('skill', { id: 'k1', name: 'SQL', review: 'unreviewed' })] })
-    fireEvent.click(filter('Unconfirmed (1)'))
+    fireEvent.click(filter('Needs your OK (1)'))
     fireEvent.click(within(region('Skills')).getByRole('button', { name: /^SQL/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirm SQL' }))
-    await waitFor(() => expect(filter('Unconfirmed (0)')).toBeTruthy())
+    await waitFor(() => expect(filter('Needs your OK (0)')).toBeTruthy())
     expect(within(region('Skills')).getByText('SQL', { selector: '.entry-title' })).toBeTruthy()
     fireEvent.click(filter('All'))
-    fireEvent.click(filter('Unconfirmed (0)'))
+    fireEvent.click(filter('Needs your OK (0)'))
     expect(screen.getByText('Nothing waiting')).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Skills' })).toBeNull()
   })
@@ -107,7 +107,7 @@ describe('group confirm (#166)', () => {
   it('confirms the group shown under Unconfirmed, only facts in their source words, with Undo', async () => {
     const { repo } = setup()
     await addPasted()
-    fireEvent.click(filter(/^Unconfirmed/))
+    fireEvent.click(filter(/^Needs your OK/))
     const skills = region('Skills')
     fireEvent.click(within(skills).getByRole('button', { name: /^Confirm all \d+$/ }))
     await waitFor(async () =>

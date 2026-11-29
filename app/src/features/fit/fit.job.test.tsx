@@ -125,7 +125,7 @@ describe('re-reading', () => {
     expect(await screen.findByText('Your profile has changed since this read.')).toBeTruthy()
     for (const b of screen.queryAllByRole('button', { name: /^What supports/ })) fireEvent.click(b)
     expect(
-      screen.queryAllByRole('list', { name: /^Records behind/ }).some((l) => l.textContent?.includes(labelOf(rec)))
+      screen.queryAllByRole('list', { name: /^Facts behind/ }).some((l) => l.textContent?.includes(labelOf(rec)))
     ).toBe(false)
     cleanup()
     await repo.records.remove(cited)

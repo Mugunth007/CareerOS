@@ -112,7 +112,7 @@ describe('the canvas', () => {
         })
       )
     })
-    const chip = await screen.findByRole('button', { name: /^Fact: Analyst at Northwind\. Unconfirmed\./ })
+    const chip = await screen.findByRole('button', { name: /^Fact: Analyst at Northwind\. Needs your OK\./ })
     chip.focus()
     fireEvent.click(chip)
     const panel = await screen.findByRole('complementary', { name: 'Fact' })
@@ -124,7 +124,7 @@ describe('the canvas', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /^Fact: Analyst at Northwind\. Confirmed\./ })).toBeTruthy()
     )
-    fireEvent.click(within(panel).getByRole('button', { name: 'Close the side panel' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close Details' }))
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Fact' })).toBeNull())
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Fact: Analyst at Northwind/ }))

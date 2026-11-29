@@ -26,7 +26,7 @@ export function describeRead(
   d: { added: number; dropped: number; skipped: number; fields?: number },
   where = YOUR_RESUME
 ): string {
-  const parts = [`Added ${plural(d.added, 'record', 'records')} from ${name}. Check each one and confirm it.`]
+  const parts = [`Added ${plural(d.added, 'fact', 'facts')} from ${name}. Look at each one and confirm it.`]
   if (d.dropped)
     parts.push(
       `${d.dropped} ${d.dropped === 1 ? 'was' : 'were'} left out because ${d.dropped === 1 ? 'its' : 'their'} words aren't in ${where}.`
@@ -94,18 +94,18 @@ export const LINKS = 'Links'
 export const NOT_TIED = 'Not tied to a position'
 const facts = (n: number) => `${n} ${n === 1 ? 'fact' : 'facts'}`
 export const factCounts = (n: number, confirmed: number, unconfirmed: number) =>
-  `${facts(n)} · ${confirmed} confirmed · ${unconfirmed} unconfirmed. Coaches can only say what these show.`
+  `${facts(n)} · ${confirmed} confirmed · ${unconfirmed} ${unconfirmed === 1 ? 'needs' : 'need'} your OK. Coaches can only say what these show.`
 export const NO_FACTS_LEDE = 'Your facts and your answers. Coaches can only say what these show.'
 
 // The filter (one visit only)
 export const FILTER = 'Show facts'
 export const FILTER_ALL = 'All'
-export const filterUnconfirmed = (n: number) => `Unconfirmed (${n})`
+export const filterUnconfirmed = (n: number) => `Needs your OK (${n})`
 export const FILTER_CONFIRMED = 'Confirmed'
 export const NOTHING_WAITING = 'Nothing waiting'
 export const NOTHING_WAITING_HINT = 'Every fact here is confirmed.'
 export const NONE_CONFIRMED = 'Nothing confirmed yet'
-export const NONE_CONFIRMED_HINT = 'Open a fact under Unconfirmed, check it against its source words and confirm it.'
+export const NONE_CONFIRMED_HINT = 'Open a fact under Needs your OK, compare it with its source words and confirm it.'
 
 // Sources
 export const SOURCES = 'Sources'
@@ -157,7 +157,7 @@ export const SAVE = 'Save'
 
 // RecordRow
 export const CONFIRMED_WORD = 'Confirmed'
-export const UNCONFIRMED_WORD = 'Unconfirmed'
+export const UNCONFIRMED_WORD = 'Needs your OK'
 export const YOUR_WORDS = 'Your words'
 export const IN_YOUR_WORDS = 'Describe in your own words'
 export const inYourWordsLabel = (who: string) => `Describe in your own words: ${who}`

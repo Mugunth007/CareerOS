@@ -34,7 +34,7 @@ describe('adding a link', () => {
   it('reads the page into unreviewed records and names the source by its host', async () => {
     const { repo } = setup()
     await addLink(URL_)
-    expect(await screen.findByText(/Added 5 records from github\.com/)).toBeTruthy()
+    expect(await screen.findByText(/Added 5 facts from github\.com/)).toBeTruthy()
     expect(screen.getByText(/1 was left out because its words aren't in that page/)).toBeTruthy()
     const src = (await repo.sources.all())[0]
     expect(src).toMatchObject({ kind: 'link', name: 'github.com', url: URL_ })
@@ -56,7 +56,7 @@ describe('adding a link', () => {
   it('shows the page host as the source of a fact', async () => {
     setup()
     await addLink(URL_)
-    await screen.findByText(/Added 5 records/)
+    await screen.findByText(/Added 5 facts/)
     const where = within(region('Skills'))
       .getAllByTestId('source-words')
       .find((w) => w.textContent?.includes('Written in TypeScript'))!
@@ -66,7 +66,7 @@ describe('adding a link', () => {
   it('shows a url from a page as text, not as a link', async () => {
     const { container } = setup()
     await addLink(URL_)
-    await screen.findByText(/Added 5 records/)
+    await screen.findByText(/Added 5 facts/)
     expect(
       within(region('Links')).getByText('https://jordanrivera.example.test', { selector: '.entry-meta span' })
     ).toBeTruthy()
@@ -79,7 +79,7 @@ describe('adding a link', () => {
     ai.records.push({ kind: 'skill', name: 'Kubernetes', prov: { quote: 'Kubernetes expert' } })
     const { repo } = setup({ ai })
     await addLink(URL_)
-    await screen.findByText(/Added 6 records/)
+    await screen.findByText(/Added 6 facts/)
     const k = (await repo.records.all()).find((r) => r.kind === 'skill' && r.name === 'Kubernetes')!
     expect(k.prov.review).toBe('unreviewed')
     expect(within(region('Skills')).getByText('Kubernetes')).toBeTruthy()
@@ -154,7 +154,7 @@ describe('pasting page text', () => {
   it('reads pasted text as a link source named "Pasted page"', async () => {
     const { repo } = setup({ pages: {} })
     await paste(page)
-    expect(await screen.findByText(/Added 5 records from Pasted page/)).toBeTruthy()
+    expect(await screen.findByText(/Added 5 facts from Pasted page/)).toBeTruthy()
     expect(await repo.sources.all()).toMatchObject([{ kind: 'link', name: 'Pasted page', text: page }])
   })
   it('refuses text that is too short or too long, saving nothing', async () => {
@@ -180,7 +180,7 @@ describe('importing from LinkedIn', () => {
   it('imports the profile without asking Claude, as unreviewed records', async () => {
     const { repo, rt } = setupLinkedIn()
     await addLink('https://www.linkedin.com/in/jordan-rivera-demo/')
-    expect(await screen.findByText(/Added 11 records from your LinkedIn profile/)).toBeTruthy()
+    expect(await screen.findByText(/Added 11 facts from your LinkedIn profile/)).toBeTruthy()
     const src = (await repo.sources.all())[0]
     expect(src).toMatchObject({ kind: 'linkedin', name: 'LinkedIn profile', url: PROFILE_URL })
     expect(src.text).toContain('Name: Jordan Rivera')
@@ -279,7 +279,7 @@ describe('importing from LinkedIn', () => {
   it('does not bring back a record that was rejected, and does not double a repeated import', async () => {
     const { repo } = setupLinkedIn()
     await addLink('https://www.linkedin.com/in/jordan-rivera-demo/')
-    await screen.findByText(/Added 11 records/)
+    await screen.findByText(/Added 11 facts/)
     openRow(/^SQL/, region('Skills'))
     fireEvent.click(screen.getByRole('button', { name: 'Reject SQL' }))
     await waitFor(async () =>
@@ -288,7 +288,7 @@ describe('importing from LinkedIn', () => {
       )
     )
     await addLink('https://www.linkedin.com/in/jordan-rivera-demo/')
-    expect(await screen.findByText(/Added 0 records from your LinkedIn profile/)).toBeTruthy()
+    expect(await screen.findByText(/Added 0 facts from your LinkedIn profile/)).toBeTruthy()
     expect((await repo.records.all()).filter((r) => r.kind === 'skill')).toHaveLength(3)
   })
 })

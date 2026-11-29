@@ -62,7 +62,7 @@ describe('a LinkedIn import saves the snapshot', () => {
     render(<ProfileScreen repo={repo} rt={rt} pause={async () => {}} />)
     fireEvent.change(await screen.findByLabelText('Add a link'), { target: { value: PROFILE_URL } })
     fireEvent.click(screen.getByRole('button', { name: 'Read link' }))
-    await screen.findByText(/Added 11 records from your LinkedIn profile/)
+    await screen.findByText(/Added 11 facts from your LinkedIn profile/)
     const snap = (await repo.meta.get<Snapshot>('linkedin'))!
     const src = (await repo.sources.all())[0]
     const recs = await repo.records.all()
@@ -88,7 +88,7 @@ describe('a LinkedIn import saves the snapshot', () => {
     expect(within(section).getByText(NEED_LINKEDIN)).toBeTruthy()
     fireEvent.change(await screen.findByLabelText('Add a link'), { target: { value: PROFILE_URL } })
     fireEvent.click(screen.getByRole('button', { name: 'Read link' }))
-    await screen.findByText(/Added 11 records/)
+    await screen.findByText(/Added 11 facts/)
     await waitFor(() =>
       expect(within(screen.getByRole('region', { name: 'LinkedIn' })).queryByText(NEED_LINKEDIN)).toBeNull()
     )

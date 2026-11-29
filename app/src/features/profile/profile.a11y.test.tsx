@@ -14,7 +14,7 @@ describe('the profile, for a screen reader and the keyboard (#67)', () => {
     setup()
     await paste()
     expect(said()).toBe(READING)
-    await waitFor(() => expect(said()).toMatch(/^Added \d+ records from Pasted resume/))
+    await waitFor(() => expect(said()).toMatch(/^Added \d+ facts from Pasted resume/))
   })
   it('says when the read did not finish', async () => {
     setup(new AiError('unavailable'))

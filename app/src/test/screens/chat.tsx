@@ -24,7 +24,7 @@ function TestCanvas({ children, opened }: { children: ReactNode; opened: CanvasP
       {panel && (
         <Canvas
           title={panel.kind === 'fact' ? 'Fact' : panel.title}
-          closeLabel="Close the side panel"
+          closeLabel="Close Details"
           onClose={() => setPanel(null)}
         >
           {panel.kind === 'fact' ? <p>Fact {panel.id}</p> : panel.body}

@@ -9,9 +9,9 @@ describe('adding a source', () => {
   it('reads pasted text into unreviewed records grouped by section', async () => {
     const { repo } = setup()
     await addPasted()
-    expect(within(screen.getByRole('main')).getByText(new RegExp(`Added ${N} records from Pasted resume`))).toBeTruthy()
+    expect(within(screen.getByRole('main')).getByText(new RegExp(`Added ${N} facts from Pasted resume`))).toBeTruthy()
     // Said once more, to screen readers, when the read is done.
-    expect(screen.getByTestId('announcer').textContent).toMatch(new RegExp(`^Added ${N} records from Pasted resume`))
+    expect(screen.getByTestId('announcer').textContent).toMatch(new RegExp(`^Added ${N} facts from Pasted resume`))
     for (const name of ['Person', 'Experience', 'Education', 'Credentials', 'Skills']) expect(region(name)).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Links' })).toBeNull()
     expect(within(region('Person')).getByText('Jordan Rivera')).toBeTruthy()
@@ -24,7 +24,7 @@ describe('adding a source', () => {
     const { repo } = setup()
     const file = new File([resume], 'resume.txt', { type: 'text/plain' })
     fireEvent.change(await screen.findByLabelText('Resume file'), { target: { files: [file] } })
-    await screen.findByText(new RegExp(`Added ${N} records from resume.txt`))
+    await screen.findByText(new RegExp(`Added ${N} facts from resume.txt`))
     expect((await repo.sources.all())[0].name).toBe('resume.txt')
   })
 
@@ -154,7 +154,7 @@ describe('reading the profile', () => {
       'rejected'
     )
     await paste()
-    await screen.findByText(new RegExp(`Added 0 records`))
+    await screen.findByText(new RegExp(`Added 0 facts`))
     expect(within(region('Skills')).queryByText('SQL')).toBeNull()
     expect(await repo.records.all()).toHaveLength(N)
   })
@@ -197,10 +197,10 @@ describe('screen reader names', () => {
 describe('the read summary', () => {
   it('says how many details were left out of kept records, in the right number', () => {
     expect(describeRead('r.pdf', { added: 3, dropped: 0, skipped: 0, fields: 1 })).toBe(
-      "Added 3 records from r.pdf. Check each one and confirm it. 1 detail was left out because its words aren't in your resume."
+      "Added 3 facts from r.pdf. Look at each one and confirm it. 1 detail was left out because its words aren't in your resume."
     )
     expect(describeRead('r.pdf', { added: 3, dropped: 1, skipped: 0, fields: 2 })).toBe(
-      "Added 3 records from r.pdf. Check each one and confirm it. 1 was left out because its words aren't in your resume. 2 details were left out because their words aren't in your resume."
+      "Added 3 facts from r.pdf. Look at each one and confirm it. 1 was left out because its words aren't in your resume. 2 details were left out because their words aren't in your resume."
     )
     expect(describeRead('r.pdf', { added: 3, dropped: 0, skipped: 0, fields: 0 })).not.toContain('detail')
   })

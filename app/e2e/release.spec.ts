@@ -35,7 +35,7 @@ test('the release reads a PDF and a Word file and makes Word and PDF files, aski
   await page.goto('/')
 
   await expect(h1(page, 'Getting started')).toBeVisible()
-  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await page.getByRole('button', { name: 'Not now' }).click()
   await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.pdf'))
   await expect(page.getByRole('log', { name: 'Conversation' }).getByText('Facts found')).toBeVisible()
 

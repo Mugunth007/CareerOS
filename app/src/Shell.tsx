@@ -34,7 +34,7 @@ const TOPICS = 'Topics'
 const JOBS = 'Jobs'
 const MAIN = 'Main'
 const FACT = 'Fact'
-const CLOSE_PANEL = 'Close the side panel'
+const CLOSE_PANEL = 'Close Details'
 
 /**
  * The 2.0 frame (docs/specs/shell.md): the rail with the conversations and the pages, the screen for the current

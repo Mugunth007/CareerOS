@@ -53,7 +53,7 @@ describe('Getting started: how are you', () => {
       within(replies())
         .getAllByRole('button')
         .map((b) => b.textContent)
-    ).toEqual(['Just laid off', 'Been searching a while', 'Changing fields', 'Skip for now'])
+    ).toEqual(['Just laid off', 'Been searching a while', 'Changing fields', 'Not now'])
     // No starter prompts: the welcome's replies are the way in.
     expect(screen.queryByRole('group', { name: 'Suggestions' })).toBeNull()
     expect(await repo.chats.list()).toEqual([])
@@ -63,7 +63,7 @@ describe('Getting started: how are you', () => {
     ['Just laid off', 'mood-laid-off'],
     ['Been searching a while', 'mood-searching'],
     ['Changing fields', 'mood-changing'],
-    ['Skip for now', 'mood-skip']
+    ['Not now', 'mood-skip']
   ] as const)('"%s" gets a short fixed acknowledgement, then the three ways to begin', async (label, id) => {
     const { repo } = await start()
     pick(label)
@@ -99,7 +99,7 @@ describe('Getting started: how are you', () => {
 describe('Getting started: the ways to begin', () => {
   it('See a sample first keeps the way back, sends nothing to Claude, and opens the sample', async () => {
     const { rt } = await start()
-    pick('Skip for now')
+    pick('Not now')
     await within(log()).findByText(RESUME_OFFER)
     pick('See a sample first')
     expect(await within(log()).findByText(SAMPLE_WHILE)).toBeTruthy()
@@ -156,7 +156,7 @@ describe('Getting started: the ways to begin', () => {
 
   it('pasted resume text is read only when asked, and the facts follow', async () => {
     const { box } = await start()
-    pick('Skip for now')
+    pick('Not now')
     await within(log()).findByText(RESUME_OFFER)
     fireEvent.paste(box(), { clipboardData: { getData: () => resume } })
     fireEvent.change(box(), { target: { value: resume } })
@@ -178,7 +178,7 @@ describe('Getting started: the ways to begin', () => {
 
   it('says a finished read once: the status line and the log, never the shared announcer too', async () => {
     await start()
-    pick('Skip for now')
+    pick('Not now')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     expect(await within(log()).findByText('Reading resume.txt…')).toBeTruthy()
@@ -193,7 +193,7 @@ describe('Getting started: the ways to begin', () => {
 describe('Facts found', () => {
   const read = async () => {
     const v = await start()
-    pick('Skip for now')
+    pick('Not now')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     return { ...v, card: await factsCard() }
@@ -209,7 +209,7 @@ describe('Facts found', () => {
     expect(within(card).getAllByText(/^“/).length).toBeGreaterThan(0)
   })
 
-  it('Confirm confirms one fact and every chip follows; Edit opens it in the side panel', async () => {
+  it('Confirm confirms one fact and every chip follows; Edit opens it in Details', async () => {
     const { repo, card, opened } = await read()
     const role = (await repo.records.all()).find((r) => r.kind === 'position' && r.title.includes('Monetization'))!
     fireEvent.click(
@@ -219,7 +219,7 @@ describe('Facts found', () => {
     await waitFor(() => expect(document.activeElement?.textContent).toBe('Edit'))
     fireEvent.click(
       within(card).getByRole('button', {
-        name: 'Edit Senior Product Manager, Monetization at Northwind Labs in the side panel'
+        name: 'Edit Senior Product Manager, Monetization at Northwind Labs in Details'
       })
     )
     expect(opened).toContainEqual({ kind: 'fact', id: role.id })
@@ -347,7 +347,7 @@ describe('the questions carried over from the 1.x first run', () => {
     await waitFor(() => expect(document.activeElement?.textContent).toBe('Change answers'))
   })
 
-  it('Skip for now records the direction as skipped, as the 1.x first run did', async () => {
+  it('Not now records the direction as skipped, as the 1.x first run did', async () => {
     const { repo } = await start()
     pick('Been searching a while')
     await within(log()).findByText(RESUME_OFFER)
@@ -355,7 +355,7 @@ describe('the questions carried over from the 1.x first run', () => {
     const card = (await screen.findByText('Questions for you', {}, { timeout: 3000 })).closest(
       '.ui-card'
     ) as HTMLElement
-    fireEvent.click(within(card).getByRole('button', { name: 'Skip for now' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Not now' }))
     expect(await within(card).findByText(/^Skipped/)).toBeTruthy()
     expect(await repo.direction()).toEqual({ wants: '', limits: '', skipped: true })
   })

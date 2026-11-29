@@ -356,12 +356,12 @@ describe('flags a recruiter will see', () => {
   it('are found by code from the dates; the explanation is the person’s own words, saved with the conversation', async () => {
     const repo = await boot()
     type('Are there red flags in my dates?')
-    const card = await waitFor(() => lastCard('Flags a recruiter will see'))
+    const card = await waitFor(() => lastCard('Things a reader may ask about'))
     // Dashboards ended Feb 2022 and Growth started Mar 2023: a gap of 12 months.
     expect(card.textContent).toContain(
-      'A gap of 12 months between Product Manager, Dashboards at Acme Analytics and Product Manager, Growth at Northwind Labs.'
+      'A break of 12 months between Product Manager, Dashboards at Acme Analytics and Product Manager, Growth at Northwind Labs.'
     )
-    fireEvent.click(within(card).getByRole('button', { name: /^Explain it in my own words: A gap of 12 months/ }))
+    fireEvent.click(within(card).getByRole('button', { name: /^Explain it in my own words: A break of 12 months/ }))
     fireEvent.change(within(card).getByRole('textbox', { name: 'Your explanation, in your own words' }), {
       target: { value: 'I cared for a parent that year.' }
     })
@@ -371,7 +371,7 @@ describe('flags a recruiter will see', () => {
     const stored = await repo.chats.get(conv!.id)
     expect(JSON.stringify(stored)).toContain('I cared for a parent that year.')
     fireEvent.click(
-      within(lastCard('Flags a recruiter will see')).getByRole('button', { name: /^Add a career-break record/ })
+      within(lastCard('Things a reader may ask about')).getByRole('button', { name: /^Add a career break/ })
     )
     await waitFor(() => expect(location.hash).toBe('#/profile?hand'))
     expect(await screen.findByRole('region', { name: 'Add by hand' })).toBeTruthy()
