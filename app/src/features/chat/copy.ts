@@ -34,8 +34,7 @@ export const CHECKED_FIRST = 'Everything it says about you is checked against yo
 export const joined = (name: string) => `${name} joined. It sees this conversation.`
 
 // ───────── what the coaches say (general sentences cite no facts; the one that does is filled from a record)
-export const CAREER_HELLO =
-  "I'm the Career coach. I help with jobs, networking, your resume and the first weeks of a search."
+export const CAREER_HELLO = "I'm the Career coach. I help with jobs, your resume and the people who can help."
 export const SKILL_HELLO = "I'm the Skill coach. I help with your skills, the gaps across your jobs and learning plans."
 export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
@@ -68,10 +67,23 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'just-talk': 'Just talk about it',
   'open-profile': 'Open Profile',
   'open-jobs': 'Open Jobs',
-  'mood-laid-off': 'Just laid off',
+  'mood-laid-off': 'Laid off or made redundant',
   'mood-searching': 'Been searching a while',
   'mood-changing': 'Changing fields',
   'mood-skip': 'Not now',
+  'mood-working': 'Still working and looking',
+  'mood-returning': 'Coming back after a break',
+  'mood-military': 'Leaving the military',
+  'mood-new': 'New graduate, or new to the country',
+  'mood-other': 'Something else',
+  'mood-hard': 'It’s been hard',
+  'where-us': 'United States',
+  'where-uk': 'United Kingdom',
+  'where-canada': 'Canada',
+  'where-india': 'India',
+  'where-australia': 'Australia',
+  'where-elsewhere': 'Somewhere else',
+  'add-break': 'Add a career break',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
   'read-jobs': 'Read all (up to 10)',
@@ -92,13 +104,35 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
 
 // ───────── Getting started (the first run as a conversation)
 export const GETTING_STARTED = 'Getting started'
+export const START_HELLO = 'I’m the Career coach.'
+export const PRIVACY_LINE = 'What you choose here stays in your Claude account.'
 export const HOW_ARE_YOU = 'Before anything else, how are things right now?'
+export const WHERE_SEARCHING =
+  'Where are you searching? I ask once. It sets what I say about work permits, pay and support.'
+export const ENGLISH_ONLY = 'For now I can read only postings in English.'
+export const LIMITED_HELP =
+  'Country-specific help is limited outside the US, the UK and Canada, and I’ll say so when it is.'
+/** Before the first upload (PRD 6.2 step 3). */
+export const UPLOAD_WARNING = 'Leave out patient details, ID numbers and anything you’d not share with an employer.'
+export const UPLOAD_WARNING_MILITARY =
+  'If you add an evaluation or a service record, leave out your service number, anything classified and anything you’d not share with an employer.'
+export const BREAK_OFFER =
+  'If you want your time away on record, add it as a career break: dates and a label. Any reason you write stays private.'
+export const CREDENTIAL_OFFER =
+  'If you hold a licence, a certification or a degree recognised here, add it in Profile with its status, in your own words.'
+export const OPENING_BREAK = 'Opening Profile at Career breaks.'
 /** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
 export const MOOD_ACK = {
   'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
   'mood-searching': 'A long search wears anyone down. We can look at what is worth your time.',
   'mood-changing': 'A change of field starts from the work you have already done, so we can start there.',
-  'mood-skip': "That's fine. We can start wherever you like."
+  'mood-skip': "That's fine. We can start wherever you like.",
+  'mood-working': 'Searching while you work takes care. Nothing here ever contacts your employer.',
+  'mood-returning': 'Coming back after time away is common, and the work you did before still counts.',
+  'mood-military': 'Your service counts. We can put it in words civilian employers use.',
+  'mood-new': 'Starting out, or starting again in a new country, is a lot. We can go one step at a time.',
+  'mood-other': "That's fine. We can start wherever you like.",
+  'mood-hard': "I'm sorry it's been hard. We can keep today small: one step, or none at all."
 } as const
 export const RESUME_OFFER =
   'When you are ready, I can read your resume and add what I find to your profile, for you to confirm.'
@@ -130,6 +164,7 @@ export const FIRST_WEEK_KIND = 'First-week plan'
 export const FIRST_WEEK_TITLE = 'This week, gently'
 export const FIRST_WEEK_LABEL = 'First-week plan'
 export const FIRST_WEEK = {
+  resume: 'Add your resume when you’re ready, so the next steps use your own facts.',
   tell: 'Tell two or three people you trust what happened.',
   job: "Look at one job you're curious about.",
   dates: 'Write down your last day and the dates your pay and benefits end.',
@@ -138,6 +173,7 @@ export const FIRST_WEEK = {
 } as const
 export const proudAt = (organization: string) => `Note three pieces of work at ${organization} you're proud of.`
 export const LOOK_AT_A_JOB = 'Look at a job'
+export const ADD_MY_RESUME = 'Add my resume'
 
 // ───────── the direction card (what the 1.x first run asked first)
 export const DIRECTION_KIND = 'Questions for you'

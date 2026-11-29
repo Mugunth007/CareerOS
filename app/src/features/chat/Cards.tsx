@@ -23,6 +23,7 @@ import {
   LIMITS_HINT,
   LIMITS_LABEL,
   LOOK_AT_A_JOB,
+  ADD_MY_RESUME,
   REJECT,
   SAVE_ANSWERS,
   SHOW_LINES,
@@ -220,7 +221,11 @@ export function FirstWeekCard({ msg, done, a }: { msg: Message; done: FirstWeekI
           checked: done.includes(id),
           label: id === 'proud' && role ? proudAt(role.organization) : FIRST_WEEK[id],
           action:
-            id === 'job' ? (
+            id === 'resume' ? (
+              <Button size="sm" variant="primary" disabled={a.busy} onClick={() => a.onAsk('add-resume')}>
+                {ADD_MY_RESUME}
+              </Button>
+            ) : id === 'job' ? (
               <Button size="sm" variant="primary" disabled={a.busy} onClick={() => a.onAsk('look-at-job')}>
                 {LOOK_AT_A_JOB}
               </Button>

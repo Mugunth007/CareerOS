@@ -85,6 +85,7 @@ import { tickCard } from './plans'
 import {
   START_ID,
   guidedEngine,
+  searchingOf,
   type CoachEngine,
   type JobRequest,
   type ReadRequest,
@@ -679,6 +680,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           updatedAt: now()
         }
         if (!(await commit(locked))) return
+        // Where the person is searching is kept as a preference, so later screens read it without asking again.
+        const searching = searchingOf(reply)
+        if (searching) await runSave(ctx, () => repo.setPrefs({ searching }))
         const about = block.about ? conv.messages.find((m) => m.id === block.about) : undefined
         await play(engine.pick(reply, about, engineCtx()))
       },

@@ -225,7 +225,10 @@ export function ChatScreen({
       choose(reply)
       void s.pick(mid, reply)
     },
-    onAsk: (reply) => void s.ask(reply),
+    onAsk: (reply) => {
+      choose(reply)
+      void s.ask(reply)
+    },
     onGo: navigate,
     onConfirm: (ids) =>
       void s.confirmFacts(ids).then((ok) => {

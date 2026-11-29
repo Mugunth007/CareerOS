@@ -12,6 +12,9 @@ import {
   FOR_NOW,
   GOT_A_JOB,
   HOW_ARE_YOU,
+  PRIVACY_LINE,
+  START_HELLO,
+  WHERE_SEARCHING,
   MOOD_ACK,
   PLAN_INTRO,
   ROLES_INTRO,
@@ -174,22 +177,41 @@ describe('Getting started', () => {
       ]
     })
 
-  it('asks how the person is first, with four replies, one of them a skip', () => {
+  it('opens with a short hello and the privacy line, then the welcome buttons with none picked', () => {
     const blocks = engine.welcome({ ...ctx, conv: welcome() })
-    expect(texts(blocks)).toEqual([CAREER_HELLO, HOW_ARE_YOU])
+    expect(texts(blocks)).toEqual([START_HELLO, PRIVACY_LINE, HOW_ARE_YOU])
     expect(repliesOf(blocks)).toEqual({
       kind: 'replies',
-      options: ['mood-laid-off', 'mood-searching', 'mood-changing', 'mood-skip']
+      options: [
+        'mood-laid-off',
+        'mood-working',
+        'mood-changing',
+        'mood-returning',
+        'mood-military',
+        'mood-new',
+        'mood-other',
+        'mood-hard'
+      ]
     })
   })
 
-  it.each(['mood-laid-off', 'mood-searching', 'mood-changing', 'mood-skip'] as const)(
-    '%s gets its fixed acknowledgement, then the three ways to begin',
+  it.each(['mood-laid-off', 'mood-working', 'mood-hard', 'mood-new'] as const)(
+    '%s gets its fixed acknowledgement, then asks where once',
+    (mood) => {
+      const turn = engine.pick(mood, undefined, ctx)
+      const blocks = turn.kind === 'say' ? turn.blocks : []
+      expect(texts(blocks)).toEqual([MOOD_ACK[mood], WHERE_SEARCHING])
+      expect(MOOD_ACK[mood]).not.toMatch(/!/)
+      expect(repliesOf(blocks)?.options).toHaveLength(6)
+    }
+  )
+
+  it.each(['mood-searching', 'mood-skip'] as const)(
+    'an older %s answer still goes straight to the ways to begin',
     (mood) => {
       const turn = engine.pick(mood, undefined, ctx)
       const blocks = turn.kind === 'say' ? turn.blocks : []
       expect(texts(blocks)).toEqual([MOOD_ACK[mood], RESUME_OFFER])
-      expect(MOOD_ACK[mood]).not.toMatch(/!/)
       expect(repliesOf(blocks)).toMatchObject({ options: ['add-resume', 'see-sample', 'just-ask'] })
     }
   )
