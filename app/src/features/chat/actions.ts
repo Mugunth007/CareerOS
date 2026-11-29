@@ -77,6 +77,7 @@ export interface MessageActions {
   onLeaveOut(messageId: Id, key: string): void
   onEditDraft(messageId: Id, text: string | null): void
   onAnswerDraft(messageId: Id, field: 'appliedOn' | 'newThing', value: string): void
+  onDraftCopied(messageId: Id): void
   /** The person's own explanation of a flag a recruiter will see, or null to remove it. */
   onFlagNote(messageId: Id, key: string, text: string | null): void
   /** Opens something in the side panel under its own title. */

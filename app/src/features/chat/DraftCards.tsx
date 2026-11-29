@@ -348,6 +348,7 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
       if (!navigator.clipboard) throw new Error('no clipboard')
       await navigator.clipboard.writeText(text)
       setStatus(COPIED)
+      a.onDraftCopied(msg.id)
     } catch {
       // No clipboard here (or it was refused): the text is selected, so the person can copy it themselves.
       const el = letter.current

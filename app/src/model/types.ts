@@ -229,6 +229,10 @@ export interface Prefs {
   theme?: Theme
   /** Where the person is searching, asked once in Getting started (PRD 6.2). */
   searching?: Searching
+  /** Today's "Done so far" is hidden (#210). */
+  hideDone?: boolean
+  /** The month the person's money plan runs to, 'YYYY-MM', shown back only to them. */
+  runway?: string
 }
 export type Searching = 'us' | 'uk' | 'canada' | 'india' | 'australia' | 'elsewhere'
 export type Theme = 'system' | 'light' | 'dark'
@@ -362,6 +366,8 @@ type Card =
       edited?: string
       appliedOn?: string
       newThing?: string
+      /** The day the person copied it, 'YYYY-MM-DD': Today offers a follow-up later (#210). */
+      copiedOn?: string
     }
   /**
    * A contact proposed from the person's own typed words, which `quote` holds; the fields are what code read from them,

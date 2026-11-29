@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { localDay } from '../../domain/days'
-import { jobVerdict, openQuestions, type DealBreaker } from '../../domain/dealBreakers'
+import { jobVerdict, openQuestions, type DealBreaker, type JobVerdict } from '../../domain/dealBreakers'
 import { titleOf } from '../../domain/targets'
 import type { Repo } from '../../model/repo'
-import type { Conversation, KeptPlans, Status, Target } from '../../model/types'
+import type { Conversation, KeptPlans, Prefs, Status, Target } from '../../model/types'
 import { chatHash, jobFollowUpHash } from '../../router'
-import { Card, Checklist, Empty, PageHeader, Row, Rows } from '../../ui'
+import { Button, Card, Checklist, Empty, Field, PageHeader, Row, Rows, Tag } from '../../ui'
 import { tickPlan, weekPlans, type WeekPlan } from '../chat'
 import { LoadFailed } from '../LoadFailed'
-import { CHECK_NAMES, SAVE_FAILED } from '../messages'
+import { CHECK_NAMES, SAVE_FAILED, VERDICT_WORDS } from '../messages'
 import { SaveError } from '../SaveError'
 import { nextActions, type Action } from './nextActions'
 import {
@@ -33,16 +33,59 @@ import {
   factsWaiting,
   fromDeleted,
   inConversation,
-  openConversation
+  openConversation,
+  DONE_HINT,
+  DONE_SO_FAR,
+  HIDE_DONE,
+  JOBS_LIST,
+  NOT_READ,
+  RUNWAY,
+  RUNWAY_BAD,
+  RUNWAY_HINT,
+  SAVE_RUNWAY,
+  SHOW_DONE,
+  copiedFollowUp,
+  doneCount,
+  runwayTo
 } from './copy'
 import './today.css'
 
 const jobHref = (id: string | undefined) => `#/targets/${encodeURIComponent(id ?? '')}`
 const hrefOf = (a: Action) => (a.kind === 'review-facts' ? '#/profile' : jobHref(a.targetId))
 /** The steps a job's status and dates give: due now, whatever the tier. */
-const DUE_KINDS: Action['kind'][] = ['follow-up', 'prepare', 'decide', 'after-no']
+const DUE_KINDS: Action['kind'][] = ['follow-up', 'prepare', 'decide']
+/** Statuses that mean the person applied, and those that mean the employer replied, for Done so far. */
+const APPLIED: Status[] = ['Applied', 'Recruiter screen', 'Interviewing', 'Offer', 'Accepted', 'Declined', 'Rejected']
+const REPLIED: Status[] = ['Recruiter screen', 'Interviewing', 'Offer', 'Accepted', 'Declined', 'Rejected']
+const SCREENED: Status[] = ['Recruiter screen', 'Interviewing', 'Offer', 'Accepted', 'Declined']
+/** A copied note is followed up only after this many days with no change to the job. */
+const COPIED_FOLLOW_UP_DAYS = 5
+const RUNWAY_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
+
+/** Notes the person copied for a job still to apply for, long enough ago to follow up (#210). */
+function copiedNotes(convs: Conversation[], targets: Target[], today: Date) {
+  const byId = new Map(targets.map((t) => [t.id, t]))
+  const out: CopiedNote[] = []
+  for (const c of convs)
+    for (const m of c.messages)
+      for (const b of m.blocks) {
+        if (b.kind !== 'card' || b.card.type !== 'draft' || !b.card.copiedOn || b.card.kind === 'follow-up') continue
+        const t = byId.get(b.card.targetId)
+        const days = (today.getTime() - new Date(`${b.card.copiedOn}T12:00:00`).getTime()) / 86_400_000
+        if (t && t.status === 'To apply' && days >= COPIED_FOLLOW_UP_DAYS && !out.some((o) => o.target.id === t.id))
+          out.push({ convId: c.id, target: t })
+      }
+  return out
+}
 /** A job that is over asks nothing more. */
 const OVER: Status[] = ['Accepted', 'Declined', 'Withdrawn', 'Skipped', 'Rejected']
+
+/** One verdict for each job, by its id. */
+type Verdicts = Map<string, JobVerdict>
+/** A note the person copied for a job, and the conversation it is in. */
+type CopiedNote = { convId: string; target: Target }
+/** One of the Done so far counts. */
+type DoneCount = { key: keyof typeof doneCount; n: number }
 
 interface Loaded {
   targets: Target[]
@@ -53,6 +96,10 @@ interface Loaded {
   kept: KeptPlans[]
   plans: WeekPlan[]
   unconfirmed: number
+  verdicts: Verdicts
+  copied: CopiedNote[]
+  done: DoneCount[]
+  prefs: Prefs
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -71,11 +118,13 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   const [failed, setFailed] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [runway, setRunway] = useState('')
+  const [runwayProblem, setRunwayProblem] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
     void (async () => {
       try {
-        const [targets, recs, resumes, reads, answers, direction, heads, kept] = await Promise.all([
+        const [targets, recs, resumes, reads, answers, direction, heads, kept, prefs] = await Promise.all([
           repo.targets.all(),
           repo.records.all(),
           repo.resumes.all(),
@@ -83,7 +132,8 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           repo.answers(),
           repo.direction(),
           repo.chats.list(),
-          repo.keptPlans.all()
+          repo.keptPlans.all(),
+          repo.prefs()
         ])
         const convs = (await Promise.all(heads.map((h) => repo.chats.get(h.id)))).filter(
           (c): c is Conversation => c !== null
@@ -96,6 +146,25 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           .filter((t) => !OVER.includes(t.status))
           .map((t) => ({ target: t, asks: openQuestions(verdicts.get(t.id)!) }))
           .filter((q) => q.asks.length > 0)
+        const plans = weekPlans([...convs, ...kept], recs, targets)
+        const drafts = convs.flatMap((c) =>
+          c.messages.flatMap((m) =>
+            m.blocks.filter((b) => b.kind === 'card' && b.card.type === 'draft' && b.card.copiedOn)
+          )
+        )
+        const done = (
+          [
+            ['confirmed', recs.filter((r) => r.prov.review === 'confirmed').length],
+            ['read', new Set(reads.map((f) => f.targetId)).size],
+            ['copied', drafts.length],
+            ['steps', plans.reduce((n, p) => n + p.items.filter((i) => i.done).length, 0)],
+            ['applied', targets.filter((t) => APPLIED.includes(t.status)).length],
+            ['replied', targets.filter((t) => REPLIED.includes(t.status)).length],
+            ['screens', targets.filter((t) => SCREENED.includes(t.status)).length]
+          ] as const
+        )
+          .filter(([, n]) => n > 0)
+          .map(([key, n]) => ({ key, n }))
         if (alive) {
           setFailed(false)
           setState({
@@ -104,8 +173,12 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
             questions,
             convs,
             kept,
-            plans: weekPlans([...convs, ...kept], recs, targets),
-            unconfirmed: recs.filter((r) => r.prov.review === 'unreviewed').length
+            plans,
+            unconfirmed: recs.filter((r) => r.prov.review === 'unreviewed').length,
+            verdicts,
+            copied: copiedNotes(convs, targets, now),
+            done,
+            prefs
           })
         }
       } catch {
@@ -150,14 +223,26 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   const deleted = new Set(state?.kept.map((k) => k.id))
   const due = state?.actions.filter((a) => DUE_KINDS.includes(a.kind)) ?? []
   const facts = state?.actions.filter((a) => a.kind === 'review-facts') ?? []
-  const steps = state?.actions.filter((a) => !DUE_KINDS.includes(a.kind) && a.kind !== 'review-facts') ?? []
+  const steps =
+    state?.actions.filter((a) => !DUE_KINDS.includes(a.kind) && a.kind !== 'review-facts' && a.kind !== 'after-no') ??
+    []
+  const closed = state?.actions.filter((a) => a.kind === 'after-no') ?? []
+  const open = state?.targets.filter((t) => !OVER.includes(t.status)).sort((x, y) => x.tier - y.tier) ?? []
+  const setPref = async (p: Partial<Prefs>) => {
+    try {
+      await repo.setPrefs(p)
+      setState((s) => s && { ...s, prefs: { ...s.prefs, ...p } })
+    } catch {
+      setSaveError(SAVE_FAILED)
+    }
+  }
   const link = (a: Action) => (
     <a className="today-item" href={hrefOf(a)}>
       {a.text}
     </a>
   )
   const empty =
-    state && !due.length && !state.questions.length && !state.plans.length && !state.unconfirmed && !steps.length
+    state && !due.length && !state.questions.length && !state.plans.length && !state.unconfirmed && !open.length
 
   return (
     <main className="page today">
@@ -165,9 +250,19 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
       {failed && <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />}
       <SaveError message={saveError} onDismiss={() => setSaveError(null)} />
 
-      {due.length > 0 && (
+      {(due.length > 0 || (state?.copied.length ?? 0) > 0) && (
         <Section title={DUE}>
           <Rows label={DUE}>
+            {state?.copied.map(({ convId, target: t }) => (
+              <Row
+                key={`copied-${t.id}`}
+                label={
+                  <a className="today-item" href={chatHash(convId)}>
+                    {copiedFollowUp(t.company)}
+                  </a>
+                }
+              />
+            ))}
             {due.map((a, i) => {
               const t = a.targetId ? byId.get(a.targetId) : undefined
               // A follow-up on an application opens that job's conversation with the follow-up drafted.
@@ -265,15 +360,80 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         </Section>
       )}
 
-      {steps.length > 0 && (
+      {open.length > 0 && (
         <Section title={NEXT_STEPS}>
-          <Rows label={NEXT_STEPS}>
-            {steps.map((a, i) => (
-              <Row key={`${a.kind}-${a.targetId}-${i}`} label={link(a)} />
-            ))}
+          <Rows label={JOBS_LIST}>
+            {open.map((t) => {
+              const v = state!.verdicts.get(t.id)
+              const step = steps.find((a) => a.targetId === t.id)
+              return (
+                <Row
+                  key={t.id}
+                  label={
+                    <a className="today-item" href={jobHref(t.id)}>
+                      {titleOf(t)}
+                    </a>
+                  }
+                  trailing={<Tag>{v?.verdict ? VERDICT_WORDS[v.verdict] : NOT_READ}</Tag>}
+                >
+                  {step?.text ?? t.nextStep}
+                </Row>
+              )
+            })}
           </Rows>
+          {/* A no is a quiet status, not a task (PRD 9.6). */}
+          {closed.map((a) => (
+            <p key={a.targetId} className="hint">
+              {a.text}
+            </p>
+          ))}
         </Section>
       )}
+
+      {state &&
+        (state.prefs.hideDone ? (
+          <div className="ui-actions">
+            <Button variant="ghost" onClick={() => void setPref({ hideDone: false })}>
+              {SHOW_DONE}
+            </Button>
+          </div>
+        ) : (
+          <Section title={DONE_SO_FAR}>
+            {state.done.length > 0 && (
+              <ul className="today-done">
+                {state.done.map((d) => (
+                  <li key={d.key}>{doneCount[d.key](d.n)}</li>
+                ))}
+              </ul>
+            )}
+            {state.prefs.runway && <p>{runwayTo(state.prefs.runway)}</p>}
+            <form
+              className="today-runway"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const m = runway.trim()
+                if (m && !RUNWAY_MONTH.test(m)) return setRunwayProblem(RUNWAY_BAD)
+                setRunwayProblem(null)
+                void setPref({ runway: m || undefined })
+              }}
+            >
+              <Field
+                label={RUNWAY}
+                value={runway}
+                onChange={setRunway}
+                hint={runwayProblem ?? RUNWAY_HINT}
+                placeholder="2027-03"
+              />
+              <Button type="submit">{SAVE_RUNWAY}</Button>
+            </form>
+            <p className="hint">{DONE_HINT}</p>
+            <div className="ui-actions">
+              <Button variant="ghost" onClick={() => void setPref({ hideDone: true })}>
+                {HIDE_DONE}
+              </Button>
+            </div>
+          </Section>
+        ))}
 
       {empty && state.targets.length > 0 && <p className="lede">{NOTHING_NEEDED}</p>}
       {state && state.targets.length === 0 && (

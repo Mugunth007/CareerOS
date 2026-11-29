@@ -140,13 +140,13 @@ describe('nextActions by status and date', () => {
   describe('Applied', () => {
     it('says to follow up, with the days since applying, a week or more after', () => {
       expect(one({ status: 'Applied', statusSince: '2026-11-18' })).toEqual([
-        { kind: 'follow-up', targetId: 'a', text: 'Follow up with Acme: applied 8 days ago' }
+        { kind: 'follow-up', targetId: 'a', text: "Follow up with Acme if you haven't heard back" }
       ])
     })
 
     it('starts on the seventh day and not the sixth', () => {
       expect(one({ status: 'Applied', statusSince: '2026-11-19' })[0].text).toBe(
-        'Follow up with Acme: applied 7 days ago'
+        "Follow up with Acme if you haven't heard back"
       )
       expect(one({ status: 'Applied', statusSince: '2026-11-20' })).toEqual([])
     })
@@ -154,16 +154,16 @@ describe('nextActions by status and date', () => {
     it('waits for the follow-up date the person set, then says so on that day', () => {
       const over = { status: 'Applied' as const, statusSince: '2026-11-10', dueOn: '2026-11-27' }
       expect(one(over)).toEqual([])
-      expect(one(over, '2026-11-27')[0].text).toBe('Follow up with Acme: applied 17 days ago')
-      expect(one(over, '2026-11-30')[0].text).toBe('Follow up with Acme: applied 20 days ago')
+      expect(one(over, '2026-11-27')[0].text).toBe("Follow up with Acme if you haven't heard back")
+      expect(one(over, '2026-11-30')[0].text).toBe("Follow up with Acme if you haven't heard back")
     })
 
     it('follows a set date that is earlier than a week', () => {
       expect(one({ status: 'Applied', statusSince: '2026-11-24', dueOn: '2026-11-25' })[0].text).toBe(
-        'Follow up with Acme: applied 2 days ago'
+        "Follow up with Acme if you haven't heard back"
       )
       expect(one({ status: 'Applied', statusSince: TODAY, dueOn: TODAY })[0].text).toBe(
-        'Follow up with Acme: applied today'
+        "Follow up with Acme if you haven't heard back"
       )
     })
 
@@ -198,23 +198,21 @@ describe('nextActions by status and date', () => {
     })
 
     it('counts down to the day', () => {
-      expect(one({ status: 'Interviewing', dueOn: '2026-11-29' })[0].text).toBe(
-        'Prepare for your interview at Acme: in 3 days'
-      )
+      expect(one({ status: 'Interviewing', dueOn: '2026-11-29' })[0].text).toBe('Prepare for your interview at Acme')
       expect(one({ status: 'Interviewing', dueOn: '2026-11-27' })[0].text).toBe(
-        'Prepare for your interview at Acme: tomorrow'
+        'Prepare for your interview at Acme: it’s tomorrow'
       )
       expect(one({ status: 'Recruiter screen', dueOn: TODAY })[0].text).toBe(
-        'Prepare for your recruiter screen at Acme: today'
+        'Prepare for your recruiter screen at Acme: it’s today'
       )
     })
 
     it('says to follow up once the day has passed', () => {
       expect(one({ status: 'Interviewing', dueOn: '2026-11-25' })).toEqual([
-        { kind: 'follow-up', targetId: 'a', text: 'Follow up with Acme: your interview was yesterday' }
+        { kind: 'follow-up', targetId: 'a', text: 'Follow up with Acme after your interview' }
       ])
       expect(one({ status: 'Recruiter screen', dueOn: '2026-11-20' })[0].text).toBe(
-        'Follow up with Acme: your recruiter screen was 6 days ago'
+        'Follow up with Acme after your recruiter screen'
       )
     })
   })
@@ -227,7 +225,9 @@ describe('nextActions by status and date', () => {
     })
 
     it('counts down to the decide-by date', () => {
-      expect(one({ status: 'Offer', dueOn: '2026-11-30' })[0].text).toBe('Decide on the offer from Acme: 4 days left')
+      expect(one({ status: 'Offer', dueOn: '2026-11-30' })[0].text).toBe(
+        'Decide on the offer from Acme by the date they gave'
+      )
       expect(one({ status: 'Offer', dueOn: '2026-11-27' })[0].text).toBe('Decide on the offer from Acme by tomorrow')
       expect(one({ status: 'Offer', dueOn: TODAY })[0].text).toBe('Decide on the offer from Acme today')
       expect(one({ status: 'Offer', dueOn: '2026-11-25' })[0].text).toBe(
@@ -243,7 +243,7 @@ describe('nextActions by status and date', () => {
 
   describe('Rejected', () => {
     it('gives one kind step for a week after the no, then nothing', () => {
-      const text = "Acme said no this time. If you'd like, ask them for feedback"
+      const text = 'Acme said no this time.'
       expect(one({ status: 'Rejected', statusSince: TODAY })).toEqual([{ kind: 'after-no', targetId: 'a', text }])
       expect(one({ status: 'Rejected', statusSince: '2026-11-20' })[0].text).toBe(text)
       expect(one({ status: 'Rejected', statusSince: '2026-11-19' })).toEqual([])

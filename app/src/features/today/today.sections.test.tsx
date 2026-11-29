@@ -53,30 +53,31 @@ describe('the sections', () => {
 
   it('are shown in order, each from its own data', async () => {
     await open(data)
-    await screen.findByRole('region', { name: "What's due" })
+    await screen.findByRole('region', { name: 'Coming up' })
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      "What's due",
-      'Questions waiting',
+      'Coming up',
+      'Only you can answer these',
       "This week's plan",
-      'Facts waiting for you',
-      'Next steps on your jobs'
+      'Facts to look at when you can',
+      'Your jobs',
+      'Done so far'
     ])
     expect(
-      within(region("What's due")).getByRole('link', { name: 'Follow up with Acme: applied 10 days ago' })
+      within(region('Coming up')).getByRole('link', { name: "Follow up with Acme if you haven't heard back" })
     ).toBeTruthy()
-    expect(within(region('Questions waiting')).getByText(/Work authorisation: Legally authorized/)).toBeTruthy()
+    expect(within(region('Only you can answer these')).getByText(/Work authorisation: Legally authorized/)).toBeTruthy()
     expect(
-      within(region('Questions waiting'))
+      within(region('Only you can answer these'))
         .getByRole('link', { name: 'Answer the questions for Globex · GPM' })
         .getAttribute('href')
     ).toBe('#/targets/tgt_ask')
-    expect(within(region('Facts waiting for you')).getByText('1 fact is waiting for you to confirm it.')).toBeTruthy()
     expect(
-      within(region('Facts waiting for you')).getByRole('link', { name: 'Open Profile' }).getAttribute('href')
-    ).toBe('#/profile')
-    expect(
-      within(region('Next steps on your jobs')).getByRole('link', { name: 'Send the note · Initech' })
+      within(region('Facts to look at when you can')).getByText('1 fact is waiting for you to confirm it.')
     ).toBeTruthy()
+    expect(
+      within(region('Facts to look at when you can')).getByRole('link', { name: 'Open Profile' }).getAttribute('href')
+    ).toBe('#/profile')
+    expect(within(region('Your jobs')).getByText('Send the note · Initech')).toBeTruthy()
   })
 
   it('opens the job conversation at the follow-up draft from "Draft the follow-up"', async () => {
@@ -91,12 +92,12 @@ describe('the sections', () => {
       conversations: []
     })
     expect(await screen.findByText('Nothing needs you right now.')).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'Questions waiting' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Only you can answer these' })).toBeNull()
   })
 
   it('shows nothing in red: no problem or error styling when nothing failed', async () => {
     await open(data)
-    await screen.findByRole('region', { name: "What's due" })
+    await screen.findByRole('region', { name: 'Coming up' })
     expect(document.querySelector('.danger, .error, [role="alert"]')).toBeNull()
   })
 })
@@ -129,7 +130,7 @@ describe("this week's plan", () => {
       blocks: [{ kind: 'card', card: { type: 'plan', gap: 'SQL', targetIds: [], done: [], removed: true } }]
     }
     await open({ targets: [aTarget()], conversations: [conv({ messages: [removed] })] })
-    await screen.findByText('Nothing needs you right now.')
+    await screen.findByRole('region', { name: 'Your jobs' })
     expect(screen.queryByRole('list', { name: 'Three weeks toward SQL' })).toBeNull()
   })
 

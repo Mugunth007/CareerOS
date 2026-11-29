@@ -206,7 +206,12 @@ const ContactSchema = z.object({
 const PrefsSchema = z.object({
   showChecks: z.boolean(),
   theme: z.enum(['system', 'light', 'dark']).optional(),
-  searching: z.enum(['us', 'uk', 'canada', 'india', 'australia', 'elsewhere']).optional()
+  searching: z.enum(['us', 'uk', 'canada', 'india', 'australia', 'elsewhere']).optional(),
+  hideDone: z.boolean().optional(),
+  runway: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional()
 })
 
 const coach = z.enum(['career', 'skill'])
@@ -312,7 +317,8 @@ const CardSchema = z.discriminatedUnion('type', [
     leftOut: z.array(str),
     edited: z.string().max(CONTACT_LIMITS.edit).optional(),
     appliedOn: day.optional(),
-    newThing: z.string().max(CONTACT_LIMITS.note).optional()
+    newThing: z.string().max(CONTACT_LIMITS.note).optional(),
+    copiedOn: day.optional()
   }),
   z.object({
     type: z.literal('contact'),
