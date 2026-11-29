@@ -8,7 +8,7 @@
   padding: 0 13px;
   border-radius: var(--r-sm);
   border: 1px solid var(--rule-strong);
-  background: var(--sheet);
+  background: var(--surface);
   cursor: pointer;
   font-weight: 500;
   white-space: nowrap;
@@ -23,25 +23,25 @@
   cursor: default;
 }
 .btn.primary {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: var(--on-pine);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 .btn.primary:hover:not(:disabled) {
-  background: var(--pine-hover);
-  border-color: var(--pine-hover);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 .btn.ghost {
   border-color: transparent;
   background: none;
-  color: var(--graphite);
+  color: var(--text-2);
 }
 .btn.ghost:hover:not(:disabled) {
   background: var(--sunk);
-  color: var(--ink);
+  color: var(--text);
 }
 .btn.danger {
-  color: var(--redline);
+  color: var(--problem);
 }
 .btn.lg {
   height: 40px;
@@ -57,11 +57,11 @@
   place-items: center;
   border: 0;
   background: none;
-  color: var(--graphite);
+  color: var(--text-2);
   cursor: pointer;
   flex: none;
 }
 .icon-btn:hover {
   background: var(--sunk);
-  color: var(--ink);
+  color: var(--text);
 }

@@ -10,10 +10,9 @@ const TOKENS = 'ui/tokens.css'
 
 // Colours that no token matches in both themes. Each entry is `file: value`; an entry that no longer matches fails too.
 const ALLOWED = new Set([
-  'ui/Drawer.css: rgba(21, 25, 24, 0.24)', // the scrim: the dark theme's --paper at 24%, in both themes
-  'ui/Switch.css: #fff', // the knob stays white in dark mode; --sheet and --on-pine do not
+  'ui/Switch.css: #fff', // the knob stays white in dark mode; --surface and --on-accent do not
   'ui/Switch.css: rgba(0, 0, 0, 0.2)', // the knob's shadow
-  'ui/Select.css: %23808985' // the chevron in an SVG data URL, which cannot read a custom property: the light --control, 3:1 on --sheet in both themes
+  'ui/Select.css: %237d849a' // the chevron in an SVG data URL, which cannot read a custom property: the light --control, 3:1 on --surface in both themes
 ])
 
 const COLOUR = /#[0-9a-f]{3,8}\b|%23[0-9a-f]{6}\b|\b(?:rgba?|hsla?)\([^)]*\)/gi

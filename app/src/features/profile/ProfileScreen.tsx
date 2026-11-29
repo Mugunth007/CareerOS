@@ -259,7 +259,7 @@ export function ProfileScreen({
       <div className="head-block">
         {s.handOpen ? (
           <section aria-label={ADD_BY_HAND}>
-            <h2 className="type-serif">{ADD_BY_HAND}</h2>
+            <h2 className="type-display">{ADD_BY_HAND}</h2>
             <RecordEditor
               key={prefill ?? ''}
               kinds={prefill ? ['achievement', ...kinds.filter((k) => k !== 'achievement')] : kinds}

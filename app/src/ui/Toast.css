@@ -12,13 +12,13 @@
   z-index: 50;
 }
 .toast {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--text);
+  color: var(--bg);
   padding: 10px 16px;
   border-radius: 22px;
   font-size: 13.5px;
   max-width: 100%;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-2);
   animation: rise 0.2s ease-out;
   display: flex;
   align-items: center;
@@ -29,7 +29,7 @@
   background: none;
   border: 0;
   padding: 2px 0;
-  color: var(--paper);
+  color: var(--bg);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;

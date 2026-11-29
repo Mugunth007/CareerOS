@@ -1,5 +1,5 @@
 .profile h1 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: 30px;
   margin: 0 0 6px;
@@ -8,7 +8,7 @@
   margin-top: 36px;
 }
 .profile-section .section-head h2 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: 22px;
   margin: 0;
@@ -34,7 +34,7 @@
   margin: 4px 0 0;
   padding-left: 12px;
   border-left: 2px solid var(--rule);
-  color: var(--graphite);
+  color: var(--text-2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -56,6 +56,6 @@
 .removed-head {
   margin: 28px 0 4px;
   font-size: 12.5px;
-  color: var(--faint);
+  color: var(--text-3);
   font-weight: 500;
 }

@@ -108,7 +108,7 @@ function ResumeStep({ repo, rt, onDone }: { repo: Repo; rt: Runtime; onDone: () 
       {s.summary && s.dropped > 0 && <Banner>{s.summary}</Banner>}
       {s.handOpen ? (
         <section aria-label={ADD_BY_HAND} className="stack">
-          <h2 className="type-serif">{ADD_BY_HAND}</h2>
+          <h2 className="type-display">{ADD_BY_HAND}</h2>
           <RecordEditor
             kinds={['position', 'skill', 'education', 'credential', 'person', 'achievement', 'link']}
             positions={positions}

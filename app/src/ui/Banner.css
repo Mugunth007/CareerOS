@@ -6,7 +6,7 @@
   padding: 12px 14px;
   border-radius: var(--r-md);
   background: var(--sunk);
-  color: var(--graphite);
+  color: var(--text-2);
   font-size: 13px;
   margin-bottom: 28px;
 }
@@ -15,8 +15,8 @@
   margin-top: 1px;
 }
 .banner.error {
-  background: var(--redline-wash);
-  color: var(--redline);
+  background: var(--problem-wash);
+  color: var(--problem);
 }
 .banner {
   margin-bottom: 0;

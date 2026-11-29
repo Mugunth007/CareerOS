@@ -1,5 +1,5 @@
 .targets h1 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: 30px;
   margin: 0 0 6px;
@@ -21,7 +21,7 @@
   margin-top: 36px;
 }
 .tier-section .section-head h2 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: 22px;
   margin: 0;

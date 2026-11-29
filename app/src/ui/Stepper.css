@@ -12,7 +12,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--faint);
+  color: var(--text-3);
 }
 .step .num {
   display: inline-grid;
@@ -25,16 +25,16 @@
   font-variant-numeric: tabular-nums;
 }
 .step.current {
-  color: var(--ink);
+  color: var(--text);
   font-weight: 550;
 }
 .step.current .num {
-  border-color: var(--ink);
+  border-color: var(--text);
 }
 .step.done {
-  color: var(--graphite);
+  color: var(--text-2);
 }
 .step.done .num {
   border-color: transparent;
-  color: var(--pine);
+  color: var(--accent);
 }

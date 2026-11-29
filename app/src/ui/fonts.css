@@ -1,37 +1,33 @@
 /*
  * The two typefaces, bundled into app.css so the app asks no font host for anything (#61).
- * Latin subset, variable weight axis, from @fontsource-variable (SIL Open Font License 1.1).
+ * Latin subset from @fontsource-variable (SIL Open Font License 1.1).
  * The build inlines each file as a data: URI (vite.artifact.config.ts, assetsInlineLimit).
+ *
+ * Figtree: the interface and every message. Variable weight, upright and italic.
+ * Fraunces: titles only. The "soft" file carries the weight and SOFT axes; titles set SOFT to 100
+ * (docs/design/SYSTEM.md, Type). No italic: emphasis in a title is never set in italic.
  */
 @font-face {
-  font-family: 'Schibsted Grotesk Variable';
+  font-family: 'Figtree Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 400 900;
-  src: url('../../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2')
+  font-weight: 300 900;
+  src: url('../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2')
     format('woff2-variations');
 }
 @font-face {
-  font-family: 'Schibsted Grotesk Variable';
+  font-family: 'Figtree Variable';
   font-style: italic;
   font-display: swap;
-  font-weight: 400 900;
-  src: url('../../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-italic.woff2')
+  font-weight: 300 900;
+  src: url('../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-italic.woff2')
     format('woff2-variations');
 }
 @font-face {
-  font-family: 'Newsreader Variable';
+  font-family: 'Fraunces Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 200 800;
-  src: url('../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2')
-    format('woff2-variations');
-}
-@font-face {
-  font-family: 'Newsreader Variable';
-  font-style: italic;
-  font-display: swap;
-  font-weight: 200 800;
-  src: url('../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2')
+  font-weight: 100 900;
+  src: url('../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-soft-normal.woff2')
     format('woff2-variations');
 }

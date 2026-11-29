@@ -1,5 +1,5 @@
 .permissions h1 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: 30px;
   margin: 12px 0 8px;
@@ -28,7 +28,7 @@
   margin: 0;
 }
 .permission-facts dt {
-  color: var(--graphite);
+  color: var(--text-2);
 }
 .permission-facts dd {
   margin: 0;

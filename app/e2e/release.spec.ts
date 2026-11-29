@@ -78,11 +78,7 @@ test('the release uses the bundled typefaces, with every other host blocked', as
   await page.goto('/')
   await expect(h1(page, 'What are you looking for?')).toBeVisible()
   // Each face loads from the bundled data: URI; with every other host blocked, a font fetched from elsewhere would fail.
-  for (const face of [
-    '16px "Schibsted Grotesk Variable"',
-    'italic 16px "Newsreader Variable"',
-    '16px "Newsreader Variable"'
-  ]) {
+  for (const face of ['16px "Figtree Variable"', 'italic 16px "Figtree Variable"', '16px "Fraunces Variable"']) {
     const loaded = await page.evaluate((f) => document.fonts.load(f).then((fs) => fs.length), face)
     expect(loaded, face).toBeGreaterThan(0)
   }

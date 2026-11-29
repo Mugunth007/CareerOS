@@ -1,11 +1,11 @@
 .fit h1 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: 30px;
   margin: 12px 0 6px;
 }
 .fit h2 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: 22px;
   margin: 0;
@@ -58,8 +58,8 @@
   margin: 4px 0 0;
   padding-left: 12px;
   border-left: 2px solid var(--rule);
-  color: var(--graphite);
+  color: var(--text-2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.fit .fit-bridge { color: var(--pine); }
+.fit .fit-bridge { color: var(--accent); }

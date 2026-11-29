@@ -1,0 +1,192 @@
+# The CareerOS design system: Coaching room
+
+CareerOS 2.0 is a conversation with coaches about someone's working life, often in the weeks after a layoff. The system is built for that moment: calm, warm and plain, with every claim about the person visibly tied to their own facts.
+
+The owner approved this direction on 28 November 2026: Direction 2, Coaching room, with Ledger's per-sentence check gutter as an option ([design directions](../prd/design-directions.html), [prototype](../prd/v2-prototype.html), PRD [§6](../prd/v2.md)). It replaces Folio, the 1.x system.
+
+- **Tokens:** [`app/src/ui/tokens.css`](../../app/src/ui/tokens.css). Contrast is tested in `tokens.test.ts`; raw colours outside it fail `npm run lint`.
+- **Fonts:** [`app/src/ui/fonts.css`](../../app/src/ui/fonts.css), bundled, no font host.
+- **Components:** [`app/src/ui/`](../../app/src/ui/), listed in [COMPONENTS.md](COMPONENTS.md) and shown in the gallery (`#/gallery` in `npm run dev`).
+
+## 1. Principles
+
+1. **Advice lands on a person.** Warm surfaces, soft type and room to breathe. Nothing urgent unless it is, nothing red unless something failed.
+2. **Every claim shows its source.** A sentence about the person carries the facts it rests on. Unconfirmed facts look unconfirmed. A sentence that failed the check is shown as missing, never hidden silently.
+3. **You can always tell who is talking.** Each coach has one colour, used on its avatar, its name, its replies and the cards it makes. The person's own words are blue bubbles; anything pasted is a grey quoted block.
+4. **Words carry meaning, colour repeats it.** A verdict, a state or a gap kind is always written out. Colour never carries meaning on its own.
+5. **One way to do a thing.** One button shape, one card shape, one chip. A new need extends a component; it doesn't fork one.
+6. **Quiet by default.** No gradients, emoji or sparkle icons. No decoration that doesn't say something. Motion explains change and never performs.
+
+## 2. Colour
+
+Colours are named for what they mean. Every colour has a light and a dark value; the two dark blocks in `tokens.css` must match.
+
+### Surfaces and text
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#f3f4f8` mist | `#14171f` | The page behind everything |
+| `--surface` | `#ffffff` | `#1c2030` | Messages, cards, panels, the composer |
+| `--sunk` | `#e8ebf3` | `#252a3b` | Tags, wells, hover fills, the segmented control track |
+| `--text` | `#1d2233` | `#e7e9f1` | Body text and titles |
+| `--text-2` | `#565d73` | `#a3a9bd` | Meta lines, labels, secondary text |
+| `--text-3` | `#5c6379` | `#959bb0` | Hints and timestamps |
+| `--rule` | `#dfe3ec` | `#2d3346` | Dividers that carry no meaning |
+| `--rule-strong` | `#c9cfdc` | `#3b4258` | Card and button borders |
+| `--control` | `#7d849a` | `#737b96` | Boundaries that identify a control (3:1) |
+
+### Accent and coaches
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--accent` | `#2a5c8f` harbour | `#86b2e3` | Links, focus ring, primary buttons, the person's bubbles, confirmed facts |
+| `--accent-wash` | `#e2ebf5` | `#1f3048` | Confirmed chips, the next-step panel, verdict pills |
+| `--coach-career` | = accent | = accent | The Career coach: the default voice is the app's own colour |
+| `--coach-skill` | `#3f6b3a` moss | `#9ccb92` | The Skill coach |
+
+Each coach has four tokens: `--coach-<id>`, `-hover`, `-wash` and `--on-coach-<id>`. A coach colour must pass 4.5:1 as text on every surface and on its own wash, and 3:1 as a mark. Later coaches (Interview, Networking, Offer) add their four tokens and a test row; nothing else changes.
+
+### Honesty states
+
+| Token | Light | Dark | Means |
+|---|---|---|---|
+| `--attention-wash` / `--attention-ink` / `--attention-bar` | apricot `#f6dcc2` / `#8a4a14` / `#d9924f` | `#4a3220` / `#f2c79c` / `#c88a4e` | **Needs you:** an unconfirmed fact, a changed line, a draft sentence waiting on a fact |
+| `--problem` / `--problem-wash` | rose `#b03a48` / `#f7e1e4` | `#f08a95` / `#3d2027` | **Failed or removed:** a sentence left out, a rejected fact, an error |
+
+Attention is always an outline or a wash, plus the word ("unconfirmed"). Problem is used only for things that failed or were removed. A Skip verdict is never red: it is neutral (`--sunk`), because a skip is not a failure of the person.
+
+### Contrast
+
+WCAG 2.2 AA, checked by `tokens.test.ts` in both themes:
+
+- Text tokens (`--text`, `-2`, `-3`, `--accent`, coach colours, `--attention-ink`, `--problem`): 4.5:1 on `--bg`, `--surface` and `--sunk`.
+- Text on its own fill (chips, tags, notices, filled buttons and their hover): 4.5:1.
+- Control boundaries, the focus ring and coach marks: 3:1 on every surface.
+
+## 3. Type
+
+| Role | Face | Size / line height | Weight | Notes |
+|---|---|---|---|---|
+| Page title | Fraunces | `--text-3xl` 30 / 1.25 | 500 | `.type-display` |
+| Card and panel title | Fraunces | `--text-xl` 20 / 1.25 | 500 | |
+| Conversation title | Fraunces | `--text-lg` 17–18 / 1.25 | 500 | Truncates with an ellipsis |
+| Body, messages | Figtree | `--text-md` 15 / 1.55 | 400 | The default for everything |
+| Buttons, replies | Figtree | 14 | 600 | |
+| Meta, labels | Figtree | `--text-sm` 13 | 400–600 | |
+| Kicker (card kind) | Figtree | `--text-xs` 12, uppercase, `--tracking-label` | 600 | |
+| Fact IDs in the gutter | `--font-mono` | 12 | 500 | Only in "Show checks" |
+
+- **Fraunces** is for titles only, always at SOFT 100 (set once on `html`), weight 500, letter-spacing −0.01em, `text-wrap: balance`. Never italic, never body text.
+- **Figtree** is everything else, including resume lines and drafts.
+- **12px is the floor.** Nothing is smaller.
+- Running text stays near 65 characters (`--measure` is 760px for the column, which holds about that at 15px with message padding).
+
+## 4. Space, shape and elevation
+
+**Space** is a 4px grid: `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-7` 32, `-8` 48. Siblings are spaced with `gap` in flex or grid, never with margins on each child. Messages are 16 apart; blocks inside a message are 10; cards pad 16–18.
+
+**Shape:**
+
+| Token | px | Use |
+|---|---|---|
+| `--r-sm` | 6 | Focus rings, small wells |
+| `--r-md` | 10 | Inputs, inline notices, the left-out line |
+| `--r-lg` | 14 | Composer menu, popovers |
+| `--r-xl` | 18 | Message bubbles and cards |
+| `--r-pill` | 999 | Buttons, replies, chips, tags, verdicts |
+
+Coach bubbles have a 4px top-left corner (they come from the avatar); the person's bubbles have a 4px bottom-right corner.
+
+**Elevation:** `--shadow-1` for sheets on the page (messages, cards, the composer); `--shadow-2` for popovers and menus; `--shadow-3` for the side panel and drawers when they float. Dark mode drops `--shadow-1` and relies on surface contrast.
+
+## 5. Layout
+
+| Width | Areas | Side panel ("canvas") |
+|---|---|---|
+| 1200px and up | Rail (`--rail-w` 272) · conversation · canvas (`--canvas-w` 440) | A third column, closed until opened |
+| 768–1199px | Rail · conversation | Overlay from the right with a scrim |
+| Under 768px | Conversation only; the rail is a drawer behind a menu button | Full-height sheet |
+
+- The conversation and every page use one centred column, `--measure` wide, with at least 16px side padding.
+- Closing the canvas returns focus to the chip or card that opened it.
+- Nothing scrolls sideways. Long URLs and IDs wrap (`overflow-wrap: anywhere`).
+- Safe areas: fixed and floating parts add `env(safe-area-inset-*)`.
+
+## 6. Motion
+
+| Token | Value | Use |
+|---|---|---|
+| `--dur-fast` | 120ms | Hover, press |
+| `--dur` | 180ms | Toggles, chips, small reveals |
+| `--dur-slow` | 260ms | Panels, drawers, sheets |
+| `--ease-out` | `cubic-bezier(.2,.8,.2,1)` | Things entering |
+| `--ease-in` | `cubic-bezier(.4,0,1,1)` | Things leaving (and exits are faster than entries) |
+
+- **Sentences appear one at a time**, as each passes the claim check. That pacing is real, not decoration: it shows the check working.
+- The working status line has a pulsing dot (1s). That is the only looping animation.
+- Animate `transform` and `opacity` only.
+- `prefers-reduced-motion` removes all animation and transitions; sentences then appear as they pass, without a fade.
+
+## 7. Icons
+
+Lucide (`lucide-react`), 1.75–2px stroke, sized 14 (inline), 16 (buttons), 20 (icon buttons). Icons are `aria-hidden`; an icon-only button has an `aria-label`. No emoji, no sparkles, no "AI" glyphs. A coach is shown by its initial in Fraunces, never a face or a robot.
+
+## 8. The honesty visual language
+
+These are the patterns that make the PRD's honesty promises (§9) visible. Each is a component in [COMPONENTS.md](COMPONENTS.md).
+
+| Pattern | Looks like | Rule |
+|---|---|---|
+| **Fact chip** | Pill after the sentence. Confirmed: accent wash and a check. Unconfirmed: dashed `--attention-ink` outline and the word "unconfirmed". Rejected: struck through. | Drawn by code from the record. Opens the fact in the canvas. 24px tall at least. |
+| **Check gutter** (Show checks) | Each sentence becomes a row; on the right, the fact IDs it rests on in mono, with a check. "general" for sentences not about the person. | Off by default, remembered per person. |
+| **Checked line** | "Checked against N of your facts", with a check, at the end of a message | Opens the list of facts. |
+| **Left-out line** | Rose wash, "I left out a sentence that wasn't backed by your facts" | Expands to the rule that failed, never the sentence. |
+| **Pasted block** | Grey quoted block with a label, not a blue bubble | Pasted text is material, not the person's own words. |
+| **Confirm this first** | Dashed apricot block in place of a draft sentence | Copy stays off until it is confirmed or left out. |
+| **Deal-breakers first** | Rows above the verdict, each with Met or Not met in words | A failed one means Skip. |
+| **Verdict** | Pill: accent wash for Apply and Apply with a referral, neutral for Skip | Always the words. Skip carries the fixed skip line. |
+
+## 9. Voice in the interface
+
+The words follow the house style already used in 1.x copy: plain English, short sentences, second person, no jargon.
+
+- **Buttons say what happens:** "Confirm the fact", "Draft the note", "Leave it out". Not "Submit" or "OK".
+- **Status lines name the step:** "Reading the Acme posting…", never "Thinking…".
+- **Coaches are role names:** "Career coach", never a personal name. The info panel says it is Claude following CareerOS's instructions.
+- **No exclamation marks, no praise for using the app, no urgency that isn't real.**
+- **Errors** say what happened and what to do, in place, with Retry.
+
+## 10. Accessibility
+
+- WCAG 2.2 AA. Contrast is tested (section 2).
+- **Targets:** 44px for primary controls (buttons, replies, the composer, rail items). Inline controls (fact chips, the checked line) are at least 24px.
+- **Focus:** a 2px `--accent` ring, offset 2px, on every focusable thing. Never removed.
+- **The conversation** is a `role="log"` with `aria-live="polite"`; a status line is `role="status"`.
+- **Menus** (coach picker) are `role="menu"`, opened by click or `@`, closed by Escape, arrow keys move.
+- **Canvas** is a dialog when it overlays (`aria-modal`), a complementary region when it is a column. Escape closes it.
+- **Switches** are `role="switch"` with `aria-checked`.
+- Reduced motion is honoured (section 6). Nothing depends on hover.
+
+## 11. Dark mode
+
+Designed, not inverted. Surfaces step up in lightness (`--bg` → `--surface` → `--sunk`), shadows drop away, and colours are lightened to keep 4.5:1. The theme follows the system unless the person picks one in Settings (`data-theme` on the root).
+
+## 12. Extending the system
+
+- **A new colour** is a new token in all three blocks of `tokens.css`, plus a row in `tokens.test.ts` if it is text or a mark.
+- **A new coach** adds four tokens and its test rows (section 2). Its avatar, name, replies and cards pick the colour up from a `data-coach` attribute; no component changes.
+- **A new component** goes in `app/src/ui/` with its own CSS file, uses tokens only, has a gallery entry with every state, and is listed in COMPONENTS.md. A component that needs CareerOS data is a feature component, not a `ui/` one (docs/ARCHITECTURE.md).
+- **A one-off value** (a size, a colour) is a sign a token is missing. Add the token, or use an existing one.
+
+## Changes from Folio (1.x)
+
+| Folio | Coaching room |
+|---|---|
+| `--paper`, `--sheet`, `--ink`, `--graphite`, `--faint` | `--bg`, `--surface`, `--text`, `--text-2`, `--text-3` |
+| `--pine*` | `--accent*` |
+| `--marker`, `--marker-ink`, `--marker-bar` | `--attention-wash`, `--attention-ink`, `--attention-bar` |
+| `--redline`, `--redline-wash` | `--problem`, `--problem-wash` |
+| `--ui`, `--serif` | `--font-ui`, `--font-display` |
+| `--shadow`, `--shadow-lg` | `--shadow-2`, `--shadow-3` (and a new `--shadow-1`) |
+| Newsreader for titles and prose; Schibsted Grotesk for the interface | Fraunces (soft) for titles only; Figtree for everything else |
+| 14px body | 15px body |
