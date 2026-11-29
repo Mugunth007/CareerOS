@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CONTACT_LIMITS } from '../runtime/limits'
 import { FIRST_WEEK_ITEMS, MAX_OWN_WORDS } from './types'
 
 const str = z.string()
@@ -161,6 +162,21 @@ const LinkedInEditsSchema = z.object({
   takenAt: str
 })
 
+/** A contact's fields, within the limits in runtime/limits.ts. */
+const contactFields = {
+  name: z.string().min(1).max(CONTACT_LIMITS.name),
+  company: z.string().min(1).max(CONTACT_LIMITS.company),
+  role: z.string().max(CONTACT_LIMITS.role).optional(),
+  how: z.string().max(CONTACT_LIMITS.how).optional()
+}
+const ContactSchema = z.object({
+  id: str,
+  ...contactFields,
+  quote: z.string().max(MAX_OWN_WORDS),
+  addedAt: str,
+  updatedAt: str
+})
+
 const PrefsSchema = z.object({ showChecks: z.boolean() })
 
 const coach = z.enum(['career', 'skill'])
@@ -186,7 +202,13 @@ const REPLY_IDS = [
   'ask-skill-gap',
   'learn-first',
   'to-skill',
-  'rethink-targets'
+  'rethink-targets',
+  'draft-referral',
+  'got-a-name',
+  'nobody-yet',
+  'draft-informational',
+  'draft-follow-up',
+  'see-flags'
 ] as const
 const reply = z.enum(REPLY_IDS)
 const TopicSchema = z.discriminatedUnion('kind', [
@@ -229,6 +251,28 @@ const CardSchema = z.discriminatedUnion('type', [
     targetIds: z.array(str),
     done: z.array(z.number().int().nonnegative()),
     removed: z.boolean().optional()
+  }),
+  z.object({
+    type: z.literal('draft'),
+    kind: z.enum(['who', 'referral', 'informational', 'follow-up']),
+    targetId: str,
+    contactId: opt,
+    facts: z.array(str),
+    leftOut: z.array(str),
+    edited: z.string().max(CONTACT_LIMITS.edit).optional(),
+    appliedOn: day.optional(),
+    newThing: z.string().max(CONTACT_LIMITS.note).optional()
+  }),
+  z.object({
+    type: z.literal('contact'),
+    quote: z.string().max(MAX_OWN_WORDS),
+    ...contactFields,
+    contactId: opt,
+    dismissed: z.boolean().optional()
+  }),
+  z.object({
+    type: z.literal('flags'),
+    notes: z.array(z.object({ key: str, text: z.string().max(CONTACT_LIMITS.note) }))
   })
 ])
 const BlockSchema = z.discriminatedUnion('kind', [
@@ -284,5 +328,7 @@ export const BackupSchema = z.object({
   setup: z.object({ dismissed: z.boolean() }).optional(),
   /** 2.0 conversations with their messages; a backup without them restores none. */
   conversations: z.array(ConversationSchema).optional(),
-  prefs: PrefsSchema.optional()
+  prefs: PrefsSchema.optional(),
+  /** Contacts the person added; a backup without them restores none. */
+  contacts: z.array(ContactSchema).optional()
 })

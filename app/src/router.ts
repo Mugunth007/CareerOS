@@ -14,6 +14,8 @@ export type Route =
   | { name: 'profile'; add: string }
   /** Profile with "Describe in your own words" open on one record, for one job requirement. */
   | { name: 'profile'; bridge: { id: string; for?: string } }
+  /** Profile with "Add by hand" open and empty, for a record only the person can write (a career break). */
+  | { name: 'profile'; hand: true }
 
 const FIXED: Record<string, Route['name']> = {
   '': 'home',
@@ -49,6 +51,7 @@ export function parseRoute(hash: string): Route {
       return { name: 'profile' }
     }
   }
+  if (hash === '#/profile?hand') return { name: 'profile', hand: true }
   const add = /^#\/profile\?add=(.*)$/.exec(hash)
   if (add) {
     try {

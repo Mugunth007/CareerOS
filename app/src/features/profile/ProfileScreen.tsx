@@ -95,6 +95,7 @@ export function ProfileScreen({
   rt,
   pause,
   add,
+  hand,
   bridge
 }: {
   repo: Repo
@@ -104,6 +105,8 @@ export function ProfileScreen({
   add?: string
   /** Open "Describe in your own words" on this record, for this job requirement (from a fit read). */
   bridge?: { id: string; for?: string }
+  /** Open "Add by hand", empty. */
+  hand?: boolean
 }) {
   const [store] = useState(() => createProfileStore(repo, rt, { pause }))
   // Words to start "Add by hand" with: from a resume line or a fact the checks left out.
@@ -152,7 +155,7 @@ export function ProfileScreen({
   }, [s.handOpen])
   useEffect(() => {
     void s.load()
-    if (add) s.setHandOpen(true)
+    if (add || hand) s.setHandOpen(true)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const visible = s.records.filter((r) => r.prov.review !== 'rejected')

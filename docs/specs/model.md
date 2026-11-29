@@ -12,8 +12,12 @@ Plain-words behaviour for the cases the tests cover.
 - A conversation is saved as its head (collection `conversations`: id, title, who titled it, topic, the coach the next message goes to, createdAt, updatedAt, and how many pages it has) and its messages in pages (collection `messages`, id `<conversation id>:<n>`). A page holds at most 200,000 bytes, so a document stays under the store's 256 KiB limit; one pasted block holds at most 150,000 bytes.
 - `chats.list()` returns every head without messages; `chats.get(id)` returns the whole conversation, or null; a page that is missing makes it fail rather than return part of a conversation.
 - Saving writes the pages first, then the head, then removes pages it no longer needs. Removing removes the head first, then its pages.
-- A message is from the person or from a coach (career or skill), with ordered typed blocks: the person's own words (under 2,000 characters), pasted material (a link or text), a file (name and size), checked sentences (each with the record ids it rests on, the rule of each sentence left out, and the records checked against), a card (by type, pointing at record or source ids, never copies of their text), a divider (a coach joined), a note, and quick replies (by id, the one picked, and the message they are about). The schema rejects anything else.
+- A message is from the person or from a coach (career or skill), with ordered typed blocks: the person's own words (under 2,000 characters), pasted material (a link or text), a file (name and size), checked sentences (each with the record ids it rests on, the rule of each sentence left out, and the records checked against), a card (by type, pointing at record or source ids, never copies of their text; a draft card holds the ids of the records it rests on, the sentences left out, and only the person's own words: their edit, the day they applied and one new thing; a contact card holds the person's own sentence and what code read from it; a flags card holds the person's own explanations), a divider (a coach joined), a note, and quick replies (by id, the one picked, and the message they are about). The schema rejects anything else.
 - The person's choices (meta `prefs`, `{ showChecks }`) default to Show checks off.
+
+## Contacts
+- A contact (collection `contacts`: id, name, company, role and how the person knows them if given, the person's own words it came from, addedAt, updatedAt) is saved only when the person adds it from a Contact card. Name and company are required; name and company at most 120 characters, role 120, how 300; at most 500 contacts (`runtime/limits.ts`). Contacts are never sent to Claude.
+- They are removed by a wipe, and a backup holds them as an optional top-level field `contacts` (schema stays 1); a backup without them restores none. A contact that doesn't fit (no company, a field over its limit) makes the result bad-json and nothing changes.
 
 ## Ids
 - When a new id is made with a prefix, then it is the prefix, an underscore, and at least 12 random letters, digits or underscores; two ids differ.
@@ -32,7 +36,7 @@ Plain-words behaviour for the cases the tests cover.
 - Given none, then null.
 
 ## Wipe
-- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too, and so are conversations, their pages and the person's choices.
+- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too, and so are conversations, their pages, the person's choices and their contacts.
 
 ## Backup
 - Given data in every collection, when exported and imported into an empty repo, then all data is equal, and the file says app careeros, schema 1, and an ISO exportedAt.

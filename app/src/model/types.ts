@@ -240,6 +240,14 @@ export type ReplyId =
   | 'learn-first'
   | 'to-skill'
   | 'rethink-targets'
+  // Drafts and the way in (docs/specs/chat.md): a referral ask to a contact, after the "who do you know?" note, an
+  // informational-interview request, a follow-up, and the flags a recruiter will see.
+  | 'draft-referral'
+  | 'got-a-name'
+  | 'nobody-yet'
+  | 'draft-informational'
+  | 'draft-follow-up'
+  | 'see-flags'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
@@ -285,6 +293,60 @@ type Card =
   | { type: 'bridge'; recordId: Id; gap: string; savedId?: Id; dismissed?: boolean }
   /** A learning plan for one gap, for the jobs that asked for it; `done` holds the steps ticked, by their place. */
   | { type: 'plan'; gap: string; targetIds: Id[]; done: number[]; removed?: boolean }
+  /**
+   * A draft message for one job, built by code from fixed templates and the records in `facts`, drawn live (PRD 9.10).
+   * `leftOut` holds the sentences the person left out (by their key), `edited` the person's own edit of the whole text,
+   * `appliedOn` the day they said they applied (a follow-up, when the job has none) and `newThing` the one new thing
+   * they typed for a follow-up when no fact was left to add.
+   */
+  | {
+      type: 'draft'
+      kind: DraftKind
+      targetId: Id
+      contactId?: Id
+      facts: Id[]
+      leftOut: string[]
+      edited?: string
+      appliedOn?: string
+      newThing?: string
+    }
+  /**
+   * A contact proposed from the person's own typed words, which `quote` holds; the fields are what code read from them,
+   * or what the person changed. `contactId` once added; `dismissed` when the person chose not to.
+   */
+  | {
+      type: 'contact'
+      quote: string
+      name: string
+      company: string
+      role?: string
+      how?: string
+      contactId?: Id
+      dismissed?: boolean
+    }
+  /** Flags a recruiter will see, found by code from the dates and titles; `notes` are the person's own explanations. */
+  | { type: 'flags'; notes: { key: string; text: string }[] }
+/** The kinds of draft message (PRD 9.10). */
+export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up'
+
+/**
+ * Someone the person added (PRD 11.1): only ever from their own typed words or their own edit, never read from a page,
+ * LinkedIn or anywhere else, and never sent to Claude.
+ */
+export interface Contact {
+  id: Id
+  name: string
+  company: string
+  /** Their role, as the person put it. */
+  role?: string
+  /** How the person knows them ("Introduced by Sam"). */
+  how?: string
+  /** The person's own words the contact came from. */
+  quote: string
+  addedAt: string
+  updatedAt: string
+}
+
 /** Typed text this long or longer is not the person's own words: it is treated as pasted (PRD 9.3). */
 export const MAX_OWN_WORDS = 2000
 export type Block =

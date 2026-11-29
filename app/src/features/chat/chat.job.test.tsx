@@ -395,7 +395,7 @@ describe('the job’s own conversation', () => {
     expect(await waitFor(() => within(lastCard('Job')).getByRole('button', { name: /^Open / }))).toBeTruthy()
   })
 
-  it('says honestly that the note is not built yet', async () => {
+  it('drafts the “who do you know?” note from the fit read when no contact is saved', async () => {
     await boot(`#/c/new?job=${TARGET.id}`, {
       data: { targets: [acme()], fitReads: [fitRead()] },
       direction: FLOOR,
@@ -403,9 +403,7 @@ describe('the job’s own conversation', () => {
     })
     const fit = await waitFor(() => lastCard('Fit read'))
     fireEvent.click(within(fit).getByRole('button', { name: 'Draft a “who do you know?” note' }))
-    expect(
-      await within(log()).findByText(/Drafting a “who do you know\?” note arrives in the next update/)
-    ).toBeTruthy()
+    expect(await waitFor(() => lastCard('Draft message · “who do you know?”'))).toBeTruthy()
   })
 })
 

@@ -15,3 +15,11 @@ export class FitError extends Error {
 }
 
 export const usable = (records: Rec[]): Rec[] => records.filter((r) => r.prov.review !== 'rejected')
+
+/** The role the person holds now, or held last: one with no end or "present" first, then the latest start. */
+export function currentRole(records: Rec[]) {
+  const roles = records.flatMap((r) => (r.kind === 'position' && r.prov.review !== 'rejected' ? [r] : []))
+  const open = roles.filter((r) => !r.end || r.end.toLowerCase() === 'present')
+  const pool = open.length ? open : roles
+  return [...pool].sort((a, b) => (b.start ?? '').localeCompare(a.start ?? ''))[0]
+}

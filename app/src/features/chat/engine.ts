@@ -1,7 +1,9 @@
 import type {
   Block,
   CoachId,
+  Contact,
   Conversation,
+  DraftKind,
   EligibilityAnswer,
   FitRead,
   Id,
@@ -11,6 +13,7 @@ import type {
   SentenceItem,
   Target
 } from '../../model/types'
+import { currentRole } from '../../domain/profile'
 import { coachOf } from './coaches'
 import {
   ADD_RESUME_HOW,
@@ -32,7 +35,20 @@ import {
   NO_LINK,
   NOT_YET,
   NO_POSTING,
-  NOTE_LATER,
+  AFTER_THE_NOTE,
+  FLAGS_INTRO,
+  FOLLOW_INTRO,
+  INFO_HOW,
+  INFO_INTRO,
+  NOBODY_THEN,
+  NO_CONTACT_FOR_REFERRAL,
+  NO_JOB_FOR_DRAFT,
+  ONE_AT_A_TIME,
+  TYPE_THE_NAME,
+  WHO_INTRO,
+  contactFromWords,
+  contactKnown,
+  referralFor,
   SAW_LINKS,
   LEARNING_IS_SKILL,
   NEEDS_JOBS,
@@ -56,6 +72,8 @@ import {
   TALK_LATER,
   yourRole
 } from './copy'
+import { proposeContact } from './contacts'
+import { contactAt, draftFacts, firstName, sameCompany } from './drafts'
 import { MAX_LINKS, classifyPaste, linksIn } from './paste'
 import { asksAboutLearning, gapsAcross, rethinkTargets } from './skill'
 import { wellbeingOf } from './wellbeing'
@@ -72,6 +90,8 @@ interface EngineContext {
   targets?: Map<Id, Target>
   fits?: Map<Id, FitRead>
   answers?: EligibilityAnswer[]
+  /** The contacts the person added: the way in starts with one at the job's company. */
+  contacts?: Contact[]
 }
 
 /** A read the screen runs through the existing resume path (the profile feature), never through the coach. */
@@ -128,14 +148,6 @@ const say = (...items: (string | SentenceItem)[]): Block => ({
   checkedAgainst: []
 })
 const replies = (options: ReplyId[], about?: Id): Block => ({ kind: 'replies', options, ...(about ? { about } : {}) })
-
-/** The role the person holds now, or held last: one with no end or "present" first, then the latest start. */
-export function currentRole(records: Rec[]) {
-  const roles = records.flatMap((r) => (r.kind === 'position' && r.prov.review !== 'rejected' ? [r] : []))
-  const open = roles.filter((r) => !r.end || r.end.toLowerCase() === 'present')
-  const pool = open.length ? open : roles
-  return [...pool].sort((a, b) => (b.start ?? '').localeCompare(a.start ?? ''))[0]
-}
 
 const hasProfile = (records: Rec[]) => records.some((r) => r.prov.review !== 'rejected')
 
@@ -201,6 +213,93 @@ function toSkill(ctx: EngineContext): Turn {
 /** The person's own words in a message, without anything pasted. */
 const ownWords = (message: Message) => message.blocks.flatMap((b) => (b.kind === 'words' ? [b.text] : [])).join(' ')
 
+/** The job this conversation is about, if it is a job's conversation and the job is still saved. */
+const jobOf = (ctx: EngineContext) =>
+  ctx.conv?.topic.kind === 'job' ? ctx.targets?.get(ctx.conv.topic.targetId) : undefined
+
+/** The records earlier drafts in this conversation rest on, so a follow-up adds something new. */
+const usedByDrafts = (conv?: Conversation | null): Id[] =>
+  (conv?.messages ?? []).flatMap((m) =>
+    m.blocks.flatMap((b) => (b.kind === 'card' && b.card.type === 'draft' ? b.card.facts : []))
+  )
+
+/** A draft card for the job, resting on the records code chooses for its kind. */
+function draftCard(kind: DraftKind, target: Target, ctx: EngineContext, contactId?: Id): Block {
+  return {
+    kind: 'card',
+    card: {
+      type: 'draft',
+      kind,
+      targetId: target.id,
+      ...(contactId ? { contactId } : {}),
+      facts: draftFacts(kind, ctx.records, usedByDrafts(ctx.conv)),
+      leftOut: []
+    }
+  }
+}
+
+/**
+ * The way in (PRD principle 7), as a draft: a referral ask to a contact the person added at the company, else the "who
+ * do you know?" note to their own network. `referral` is the person asking for the referral ask by name.
+ */
+function wayIn(ctx: EngineContext, referral = false): Turn {
+  const t = jobOf(ctx)
+  if (!t) return { kind: 'say', blocks: [say(NO_JOB_FOR_DRAFT)] }
+  const at = contactAt(t, ctx.contacts ?? [])
+  if (at)
+    return {
+      kind: 'say',
+      blocks: [say(referralFor(firstName(at.to.name))), draftCard('referral', t, ctx, at.contact?.id)]
+    }
+  return {
+    kind: 'say',
+    blocks: [
+      say(...(referral ? [NO_CONTACT_FOR_REFERRAL] : []), WHO_INTRO),
+      draftCard('who', t, ctx),
+      say(ONE_AT_A_TIME, AFTER_THE_NOTE),
+      replies(['got-a-name', 'nobody-yet'])
+    ]
+  }
+}
+
+/** A draft of one kind for this conversation's job, with the coach's fixed words around it. */
+function draftTurn(kind: 'informational' | 'follow-up', ctx: EngineContext): Turn {
+  const t = jobOf(ctx)
+  if (!t) return { kind: 'say', blocks: [say(NO_JOB_FOR_DRAFT)] }
+  if (kind === 'informational')
+    return { kind: 'say', blocks: [say(INFO_INTRO), draftCard(kind, t, ctx), say(INFO_HOW)] }
+  return { kind: 'say', blocks: [say(FOLLOW_INTRO), draftCard(kind, t, ctx)] }
+}
+
+/** The person named someone in their own words: a Contact card to save them, unless they are saved already. */
+function contactTurn(words: string, ctx: EngineContext): Turn | null {
+  const named = proposeContact(words)
+  if (!named) return null
+  const known = (ctx.contacts ?? []).find(
+    (c) => c.name.toLowerCase() === named.name.toLowerCase() && sameCompany(c.company, named.company)
+  )
+  if (known) {
+    const t = jobOf(ctx)
+    const here = t && sameCompany(t.company, known.company)
+    return {
+      kind: 'say',
+      blocks: [say(contactKnown(known.name, known.company)), ...(here ? [replies(['draft-referral'])] : [])]
+    }
+  }
+  return {
+    kind: 'say',
+    blocks: [say(contactFromWords(named.name, named.company)), { kind: 'card', card: { type: 'contact', ...named } }]
+  }
+}
+
+// The person asking what a recruiter will notice in their dates.
+const ASKS_FLAGS =
+  /\b(?:red flags?|(?:employment|career|work) gaps?|gaps? (?:in|on) my (?:resume|cv|work history)|what (?:will|would|do) (?:a )?recruiters? (?:notice|see|ask)|short (?:jobs|stints|tenures?))\b/i
+const flagsTurn = (): Turn => ({
+  kind: 'say',
+  blocks: [say(FLAGS_INTRO), { kind: 'card', card: { type: 'flags', notes: [] } }]
+})
+
 /**
  * The guided engine: every coach message is built by code from the fixed templates in copy.ts and the person's
  * records, never from free text. An open question gets an honest reply that the coaches can't answer those yet.
@@ -248,6 +347,10 @@ export const guidedEngine: CoachEngine = {
     if (feeling === 'distress') return { kind: 'say', blocks: first }
     // A fixed phrase asking what to learn; nothing else in free text is understood yet.
     if (asksAboutLearning(ownWords(message))) return learnTurn(ctx)
+    // Someone the person named, in their own words only: never from anything pasted.
+    const contact = contactTurn(ownWords(message), ctx)
+    if (contact) return contact
+    if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     return {
       kind: 'say',
       blocks: [say(NOT_YET, FOR_NOW), replies(guidedEngine.suggestions(ctx))]
@@ -271,7 +374,10 @@ export const guidedEngine: CoachEngine = {
       case 'look-at-job':
         return { kind: 'say', blocks: [say(PASTE_A_JOB)] }
       case 'what-can-you-do':
-        return { kind: 'say', blocks: [say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER), replies(['learn-first'])] }
+        return {
+          kind: 'say',
+          blocks: [say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER), replies(['learn-first', 'see-flags'])]
+        }
       case 'read-job':
         return pasted?.kind === 'pasted' && pasted.as === 'link'
           ? { kind: 'job', jobs: [{ url: pasted.text }] }
@@ -287,7 +393,19 @@ export const guidedEngine: CoachEngine = {
           ? { kind: 'job', jobs: [{ text: pasted.text }] }
           : { kind: 'say', blocks: [say(NO_POSTING)] }
       case 'draft-note':
-        return { kind: 'say', blocks: [say(NOTE_LATER)] }
+        return wayIn(ctx)
+      case 'draft-referral':
+        return wayIn(ctx, true)
+      case 'got-a-name':
+        return { kind: 'say', blocks: [say(TYPE_THE_NAME)], after: { focus: 'composer' } }
+      case 'nobody-yet':
+        return { kind: 'say', blocks: [say(NOBODY_THEN), replies(['draft-informational'])] }
+      case 'draft-informational':
+        return draftTurn('informational', ctx)
+      case 'draft-follow-up':
+        return draftTurn('follow-up', ctx)
+      case 'see-flags':
+        return flagsTurn()
       case 'ask-skill-gap':
       case 'to-skill':
         return toSkill(ctx)

@@ -17,7 +17,7 @@ import {
   READ_STOPPED,
   RESUME_OFFER,
   SAW_LINKS,
-  NOTE_LATER,
+  NO_JOB_FOR_DRAFT,
   NOT_YET,
   SAW_LINK,
   SAW_POSTING,
@@ -119,10 +119,10 @@ describe('guided engine', () => {
       kind: 'job',
       jobs: [{ url: 'https://a.example/jobs/1' }, { url: 'https://b.example/jobs/2' }]
     })
-    // The fit read's actions that are not built yet say so honestly.
+    // A draft is for one job: outside a job's conversation the coach says where to draft it.
     expect(
       said(engine.pick('draft-note', undefined, ctx)).some(
-        (b) => b.kind === 'sentences' && b.items[0].text === NOTE_LATER
+        (b) => b.kind === 'sentences' && b.items[0].text === NO_JOB_FOR_DRAFT
       )
     ).toBe(true)
     expect(engine.pick('open-jobs', undefined, ctx)).toEqual({ kind: 'go', hash: '#/targets' })

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { DealBreakerCheck } from '../../domain/dealBreakers'
 import type {
+  Contact,
   Direction,
   EligibilityAnswer,
   FirstWeekItem,
@@ -12,6 +13,14 @@ import type {
   ReplyId,
   Target
 } from '../../model/types'
+
+/** A contact's fields as the person left them on a card. */
+export interface ContactFields {
+  name: string
+  company: string
+  role?: string
+  how?: string
+}
 
 /** What a message needs from the screen: the live records and what happens on a press. */
 export interface MessageActions {
@@ -56,6 +65,20 @@ export interface MessageActions {
   onDismissBridge(messageId: Id): void
   onPlanStep(messageId: Id, step: number, done: boolean): void
   onRemovePlan(messageId: Id, removed: boolean): void
+  /** The contacts the person added, and those removed from a card in this session that Undo can put back. */
+  contacts: Contact[]
+  removedContacts: Map<Id, Contact>
+  onAddContact(messageId: Id, f: ContactFields): Promise<string | null>
+  onUpdateContact(id: Id, f: ContactFields): Promise<string | null>
+  onRemoveContact(id: Id): void
+  onUndoContact(id: Id): void
+  onDismissContact(messageId: Id): void
+  /** A draft: leave out a sentence, the person's edit (null undoes it), and what only the person can say. */
+  onLeaveOut(messageId: Id, key: string): void
+  onEditDraft(messageId: Id, text: string | null): void
+  onAnswerDraft(messageId: Id, field: 'appliedOn' | 'newThing', value: string): void
+  /** The person's own explanation of a flag a recruiter will see, or null to remove it. */
+  onFlagNote(messageId: Id, key: string, text: string | null): void
   /** Opens something in the side panel under its own title. */
   onPanel(title: string, body: ReactNode): void
   /** Replies can't be picked while the coach is busy. */

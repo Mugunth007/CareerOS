@@ -38,6 +38,24 @@ const full = (): Conversation =>
           },
           { kind: 'card', card: { type: 'source', sourceId: 'src_1' } },
           { kind: 'note', text: 'A note' },
+          {
+            kind: 'card',
+            card: {
+              type: 'draft',
+              kind: 'follow-up',
+              targetId: 'tgt_1',
+              facts: ['rec_1'],
+              leftOut: ['rec_2'],
+              edited: 'Hi Sam,\n\nThanks.',
+              appliedOn: '2026-11-02',
+              newThing: 'I finished a course'
+            }
+          },
+          {
+            kind: 'card',
+            card: { type: 'contact', quote: 'Priya works at Acme', name: 'Priya', company: 'Acme', contactId: 'c_1' }
+          },
+          { kind: 'card', card: { type: 'flags', notes: [{ key: 'gap:a+b', text: 'I cared for a parent.' }] } },
           { kind: 'replies', options: ['read-job', 'just-talk'], picked: 'just-talk', about: 'm3' }
         ]
       }
@@ -78,6 +96,35 @@ describe('conversation schema', () => {
     ],
     ['a job topic without its job', (c: Conversation) => ({ ...c, topic: { kind: 'job' } })],
     ['an empty title', (c: Conversation) => ({ ...c, title: '' })],
+    [
+      'a draft whose day applied is not a day',
+      (c: Conversation) => ({
+        ...c,
+        messages: [
+          {
+            ...c.messages[0],
+            blocks: [
+              {
+                kind: 'card',
+                card: { type: 'draft', kind: 'who', targetId: 't', facts: [], leftOut: [], appliedOn: 'last week' }
+              }
+            ]
+          }
+        ]
+      })
+    ],
+    [
+      'a contact card with no company',
+      (c: Conversation) => ({
+        ...c,
+        messages: [
+          {
+            ...c.messages[0],
+            blocks: [{ kind: 'card', card: { type: 'contact', quote: 'q', name: 'P', company: '' } }]
+          }
+        ]
+      })
+    ],
     [
       'an unknown card',
       (c: Conversation) => ({

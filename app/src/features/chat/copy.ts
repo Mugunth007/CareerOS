@@ -70,7 +70,13 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'ask-skill-gap': 'Ask the Skill coach about a gap',
   'learn-first': 'What should I learn first?',
   'to-skill': 'Switch to the Skill coach',
-  'rethink-targets': 'Rethink my targets'
+  'rethink-targets': 'Rethink my targets',
+  'draft-referral': 'Draft a referral ask',
+  'got-a-name': 'Someone gave me a name',
+  'nobody-yet': 'Nobody yet',
+  'draft-informational': 'Draft an informational-interview request',
+  'draft-follow-up': 'Draft a follow-up',
+  'see-flags': 'What will a recruiter notice?'
 }
 
 // ───────── Getting started (the first run as a conversation)
@@ -282,8 +288,6 @@ export const closestWork = (text: string) =>
   `The nearest you have to one of their asks: ${text.replace(/[.\s]+$/, '')}.`
 export const SOME_UNCONFIRMED = 'Some facts this read rests on aren’t confirmed yet. Confirming them makes it firmer.'
 export const GAPS_FIRST = 'The gaps on the card are where to look before you apply.'
-export const NOTE_LATER =
-  'Drafting a “who do you know?” note arrives in the next update of CareerOS. Until then, the next step on the card says who to ask.'
 export const batchDone = (read: number, total: number) =>
   read === total
     ? `I read all ${total} as jobs. Each has its own conversation: open one with Talk about this job.`
@@ -448,3 +452,182 @@ export const OPEN_PLAN = 'Open the plan in the side panel'
 export const removePlan = (gap: string) => `Remove the plan for ${gap}`
 export const PLAN_REMOVED = 'You removed this plan.'
 export const undoPlan = (gap: string) => `Undo: bring back the plan for ${gap}`
+
+// ───────── drafts, contacts and the way in (PRD 6.5, 9.10; docs/specs/chat.md)
+// The drafts' words are fixed templates here; code fills them from the job, the contact and the records, never Claude.
+
+// What the coach says around a draft
+export const WHO_INTRO = 'Here is a short note that asks a few people you know for a name, and nothing more.'
+export const ONE_AT_A_TIME =
+  'Send it to people one at a time rather than as a group message. A direct ask gets more answers.'
+export const AFTER_THE_NOTE =
+  'If someone gives you a name, tell me who in your own words. If nobody does, an informational chat is next.'
+export const TYPE_THE_NAME =
+  'Type who it is in your own words: their name, where they work and how you know them. I save a contact only from what you type, never from anything pasted.'
+export const NOBODY_THEN =
+  'That happens. The next way in is an informational chat: a short note to someone who works there, asking about their work, not for a job.'
+export const INFO_INTRO =
+  'Here is a note to someone who works there. It asks about their work, never for a job or a referral.'
+export const INFO_HOW =
+  'Find someone on the team through the company’s page or a professional network, and send it to one person at a time.'
+export const referralFor = (first: string) => `Here is a referral ask ${first} can act on in a minute.`
+export const FOLLOW_INTRO = 'Here is a short follow-up. It names the role and when you applied, and adds one new thing.'
+export const NO_JOB_FOR_DRAFT =
+  'A draft is for one job. Open the job’s own conversation and draft it from its fit read.'
+export const NO_CONTACT_FOR_REFERRAL =
+  'You haven’t added a contact at this company yet, so I drafted the “who do you know?” note instead.'
+export const NEXT_FOLLOW_UP = 'Follow up on your application if you haven’t heard back.'
+
+// The Draft message card
+export const DRAFT_KINDS = {
+  who: 'Draft message · “who do you know?”',
+  referral: 'Draft message · referral ask',
+  informational: 'Draft message · informational interview',
+  'follow-up': 'Draft message · follow-up'
+} as const
+export const WHO_TITLE = 'A note to a few people you know'
+export const referralTitle = (name: string, company: string) => `To ${name} at ${company}`
+export const infoTitle = (company: string) => `A note to someone at ${company}`
+export const followTitle = (title: string) => `A follow-up on ${title}`
+export const draftLabel = (kind: string, title: string) => `${kind}: ${title}`
+export const DRAFT_CHECKS = 'Checks on this draft'
+export const COPY = 'Copy'
+export const DONE = 'Done'
+export const UNDO_EDIT = 'Undo my edit'
+export const YOUR_EDIT = 'Your edit'
+export const COPIED = 'Copied. Paste it wherever you send it.'
+export const SELECTED = 'Selected. Press Ctrl+C, or ⌘C on a Mac, to copy it.'
+export const COPY_WAITS = 'Copy turns on once each sentence is settled.'
+export const EDIT_HINT = 'Edit the words, then press Done. The checks run again on what you wrote.'
+export const DRAFT_GONE = 'This job is no longer in your list, so its draft is gone.'
+export const CONTACT_GONE_DRAFT = 'The contact this draft was for is no longer saved.'
+export const CONFIRM_THIS_FIRST = 'Confirm this first'
+export const restsOnUnconfirmed = (labels: string[]) =>
+  `A sentence here rests on ${labels.map((l) => `“${l}”`).join(' and ')}, which you haven’t confirmed.`
+export const CONFIRM_THE_FACT = 'Confirm the fact'
+export const LEAVE_IT_OUT = 'Leave it out'
+export const confirmTheFact = (label: string) => `Confirm the fact: ${label}`
+export const leaveItOut = (label: string) => `Leave out the sentence that rests on ${label}`
+export const ASK_APPLIED = 'When did you apply?'
+export const APPLIED_LABEL = 'The day you applied'
+export const USE_THIS_DAY = 'Use this day'
+export const ASK_NEW_THING = 'One new, true thing to add'
+export const NEW_THING_HINT = 'Your own words: something since you applied, or something the application didn’t show.'
+export const NEW_THING_LABEL = 'The new thing, in your words'
+export const ADD_IT = 'Add it'
+
+// The draft's fixed words
+export const HI = 'Hi '
+export const FILL_FIRST_NAME = 'first name'
+export const FILL_YOUR_NAME = 'your name'
+export const FILL_JOB_LINK = 'the job link or requisition ID'
+export const THANKS = 'Thanks,'
+export const whoAsk = (role: string, company: string) =>
+  `I’m looking at a ${role} role at ${company}. Do you know anyone who works there?`
+export const WHO_NO = 'A name is all I’m after, and no worries if nobody comes to mind.'
+export const referralApplying = (role: string, company: string) => `I’m applying for the ${role} role at ${company}: `
+export const REFERRAL_ASK = 'Would you be willing to refer me for it?'
+export const SUMMARY_LEAD = 'A summary you can forward: '
+export const withYears = (n: number) => `, with ${n === 1 ? '1 year' : `${n} years`} of experience.`
+export const REFERRAL_NO = 'If now isn’t a good time, that’s completely fine.'
+export const infoWhy = (role: string, company: string) =>
+  `I’m looking at ${role} roles and would like to understand the work better from someone at ${company}.`
+export const INFO_ASK = 'Would you have 20 minutes some time to tell me what your work on the team is like day to day?'
+export const INFO_NO = 'If you’re busy, no worries at all.'
+export const followApplied = (role: string, company: string) => `I applied for the ${role} role at ${company} on `
+export const STILL_KEEN = '. I’m still keen on it.'
+export const FOLLOW_MORE = 'One more thing that may help: '
+export const FOLLOW_ASK = 'Is there anything else I can send to help?'
+
+// The draft rules, as the card lists them
+export const ruleWords = (n: number, max: number) => `${n} of ${max} words`
+export const tooManyWords = (n: number, max: number) => `${n} of ${max} words: cut it to ${max} or fewer`
+export const NAMES_COMPANY_ROLE = 'Names the company and the kind of role'
+export const NO_COMPANY_ROLE = 'Doesn’t name the company and the kind of role'
+export const ONLY_A_NAME = 'Asks only for a name'
+export const MORE_THAN_A_NAME = 'Asks for more than a name'
+export const NO_FACTS_USED = 'Uses no facts about your work, so there’s nothing to confirm'
+export const HAS_LINK = 'Has the job link or requisition ID'
+export const NO_LINK_YET = 'Needs the job link or requisition ID: add it with Edit'
+export const forwardable = (first: string) => `A two-line summary ${first} can forward as it is`
+export const NO_SUMMARY = 'The summary to forward is missing'
+export const ONE_ASK = 'One clear ask, and an easy way to say no'
+export const NO_CLEAR_ASK = 'Needs one clear ask and an easy way to say no'
+export const ABOUT_THEIR_WORK = 'Asks about their work or team, never for a job or a referral'
+export const ASKS_FOR_JOB = 'Asks for a job or a referral, or asks nothing about their work'
+export const NAMES_ROLE_DATE = 'Names the role and when you applied'
+export const NEEDS_ROLE_DATE = 'Needs the role and when you applied'
+export const ONE_NEW_THING = 'Adds one new, true thing'
+export const NEEDS_NEW_THING = 'Needs one new, true thing'
+export const CONFIRMED_ONLY = 'Confirmed facts only'
+export const waitsOnYou = (n: number) =>
+  `Confirmed facts only: ${n === 1 ? '1 sentence waits' : `${n} sentences wait`} on you`
+export const NO_FILLER = 'No filler phrases'
+export const HAS_FILLER = 'Has a filler phrase that reads as written by a machine'
+export const leftOutDraft = (n: number) =>
+  n === 1
+    ? 'I left out a sentence that wasn’t backed by your facts'
+    : `I left out ${n} sentences that weren’t backed by your facts`
+export const EDIT_HOLDS = 'Your edit adds nothing your facts don’t show'
+/** Why the person's edit doesn't hold against the facts the draft rests on. */
+export const EDIT_FAILS: Partial<Record<LineProblem, string>> = {
+  'number-not-in-records': 'Your edit has a figure that isn’t in the facts this draft rests on',
+  'term-not-in-records': 'Your edit has a name or title that isn’t in the facts this draft rests on'
+}
+export const EDIT_FAILS_OTHER = 'Your edit says something the facts this draft rests on don’t show'
+
+// The Contact card
+export const CONTACT_KIND = 'Contact, from your words'
+export const introducedBy = (name: string) => `Introduced by ${name}`
+export const CONTACT_SAVED_KIND = 'Contact'
+export const contactTitle = (name: string, company: string) => `${name} · ${company}`
+export const CONTACT_FIELDS = 'About this contact'
+export const ROLE_LABEL = 'Role'
+export const HOW_LABEL = 'How you know them'
+export const NAME_LABEL = 'Name'
+export const COMPANY_LABEL = 'Company'
+export const ONLY_YOURS = 'CareerOS saves only contacts you add, and never sends them to Claude.'
+export const ADD_CONTACT = 'Add contact'
+export const SAVE_CONTACT = 'Save'
+export const CONTACT_DISMISSED = 'Dismissed. Nothing was saved.'
+export const CONTACT_GONE = 'This contact is no longer saved.'
+export const contactRemoved = (name: string) => `Removed ${name} from your contacts.`
+export const removeContact = (name: string) => `Remove ${name} from your contacts`
+export const editContact = (name: string) => `Edit ${name}`
+export const undoContact = (name: string) => `Undo: put back ${name}`
+export const CONTACT_NEEDS = 'A contact needs a name and a company.'
+export const TOO_MANY_CONTACTS = 'You have 500 contacts, the most CareerOS keeps. Remove one to add another.'
+export const contactFromWords = (name: string, company: string) =>
+  `You mentioned ${name} at ${company}. Want to save them as a contact? I only save people you tell me about.`
+export const contactSaved = (name: string) => `${name} is saved as a contact.`
+export const contactKnown = (name: string, company: string) => `${name} at ${company} is already one of your contacts.`
+export const draftForContact = (first: string) => `Draft a referral ask to ${first}`
+
+// Flags a recruiter will see
+export const FLAGS_KIND = 'Flags a recruiter will see'
+export const flagsTitle = (n: number) =>
+  n === 1 ? '1 thing a recruiter may ask about' : `${n} things a recruiter may ask about`
+export const NO_FLAGS_TITLE = 'Nothing in your dates stands out'
+export const NO_FLAGS =
+  'No job under a year, no overlapping dates and no gap over six months, from the dates in your facts.'
+export const FLAGS_HOW =
+  'Found by code from the dates and titles in your facts. You don’t have to explain any of them, but a sentence ready in your own words helps in a screen.'
+export const FLAGS_LABEL = 'Flags'
+export const FLAGS_INTRO =
+  'Here is what a recruiter may notice in your dates. Any explanation is yours to write; I never supply the reason.'
+const months = (n: number) => (n === 1 ? '1 month' : `${n} months`)
+export const flagShort = (role: string, n: number) => `A job held under a year: ${role}, ${months(n)}.`
+export const flagOverlap = (a: string, b: string, n: number) => `Overlapping dates: ${a} and ${b}, by ${months(n)}.`
+export const flagGap = (a: string, b: string, n: number) => `A gap of ${months(n)} between ${a} and ${b}.`
+export const flagSince = (a: string, n: number) => `A gap of ${months(n)} since ${a} ended.`
+export const roleAt = (title: string, organization: string) => `${title} at ${organization}`
+export const FLAG_KINDS = { short: 'Short job', overlap: 'Overlap', gap: 'Gap' } as const
+export const EXPLAIN = 'Explain it in my own words'
+export const explainFlag = (flag: string) => `Explain it in my own words: ${flag}`
+export const EXPLAIN_LABEL = 'Your explanation, in your own words'
+export const EXPLAIN_HINT = 'The coach never writes this for you. A sentence or two is enough.'
+export const yourWordsOn = (text: string) => `In your words: ${text}`
+export const editNote = (flag: string) => `Edit your explanation: ${flag}`
+export const ADD_BREAK = 'Add a career-break record'
+export const addBreakFor = (flag: string) => `Add a career-break record on Profile: ${flag}`
+export const NO_ROLES_FOR_FLAGS = 'Flags come from the dates of your roles, and your facts have no dated roles yet.'

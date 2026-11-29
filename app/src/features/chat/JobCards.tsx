@@ -293,6 +293,8 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
           .slice(0, 3)
       : []
   const live = verdict && verdict !== 'skip'
+  const next = nextStepOf(t, v, fit, { contacts: a.contacts, today: a.today })
+  const draft = next.draft === 'draft-follow-up' || live ? next.draft : undefined
   return (
     <Card
       kind={FIT_KIND}
@@ -378,9 +380,9 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
       <NextStep
         lead={NEXT_STEP_LEAD}
         actions={
-          live ? (
-            <Button variant="primary" disabled={a.busy} onClick={() => a.onAsk('draft-note')}>
-              {REPLY_WORDS['draft-note']}
+          draft ? (
+            <Button variant="primary" disabled={a.busy} onClick={() => a.onAsk(draft)}>
+              {REPLY_WORDS[draft]}
             </Button>
           ) : !verdict && !failed ? (
             <Button variant="primary" disabled={a.busy} onClick={() => a.onReadFit(targetId)}>
@@ -389,7 +391,7 @@ export function FitCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
           ) : undefined
         }
       >
-        {nextStepOf(t, v, fit)}
+        {next.text}
       </NextStep>
     </Card>
   )

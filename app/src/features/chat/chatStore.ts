@@ -10,6 +10,7 @@ import type { Repo } from '../../model/repo'
 import type {
   Block,
   CoachId,
+  Contact,
   Conversation,
   Direction,
   EligibilityAnswer,
@@ -25,7 +26,7 @@ import type {
   Source,
   Target
 } from '../../model/types'
-import { MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PASTE_BYTES } from '../../runtime/limits'
+import { CONTACT_LIMITS, MAX_CONTACTS, MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PASTE_BYTES } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { jobChatHash } from '../../router'
@@ -71,8 +72,13 @@ import {
   forGap,
   TOO_MANY_CONVERSATIONS,
   TOO_MANY_MESSAGES,
+  CONTACT_NEEDS,
+  TOO_MANY_CONTACTS,
+  contactSaved,
   reading
 } from './copy'
+import type { ContactFields } from './actions'
+import { sameCompany } from './drafts'
 import {
   START_ID,
   guidedEngine,
@@ -102,6 +108,10 @@ export interface ChatState extends AsyncSlice {
   targets: Map<Id, Target>
   fits: Map<Id, FitRead>
   answers: EligibilityAnswer[]
+  /** The contacts the person added. */
+  contacts: Contact[]
+  /** Contacts removed from a card in this session, which Undo can put back. */
+  removedContacts: Map<Id, Contact>
   /** Jobs removed from a Job card in this session, with their titles, which Undo can put back. */
   undoable: Map<Id, string>
   /** The address named a job that isn't stored. */
@@ -148,11 +158,37 @@ export interface ChatState extends AsyncSlice {
   setPlanStep(messageId: Id, step: number, done: boolean): Promise<void>
   /** Removes a learning plan, or brings it back. */
   removePlan(messageId: Id, removed: boolean): Promise<void>
+  /** Saves the contact a Contact card proposed, with any changes the person made: null when saved, else why not. */
+  addContact(messageId: Id, fields: ContactFields): Promise<string | null>
+  /** Changes a saved contact: null when saved, else why not. */
+  updateContact(id: Id, fields: ContactFields): Promise<string | null>
+  removeContact(id: Id): Promise<void>
+  undoRemoveContact(id: Id): Promise<void>
+  dismissContact(messageId: Id): Promise<void>
+  /** A draft sentence waiting on an unconfirmed fact: the person leaves it out (by its key). */
+  leaveOut(messageId: Id, key: string): Promise<void>
+  /** The person's edit of a draft's whole text, or null to go back to the draft as code built it. */
+  editDraft(messageId: Id, text: string | null): Promise<void>
+  /** What only the person can say on a follow-up: the day they applied, or one new thing in their words. */
+  answerDraft(messageId: Id, field: 'appliedOn' | 'newThing', value: string): Promise<void>
+  /** The person's own explanation of a flag, or null to remove it. */
+  saveFlagNote(messageId: Id, key: string, text: string | null): Promise<void>
   stop(): void
   /** What the coach's first message would be, for a conversation that has none yet. */
   welcome(): Block[]
   /** The starter prompts for a conversation that has none yet. */
   suggestions(): ReplyId[]
+}
+
+/** The fields, trimmed and within their limits; null without a name and a company. */
+function cleanContact(f: ContactFields): ContactFields | null {
+  const cut = (v: string | undefined, n: number) => (v ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
+  const name = cut(f.name, CONTACT_LIMITS.name)
+  const company = cut(f.company, CONTACT_LIMITS.company)
+  if (!name || !company) return null
+  const role = cut(f.role, CONTACT_LIMITS.role)
+  const how = cut(f.how, CONTACT_LIMITS.how)
+  return { name, company, ...(role ? { role } : {}), ...(how ? { how } : {}) }
 }
 
 export interface ChatOptions {
@@ -219,8 +255,13 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({ targets: new Map(all.map((t) => [t.id, t])), fits, answers })
     }
     const refresh = async () => {
-      const [prefs, direction] = await Promise.all([repo.prefs(), repo.direction(), readRecords()])
-      set({ showChecks: prefs.showChecks, direction })
+      const [prefs, direction, contacts] = await Promise.all([
+        repo.prefs(),
+        repo.direction(),
+        repo.contacts.all(),
+        readRecords()
+      ])
+      set({ showChecks: prefs.showChecks, direction, contacts })
       await readJobs()
     }
     const ctx = { set, refresh, saveFailed: SAVE_FAILED }
@@ -230,7 +271,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       conv: get().conv,
       targets: get().targets,
       fits: get().fits,
-      answers: get().answers
+      answers: get().answers,
+      contacts: get().contacts
     })
 
     /** A coach message, with every sentence run through the claim check before it can be stored. */
@@ -537,6 +579,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       fits: new Map(),
       answers: [],
       undoable: new Map(),
+      contacts: [],
+      removedContacts: new Map(),
       missingJob: false,
       step: null,
       stoppable: false,
@@ -845,6 +889,96 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           const { removed: _was, ...rest } = b.card
           void _was
           return { kind: 'card', card: removed ? { ...rest, removed: true } : rest }
+        }),
+      async addContact(messageId, fields) {
+        const block = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'contact')
+        if (block?.kind !== 'card' || block.card.type !== 'contact' || block.card.contactId || get().busy) return null
+        const f = cleanContact(fields)
+        if (!f) return CONTACT_NEEDS
+        if ((await repo.contacts.all()).length >= MAX_CONTACTS) return TOO_MANY_CONTACTS
+        const at = now()
+        const contact: Contact = { id: newId('contact'), ...f, quote: block.card.quote, addedAt: at, updatedAt: at }
+        if (!(await runSave(ctx, () => repo.contacts.put(contact)))) return null
+        set({ contacts: [...get().contacts, contact] })
+        await changeCard(messageId, (b) =>
+          b.card.type === 'contact' ? { kind: 'card', card: { ...b.card, ...f, contactId: contact.id } } : null
+        )
+        // In the job's own conversation, a contact at its company is the first way in: the referral ask follows.
+        const topic = get().conv?.topic
+        const t = topic?.kind === 'job' ? get().targets.get(topic.targetId) : undefined
+        const next =
+          t && sameCompany(t.company, contact.company) ? engine.pick('draft-referral', undefined, engineCtx()) : null
+        await coachSays(say(contactSaved(contact.name)), ...(next?.kind === 'say' ? next.blocks : []))
+        return null
+      },
+      async updateContact(cid, fields) {
+        const had = get().contacts.find((c) => c.id === cid)
+        if (!had) return null
+        const f = cleanContact(fields)
+        if (!f) return CONTACT_NEEDS
+        const { role: _r, how: _h, ...rest } = had
+        void _r
+        void _h
+        const next: Contact = { ...rest, ...f, updatedAt: now() }
+        if (await runSave(ctx, () => repo.contacts.put(next)))
+          set({ contacts: get().contacts.map((c) => (c.id === cid ? next : c)) })
+        return null
+      },
+      async removeContact(cid) {
+        const had = get().contacts.find((c) => c.id === cid)
+        if (!had) return
+        if (!(await runSave(ctx, () => repo.contacts.remove(cid)))) return
+        set({
+          contacts: get().contacts.filter((c) => c.id !== cid),
+          removedContacts: new Map([...get().removedContacts, [cid, had]])
+        })
+      },
+      async undoRemoveContact(cid) {
+        const had = get().removedContacts.get(cid)
+        if (!had) return
+        if (!(await runSave(ctx, () => repo.contacts.put(had)))) return
+        const rest = new Map(get().removedContacts)
+        rest.delete(cid)
+        set({ contacts: [...get().contacts, had], removedContacts: rest })
+      },
+      dismissContact: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'contact' && !b.card.contactId ? { kind: 'card', card: { ...b.card, dismissed: true } } : null
+        ),
+      leaveOut: (messageId, key) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'draft' && !b.card.leftOut.includes(key)
+            ? { kind: 'card', card: { ...b.card, leftOut: [...b.card.leftOut, key] } }
+            : null
+        ),
+      editDraft: (messageId, text) =>
+        changeCard(messageId, (b) => {
+          if (b.card.type !== 'draft') return null
+          const { edited: _e, ...rest } = b.card
+          void _e
+          const t = text
+            ?.replace(/\r/g, '')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim()
+            .slice(0, CONTACT_LIMITS.edit)
+          return { kind: 'card', card: t ? { ...rest, edited: t } : rest }
+        }),
+      answerDraft: (messageId, field, value) =>
+        changeCard(messageId, (b) => {
+          if (b.card.type !== 'draft') return null
+          const v = value.replace(/\s+/g, ' ').trim()
+          if (field === 'appliedOn' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null
+          if (!v) return null
+          return { kind: 'card', card: { ...b.card, [field]: v.slice(0, CONTACT_LIMITS.note) } }
+        }),
+      saveFlagNote: (messageId, key, text) =>
+        changeCard(messageId, (b) => {
+          if (b.card.type !== 'flags') return null
+          const rest = b.card.notes.filter((n) => n.key !== key)
+          const t = text?.trim().slice(0, CONTACT_LIMITS.note)
+          return { kind: 'card', card: { type: 'flags', notes: t ? [...rest, { key, text: t }] : rest } }
         }),
       stop() {
         reader?.getState().cancelImport()
