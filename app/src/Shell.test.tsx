@@ -173,7 +173,11 @@ describe('on a phone', () => {
     window.innerWidth = 500
     await boot()
     const bar = screen.getByRole('navigation', { name: 'Main sections' })
-    expect(within(bar).getAllByRole('link').map((l) => l.textContent)).toEqual(['Chat', 'Jobs', 'Today', 'Profile'])
+    expect(
+      within(bar)
+        .getAllByRole('link')
+        .map((l) => l.textContent)
+    ).toEqual(['Chat', 'Jobs', 'Today', 'Profile'])
     expect(within(bar).getByRole('link', { name: 'Today' }).getAttribute('aria-current')).toBe('page')
   })
 

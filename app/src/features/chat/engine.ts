@@ -34,6 +34,8 @@ import {
   ADD_BY_HAND_LATER,
   NO_LINK,
   NOT_YET,
+  THEN_WAY_IN,
+  thisJobGap,
   PASTE_TEXT_INSTEAD,
   NO_POSTING,
   AFTER_THE_NOTE,
@@ -51,7 +53,6 @@ import {
   contactKnown,
   referralFor,
   SAW_LINKS,
-  LEARNING_IS_SKILL,
   NEEDS_JOBS,
   PLAN_KEEPS_SEARCH,
   RETHINK_HOW,
@@ -199,16 +200,27 @@ function gapsAnswer(ctx: EngineContext): Block[] {
   return out
 }
 
-/** "What should I learn first?": the Skill coach answers; the Career coach offers a hand-over (PRD 6.6). */
+/**
+ * "What should I learn first?": in 2.0 one coach answers everything, so the Career coach answers with the gaps
+ * across the person's jobs itself, with no hand-over (PRD 2.1 §6.6, #201).
+ */
 function learnTurn(ctx: EngineContext): Turn {
-  if (ctx.coach === 'skill') return { kind: 'say', blocks: gapsAnswer(ctx) }
-  return { kind: 'say', blocks: [say(LEARNING_IS_SKILL), { kind: 'card', card: { type: 'handover', to: 'skill' } }] }
+  return { kind: 'say', blocks: gapsAnswer(ctx) }
 }
 
-/** The person chose the Skill coach: it joins and answers with the gaps across their jobs. */
+/**
+ * A gap asked about from one job's fit read: that job's own first gap leads, then the gaps across every job, then the
+ * next step on the way in, so the conversation stays on the job (design review item 17). Elsewhere it is learnTurn.
+ * Old conversations that still hold a Hand-over card or a "Switch to the Skill coach" reply land here too.
+ */
 function toSkill(ctx: EngineContext): Turn {
-  if (ctx.coach === 'skill') return { kind: 'say', blocks: gapsAnswer(ctx) }
-  return { kind: 'switch', coach: 'skill', blocks: gapsAnswer({ ...ctx, coach: 'skill' }) }
+  const topic = ctx.conv?.topic
+  const id = topic?.kind === 'job' ? topic.targetId : undefined
+  const target = id ? ctx.targets?.get(id) : undefined
+  const fit = id ? ctx.fits?.get(id) : undefined
+  const gap = fit?.gaps.map((g) => target?.requirements.find((r) => r.id === g)?.text).find(Boolean)
+  if (!gap) return learnTurn(ctx)
+  return { kind: 'say', blocks: [say(thisJobGap(gap)), ...gapsAnswer(ctx), say(THEN_WAY_IN), replies(['draft-note'])] }
 }
 
 /** The person's own words in a message, without anything pasted. */
@@ -474,6 +486,7 @@ export const guidedEngine: CoachEngine = {
   },
 
   handover(choice, ctx) {
+    // Hand-overs return in 2.1. A Hand-over card stored in an older conversation still answers, from this coach.
     if (choice === 'switch') return toSkill(ctx)
     // Stay: a short answer in the Career coach's own words, so the person never hits a dead end.
     const targets = [...(ctx.targets?.values() ?? [])]

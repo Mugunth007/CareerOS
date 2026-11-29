@@ -140,46 +140,16 @@ const gapRows = (c: HTMLElement) =>
     .getAllByRole('listitem')
     .map((r) => r.textContent)
 
-describe('the hand-over', () => {
-  it('asks the Career coach what to learn, and Switch brings the Skill coach in to answer', async () => {
+describe('one coach in 2.0 (#201)', () => {
+  it('the Career coach answers what to learn itself, with the gaps across jobs and no hand-over', async () => {
     const { repo } = await boot('#/c/new')
     type('What should I learn first?')
-    const card = await waitFor(() => lastCard('Hand-over'))
-    expect(within(card).getByText('The Skill coach is best for this.')).toBeTruthy()
-    expect(within(log()).getByText(/Learning plans are the Skill coach’s job/)).toBeTruthy()
-    expect(cards('Gaps across jobs')).toHaveLength(0)
-
-    fireEvent.click(within(card).getByRole('button', { name: 'Switch to the Skill coach' }))
-    expect(await within(log()).findByText('Skill coach joined. It sees this conversation.')).toBeTruthy()
     await waitFor(() => lastCard('Gaps across jobs'))
-    // The pick is locked and stays readable; the composer now sends to the Skill coach.
-    const sw = within(lastCard('Hand-over')).getByRole('button', { name: 'Switch to the Skill coach' })
-    expect(sw.getAttribute('aria-pressed')).toBe('true')
-    expect(sw.getAttribute('aria-disabled')).toBe('true')
-    expect(screen.getByRole('button', { name: /Skill coach/, expanded: false })).toBeTruthy()
-    const conv = await stored(repo)
-    expect(conv?.coach).toBe('skill')
-    expect(conv?.messages.at(-1)).toMatchObject({ from: 'coach', coach: 'skill' })
-  })
-
-  it('Stay gets a short answer from the Career coach, with a way to switch later', async () => {
-    const { repo } = await boot('#/c/new')
-    type('what should i learn')
-    const card = await waitFor(() => lastCard('Hand-over'))
-    fireEvent.click(within(card).getByRole('button', { name: 'Stay with the Career coach' }))
-    expect(
-      await within(log()).findByText(`Short version: of what your saved jobs ask for, ${LEAD} comes up most often.`)
-    ).toBeTruthy()
-    expect(within(log()).queryByText('Skill coach joined. It sees this conversation.')).toBeNull()
+    expect(cards('Hand-over')).toHaveLength(0)
+    expect(within(log()).queryByText(/Skill coach joined/)).toBeNull()
     const conv = await stored(repo)
     expect(conv?.coach).toBe('career')
-    // "Switch to the Skill coach" is still there, so Stay is never a dead end.
-    const replies = within(log())
-      .getAllByRole('group')
-      .filter((g) => g.classList.contains('ui-replies'))
-      .at(-1) as HTMLElement
-    fireEvent.click(within(replies).getByRole('button', { name: 'Switch to the Skill coach' }))
-    expect(await within(log()).findByText('Skill coach joined. It sees this conversation.')).toBeTruthy()
+    expect(conv?.messages.at(-1)).toMatchObject({ from: 'coach', coach: 'career' })
   })
 
   it('an open question that is not about learning still gets the honest reply, with no hand-over', async () => {
@@ -189,14 +159,15 @@ describe('the hand-over', () => {
     expect(cards('Hand-over')).toHaveLength(0)
   })
 
-  it('"Ask the Skill coach about a gap" on a Fit read card switches at once: the person chose it', async () => {
+  it('"Plan for a gap" on a Fit read card leads with that job’s own gap, then the way in, from the same coach', async () => {
     await boot(`#/c/new?job=${acme.id}`)
     const fit = await waitFor(() => lastCard('Fit read'))
-    fireEvent.click(within(fit).getByRole('button', { name: 'Ask the Skill coach about a gap' }))
-    expect(await within(log()).findByText('Skill coach joined. It sees this conversation.')).toBeTruthy()
+    fireEvent.click(within(fit).getByRole('button', { name: 'Plan for a gap' }))
+    expect(await within(log()).findByText(/^For this job, the gap to start with is /)).toBeTruthy()
     await waitFor(() => lastCard('Gaps across jobs'))
-    expect(cards('Hand-over')).toHaveLength(0)
-    expect(screen.getByRole('button', { name: /Skill coach/, expanded: false })).toBeTruthy()
+    expect(within(log()).getByText(/The next step on this job is still to find a way in\./)).toBeTruthy()
+    expect(within(log()).queryByText(/Skill coach joined/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Skill coach/, expanded: false })).toBeNull()
   })
 })
 
