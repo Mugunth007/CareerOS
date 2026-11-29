@@ -491,10 +491,9 @@ export function createProfileStore(
         if (!had) return null
         const f = cleanContact(fields)
         if (!f) return CONTACT_NEEDS
-        // Role and how-you-know-them are the person's to clear: what they left empty is dropped.
-        const { role: _r, how: _h, ...rest } = had
-        void _r
-        void _h
+        // Role, how-you-know-them and the private note are the person's to clear: what they left empty is dropped.
+        const { role: _r, how: _h, note: _n, quote: _q, ...rest } = had
+        void [_r, _h, _n, _q]
         return (await write(() => repo.contacts.put({ ...rest, ...f, updatedAt: new Date().toISOString() })))
           ? null
           : SAVE_FAILED

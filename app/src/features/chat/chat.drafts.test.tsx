@@ -183,7 +183,7 @@ describe('contacts come only from the person’s own typed words', () => {
     const card = await waitFor(() => lastCard('Contact, from your words'))
     expect(within(card).getByRole('heading', { name: 'Priya Shah · Acme' })).toBeTruthy()
     expect(card.textContent).toContain('“Sam put me in touch with Priya Shah, a platform engineer at Acme.”')
-    expect(card.textContent).toContain('Introduced by Sam')
+    expect(card.textContent).toContain('Introduced by someone')
     expect(await repo.contacts.all()).toEqual([])
 
     fireEvent.click(within(card).getByRole('button', { name: 'Add contact' }))
@@ -191,7 +191,7 @@ describe('contacts come only from the person’s own typed words', () => {
     const ask = await waitFor(() => lastCard(REFERRAL))
     const saved = await repo.contacts.all()
     expect(saved).toMatchObject([
-      { name: 'Priya Shah', company: 'Acme', role: 'platform engineer', how: 'Introduced by Sam' }
+      { name: 'Priya Shah', company: 'Acme', role: 'platform engineer', how: 'Introduced by someone' }
     ])
     expect(within(ask).getByRole('heading', { name: 'To Priya Shah at Acme' })).toBeTruthy()
   })

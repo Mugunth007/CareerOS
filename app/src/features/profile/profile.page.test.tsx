@@ -248,7 +248,8 @@ describe('contacts (#166)', () => {
     const contacts = await screen.findByRole('region', { name: 'Contacts' })
     expect(within(contacts).getByText('Priya Shah · Acme')).toBeTruthy()
     expect(within(contacts).getByText('Introduced by Sam')).toBeTruthy()
-    expect(within(contacts).getByText(`“${priya.quote}”`)).toBeTruthy()
+    // The sentence a contact came from isn't shown or kept any more (#213); the private note is.
+    expect(within(contacts).queryByText(`“${priya.quote}”`)).toBeNull()
     fireEvent.click(within(contacts).getByRole('button', { name: 'Edit Priya Shah' }))
     await waitFor(() => expect(document.activeElement).toBe(within(contacts).getByLabelText('Name')))
     fireEvent.change(within(contacts).getByLabelText('Company'), { target: { value: '' } })
@@ -259,8 +260,9 @@ describe('contacts (#166)', () => {
     fireEvent.click(within(contacts).getByRole('button', { name: 'Save' }))
     expect(await within(contacts).findByText('Priya Shah · Acme Corp')).toBeTruthy()
     const saved = await repo.contacts.get('contact_1')
-    expect(saved).toMatchObject({ company: 'Acme Corp', quote: priya.quote, role: 'platform engineer' })
+    expect(saved).toMatchObject({ company: 'Acme Corp', role: 'platform engineer' })
     expect(saved).not.toHaveProperty('how')
+    expect(saved).not.toHaveProperty('quote')
     await waitFor(() =>
       expect(document.activeElement).toBe(within(contacts).getByRole('button', { name: 'Edit Priya Shah' }))
     )
