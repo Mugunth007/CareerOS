@@ -227,9 +227,7 @@ export const CHECKS_EXPLAINED =
 export const UNCONFIRMED_NOTE =
   'Facts that still need your OK can back what a coach says here, and are marked that way. Confirm them on Profile or from a chip.'
 export const leftOut = (n: number) =>
-  n === 1
-    ? 'I kept this to what your facts show'
-    : `I left out ${n} sentences, to keep to what your facts show`
+  n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
 /** Why a sentence was left out: the rule it failed, never the sentence. */
 export const RULE_WORDS: Record<LineProblem, string> = {
   'no-basis': "It didn't rest on any of your facts.",
@@ -570,9 +568,7 @@ export const waitsOnYou = (n: number) =>
 export const NO_FILLER = 'No filler phrases'
 export const HAS_FILLER = 'Has a filler phrase that reads as written by a machine'
 export const leftOutDraft = (n: number) =>
-  n === 1
-    ? 'I kept this to what your facts show'
-    : `I left out ${n} sentences, to keep to what your facts show`
+  n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
 export const EDIT_HOLDS = 'Your edit adds nothing your facts don’t show'
 /** Why the person's edit doesn't hold against the facts the draft rests on. */
 export const EDIT_FAILS: Partial<Record<LineProblem, string>> = {
