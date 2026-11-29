@@ -58,7 +58,7 @@
   margin: var(--space-1);
 }
 .menu .menu-label {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -70,5 +70,12 @@
   .menu {
     min-width: 200px;
     max-width: calc(100vw - 32px);
+  }
+}
+
+/* Touch screens: every menu item is a full 44px target. */
+@media (pointer: coarse) {
+  .menu button {
+    min-height: var(--target);
   }
 }
