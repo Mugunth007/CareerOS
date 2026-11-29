@@ -178,7 +178,7 @@
   padding: var(--space-6) var(--space-4);
   border-radius: var(--r-xl);
   background: var(--bg);
-  border: 1px dashed var(--rule-strong);
+  border: 1px solid var(--rule-strong);
 }
 .gallery-composer {
   display: grid;

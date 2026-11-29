@@ -1,5 +1,7 @@
 // Fails on a raw colour (hex, rgb(), rgba(), hsl(), hsla(), or a %23-encoded hex in a data URL) in any
 // src/**/*.css other than ui/tokens.css. Colours belong in tokens.css; use var(--token) everywhere else.
+// It also fails on a dashed border or outline in any colour but --attention-ink: dashed means only
+// "a fact that needs your OK" (docs/design/SYSTEM.md, #191).
 // Usage: node scripts/check-css.mjs
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -40,10 +42,12 @@ for (const file of files.sort()) {
       if (ALLOWED.has(key)) used.add(key)
       else problems.push(`${rel}:${i + 1}: raw colour ${value}; use a token from ${TOKENS}`)
     }
+    if (/\bdashed\b/.test(line) && !line.includes('var(--attention-ink)'))
+      problems.push(`${rel}:${i + 1}: dashed is only for facts that need the person's OK (var(--attention-ink))`)
   })
 }
 for (const key of ALLOWED) if (!used.has(key)) problems.push(`allowlist entry no longer matches anything: ${key}`)
 
 for (const p of problems) console.log(p)
-console.log(`${problems.length} raw colour problem(s)`)
+console.log(`${problems.length} CSS problem(s)`)
 if (problems.length) process.exit(1)

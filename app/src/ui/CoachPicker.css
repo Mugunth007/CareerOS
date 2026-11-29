@@ -95,7 +95,7 @@
 .ui-picker-initial.plain {
   background: transparent;
   color: var(--text-2);
-  border: 1px dashed var(--control);
+  border: 1px solid var(--control);
 }
 .ui-picker-text {
   display: grid;

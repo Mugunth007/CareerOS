@@ -96,7 +96,8 @@
 
 /* ───────── a file dragged over the conversation */
 .chat.is-dropping .chat-log {
-  outline: 2px dashed var(--accent);
+  outline: 2px solid var(--accent);
+  background: var(--accent-wash);
   outline-offset: -8px;
   border-radius: var(--r-lg);
 }
