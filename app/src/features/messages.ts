@@ -182,5 +182,8 @@ export const SUPPORT_LINES = [
   'Elsewhere, findahelpline.com lists free, confidential lines by country.',
   'If you are in danger right now, call your local emergency number.'
 ]
+/** The private note on a contact (PRD 11.1, decision C), the same words in a conversation and on Profile. */
+export const PRIVATE_NOTE = 'Private note'
+export const NEVER_TO_CLAUDE = 'Never sent to Claude, and never put in a draft.'
 /** What "Show checks" is called, in a conversation's header and in Settings. */
 export const SHOW_CHECKS = 'Show checks'

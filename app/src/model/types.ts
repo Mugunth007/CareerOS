@@ -398,10 +398,12 @@ export interface Contact {
   company: string
   /** Their role, as the person put it. */
   role?: string
-  /** How the person knows them ("Introduced by Sam"). */
+  /** How the person knows them, from a fixed list (HOW_KNOWN); older contacts may hold their own words. */
   how?: string
-  /** The person's own words the contact came from. */
-  quote: string
+  /** The person's private note: never sent to Claude, never in a draft (PRD 11.1, decision C). */
+  note?: string
+  /** The sentence a contact came from, kept by contacts from before 2.1. New contacts don't keep it (#213). */
+  quote?: string
   addedAt: string
   updatedAt: string
 }

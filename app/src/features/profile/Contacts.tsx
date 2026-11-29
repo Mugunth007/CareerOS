@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import type { ContactFields } from '../../domain/contacts'
 import type { Contact, Id } from '../../model/types'
-import { Button, Card, Field, Row, Rows, focusSoon, useToast } from '../../ui'
+import { Button, Card, Field, Row, Rows, Select, TextArea, focusSoon, useToast } from '../../ui'
+import { HOW_KNOWN } from '../../domain/contacts'
+import { NEVER_TO_CLAUDE, PRIVATE_NOTE } from '../messages'
 import {
   CANCEL,
   CONTACTS,
@@ -19,7 +21,6 @@ import {
   contactRemoved,
   contactTitle,
   editContactLabel,
-  quoted,
   removeContactLabel
 } from './copy'
 
@@ -49,7 +50,8 @@ function ContactForm({
       <Field label={CONTACT_NAME} value={f.name} onChange={set('name')} />
       <Field label={CONTACT_COMPANY} value={f.company} onChange={set('company')} />
       <Field label={CONTACT_ROLE} value={f.role ?? ''} onChange={set('role')} />
-      <Field label={CONTACT_HOW} value={f.how ?? ''} onChange={set('how')} />
+      <Select label={CONTACT_HOW} value={f.how ?? ''} options={[...HOW_KNOWN]} onChange={set('how')} />
+      <TextArea label={PRIVATE_NOTE} hint={NEVER_TO_CLAUDE} minRows={2} value={f.note ?? ''} onChange={set('note')} />
       {problem && (
         <p className="hint" role="alert">
           {problem}
@@ -144,7 +146,11 @@ export function Contacts({
               >
                 {c.role && <span className="profile-contact-line">{c.role}</span>}
                 {c.how && <span className="profile-contact-line">{c.how}</span>}
-                <q className="profile-contact-quote">{quoted(c.quote)}</q>
+                {c.note && (
+                  <span className="profile-contact-line">
+                    {PRIVATE_NOTE}: {c.note}
+                  </span>
+                )}
                 {editing === c.id && (
                   <ContactForm
                     start={c}

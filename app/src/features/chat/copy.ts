@@ -708,7 +708,6 @@ export const EDIT_FAILS_OTHER = 'Your edit says something the facts this draft r
 
 // The Contact card
 export const CONTACT_KIND = 'Contact, from your words'
-export const introducedBy = (name: string) => `Introduced by ${name}`
 export const CONTACT_SAVED_KIND = 'Contact'
 export const contactTitle = (name: string, company: string) => `${name} · ${company}`
 export const CONTACT_FIELDS = 'About this contact'

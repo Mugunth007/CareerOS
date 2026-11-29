@@ -9,7 +9,7 @@ describe('a contact from the person’s own words', () => {
       name: 'Priya Shah',
       company: 'Acme',
       role: 'platform engineer',
-      how: 'Introduced by Sam',
+      how: 'Introduced by someone',
       quote: 'Sam put me in touch with Priya Shah, a platform engineer at Acme.'
     })
   })
@@ -28,7 +28,7 @@ describe('a contact from the person’s own words', () => {
     expect(proposeContact('Lee introduced me to Mo at 3M')).toMatchObject({
       name: 'Mo',
       company: '3M',
-      how: 'Introduced by Lee'
+      how: 'Introduced by someone'
     })
   })
 

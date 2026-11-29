@@ -948,11 +948,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!f) return CONTACT_NEEDS
         if ((await repo.contacts.all()).length >= MAX_CONTACTS) return TOO_MANY_CONTACTS
         const at = now()
-        const contact: Contact = { id: newId('contact'), ...f, quote: block.card.quote, addedAt: at, updatedAt: at }
+        // The sentence it came from stays in the conversation, not on the contact; the private note goes only here.
+        const contact: Contact = { id: newId('contact'), ...f, addedAt: at, updatedAt: at }
+        const { note: _private, ...shown } = f
+        void _private
         if (!(await runSave(ctx, () => repo.contacts.put(contact)))) return null
         set({ contacts: [...get().contacts, contact] })
         await changeCard(messageId, (b) =>
-          b.card.type === 'contact' ? { kind: 'card', card: { ...b.card, ...f, contactId: contact.id } } : null
+          b.card.type === 'contact' ? { kind: 'card', card: { ...b.card, ...shown, contactId: contact.id } } : null
         )
         // In the job's own conversation, a contact at its company is the first way in: the referral ask follows.
         const topic = get().conv?.topic
@@ -967,9 +970,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!had) return null
         const f = cleanContact(fields)
         if (!f) return CONTACT_NEEDS
-        const { role: _r, how: _h, ...rest } = had
-        void _r
-        void _h
+        // Role, how-you-know-them and the private note are the person's to clear: what they left empty is dropped.
+        const { role: _r, how: _h, note: _n, quote: _q, ...rest } = had
+        void [_r, _h, _n, _q]
         const next: Contact = { ...rest, ...f, updatedAt: now() }
         if (await runSave(ctx, () => repo.contacts.put(next)))
           set({ contacts: get().contacts.map((c) => (c.id === cid ? next : c)) })

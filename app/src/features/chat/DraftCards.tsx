@@ -11,10 +11,13 @@ import {
   Row,
   Rows,
   RuleList,
+  Select,
   Tag,
   TextArea,
   focusSoon
 } from '../../ui'
+import { HOW_KNOWN } from '../../domain/contacts'
+import { NEVER_TO_CLAUDE, PRIVATE_NOTE } from '../messages'
 import { appliedOn } from '../../domain/followUp'
 import { labelOf } from '../../domain/labels'
 import { titleOf } from '../../domain/targets'
@@ -474,7 +477,8 @@ function ContactForm({
       <Field label={NAME_LABEL} value={f.name} onChange={set('name')} />
       <Field label={COMPANY_LABEL} value={f.company} onChange={set('company')} />
       <Field label={ROLE_LABEL} value={f.role ?? ''} onChange={set('role')} />
-      <Field label={HOW_LABEL} value={f.how ?? ''} onChange={set('how')} />
+      <Select label={HOW_LABEL} value={f.how ?? ''} options={[...HOW_KNOWN]} onChange={set('how')} />
+      <TextArea label={PRIVATE_NOTE} hint={NEVER_TO_CLAUDE} minRows={2} value={f.note ?? ''} onChange={set('note')} />
       {problem && (
         <p className="chat-meta" role="alert">
           {problem}

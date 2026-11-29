@@ -197,7 +197,6 @@ export const REMOVE = 'Remove'
 export const editContactLabel = (name: string) => `Edit ${name}`
 export const removeContactLabel = (name: string) => `Remove ${name} from your contacts`
 export const contactRemoved = (name: string) => `Removed ${name} from your contacts`
-export const quoted = (q: string) => `“${q}”`
 
 // AddSource
 export const ADD_RESUME_FILE = 'Add a resume file'

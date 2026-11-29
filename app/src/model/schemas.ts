@@ -181,7 +181,8 @@ const contactFields = {
   name: z.string().min(1).max(CONTACT_LIMITS.name),
   company: z.string().min(1).max(CONTACT_LIMITS.company),
   role: z.string().max(CONTACT_LIMITS.role).optional(),
-  how: z.string().max(CONTACT_LIMITS.how).optional()
+  how: z.string().max(CONTACT_LIMITS.how).optional(),
+  note: z.string().max(CONTACT_LIMITS.note).optional()
 }
 const CareerBreakSchema = z.object({
   id: str,
@@ -198,7 +199,7 @@ const CareerBreakSchema = z.object({
 const ContactSchema = z.object({
   id: str,
   ...contactFields,
-  quote: z.string().max(MAX_OWN_WORDS),
+  quote: z.string().max(MAX_OWN_WORDS).optional(),
   addedAt: str,
   updatedAt: str
 })

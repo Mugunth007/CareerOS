@@ -7,7 +7,26 @@ export interface ContactFields {
   company: string
   role?: string
   how?: string
+  /** Private: never sent to Claude. */
+  note?: string
 }
+
+/** How the person knows a contact: a fixed list (PRD 11.1). The words are stored, so older free text still shows. */
+export const HOW_KNOWN = [
+  'Worked together',
+  'Studied together',
+  'Friend or family',
+  'Met at an event',
+  'Introduced by someone',
+  'Online only',
+  'Other'
+] as const
+
+/**
+ * All a coach is ever given about a contact: its id and company (D4, decision C). Code puts the name into a finished
+ * draft; the name, role, how and the private note never reach Claude.
+ */
+export const coachSees = (c: Contact): { id: string; company: string } => ({ id: c.id, company: c.company })
 
 /** The fields, trimmed and within their limits; null without a name and a company. */
 export function cleanContact(f: ContactFields): ContactFields | null {
@@ -17,7 +36,8 @@ export function cleanContact(f: ContactFields): ContactFields | null {
   if (!name || !company) return null
   const role = cut(f.role, CONTACT_LIMITS.role)
   const how = cut(f.how, CONTACT_LIMITS.how)
-  return { name, company, ...(role ? { role } : {}), ...(how ? { how } : {}) }
+  const note = (f.note ?? '').trim().slice(0, CONTACT_LIMITS.note)
+  return { name, company, ...(role ? { role } : {}), ...(how ? { how } : {}), ...(note ? { note } : {}) }
 }
 
 const norm = (s: string) =>

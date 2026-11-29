@@ -1,5 +1,5 @@
 import { CONTACT_LIMITS } from '../../runtime/limits'
-import { introducedBy } from './copy'
+import { HOW_KNOWN } from '../../domain/contacts'
 
 // Contacts come only from the person's own typed words (PRD 9.3, 11.1): code reads a few plain ways of naming someone,
 // and proposes a Contact card that quotes those words. Nothing is read from a paste, a page or LinkedIn, and nothing is
@@ -76,7 +76,8 @@ export function proposeContact(words: string): ProposedContact | null {
     if (NOT_NAMES.has(firstWord) || (intro && NOT_NAMES.has(intro.split(' ')[0]))) continue
     const c = tidy(company)
     if (!c) continue
-    const how = intro ? introducedBy(intro) : undefined
+    // Introduced by someone is one of the fixed answers; who introduced them isn't kept (PRD 11.1).
+    const how = intro ? HOW_KNOWN[4] : undefined
     return {
       name: cut(tidy(name), CONTACT_LIMITS.name),
       company: cut(c, CONTACT_LIMITS.company),
