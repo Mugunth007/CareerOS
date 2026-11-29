@@ -285,6 +285,7 @@ export function ChatScreen({
     onLeaveOut: (mid, k) => void s.leaveOut(mid, k),
     onEditDraft: (mid, text) => void s.editDraft(mid, text),
     onAnswerDraft: (mid, field, v) => void s.answerDraft(mid, field, v),
+    onDraftCopied: (mid) => void s.draftCopied(mid),
     onFlagNote: (mid, k, text) => void s.saveFlagNote(mid, k, text),
     onPanel: (t, body) => canvas?.open({ kind: 'panel', title: t, body })
   }

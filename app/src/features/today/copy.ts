@@ -6,19 +6,18 @@ export const readFitFor = (role: string, company: string) => `Read the fit for $
 export const writeFor = (company: string) => `Write your resume for ${company}`
 export const stepAt = (step: string, company: string) => `${step} · ${company}`
 
-// Steps a job's status gives, from its dates. `ago` and `inDays` say a count of days in words.
-const ago = (n: number) => (n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`)
-const inDays = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`)
+// Steps a job's status gives, from its dates. No day counts (PRD 6.8, #210): only "today" and "tomorrow" are named.
+const soon = (n: number) => (n === 0 ? ': it’s today' : n === 1 ? ': it’s tomorrow' : '')
 type Meeting = 'screen' | 'interview'
 const MEETING: Record<Meeting, string> = { screen: 'recruiter screen', interview: 'interview' }
-export const followUp = (company: string, days: number) => `Follow up with ${company}: applied ${ago(days)}`
+export const followUp = (company: string, _days: number) => `Follow up with ${company} if you haven't heard back`
 export const followUpDue = (company: string) => `Follow up with ${company}: it's the day you set`
 export const followUpUndated = (company: string) => `Follow up with ${company} if you haven't heard back`
 export const prepare = (m: Meeting, company: string) => `Prepare for your ${MEETING[m]} at ${company}`
 export const prepareIn = (m: Meeting, company: string, days: number) =>
-  `Prepare for your ${MEETING[m]} at ${company}: ${inDays(days)}`
-export const followUpAfterMeeting = (m: Meeting, company: string, days: number) =>
-  `Follow up with ${company}: your ${MEETING[m]} was ${ago(days)}`
+  `Prepare for your ${MEETING[m]} at ${company}${soon(days)}`
+export const followUpAfterMeeting = (m: Meeting, company: string, _days: number) =>
+  `Follow up with ${company} after your ${MEETING[m]}`
 export const decideUndated = (company: string) =>
   `Decide on the offer from ${company}, and ask when they need your answer`
 export const decideBy = (company: string, days: number) =>
@@ -26,17 +25,17 @@ export const decideBy = (company: string, days: number) =>
     ? `Decide on the offer from ${company} today`
     : days === 1
       ? `Decide on the offer from ${company} by tomorrow`
-      : `Decide on the offer from ${company}: ${days} days left`
+      : `Decide on the offer from ${company} by the date they gave`
 export const decideLate = (company: string) => `Check in with ${company} about the offer: the decide-by date has passed`
-export const afterNo = (company: string) => `${company} said no this time. If you'd like, ask them for feedback`
+export const afterNo = (company: string) => `${company} said no this time.`
 
 export const TODAY = 'Today'
 export const LEDE = 'What is waiting for you, from your jobs, your plans and your facts. Take it one thing at a time.'
 // The sections, in the order they are shown.
-export const DUE = "What's due"
+export const DUE = 'Coming up'
 export const DRAFT_FOLLOW_UP = 'Draft the follow-up'
 export const draftFollowUpFor = (title: string) => `Draft the follow-up for ${title}`
-export const QUESTIONS = 'Questions waiting'
+export const QUESTIONS = 'Only you can answer these'
 export const QUESTIONS_HINT = 'Only you can answer these. Each answer carries over to other jobs that ask the same.'
 export const ANSWER = 'Answer'
 export const answerFor = (title: string) => `Answer the questions for ${title}`
@@ -46,11 +45,35 @@ export const inConversation = (title: string) => `From the conversation ${title}
 export const fromDeleted = (title: string) => `From the conversation ${title}, which you deleted`
 export const OPEN_CONVERSATION = 'Open the conversation'
 export const openConversation = (plan: string) => `Open the conversation with ${plan}`
-export const FACTS = 'Facts waiting for you'
+export const FACTS = 'Facts to look at when you can'
 export const factsWaiting = (n: number) =>
   n === 1 ? '1 fact is waiting for you to confirm it.' : `${n} facts are waiting for you to confirm them.`
 export const OPEN_PROFILE = 'Open Profile'
-export const NEXT_STEPS = 'Next steps on your jobs'
+export const NEXT_STEPS = 'Your jobs'
+export const JOBS_LIST = 'Your jobs, with their verdict and one next step'
+export const NOT_READ = 'Not read yet'
+export const CLOSED = 'Closed'
+// Done so far (PRD 12.2, design decision 8): local counts, shown only above zero, no streaks, and they can be hidden.
+export const DONE_SO_FAR = 'Done so far'
+export const DONE_HINT = 'Counted here only. Nothing leaves your account.'
+export const HIDE_DONE = 'Hide this'
+export const SHOW_DONE = 'Show what you’ve done'
+export const doneCount = {
+  confirmed: (n: number) => (n === 1 ? '1 fact confirmed' : `${n} facts confirmed`),
+  read: (n: number) => (n === 1 ? '1 job read' : `${n} jobs read`),
+  copied: (n: number) => (n === 1 ? '1 draft copied' : `${n} drafts copied`),
+  steps: (n: number) => (n === 1 ? '1 plan step done' : `${n} plan steps done`),
+  applied: (n: number) => (n === 1 ? 'Applied to 1 job' : `Applied to ${n} jobs`),
+  replied: (n: number) => (n === 1 ? '1 reply' : `${n} replies`),
+  screens: (n: number) => (n === 1 ? '1 screen booked' : `${n} screens booked`)
+}
+export const RUNWAY = 'Runway (optional)'
+export const RUNWAY_HINT = 'The month your money plan runs to, as YYYY-MM. It is only shown back to you.'
+export const runwayTo = (m: string) => `You planned for this search to run to ${m}.`
+export const SAVE_RUNWAY = 'Save'
+export const RUNWAY_BAD = 'Write the month as YYYY-MM.'
+export const copiedFollowUp = (company: string) =>
+  `Follow up on the note you sent about ${company}, if you haven't heard back`
 export const NOTHING_NEEDED = 'Nothing needs you right now.'
 export const NO_JOBS = "Add a job you're aiming for"
 export const ADD_A_JOB = 'Add a job'

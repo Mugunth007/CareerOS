@@ -1,4 +1,5 @@
 import { savedAgain, wasDeleted } from '../../domain/conversations'
+import { localDay } from '../../domain/days'
 import { createStore } from 'zustand/vanilla'
 import { AiError, aiNotice } from '../../ai/errors'
 import { jobVerdict, openQuestions, type DealBreakerCheck } from '../../domain/dealBreakers'
@@ -178,6 +179,8 @@ export interface ChatState extends AsyncSlice {
   editDraft(messageId: Id, text: string | null): Promise<void>
   /** What only the person can say on a follow-up: the day they applied, or one new thing in their words. */
   answerDraft(messageId: Id, field: 'appliedOn' | 'newThing', value: string): Promise<void>
+  /** The person copied a draft: the day is kept, so Today can offer a follow-up later (#210). */
+  draftCopied(messageId: Id): Promise<void>
   /** The person's own explanation of a flag, or null to remove it. */
   saveFlagNote(messageId: Id, key: string, text: string | null): Promise<void>
   stop(): void
@@ -1011,6 +1014,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             .slice(0, CONTACT_LIMITS.edit)
           return { kind: 'card', card: t ? { ...rest, edited: t } : rest }
         }),
+      draftCopied: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'draft' && !b.card.copiedOn
+            ? { kind: 'card', card: { ...b.card, copiedOn: localDay(new Date()) } }
+            : null
+        ),
       answerDraft: (messageId, field, value) =>
         changeCard(messageId, (b) => {
           if (b.card.type !== 'draft') return null

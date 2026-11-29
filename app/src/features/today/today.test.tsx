@@ -1,5 +1,5 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import { createRepo } from '../../model/repo'
 import type { Target } from '../../model/types'
 import { localRuntime } from '../../runtime/local'
@@ -50,14 +50,20 @@ it('has the heading Today and lists each action as a link to where it happens', 
   expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeTruthy()
   const facts = await screen.findByRole('link', { name: 'Confirm 1 fact your resume for Globex relies on' })
   expect(facts.getAttribute('href')).toBe('#/profile')
-  expect(screen.getByRole('link', { name: 'Send the note · Globex' }).getAttribute('href')).toBe('#/targets/b')
-  expect(screen.getByRole('link', { name: 'Read the fit for Product lead at Acme' }).getAttribute('href')).toBe(
-    '#/targets/a'
-  )
+  // A plain list: each job links to its screen, with its verdict and its one next step (#210).
+  const jobs = within(screen.getByRole('list', { name: 'Your jobs, with their verdict and one next step' }))
+  expect(jobs.getByText('Send the note · Globex')).toBeTruthy()
+  expect(jobs.getByText('Read the fit for Product lead at Acme')).toBeTruthy()
+  expect(
+    jobs
+      .getAllByRole('link')
+      .map((l) => l.getAttribute('href'))
+      .sort()
+  ).toEqual(['#/targets/a', '#/targets/b'])
   // Each kind of step is in its own section now: the fact first, then the two job steps.
   const items = (name: string) => within(screen.getByRole('region', { name })).getAllByRole('listitem')
-  expect(items('Facts waiting for you')).toHaveLength(1)
-  expect(items('Next steps on your jobs')).toHaveLength(2)
+  expect(items('Facts to look at when you can')).toHaveLength(1)
+  expect(items('Your jobs')).toHaveLength(2)
 })
 
 it('says nothing needs you when there are jobs and no actions', async () => {
@@ -73,7 +79,7 @@ it('points to adding a job when there are none', async () => {
 
 it('never shows a count as a score', async () => {
   await open([target('a'), target('b'), target('c')])
-  await screen.findByRole('list')
+  await screen.findAllByRole('list')
   expect(document.body.textContent).not.toMatch(/\d+\s*(%|of \d+|\/ ?\d+)/)
 })
 
@@ -81,7 +87,7 @@ it('follows up from the stored dates, counting days from the person’s today', 
   const repo = createRepo(localRuntime().store)
   await repo.targets.put(target('a', { status: 'Applied', statusSince: '2026-11-18', requirements: [] }))
   render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 23, 30)} />)
-  const link = await screen.findByRole('link', { name: 'Follow up with Acme: applied 8 days ago' })
+  const link = await screen.findByRole('link', { name: "Follow up with Acme if you haven't heard back" })
   expect(link.getAttribute('href')).toBe('#/targets/a')
 })
 
@@ -90,6 +96,78 @@ it('keeps an Offer on Today with its deadline, and drops an accepted job', async
   await repo.targets.put(target('a', { status: 'Offer', dueOn: '2026-11-29' }))
   await repo.targets.put(target('b', { status: 'Accepted', company: 'Globex' }))
   render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
-  expect(await screen.findByRole('link', { name: 'Decide on the offer from Acme: 3 days left' })).toBeTruthy()
-  expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1)
+  expect(await screen.findByRole('link', { name: 'Decide on the offer from Acme by the date they gave' })).toBeTruthy()
+  expect(within(screen.getByRole('list', { name: 'Coming up' })).getAllByRole('listitem')).toHaveLength(1)
+})
+
+describe('calm Today (#210)', () => {
+  it('shows a no as a quiet line, never a task', async () => {
+    const repo = createRepo(localRuntime().store)
+    await repo.targets.put(target('a', { status: 'Rejected', statusSince: '2026-11-25' }))
+    await repo.targets.put(target('b', { company: 'Globex' }))
+    render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
+    const line = await screen.findByText('Acme said no this time.')
+    expect(line.closest('li')).toBeNull()
+    expect(line.className).toBe('hint')
+  })
+
+  it('counts what was done only above zero, with no streak, and can hide it', async () => {
+    const repo = createRepo(localRuntime().store)
+    await repo.targets.put(target('a', { status: 'Recruiter screen' }))
+    render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
+    const done = await screen.findByRole('region', { name: 'Done so far' })
+    expect(
+      within(done)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+    ).toEqual(['Applied to 1 job', '1 reply', '1 screen booked'])
+    expect(done.textContent).not.toMatch(/streak|in a row/i)
+    fireEvent.click(within(done).getByRole('button', { name: 'Hide this' }))
+    expect(await screen.findByRole('button', { name: 'Show what you’ve done' })).toBeTruthy()
+    expect((await repo.prefs()).hideDone).toBe(true)
+  })
+
+  it('keeps an optional runway month, and refuses one not written as YYYY-MM', async () => {
+    const repo = createRepo(localRuntime().store)
+    await repo.targets.put(target('a'))
+    render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
+    const done = await screen.findByRole('region', { name: 'Done so far' })
+    fireEvent.change(within(done).getByLabelText('Runway (optional)'), { target: { value: 'March' } })
+    fireEvent.click(within(done).getByRole('button', { name: 'Save' }))
+    expect(await within(done).findByText('Write the month as YYYY-MM.')).toBeTruthy()
+    fireEvent.change(within(done).getByLabelText('Runway (optional)'), { target: { value: '2027-03' } })
+    fireEvent.click(within(done).getByRole('button', { name: 'Save' }))
+    expect(await within(done).findByText('You planned for this search to run to 2027-03.')).toBeTruthy()
+  })
+})
+
+it('offers a follow-up for a note copied five or more days ago, while the job is still to apply for (#210)', async () => {
+  const repo = createRepo(localRuntime().store)
+  await repo.targets.put(target('a'))
+  const card = {
+    type: 'draft' as const,
+    kind: 'who' as const,
+    targetId: 'a',
+    facts: [],
+    leftOut: [],
+    copiedOn: '2026-11-18'
+  }
+  await repo.chats.save({
+    id: 'c1',
+    title: 'Acme',
+    titleBy: 'app',
+    topic: { kind: 'job', targetId: 'a' },
+    coach: 'career',
+    createdAt: '2026-11-18T00:00:00.000Z',
+    updatedAt: '2026-11-18T00:00:00.000Z',
+    messages: [
+      { id: 'm1', at: '2026-11-18T00:00:00.000Z', from: 'coach', coach: 'career', blocks: [{ kind: 'card', card }] }
+    ]
+  })
+  render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
+  const link = await screen.findByRole('link', {
+    name: "Follow up on the note you sent about Acme, if you haven't heard back"
+  })
+  expect(link.getAttribute('href')).toBe('#/c/c1')
+  expect(within(screen.getByRole('region', { name: 'Done so far' })).getByText('1 draft copied')).toBeTruthy()
 })
