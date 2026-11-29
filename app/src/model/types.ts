@@ -277,6 +277,8 @@ export type ReplyId =
   | 'where-australia'
   | 'where-elsewhere'
   | 'add-break'
+  /** Under a distress reply: the support lines, one press away (PRD 9.6). */
+  | 'show-lines'
   | 'see-sample'
   | 'just-ask'
   // The job conversation (docs/specs/chat.md): several links at once, and the fit read's actions not built yet.

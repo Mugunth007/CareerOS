@@ -1,4 +1,5 @@
 import { BROWSER_UNAVAILABLE, SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
+import { ENGLISH_PHRASES } from '../messages'
 
 // Every user-facing string the settings screen shows.
 
@@ -77,6 +78,7 @@ export const CONVERSATIONS_NOT_DELETED =
 export const SUPPORT = 'Support'
 export const SUPPORT_LEAD = SUPPORT_TITLE
 export const SUPPORT_RESOURCES = SUPPORT_LINES
+export const SUPPORT_ENGLISH_ONLY = ENGLISH_PHRASES
 
 export const ABOUT_COACHES = 'About the coaches'
 export const COACHES_ARE_CLAUDE =

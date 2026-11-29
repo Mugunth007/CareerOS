@@ -177,11 +177,18 @@ export function dealBreakerQuestion(
 }
 /** The support lines (PRD 9.6): fixed words, never Claude's. On the wellbeing card in a conversation and in Settings. */
 export const SUPPORT_TITLE = 'You can talk to someone now'
+/** Emergency line first, then five countries, then everywhere else (design decision 7). Re-check before each release. */
 export const SUPPORT_LINES = [
-  'In the US, call or text 988, the Suicide & Crisis Lifeline, at any hour.',
-  'Elsewhere, findahelpline.com lists free, confidential lines by country.',
-  'If you are in danger right now, call your local emergency number.'
+  'In danger right now? Call your local emergency number.',
+  'US and Canada: call or text 988, at any hour.',
+  'UK and Ireland: call Samaritans on 116 123, free, at any hour.',
+  'Australia: call Lifeline on 13 11 14, at any hour.',
+  'India: call Tele-MANAS on 14416, free, at any hour.',
+  'Everywhere else: findahelpline.com lists free, confidential lines by country.'
 ]
+/** The phrase lists that bring up these lines are English only (PRD 9.6). */
+export const ENGLISH_PHRASES =
+  'CareerOS notices words of crisis or distress only in English. The lines are here whenever you need them.'
 /** The private note on a contact (PRD 11.1, decision C), the same words in a conversation and on Profile. */
 export const PRIVATE_NOTE = 'Private note'
 export const NEVER_TO_CLAUDE = 'Never sent to Claude, and never put in a draft.'
