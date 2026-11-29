@@ -77,7 +77,7 @@ import {
   contactSaved,
   reading
 } from './copy'
-import type { ContactFields } from './actions'
+import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany } from './drafts'
 import {
   START_ID,
@@ -178,17 +178,6 @@ export interface ChatState extends AsyncSlice {
   welcome(): Block[]
   /** The starter prompts for a conversation that has none yet. */
   suggestions(): ReplyId[]
-}
-
-/** The fields, trimmed and within their limits; null without a name and a company. */
-function cleanContact(f: ContactFields): ContactFields | null {
-  const cut = (v: string | undefined, n: number) => (v ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
-  const name = cut(f.name, CONTACT_LIMITS.name)
-  const company = cut(f.company, CONTACT_LIMITS.company)
-  if (!name || !company) return null
-  const role = cut(f.role, CONTACT_LIMITS.role)
-  const how = cut(f.how, CONTACT_LIMITS.how)
-  return { name, company, ...(role ? { role } : {}), ...(how ? { how } : {}) }
 }
 
 export interface ChatOptions {

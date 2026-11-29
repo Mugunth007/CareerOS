@@ -3,7 +3,8 @@ import { AiError, aiNotice } from '../../ai/errors'
 import { addSourceAndRead, applyDrafts } from '../../ai/tasks/readResume'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
-import type { Achievement, Id, Rec, Review, Source } from '../../model/types'
+import type { Achievement, Contact, Id, Rec, Review, Source } from '../../model/types'
+import { cleanContact, type ContactFields } from '../../domain/contacts'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { LINK_FAILED, READING, READING_LINKEDIN, SAVE_FAILED, STEP_FAILED } from '../messages'
@@ -47,6 +48,7 @@ import {
   TYPED_SOURCE,
   UNSUPPORTED_FILE,
   YOUR_LINKEDIN,
+  CONTACT_NEEDS,
   describeRead,
   resumeTooShort,
   someNotRead
@@ -85,6 +87,14 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   restore(prev: { id: Id; review: Review }[]): Promise<boolean>
   save(kind: Kind, values: Values, id?: Id): Promise<boolean>
   setHandOpen(open: boolean): void
+  /** The contacts the person added in a conversation (docs/specs/chat.md). */
+  contacts: Contact[]
+  /** Saves a contact's changed fields: null when saved, else why not. */
+  updateContact(id: Id, fields: ContactFields): Promise<string | null>
+  /** Removes a contact; the removed contact, for Undo, or null when nothing was removed. */
+  removeContact(id: Id): Promise<Contact | null>
+  /** Undo: puts a removed contact back as it was. */
+  putBackContact(contact: Contact): Promise<boolean>
 }
 
 /**
@@ -99,8 +109,12 @@ export function createProfileStore(
   let running: AbortController | null = null
   return createStore<ProfileState>()((set, get) => {
     const refresh = async () => {
-      const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
-      set({ records, sources, loaded: true, loadError: false })
+      const [records, sources, contacts] = await Promise.all([
+        repo.records.all(),
+        repo.sources.all(),
+        repo.contacts.all()
+      ])
+      set({ records, sources, contacts, loaded: true, loadError: false })
     }
 
     async function typedSource(line: string): Promise<Source> {
@@ -386,7 +400,27 @@ export function createProfileStore(
           await repo.records.put(rec)
           set({ handOpen: false })
         }),
-      setHandOpen: (handOpen) => set({ handOpen })
+      setHandOpen: (handOpen) => set({ handOpen }),
+      contacts: [],
+      async updateContact(cid, fields) {
+        const had = get().contacts.find((c) => c.id === cid)
+        if (!had) return null
+        const f = cleanContact(fields)
+        if (!f) return CONTACT_NEEDS
+        // Role and how-you-know-them are the person's to clear: what they left empty is dropped.
+        const { role: _r, how: _h, ...rest } = had
+        void _r
+        void _h
+        return (await write(() => repo.contacts.put({ ...rest, ...f, updatedAt: new Date().toISOString() })))
+          ? null
+          : SAVE_FAILED
+      },
+      async removeContact(cid) {
+        const had = get().contacts.find((c) => c.id === cid)
+        if (!had) return null
+        return (await write(() => repo.contacts.remove(cid))) ? had : null
+      },
+      putBackContact: (c) => write(() => repo.contacts.put(c))
     }
   })
 }

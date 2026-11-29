@@ -104,6 +104,25 @@
   border-color: var(--control);
 }
 
+/* ───────── a fact's state, as a label */
+.ui-fact-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ui-fact-status.confirmed {
+  color: var(--coach);
+}
+.ui-fact-status.unconfirmed {
+  padding: 1px 8px;
+  border: 1.5px dashed var(--attention-ink);
+  border-radius: var(--r-pill);
+  color: var(--attention-ink);
+}
+
 /* ───────── checked line */
 .ui-checked {
   justify-self: start;

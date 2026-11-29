@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Rec, Source } from '../../model/types'
-import { Button, Entry, Tag, focusSoon } from '../../ui'
+import { Button, Entry, FactStatus, Tag, focusSoon } from '../../ui'
 import { RecordEditor, type PositionChoice } from './RecordEditor'
 import { labelOf, titleOf } from '../../domain/labels'
 import { metaOf, valuesOf, type Kind, type Values } from './recordFields'
@@ -13,7 +13,8 @@ import {
   IN_YOUR_WORDS,
   REWORDED,
   SOURCE_SAYS,
-  TO_CONFIRM,
+  CONFIRMED_WORD,
+  UNCONFIRMED_WORD,
   WHERE_FROM,
   YOUR_WORDS,
   describes,
@@ -83,12 +84,15 @@ export function RecordRow({
       tags={
         unreviewed ? (
           <>
-            <Tag tone="marker">{TO_CONFIRM}</Tag>
             {changed && <Tag tone="marker">{REWORDED}</Tag>}
+            <FactStatus state="unconfirmed">{UNCONFIRMED_WORD}</FactStatus>
           </>
-        ) : isBridge ? (
-          <Tag>{YOUR_WORDS}</Tag>
-        ) : undefined
+        ) : (
+          <>
+            {isBridge && <Tag>{YOUR_WORDS}</Tag>}
+            <FactStatus state="confirmed">{CONFIRMED_WORD}</FactStatus>
+          </>
+        )
       }
       meta={meta.length ? meta.map((m, i) => <span key={i}>{m}</span>) : undefined}
       aside={

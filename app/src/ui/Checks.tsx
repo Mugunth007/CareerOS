@@ -72,6 +72,19 @@ export function FactChip({
   )
 }
 
+/**
+ * A fact's state as a label, not a button: confirmed is the coach colour with a check; unconfirmed is a dashed
+ * attention outline. The caller passes the word, so colour never carries the state alone.
+ */
+export function FactStatus({ state, children }: { state: 'confirmed' | 'unconfirmed'; children: ReactNode }) {
+  return (
+    <span className={`ui-fact-status ${state}`} data-state={state}>
+      {state === 'confirmed' && <Check size={12} aria-hidden />}
+      {children}
+    </span>
+  )
+}
+
 /** "Checked against N of your facts" at the end of a message: opens the list of facts. */
 export function CheckedLine({ children, onOpen }: { children: ReactNode; onOpen: () => void }) {
   return (

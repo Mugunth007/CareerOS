@@ -23,6 +23,7 @@ import {
   Entry,
   EntryList,
   FactChip,
+  FactStatus,
   Field,
   Fill,
   FileMessage,
@@ -555,6 +556,15 @@ export function Gallery() {
               {chip('f1')}
               {chip('f5')}
               <span data-coach="skill">{chip('f3')}</span>
+            </div>
+          </Demo>
+          <Demo title="Fact status">
+            <div className="gallery-row">
+              <FactStatus state="confirmed">Confirmed</FactStatus>
+              <FactStatus state="unconfirmed">Unconfirmed</FactStatus>
+              <span data-coach="skill">
+                <FactStatus state="confirmed">All confirmed</FactStatus>
+              </span>
             </div>
           </Demo>
           <Demo title="Status line">

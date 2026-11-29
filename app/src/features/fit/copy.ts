@@ -26,8 +26,23 @@ export const changeAnswerLabel = (req: string) => `Change your answer: ${req}`
 export const ANSWER_KEPT = 'Your answer is kept for other jobs that ask the same, and never goes on your resume.'
 
 // Your answers (shown in Profile)
-export const YOUR_ANSWERS = 'Your answers about must-haves'
-export const YOUR_ANSWERS_HINT = 'What you said when a job asked. They decide skips, and never go on your resume.'
+export const YOUR_ANSWERS = 'Your answers · deal-breakers'
+export const YOUR_ANSWERS_HINT =
+  'Checked before any verdict, for every job that asks the same. They never go on your resume.'
+export const NOT_ASKED_YET = 'Not answered yet. The first job that asks will ask you.'
+export const LOWEST_PAY = 'Lowest pay you’d take'
+export const NO_FLOOR = 'Not given yet. Add a figure to what you won’t accept.'
+export const floorFrom = (floor: string) => `${floor}, from what you said you won’t accept`
+export const yearsCounted = (n: number) => `${n === 1 ? '1 year' : `${n} years`}, counted from the dates of your roles.`
+export const NO_DATED_ROLES = 'None of your roles has dates yet, so there is nothing to count.'
+export const undatedRoles = (n: number) =>
+  `${n === 1 ? '1 role has' : `${n} roles have`} no dates, so ${n === 1 ? 'it isn’t' : 'they aren’t'} counted.`
+export const YEARS_BY_CODE = 'Counted by code, never asked. Change a role’s dates to change it.'
+export const OTHER_MUST_HAVES = 'Other must-haves'
+export const LIMITS_FIELD = 'What you won’t accept (pay, location, hours)'
+export const LIMITS_FIELD_HINT = 'Write the lowest pay as a figure, such as $120,000. You don’t need to say why.'
+export const SAVE = 'Save'
+export const CANCEL = 'Cancel'
 export const FORGET = 'Forget'
 export const forgetLabel = (asked: string) => `Forget your answer: ${asked}`
 export const youSaid = (answer: string) => `You said: ${answer}`
