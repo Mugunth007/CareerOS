@@ -8,6 +8,15 @@
         "value": "fraunces",
         "createdAt": "2026-11-29T04:35:14.378Z",
         "reason": "user confirmed: owner approved Direction 2 (Coaching room), which specifies Fraunces for titles, on 2026-11-28"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/ui/Gallery.css"
+        ],
+        "createdAt": "2026-11-29T04:50:33.869Z",
+        "reason": "false positive: .gallery-quote is a neutral --rule quotation rule for a quoted source line, not a coloured accent card; the approved prototype uses the same quote convention"
       }
     ]
   }
