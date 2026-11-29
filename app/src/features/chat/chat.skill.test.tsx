@@ -214,7 +214,9 @@ describe('gaps across jobs', () => {
     // The coach's sentence about the person cites the related fact; the rest are general.
     expect(within(log()).getByText(/The nearest you have to one of their asks: Led the migration/)).toBeTruthy()
     expect(within(log()).getByText(new RegExp(`${LEAD} is a must-have in most of your jobs`))).toBeTruthy()
-    expect(within(log()).getAllByRole('button', { name: 'Checked against 1 of your facts, 1 needs your OK' }).length).toBeGreaterThan(0)
+    expect(
+      within(log()).getAllByRole('button', { name: 'Checked against 1 of your facts, 1 needs your OK' }).length
+    ).toBeGreaterThan(0)
   })
 
   it('Rethink my targets points at the target roles: the questions a fit read uses, and Jobs', async () => {
