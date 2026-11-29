@@ -154,13 +154,18 @@ describe('facts, checks and coaches', () => {
     expect(saved?.messages.at(-1)).toMatchObject({ from: 'coach', coach: 'skill' })
   })
 
-  it('typing @ first opens the coach list', async () => {
+  it('typing @ is just a character: there is one coach in 2.0, so no coach list opens (#198)', async () => {
     const { box } = await open()
     fireEvent.change(box(), { target: { value: '@' } })
-    expect(await screen.findByRole('menu', { name: 'Send to' })).toBeTruthy()
-    expect((box() as HTMLTextAreaElement).value).toBe('')
-    const interview = screen.getByRole('menuitemradio', { name: /Interview coach/ })
-    expect(interview.getAttribute('aria-disabled')).toBe('true')
+    expect(screen.queryByRole('menu', { name: 'Send to' })).toBeNull()
+    expect((box() as HTMLTextAreaElement).value).toBe('@')
+  })
+
+  it('shows the sensitive-content line while the person types about a visa, and the keys hint otherwise', async () => {
+    const { box } = await open()
+    expect(screen.getByText('Enter to send · Shift+Enter for a new line')).toBeTruthy()
+    fireEvent.change(box(), { target: { value: 'I will need a visa to work there' } })
+    expect(screen.getByText("What you type here is sent to Claude. Deal-breaker answers aren't.")).toBeTruthy()
   })
 
   it('says so when the address names a conversation that is not stored', async () => {

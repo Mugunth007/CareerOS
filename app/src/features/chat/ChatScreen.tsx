@@ -41,6 +41,8 @@ import {
   REPLY_WORDS,
   SAVE,
   SEND,
+  SENSITIVE_LINE,
+  SENSITIVE_WORDS,
   SEND_TO,
   SHOW_CHECKS,
   START_ONE,
@@ -365,6 +367,11 @@ export function ChatScreen({
               const text = e.clipboardData.getData('text/plain')
               if (text) pasted.current.push(text)
             }}
+            // Text dragged into the composer is pasted material too, never the person's own words (#198).
+            onDrop={(e) => {
+              const text = e.dataTransfer.getData('text/plain')
+              if (text && !e.dataTransfer.files.length) pasted.current.push(text)
+            }}
           >
             <Composer
               ref={composer}
@@ -379,8 +386,8 @@ export function ChatScreen({
               stopLabel={STOP}
               onAttach={() => file.current?.click()}
               attachLabel={ATTACH}
-              hint={HINT}
-              onMention={() => setPicker(true)}
+              // The sensitive-content line replaces the keys hint while the person types about a visa or health.
+              hint={SENSITIVE_WORDS.test(draft) ? SENSITIVE_LINE : HINT}
               picker={
                 <CoachPicker
                   label={SEND_TO}

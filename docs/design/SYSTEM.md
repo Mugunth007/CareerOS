@@ -148,6 +148,7 @@ These are the patterns that make the PRD's honesty promises (§9) visible. Each 
 | **Who wrote it** | A quiet footer under every coach message, in `--text-3` | "Written by CareerOS from your facts" for templates; "Claude read this, then code checked it" when the message shows something Claude read. |
 | **Drawn from facts as they are now** | A sentence that rests on a fact rejected or deleted since it was said moves into the left-out line, and that fact leaves "Checked against" | Never a ✓ on a fact the person has since rejected. |
 | **General advice** | A sentence that rests on no fact, in `--text-2` ink | Never carries a check. Not a claim about the person. |
+| **The sensitive-content line** | Replaces the keys hint under the composer while the person types about a visa, health or a patient: "What you type here is sent to Claude. Deal-breaker answers aren't." | Code decides, from a fixed word list. |
 | **Pasted block** | Grey quoted block with a label, not a blue bubble | Pasted text is material, not the person's own words. |
 | **Confirm this first** | Dashed apricot block in place of a draft sentence | Copy stays off until it is confirmed or left out. |
 | **Deal-breakers first** | Rows above the verdict, each with Met or Not met in words | A failed one means Skip. |

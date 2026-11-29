@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { MAX_OWN_WORDS } from '../../model/types'
-import { classifyPaste, isLink, splitDraft } from './paste'
+import { classifyPaste, isLink, linksIn, splitDraft } from './paste'
 
 const fixture = (p: string) => readFileSync(join(__dirname, '../../../fixtures', p), 'utf8')
 
@@ -41,6 +41,12 @@ describe('classifyPaste', () => {
 })
 
 describe('splitDraft', () => {
+  it('keeps an edited paste as pasted material: changing one character never makes it the person’s own words', () => {
+    const paste = 'Hi Sam, as Director of Platform you will own the payments roadmap and the team.'
+    const edited = paste.replace('Director', 'director')
+    expect(splitDraft(edited, [paste])).toEqual([{ kind: 'pasted', as: 'text', text: edited }])
+  })
+
   it('keeps typed words as the person’s own words', () => {
     expect(splitDraft('What should I do this week?', [])).toEqual([
       { kind: 'words', text: 'What should I do this week?' }
@@ -79,5 +85,13 @@ describe('splitDraft', () => {
     expect(isLink('https://a.example')).toBe(true)
     expect(isLink('see https://a.example')).toBe(false)
     expect(isLink('javascript:alert(1)')).toBe(false)
+  })
+})
+
+describe('linksIn', () => {
+  it('leaves LinkedIn profile links out of a batch of jobs', () => {
+    expect(
+      linksIn('https://jobs.acme.example/1 https://www.linkedin.com/in/someone https://jobs.globex.example/2')
+    ).toEqual(['https://jobs.acme.example/1', 'https://jobs.globex.example/2'])
   })
 })

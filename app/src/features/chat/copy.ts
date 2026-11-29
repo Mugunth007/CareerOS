@@ -44,8 +44,7 @@ export const NOT_YET = "I can't answer open questions yet. Try one of these inst
 export const ADD_RESUME_HOW =
   "Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself."
 /** After a link couldn't be read: the way round it, which the reply below it does. */
-export const PASTE_TEXT_INSTEAD =
-  "Copy the posting's text from the page and paste it here. I'll read it as a job."
+export const PASTE_TEXT_INSTEAD = "Copy the posting's text from the page and paste it here. I'll read it as a job."
 export const PASTE_A_JOB = "Paste the job's link or the posting text here. Nothing is read until you choose."
 export const OPEN_LATER = 'Open questions and advice from the coaches arrive in a later update.'
 export const SAW_LINK = "That's a link. I won't open it until you say what it is."
@@ -75,7 +74,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'mood-skip': 'Not now',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
-  'read-jobs': 'Read these as jobs',
+  'read-jobs': 'Read all (up to 10)',
   'draft-note': 'Draft a “who do you know?” note',
   'ask-skill-gap': 'Ask the Skill coach about a gap',
   'learn-first': 'What should I learn first?',
@@ -191,8 +190,13 @@ export const quoted = (q: string) => `“${q}”`
 export const NEW_CONVERSATION = 'New conversation'
 export const CONVERSATION = 'Conversation'
 export const MESSAGE = 'Message'
-export const PLACEHOLDER = 'Ask about a job, a skill or your next step'
-export const HINT = 'Enter to send · Shift+Enter for a new line · @ for a coach'
+export const PLACEHOLDER = 'Paste a job, or pick one of the steps above'
+export const HINT = 'Enter to send · Shift+Enter for a new line'
+/** Beside the composer when the person types about a visa, their health or a patient (PRD 6.3). */
+export const SENSITIVE_LINE = "What you type here is sent to Claude. Deal-breaker answers aren't."
+/** The words that show it: fixed, checked by code. */
+export const SENSITIVE_WORDS =
+  /\b(?:visa|sponsor\w*|immigration|green card|work permit|h-?1b|opt|patient|diagnos\w*|medical|health|disab\w*|pregnan\w*)\b/i
 export const SEND = 'Send'
 export const STOP = 'Stop'
 export const ATTACH = 'Attach a file'
@@ -235,9 +239,7 @@ export const CHECKS_EXPLAINED =
 export const UNCONFIRMED_NOTE =
   'Facts that still need your OK can back what a coach says here, and are marked that way. Confirm them on Profile or from a chip.'
 export const leftOut = (n: number) =>
-  n === 1
-    ? 'I kept this to what your facts show'
-    : `I left out ${n} sentences, to keep to what your facts show`
+  n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
 /** Why a sentence was left out: the rule it failed, never the sentence. */
 export const RULE_WORDS: Record<LineProblem, string> = {
   'no-basis': "It didn't rest on any of your facts.",
@@ -578,9 +580,7 @@ export const waitsOnYou = (n: number) =>
 export const NO_FILLER = 'No filler phrases'
 export const HAS_FILLER = 'Has a filler phrase that reads as written by a machine'
 export const leftOutDraft = (n: number) =>
-  n === 1
-    ? 'I kept this to what your facts show'
-    : `I left out ${n} sentences, to keep to what your facts show`
+  n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
 export const EDIT_HOLDS = 'Your edit adds nothing your facts don’t show'
 /** Why the person's edit doesn't hold against the facts the draft rests on. */
 export const EDIT_FAILS: Partial<Record<LineProblem, string>> = {

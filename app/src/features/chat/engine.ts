@@ -212,6 +212,19 @@ function toSkill(ctx: EngineContext): Turn {
 }
 
 /** The person's own words in a message, without anything pasted. */
+/**
+ * True when the coach's last words before this message asked for a job ("Look at a job"): choosing that was the
+ * person's choice to read, so the next posting they paste, type or drop is read at once (design decision 2).
+ */
+function askedForAJob(message: Message, conv?: Conversation | null): boolean {
+  const msgs = conv?.messages ?? []
+  const at = msgs.findIndex((m) => m.id === message.id)
+  const before = (at < 0 ? msgs : msgs.slice(0, at)).filter((m) => m.from === 'coach').at(-1)
+  return !!before?.blocks.some((b) => b.kind === 'sentences' && b.items.some((i) => i.text === PASTE_A_JOB))
+}
+/** Typed text long enough to be a posting rather than a question. */
+const LOOKS_TYPED_POSTING = 200
+
 const ownWords = (message: Message) => message.blocks.flatMap((b) => (b.kind === 'words' ? [b.text] : [])).join(' ')
 
 /** The job this conversation is about, if it is a job's conversation and the job is still saved. */
@@ -330,6 +343,12 @@ export const guidedEngine: CoachEngine = {
       return { kind: 'say', blocks: [say(CRISIS_REPLY), { kind: 'card', card: { type: 'wellbeing' } }] }
     const first = feeling === 'distress' ? [say(DISTRESS_REPLY)] : []
     const paste = message.blocks.find((b) => b.kind === 'pasted')
+    // After "Look at a job": text that isn't a link is the job, read now. A link still waits for its button.
+    if (askedForAJob(message, ctx.conv)) {
+      const text = paste?.kind === 'pasted' && paste.as === 'text' ? paste.text : ownWords(message)
+      if (text && (paste?.kind === 'pasted' ? classifyPaste(text) !== 'links' : text.length >= LOOKS_TYPED_POSTING))
+        return { kind: 'job', jobs: [{ text }] }
+    }
     if (paste?.kind === 'pasted') {
       const kind = paste.as === 'link' ? 'link' : classifyPaste(paste.text)
       const blocks =
@@ -377,7 +396,10 @@ export const guidedEngine: CoachEngine = {
       case 'what-can-you-do':
         return {
           kind: 'say',
-          blocks: [say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER), replies(['learn-first', 'see-flags'])]
+          blocks: [
+            say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER),
+            replies(['look-at-job', 'add-resume', 'learn-first', 'see-flags'])
+          ]
         }
       case 'read-job':
         return pasted?.kind === 'pasted' && pasted.as === 'link'

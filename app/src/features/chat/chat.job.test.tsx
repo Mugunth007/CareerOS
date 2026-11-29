@@ -110,6 +110,16 @@ const fitRead = (over: Partial<FitRead> = {}): FitRead => ({
 })
 
 describe('reading a job in a conversation', () => {
+  it('after “Look at a job”, the next posting is read at once, with no second “Read this as a job” step', async () => {
+    await boot('#/c/new')
+    await screen.findByRole('log', { name: 'Conversation' })
+    fireEvent.click(screen.getByRole('button', { name: 'Look at a job' }))
+    await within(log()).findByText("Paste the job's link or the posting text here. Nothing is read until you choose.")
+    send(POSTING)
+    await screen.findByRole('heading', { level: 1, name: 'Acme · Senior Product Manager, Payments' }, { timeout: 3000 })
+    expect(screen.queryByRole('button', { name: 'Read this as a job' })).toBeNull()
+  })
+
   it('offers Try again and Paste the text instead when a link can’t be read, and the advice matches the button', async () => {
     await boot('#/c/new')
     await screen.findByRole('log', { name: 'Conversation' })
@@ -221,7 +231,7 @@ describe('reading a job in a conversation', () => {
     await screen.findByRole('log', { name: 'Conversation' })
     send(`${ACME_URL}\n${GLOBEX_URL}\nhttps://nowhere.example.test/1`)
     expect(await within(log()).findByText("Those are 3 links. I won't open any of them until you say so.")).toBeTruthy()
-    fireEvent.click(within(log()).getByRole('button', { name: 'Read these as jobs' }))
+    fireEvent.click(within(log()).getByRole('button', { name: 'Read all (up to 10)' }))
     const batch = await waitFor(() => lastCard('Batch progress'))
     expect(within(batch).getByRole('heading', { name: '2 of 3 read as jobs' })).toBeTruthy()
     expect(within(batch).getByText('1 couldn’t be read; the reason is above.')).toBeTruthy()
