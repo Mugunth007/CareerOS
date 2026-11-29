@@ -16,6 +16,8 @@ import {
   closestWork,
   nextContact,
   nextNetwork,
+  nextApplyContact,
+  nextApplyNetwork,
   restsOnFact,
   restsOnRole,
   restsOnSkill,
@@ -64,10 +66,16 @@ export function nextStepOf(
   if (v.unknown) return { text: NEXT_DEAL_BREAKER }
   if (!fit) return { text: NEXT_READ }
   if (fit.asks?.length) return { text: NEXT_ANSWER }
+  // The way in (principle 7), and Apply and Apply with a referral differ (#211): a referral is the next step for one, a
+  // quick word from someone inside, then applying, for the other.
   const at = contactAt(target, o.contacts ?? [])
+  const apply = v.verdict === 'apply'
   return at
-    ? { text: nextContact(at.to.name, target.company), draft: 'draft-referral' }
-    : { text: nextNetwork(target.company), draft: 'draft-note' }
+    ? {
+        text: apply ? nextApplyContact(at.to.name, target.company) : nextContact(at.to.name, target.company),
+        draft: 'draft-referral'
+      }
+    : { text: apply ? nextApplyNetwork(target.company) : nextNetwork(target.company), draft: 'draft-note' }
 }
 
 /** The records a read rests on, not rejected, in the order its items cite them. */

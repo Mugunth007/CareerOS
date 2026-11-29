@@ -3,7 +3,9 @@
 export const confirmFacts = (n: number, company: string) =>
   `Confirm ${n} ${n === 1 ? 'fact' : 'facts'} your resume for ${company} relies on`
 export const readFitFor = (role: string, company: string) => `Read the fit for ${role} at ${company}`
-export const writeFor = (company: string) => `Write your resume for ${company}`
+export const askForReferral = (company: string) => `Ask who you know at ${company} for a referral`
+export const askThenApply = (company: string) => `Ask who you know at ${company}, then apply`
+export const askContact = (contact: string, company: string) => `Ask ${contact} about the role at ${company}`
 export const stepAt = (step: string, company: string) => `${step} · ${company}`
 
 // Steps a job's status gives, from its dates. No day counts (PRD 6.8, #210): only "today" and "tomorrow" are named.

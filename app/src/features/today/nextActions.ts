@@ -16,11 +16,13 @@ import {
   prepareIn,
   readFitFor,
   stepAt,
-  writeFor
+  askContact,
+  askForReferral,
+  askThenApply
 } from './copy'
 
 export interface Action {
-  kind: 'review-facts' | 'run-fit' | 'build-resume' | 'next-step' | 'follow-up' | 'prepare' | 'decide' | 'after-no'
+  kind: 'review-facts' | 'run-fit' | 'way-in' | 'next-step' | 'follow-up' | 'prepare' | 'decide' | 'after-no'
   targetId?: Id
   text: string
 }
@@ -113,7 +115,15 @@ export function nextActions(
     } else if (t.tier === 3) {
       continue
     } else if (!doc && !unread(t) && !skips(t) && t.requirements.length > 0) {
-      rest.push({ kind: 'build-resume', targetId: t.id, text: writeFor(t.company) })
+      // The way in before the resume (principle 7, #211): a referral for Apply with a referral, a quick word then
+      // applying for Apply. A contact on the job is named because the person added it.
+      const v = latestFit(t)?.verdict
+      const who = t.contact?.trim()
+      rest.push({
+        kind: 'way-in',
+        targetId: t.id,
+        text: who ? askContact(who, t.company) : v === 'apply' ? askThenApply(t.company) : askForReferral(t.company)
+      })
     } else if (t.nextStep.trim() !== '') {
       rest.push({ kind: 'next-step', targetId: t.id, text: stepAt(t.nextStep.trim(), t.company) })
     }

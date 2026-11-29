@@ -274,8 +274,9 @@ describe('a learning plan', () => {
     expect(steps).toHaveLength(3)
     const names = steps.map((s) => (s.closest('li') as HTMLElement).textContent ?? '')
     expect(names[0]).toMatch(new RegExp(`^Week 1\\. Read how Globex describes ${K8S}`))
-    expect(names[0]).toContain(`Meanwhile: apply to ${ACME_TITLE}.`)
-    expect(names[1]).toContain('Meanwhile: ask Priya, the contact you added, about Initech.')
+    // The way in first (#211): who you know comes the week before applying.
+    expect(names[0]).toContain('Meanwhile: ask Priya, the contact you added, about Initech.')
+    expect(names[1]).toContain(`Meanwhile: apply to ${ACME_TITLE}.`)
     expect(names[2]).toContain('Meanwhile: follow up on Globex if you haven’t heard back.')
     expect(card.textContent).not.toMatch(/https?:|course|udemy|coursera/i)
     expect(within(log()).getByText(/I left out courses and links/)).toBeTruthy()
