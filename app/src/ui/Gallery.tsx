@@ -481,7 +481,9 @@ export function Gallery() {
                     Hi, I’m the Career coach. I help with the whole search: what to aim for, which jobs are worth your
                     time, and how to get in.
                   </Sentence>
-                  <Sentence gutter="general" general>Before anything else, how are things right now?</Sentence>
+                  <Sentence gutter="general" general>
+                    Before anything else, how are things right now?
+                  </Sentence>
                 </p>
               </Bubble>
               <QuickReplies
@@ -554,7 +556,9 @@ export function Gallery() {
                   <Sentence gutter={num('f3', 1)} facts={chip('f3')}>
                     You’ve run services on containers at Northwind, so start by describing that in your own words.
                   </Sentence>
-                  <Sentence gutter="general" general>Then a short hands-on project can cover the rest.</Sentence>
+                  <Sentence gutter="general" general>
+                    Then a short hands-on project can cover the rest.
+                  </Sentence>
                 </p>
                 <CheckedLine onOpen={() => toast.show('Opens the fact')}>Checked against 1 of your facts</CheckedLine>
               </Bubble>
@@ -1005,7 +1009,9 @@ export function Gallery() {
                   <CoachMessage name="Career coach" initial="C">
                     <Bubble>
                       <p>
-                        <Sentence gutter="general" general>The fit read is ready. Open it beside the conversation.</Sentence>
+                        <Sentence gutter="general" general>
+                          The fit read is ready. Open it beside the conversation.
+                        </Sentence>
                       </p>
                     </Bubble>
                     <Actions>

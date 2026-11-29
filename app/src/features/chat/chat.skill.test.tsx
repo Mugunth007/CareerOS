@@ -174,7 +174,7 @@ describe('the hand-over', () => {
     const conv = await stored(repo)
     expect(conv?.coach).toBe('career')
     // "Switch to the Skill coach" is still there, so Stay is never a dead end.
-    const replies = within(log()).getAllByRole('group', { name: 'Replies' }).at(-1) as HTMLElement
+    const replies = within(log()).getAllByRole('group').filter((g) => g.classList.contains('ui-replies')).at(-1) as HTMLElement
     fireEvent.click(within(replies).getByRole('button', { name: 'Switch to the Skill coach' }))
     expect(await within(log()).findByText('Skill coach joined. It sees this conversation.')).toBeTruthy()
   })

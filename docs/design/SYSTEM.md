@@ -191,6 +191,8 @@ One word for one thing, everywhere on screen. `copy.ts` and `messages.ts` follow
 
 ## 10. Accessibility
 
+What a screen reader hears, and when, is the contract in [docs/specs/accessibility.md](../specs/accessibility.md).
+
 - WCAG 2.2 AA. Contrast is tested (section 2).
 - **Targets:** 44px for primary controls (buttons, replies, the composer, rail items). Inline controls (fact chips, the checked line) are at least 24px.
 - **Dashed means one thing:** a fact that needs the person's OK (the unconfirmed chip and status, and "Confirm this first"), always in `--attention-ink`. Replies, suggestions, the coach picker, empty states, editable drafts, drop zones and dividers use solid lines or a wash. `scripts/check-css.mjs` fails on any other dashed line (#191).
