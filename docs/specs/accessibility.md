@@ -1,0 +1,26 @@
+# Accessibility: the announcement contract
+
+What a screen reader hears, and when. PRD 2.1 §12.1 and D7: no phase ships with an open accessibility blocker, and a real screen-reader user confirms each phase. This file is the contract the chat and the shell keep. Design 08 (#196) set it up.
+
+## Landmarks
+
+- **One `main` per page.** The shell's main area is a plain `div` on pages that bring their own `<main>` (Today, Jobs, a job, Profile, Settings, Feedback, Permissions, the sample). It is the `main` itself on the chat, Getting started and the gallery. `Shell.test.tsx` checks it.
+- **The rail** is a `complementary` region named "Conversations and pages". In the phone drawer it is a modal dialog.
+- **Details** (the canvas) is a `complementary` region beside a wide page. Below 1200px it is a modal dialog, and the rail and the main area behind it are `inert`, so neither Tab nor a screen reader's virtual cursor can leave it.
+
+## The conversation
+
+- **The log.** The conversation is `role="log"` with `aria-live="polite"`, named "Conversation". A new message is announced once, when it is added whole.
+- **Messages.** Each coach message is an `article` named by its coach ("Career coach"), so a screen reader can move from message to message.
+- **The status line.** It is `role="status"`. It is announced politely, and only when its step changes ("Reading your resume…", "Reading job 2 of 4…"). The pulsing dot isn't announced.
+- **Cards** arrive inside a message and are reached by their heading. Every card has one.
+- **Reply groups** are named after the question they answer, which is the last sentence the coach said before them. A screen reader hears "How are things right now?", not "Replies". A picked group stays readable and is marked `aria-pressed`.
+- **The Show checks gutter** is hidden (`display: none`) when off. When on, each fact number is a button named for its fact and state. The word "general" is `aria-hidden`.
+- **Redlines** say their changes in words: "[added: the]", "[removed: a]". `<ins>` and `<del>` styling isn't read aloud.
+- **Scrolling.** The log follows the newest message only while the person is at the bottom. Once they scroll up to read, it stays where they are, until they send a message.
+- **No double announcement.** A finished read is said by the status line and the log, never by the shared announcer too. `chat.start.test.tsx` checks it.
+
+## Still to come
+
+- **Hear replies as they arrive, or when complete.** This setting matters once Claude streams text (2.0b). Until then every message arrives whole.
+- **The keyboard map** (Design 27, #215) and the **axe check in the end-to-end tests** are separate issues.

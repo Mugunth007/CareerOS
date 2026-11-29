@@ -143,11 +143,28 @@ describe('the canvas', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Career coach' })
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     expect(within(dialog).getByText(/isn't a person\./)).toBeTruthy()
+    // The page behind the dialog is inert, so Tab and a screen reader's cursor stay in it.
+    expect(document.querySelector('.ui-shell-main')!.hasAttribute('inert')).toBe(true)
     act(() => {
       fireEvent.keyDown(document, { key: 'Escape' })
     })
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Career coach' })).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(info))
+  })
+})
+
+describe('landmarks', () => {
+  it('has exactly one main landmark on every page, the chat included', async () => {
+    location.hash = '#/settings'
+    await boot()
+    await screen.findByRole('heading', { level: 1, name: 'Settings' })
+    expect(screen.getAllByRole('main')).toHaveLength(1)
+    act(() => {
+      location.hash = '#/c/new'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    await screen.findByRole('log', { name: 'Conversation' })
+    expect(screen.getAllByRole('main')).toHaveLength(1)
   })
 })
 

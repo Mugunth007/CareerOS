@@ -39,7 +39,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 | Component | For | Props | States | Accessibility |
 |---|---|---|---|---|
 | `Avatar` | A coach's initial | `initial`, `coach`, `size` sm \| md \| lg, `label` | per coach | Decorative (`aria-hidden`) unless given a `label`, for when no name is shown beside it. |
-| `CoachMessage` | A coach's turn | `coach`, `name`, `initial`, `onInfo`, `infoLabel`, `source`, children | with or without the info button | The name is text; the info button needs `infoLabel`. `source` is the quiet footer saying who wrote it ("Written by CareerOS from your facts" or "Claude read this, then code checked it"). Put it in a `role="log"` conversation. |
+| `CoachMessage` | A coach's turn | `coach`, `name`, `initial`, `onInfo`, `infoLabel`, `source`, children | with or without the info button | The name is text; the info button needs `infoLabel`. `source` is the quiet footer saying who wrote it ("Written by CareerOS from your facts" or "Claude read this, then code checked it"). An `article` named by its coach. Put it in a `role="log"` conversation. |
 | `Bubble` | Text inside a coach message | children | | 4px top-left corner, from the avatar. |
 | `UserMessage` | The person's own words | children | | Accent bubble on the right, 4px bottom-right corner. |
 | `PastedBlock` | Pasted text or a link | `label`, `mono`, children | text, link (mono) | A grey quoted block, never a bubble: pasted material is not the person's own words. Long URLs wrap. |
@@ -51,7 +51,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 | `CheckedLine` | "Checked against N of your facts, M needs your OK" | children, `onOpen` | | A button, at least 24px. No check mark. |
 | `LeftOutLine` | A sentence was left out | `summary`, children | closed, open | `<details>`/`<summary>`: keyboard and screen readers get it for free. Shows the rule, never the sentence. |
 | `StatusLine` | What a coach is doing now | children (the step), `onStop`, `stopLabel` | working, working with Stop | The step text is `role="status"`; Stop sits outside it. The dot pulses once a second; reduced motion stops it. |
-| `QuickReplies` | Suggested answers under a message | `label`, `options {id,label,primary}[]`, `onPick`, `picked` | open; locked after a pick | A `role="group"`. After a pick every reply has `aria-pressed` (true on the chosen one) and `aria-disabled`, and stays focusable so focus is not lost. |
+| `QuickReplies` | Suggested answers under a message | `label`, `options {id,label,primary}[]`, `onPick`, `picked` | open; locked after a pick | A `role="group"`. After a pick every reply has `aria-pressed` (true on the chosen one) and `aria-disabled`, and stays focusable so focus is not lost. `label` is the question the group answers, not "Replies". |
 | `Suggestions` | Suggested messages above the composer | `label`, `items {id,label}[]`, `onPick` | | Pills filled with the coach wash in a `role="group"`, 44px. Renders nothing when empty. |
 | `Divider` | A change in the conversation, such as a coach joining | `coach`, children | | A paragraph with rules either side, in the coach's colour. |
 | `Note` | A small system note, such as a date | children | | Centred pill. |
@@ -90,7 +90,7 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 | `Entry`, `EntryList` | A list of records with actions. |
 | `Empty` | An empty state with a title and one next step. |
 | `Drawer` | A panel that slides over the page (a modal dialog). |
-| `Redline` | A changed line, with insertions and deletions. |
+| `Redline` | A changed line, with insertions and deletions. Added and removed words carry hidden "[added: …]" and "[removed: …]" for screen readers (`addedLabel`, `removedLabel`). |
 | `Banner` | An in-page notice (`role="note"`, or `alert` for an error). |
 | `Stepper` | Progress through numbered steps. |
 | `ToastHost`, `useToast` | A short message that goes away. |

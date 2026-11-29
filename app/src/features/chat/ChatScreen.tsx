@@ -133,11 +133,16 @@ export function ChatScreen({
   const conv = s.conv
   const count = conv?.messages.length ?? 0
   const step = s.step
-  // The log follows the newest message and the status line.
+  // The log follows the newest message and the status line, unless the person has scrolled up to read: then it
+  // stays where they are. Sending a message brings them back to the bottom.
+  const follow = useRef(true)
+  const last = conv?.messages.at(-1)
   useEffect(() => {
     const el = log.current
-    if (el && (count || step)) el.scrollTop = el.scrollHeight
-  }, [count, step])
+    if (!el || !(count || step)) return
+    if (last?.from === 'person') follow.current = true
+    if (follow.current) el.scrollTop = el.scrollHeight
+  }, [count, step, last])
 
   const byId = useMemo(() => new Map(s.records.map((r) => [r.id, r])), [s.records])
   const welcome = conv && !s.saved && !conv.messages.length ? s.welcome() : []
@@ -306,7 +311,17 @@ export function ChatScreen({
         </div>
       </header>
 
-      <div className="chat-log" ref={log} role="log" aria-live="polite" aria-label={CONVERSATION}>
+      <div
+        className="chat-log"
+        ref={log}
+        role="log"
+        aria-live="polite"
+        aria-label={CONVERSATION}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+        }}
+      >
         <div className="chat-col">
           {shown.map((m) => (
             <MessageView key={m.id} msg={m} a={a} />

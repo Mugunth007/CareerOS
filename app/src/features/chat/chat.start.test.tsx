@@ -32,7 +32,12 @@ beforeEach(() => {
 })
 
 const start = (o: Parameters<typeof openChat>[0] = {}) => openChat({ start: true, ai: ai(), ...o })
-const replies = () => screen.getAllByRole('group', { name: 'Replies' }).at(-1)!
+// Reply groups are named after the question they answer, so the helper takes the newest group on the page.
+const replies = () =>
+  screen
+    .getAllByRole('group')
+    .filter((g) => g.classList.contains('ui-replies'))
+    .at(-1)!
 const pick = (name: string) => fireEvent.click(within(replies()).getByRole('button', { name }))
 const attach = (text = resume, name = 'resume.txt') =>
   fireEvent.change(screen.getByLabelText('Resume file'), {

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { FileText, Info } from 'lucide-react'
 import { Avatar } from './Avatar'
 import './coach.css'
@@ -25,12 +25,14 @@ export function CoachMessage({
   source?: ReactNode
   children: ReactNode
 }) {
+  const whoId = useId()
   return (
-    <div className="ui-coach-msg" data-coach={coach}>
+    // Each coach message is an article named by its coach, so a screen reader can move from one to the next.
+    <article className="ui-coach-msg" data-coach={coach} aria-labelledby={whoId}>
       <Avatar initial={initial} />
       <div className="ui-msg-body">
         <div className="ui-msg-who">
-          <span>{name}</span>
+          <span id={whoId}>{name}</span>
           {onInfo && (
             <button type="button" className="ui-msg-info" onClick={onInfo} aria-label={infoLabel}>
               <Info size={14} aria-hidden />
@@ -40,7 +42,7 @@ export function CoachMessage({
         <div className="ui-msg-content">{children}</div>
         {source && <p className="ui-msg-source">{source}</p>}
       </div>
-    </div>
+    </article>
   )
 }
 

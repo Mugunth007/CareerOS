@@ -66,8 +66,10 @@ describe('Entry', () => {
 describe('Redline', () => {
   it('renders del and ins elements', () => {
     const { container } = render(<Redline before="led a team" after="led the team" />)
-    expect(container.querySelector('del')?.textContent).toBe('a')
-    expect(container.querySelector('ins')?.textContent).toBe('the')
+    expect(container.querySelector('del')?.textContent).toBe('[removed: a]')
+    expect(container.querySelector('ins')?.textContent).toBe('[added: the]')
+    // The brackets and words are for screen readers only.
+    expect(container.querySelector('ins .sr-only')?.textContent).toBe('[added: ')
   })
 })
 

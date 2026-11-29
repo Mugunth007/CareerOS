@@ -289,6 +289,8 @@ export function Shell({
         Skip to content
       </a>
       <AppShell
+        // One main landmark per page: screens with their own <main> get a plain wrapper, the chat and gallery don't.
+        mainAs={shown.name === 'chat' || shown.name === 'start' || shown.name === 'gallery' ? 'main' : 'div'}
         railLabel={RAIL_LABEL}
         menuLabel={MENU_LABEL}
         rail={rail}

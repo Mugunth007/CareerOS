@@ -69,7 +69,8 @@ describe('pasting', () => {
     fireEvent.keyDown(box(), { key: 'Enter' })
     expect(await within(log()).findByText(SAW_LINK)).toBeTruthy()
     expect(within(log()).getByText('Pasted link · read only if you choose')).toBeTruthy()
-    const group = screen.getByRole('group', { name: 'Replies' })
+    // The group is named after the question it answers.
+    const group = screen.getByRole('group', { name: SAW_LINK })
     const read = within(group).getByRole('button', { name: 'Read this job' })
     fireEvent.click(read)
     await waitFor(() => expect(read.getAttribute('aria-pressed')).toBe('true'))

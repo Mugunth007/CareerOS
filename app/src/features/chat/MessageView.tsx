@@ -151,7 +151,7 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
     case 'replies':
       return (
         <QuickReplies
-          label={REPLIES}
+          label={questionOf(msg) ?? REPLIES}
           options={block.options.map((id, i) => ({ id, label: REPLY_WORDS[id], primary: i === 0 && !block.picked }))}
           picked={block.picked}
           onPick={(id) => {
@@ -217,6 +217,16 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
 }
 
 const joinedLine = (id: 'career' | 'skill') => joined(coachOf(id).name)
+
+/**
+ * A reply group's name: the question it answers, the last sentence the coach said before it, so a screen reader
+ * hears "How are things right now?" rather than "Replies" (design review item 15).
+ */
+function questionOf(msg: Message): string | undefined {
+  const said = msg.blocks.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : []))
+  const last = said.at(-1)
+  return last ? short(last, 120) : undefined
+}
 
 /** True when a block shows something Claude read: the facts from a resume or link, or a job and its fit read. */
 const readByClaude = (b: Block) => b.kind === 'card' && ['facts', 'source', 'job', 'fit', 'batch'].includes(b.card.type)

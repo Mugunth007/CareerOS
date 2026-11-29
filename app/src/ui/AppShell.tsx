@@ -57,6 +57,9 @@ export function AppShell({
     return () => document.removeEventListener('keydown', onKey)
   }, [drawer])
 
+  // Below 1200px the canvas is a modal over the page: everything behind it is inert, so neither Tab nor a
+  // screen reader's virtual cursor can wander there.
+  const overlay = !!canvas && layout !== 'wide'
   const cls = ['ui-shell', canvas ? 'has-canvas' : '', drawer ? 'rail-open' : ''].filter(Boolean).join(' ')
   return (
     <LayoutContext.Provider value={layout}>
@@ -68,13 +71,13 @@ export function AppShell({
           aria-label={railLabel}
           role={drawer ? 'dialog' : undefined}
           aria-modal={drawer || undefined}
-          inert={narrow && !railOpen}
+          inert={(narrow && !railOpen) || overlay}
         >
           {/* Picking a page or conversation from the drawer closes it. */}
           <RailPickContext.Provider value={drawer ? () => setRailOpen(false) : null}>{rail}</RailPickContext.Provider>
         </aside>
         {drawer && <div className="ui-shell-scrim" onClick={() => closeRail()} />}
-        <Main className="ui-shell-main">
+        <Main className="ui-shell-main" inert={overlay || drawer || undefined}>
           {(header || narrow) && (
             <div className="ui-shell-bar">
               {narrow && (
