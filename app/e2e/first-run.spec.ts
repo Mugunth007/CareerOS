@@ -38,12 +38,30 @@ test('a new person goes from Getting started to a tailored resume download', asy
   await plan.getByRole('button', { name: 'Look at a job' }).click()
   await expect(log(page).getByText("Paste the job's link or the posting text here.")).toBeVisible()
 
-  // The job conversation is #163; for now the job is added on Jobs, where it gets its fit read.
-  await addAcme(page)
-  await page.locator('#content').getByRole('link', { name: /Acme/ }).first().click()
+  // The posting pasted here is read as a job, in its own conversation: deal-breakers first, then the fit read.
+  const box = page.getByRole('textbox', { name: 'Message' })
+  await box.focus()
+  await page.evaluate((text) => {
+    const data = new DataTransfer()
+    data.setData('text/plain', text)
+    document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
+  }, POSTING)
+  await box.fill(POSTING)
+  await box.press('Enter')
+  await reply(page, 'Read this as a job').click()
+  await expect(h1(page, 'Acme · Senior Product Manager, Payments')).toBeVisible()
+  for (let i = 0; i < 3; i++) {
+    const question = log(page).locator('.ui-card').filter({ hasText: 'Question for you' }).nth(i)
+    await question.getByRole('button', { name: /^Yes: / }).click()
+    await expect(question.getByText('You said: Yes.')).toBeVisible()
+  }
+  const fit = log(page).locator('.ui-card').filter({ hasText: 'Deal-breakers, checked first' })
+  await expect(fit.getByText('Apply, with a referral')).toBeVisible()
+  await expect(
+    page.getByRole('navigation', { name: 'Conversations' }).getByRole('link', { name: /Acme/ })
+  ).toBeVisible()
+  await fit.getByRole('button', { name: /^Tailor a resume/ }).click()
   await expect(page).toHaveURL(/#\/targets\/tgt_/)
-  await page.getByRole('button', { name: 'Read the fit' }).click()
-  await expect(page.getByText('Apply, with a referral')).toBeVisible()
 
   await page.getByRole('button', { name: 'Write resume' }).click()
   await expect(page.locator('.rlines > *').nth(4)).toBeVisible()
@@ -56,11 +74,16 @@ test('a new person goes from Getting started to a tailored resume download', asy
   ])
   expect(download.suggestedFilename()).toBe('Jordan-Rivera-Acme-resume.docx')
 
-  // The home address now opens Getting started, the most recent conversation, and its plan kept the tick.
+  // The home address now opens the most recent conversation, the job's; Getting started kept the plan's tick.
   // (In-app: the dev runtime keeps its store in memory, so a reload would start empty.)
   await page.evaluate(() => {
     location.hash = ''
   })
+  await expect(h1(page, 'Acme · Senior Product Manager, Payments')).toBeVisible()
+  await page
+    .getByRole('navigation', { name: 'Conversations' })
+    .getByRole('link', { name: /Getting started/ })
+    .click()
   await expect(page).toHaveURL(/#\/c\/conv_start$/)
   await expect(page.getByRole('list', { name: 'First-week plan' }).getByRole('checkbox').first()).toBeChecked()
 })

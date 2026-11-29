@@ -180,7 +180,10 @@ const REPLY_IDS = [
   'mood-changing',
   'mood-skip',
   'see-sample',
-  'just-ask'
+  'just-ask',
+  'read-jobs',
+  'draft-note',
+  'ask-skill-gap'
 ] as const
 const reply = z.enum(REPLY_IDS)
 const TopicSchema = z.discriminatedUnion('kind', [
@@ -192,7 +195,22 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('facts'), sourceId: str }),
   z.object({ type: z.literal('first-week'), done: z.array(z.enum(FIRST_WEEK_ITEMS)) }),
   z.object({ type: z.literal('direction') }),
-  z.object({ type: z.literal('wellbeing'), dismissed: z.boolean().optional() })
+  z.object({ type: z.literal('wellbeing'), dismissed: z.boolean().optional() }),
+  z.object({ type: z.literal('job'), targetId: str }),
+  z.object({
+    type: z.literal('question'),
+    targetId: str,
+    check: z.enum(['work', 'place', 'years', 'pay', 'must']),
+    key: str
+  }),
+  z.object({ type: z.literal('fit'), targetId: str }),
+  z.object({
+    type: z.literal('batch'),
+    total: z.number().int().positive(),
+    tried: z.number().int().nonnegative(),
+    targetIds: z.array(str),
+    stopped: z.boolean().optional()
+  })
 ])
 const BlockSchema = z.discriminatedUnion('kind', [
   z.object({

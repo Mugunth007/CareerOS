@@ -25,7 +25,9 @@ describe('parseRoute', () => {
     ['#/c/new', { name: 'chat', id: null }],
     ['#/c/new?coach=skill', { name: 'chat', id: null, coach: 'skill' }],
     ['#/c/conv_abc', { name: 'chat', id: 'conv_abc' }],
-    ['#/c/a%20b', { name: 'chat', id: 'a b' }]
+    ['#/c/a%20b', { name: 'chat', id: 'a b' }],
+    ['#/c/new?job=tgt_1', { name: 'chat', id: null, job: 'tgt_1' }],
+    ['#/c/new?job=tgt_1&then=fit', { name: 'chat', id: null, job: 'tgt_1', fit: true }]
   ])('%s', (hash, route) => {
     expect(parseRoute(hash)).toEqual(route)
   })

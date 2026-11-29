@@ -144,7 +144,17 @@ export function Shell({
       case 'start':
         return <ChatScreen repo={repo} rt={rt} id={null} start onWrite={onWrite} />
       case 'chat':
-        return <ChatScreen repo={repo} rt={rt} id={shown.id} coach={coachFrom(shown.coach)} onWrite={onWrite} />
+        return (
+          <ChatScreen
+            repo={repo}
+            rt={rt}
+            id={shown.id}
+            coach={coachFrom(shown.coach)}
+            job={shown.job}
+            readFit={shown.fit}
+            onWrite={onWrite}
+          />
+        )
       case 'gallery':
         return Gallery ? (
           <Suspense fallback={null}>

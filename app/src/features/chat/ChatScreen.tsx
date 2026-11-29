@@ -16,7 +16,9 @@ import {
 import type { Repo } from '../../model/repo'
 import type { CoachId, Message, ReplyId } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { chatHash, navigate, redirect } from '../../router'
+import { chatHash, jobChatHash, navigate, redirect } from '../../router'
+import { titleOf } from '../../domain/targets'
+import { TargetScreen } from '../fit'
 import { useCanvas } from '../canvas'
 import { LoadFailed } from '../LoadFailed'
 import { SaveError } from '../SaveError'
@@ -30,6 +32,7 @@ import {
   FILE_INPUT,
   GONE,
   HINT,
+  JOB_GONE,
   MESSAGE,
   NEW_CONVERSATION,
   PLACEHOLDER,
@@ -61,6 +64,8 @@ export function ChatScreen({
   id,
   coach = 'career',
   start = false,
+  job,
+  readFit,
   onWrite
 }: {
   repo: Repo
@@ -69,10 +74,13 @@ export function ChatScreen({
   coach?: CoachId
   /** Getting started, the first run (`#/start`). */
   start?: boolean
+  /** The conversation about this job (`#/c/new?job=<id>`): opened, or started; `readFit` reads its fit once open. */
+  job?: string
+  readFit?: boolean
   onWrite?: (listener: () => void) => () => void
 }) {
   // A new conversation that has just been saved keeps its store when the address changes to name it.
-  const key = start ? 'start' : (id ?? `new:${coach}`)
+  const key = start ? 'start' : (id ?? (job ? `job:${job}` : `new:${coach}`))
   const composer = useRef<HTMLTextAreaElement>(null)
   const make = () => ({
     key,
@@ -80,6 +88,8 @@ export function ChatScreen({
       id,
       coach,
       start,
+      job: id ? undefined : job,
+      fitOnOpen: readFit,
       onCreated: (made) => redirect(chatHash(made)),
       go: navigate,
       focus: () => composer.current?.focus()
@@ -95,6 +105,7 @@ export function ChatScreen({
   const [picker, setPicker] = useState(false)
   const [renaming, setRenaming] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [today] = useState(() => new Date())
   const file = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
 
@@ -116,11 +127,11 @@ export function ChatScreen({
   const welcome = conv && !s.saved && !conv.messages.length ? s.welcome() : []
 
   if (s.loadError) return <LoadFailed onRetry={() => void s.load()} />
-  if (s.missing)
+  if (s.missing || s.missingJob)
     return (
       <div className="page">
         <Empty
-          title={GONE}
+          title={s.missingJob ? JOB_GONE : GONE}
           action={
             <Button variant="primary" onClick={() => navigate('#/c/new')}>
               {START_ONE}
@@ -165,7 +176,29 @@ export function ChatScreen({
     onBringBack: (ids) => void s.bringBack(ids),
     onPlan: (mid, item, done) => void s.setPlanItem(mid, item, done),
     onSafe: (mid) => void s.dismissWellbeing(mid),
-    onDirection: (d) => s.saveDirection(d)
+    onDirection: (d) => s.saveDirection(d),
+    targets: s.targets,
+    fits: s.fits,
+    answers: s.answers,
+    today,
+    jobId: conv.topic.kind === 'job' ? conv.topic.targetId : null,
+    undoable: s.undoable,
+    onReadFit: (tid) => void s.readFit(tid),
+    onAnswer: (mid, tid, check, k, ans) => void s.answer(mid, tid, check, k, ans),
+    onOpenJob: (tid) => {
+      const t = s.targets.get(tid)
+      if (!t) return
+      if (!canvas) return navigate(`#/targets/${encodeURIComponent(tid)}`)
+      canvas.open({
+        kind: 'panel',
+        title: titleOf(t),
+        body: <TargetScreen key={tid} repo={repo} rt={rt} targetId={tid} inPanel />
+      })
+    },
+    onTalk: (tid) => navigate(jobChatHash(tid)),
+    onTailor: (tid) => navigate(`#/targets/${encodeURIComponent(tid)}`),
+    onRemoveJob: (tid) => void s.removeJob(tid),
+    onUndoRemove: (tid) => void s.undoRemove(tid)
   }
   const shown: Message[] =
     s.saved || conv.messages.length

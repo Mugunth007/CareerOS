@@ -16,7 +16,8 @@ import {
   PLAN_INTRO,
   READ_STOPPED,
   RESUME_OFFER,
-  JOBS_LATER,
+  SAW_LINKS,
+  NOTE_LATER,
   NOT_YET,
   SAW_LINK,
   SAW_POSTING,
@@ -80,6 +81,12 @@ describe('guided engine', () => {
   it.each([
     ['a link', pasted('link', 'https://acme.example/jobs/1'), SAW_LINK, ['read-job', 'read-page', 'just-talk']],
     ['a posting', pasted('text', posting), SAW_POSTING, ['read-as-job', 'just-talk']],
+    [
+      'several links',
+      pasted('text', 'https://a.example/jobs/1\nhttps://b.example/jobs/2'),
+      SAW_LINKS(2),
+      ['read-jobs', 'just-talk']
+    ],
     ['a resume', pasted('text', resume), SAW_RESUME, ['add-to-profile', 'just-talk']]
   ])('offers replies for %s, about that message, and reads nothing yet', (_, msg, line, options) => {
     const blocks = said(engine.answer(msg, ctx))
@@ -101,8 +108,22 @@ describe('guided engine', () => {
     })
     const text = pasted('text', resume)
     expect(engine.pick('add-to-profile', text, ctx)).toEqual({ kind: 'read', read: { kind: 'text', text: resume } })
+    // A job is read the way Jobs reads it: the link, several links, or the pasted posting.
+    expect(engine.pick('read-job', pasted('link', 'https://acme.example/jobs/1'), ctx)).toEqual({
+      kind: 'job',
+      jobs: [{ url: 'https://acme.example/jobs/1' }]
+    })
+    expect(engine.pick('read-as-job', pasted('text', posting), ctx)).toEqual({ kind: 'job', jobs: [{ text: posting }] })
+    const two = pasted('text', 'https://a.example/jobs/1\nhttps://b.example/jobs/2')
+    expect(engine.pick('read-jobs', two, ctx)).toEqual({
+      kind: 'job',
+      jobs: [{ url: 'https://a.example/jobs/1' }, { url: 'https://b.example/jobs/2' }]
+    })
+    // The fit read's actions that are not built yet say so honestly.
     expect(
-      said(engine.pick('read-job', link, ctx)).some((b) => b.kind === 'sentences' && b.items[0].text === JOBS_LATER)
+      said(engine.pick('draft-note', undefined, ctx)).some(
+        (b) => b.kind === 'sentences' && b.items[0].text === NOTE_LATER
+      )
     ).toBe(true)
     expect(engine.pick('open-jobs', undefined, ctx)).toEqual({ kind: 'go', hash: '#/targets' })
     expect(engine.pick('open-profile', undefined, ctx)).toEqual({ kind: 'go', hash: '#/profile' })

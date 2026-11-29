@@ -33,6 +33,8 @@ Plain-words behaviour for the cases the tests cover. Claude only reads a posting
 - Tier, status, reason, next step and contact are edited in place. Each change is one save: a choice saves when it is picked, a text field when it is left, not on every key. Choosing a tier sets `tierSetBy` to "person". While a row is saving its controls are disabled. A failed save says "That didn't save. Check your connection and try again." in a banner that can be dismissed, and the screen shows what is stored.
 - Given a posted date more than 21 days before today, then the row notes "Posted over 3 weeks ago", as a quiet note.
 - The knockout questions are listed on the target. The posting link is clickable only if it starts with `https://`, and opens through the app.
+- A row's editor has "Talk about this job", which opens the job's own conversation (`#/c/new?job=<id>`; see chat.md).
+- A job can also be read from a conversation, the same way, and Stop there saves nothing.
 - Removing a target asks first: "Remove this job? Its fit read and resume go too." Confirming removes the target, its posting source, its fit reads and its resumes, and focus moves to the next job's title, else the one before, else the tier heading, else the page heading. Keeping it changes nothing.
 - Reading a posting says "Claude is reading. This can take a minute." to a screen reader when it starts, and "Claude has read the posting. The job is in your list." or "That didn't finish. The message on the screen says why." when it ends.
 - Everything from a posting or from Claude is shown as plain text.

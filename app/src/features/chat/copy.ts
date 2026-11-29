@@ -42,8 +42,6 @@ export const SAW_LINK = "That's a link. I won't open it until you say what it is
 export const SAW_POSTING = 'That looks like a job posting. I read it only if you ask.'
 export const SAW_RESUME = 'That looks like a resume. I add it to your profile only if you ask.'
 export const SAW_TEXT = "I've kept that as material to look at, not as your own words."
-export const JOBS_LATER =
-  'Reading a job here arrives in the next update. For now, add it on the Jobs screen, where it gets a fit read.'
 export const TALK_LATER = "I can't talk it through freely yet: open conversation arrives in a later update."
 export const KEPT_AS_MATERIAL = 'It stays here as material, and nothing in it counts as a fact about you.'
 export const READ_STOPPED = 'Stopped. Nothing more was read.'
@@ -66,7 +64,10 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'mood-changing': 'Changing fields',
   'mood-skip': 'Skip for now',
   'see-sample': 'See a sample first',
-  'just-ask': 'Just ask a question'
+  'just-ask': 'Just ask a question',
+  'read-jobs': 'Read these as jobs',
+  'draft-note': 'Draft a “who do you know?” note',
+  'ask-skill-gap': 'Ask the Skill coach about a gap'
 }
 
 // ───────── Getting started (the first run as a conversation)
@@ -244,3 +245,98 @@ export const factsRead = (n: number) =>
     : `${n} facts are from this. Nothing is confirmed until you confirm it.`
 export const SOURCE_GONE = 'This is no longer in your profile.'
 export const REVIEW_IN_PROFILE = 'Review in Profile'
+
+// ───────── the job conversation (one per job) and its cards
+export const SAW_LINKS = (n: number) => `Those are ${n} links. I won't open any of them until you say so.`
+export const readingJob = (n: number, total: number) => `Reading job ${n} of ${total}…`
+export const READING_JOB_LINK = 'Reading the job page…'
+export const READING_POSTING = 'Reading the posting…'
+export const CHECKING = 'Checking deal-breakers…'
+export const checkingThen = (n: number) =>
+  `Checking deal-breakers, then ${n === 1 ? '1 requirement' : `${n} requirements`} against your facts…`
+export const jobRead = (title: string) =>
+  `I read it as a job: ${title}. It has its own conversation, so everything about it stays in one place.`
+export const ALREADY_HAVE = 'You already have this job, so I opened its conversation.'
+export const JOB_HERE = 'This conversation is about this job. Its fit read, and anything else about it, stays here.'
+export const READ_FAILED_HOW = 'You can still add it on the Jobs screen by its company and role.'
+export const LINK_NOT_READ = "I couldn't read that page as a job."
+export const POSTING_NOT_READ = "I couldn't read a job from that text."
+export const NO_POSTING = "I couldn't find the posting in that message to read."
+export const BEFORE_FIT = 'Before your fit, one thing your profile doesn’t show yet.'
+export const ONE_MORE = 'One more must-have your profile doesn’t show. Your answer changes the read above at once.'
+export const NO_REQUIREMENTS_HERE =
+  'This job has no requirements to compare yet. Open it and paste the posting text, then read the fit.'
+export const stoppedAt = (what: string) =>
+  `${what} is a deal-breaker here, so I stopped there instead of reading the rest.`
+export const restsOnRole = (title: string, organization: string) =>
+  `The read rests most on your role as ${title} at ${organization}.`
+export const restsOnSkill = (name: string) => `Your facts list ${name}, which this job asks for.`
+export const restsOnWork = (text: string) => `The closest match in your facts: ${text.replace(/[.\s]+$/, '')}.`
+export const restsOnFact = (label: string) => `Your facts include ${label}.`
+export const closestRole = (title: string, organization: string) =>
+  `Your work as ${title} at ${organization} is the nearest you have to one of their asks.`
+export const closestWork = (text: string) =>
+  `The nearest you have to one of their asks: ${text.replace(/[.\s]+$/, '')}.`
+export const SOME_UNCONFIRMED = 'Some facts this read rests on aren’t confirmed yet. Confirming them makes it firmer.'
+export const GAPS_FIRST = 'The gaps on the card are where to look before you apply.'
+export const NOTE_LATER =
+  'Drafting a “who do you know?” note arrives in the next update of CareerOS. Until then, the next step on the card says who to ask.'
+export const SKILL_GAP_LATER =
+  'The Skill coach’s help with gaps arrives in a later update. The gaps on the card are the ones to start with.'
+export const batchDone = (read: number, total: number) =>
+  read === total
+    ? `I read all ${total} as jobs. Each has its own conversation: open one with Talk about this job.`
+    : `I read ${read} of ${total} as jobs. Each has its own conversation: open one with Talk about this job.`
+export const batchStopped = (read: number, total: number) =>
+  `Stopped. ${read} of ${total} ${read === 1 ? 'is' : 'are'} read and kept; nothing more was read.`
+
+// The Job card
+export const JOB_KIND = 'Job'
+export const MUST_HAVES = 'Must-haves'
+export const NICE_TO_HAVES = 'Nice to have'
+export const NO_REQUIREMENTS_YET = 'No requirements were read from this posting.'
+export const OPEN = 'Open'
+export const openJob = (title: string) => `Open ${title} in the side panel`
+export const READ_MY_FIT = 'Read my fit'
+export const TALK_ABOUT = 'Talk about this job'
+export const talkAbout = (title: string) => `Talk about this job: ${title}`
+export const REMOVE = 'Remove'
+export const removeJob = (title: string) => `Remove ${title}`
+export const jobRemoved = (title: string) => `Removed ${title}, with its fit read and resumes.`
+export const undoRemove = (title: string) => `Undo: put back ${title}`
+export const JOB_GONE = 'This job is no longer in your list.'
+
+// The Question for you card
+export const QUESTION_KIND = 'Question for you'
+export const answerTo = (answer: string, question: string) => `${answer}: ${question}`
+export const youSaid = (answer: string) => `You said: ${answer}.`
+export const CHANGE_ANSWER = 'Change your answer'
+export const QUESTION_GONE = 'This question is no longer asked: the job or its requirement has changed.'
+
+// The Fit read card
+export const FIT_KIND = 'Fit read'
+export const GAPS = 'Gaps'
+export const MUST_HAVE_TAG = 'Must-have'
+export const NICE_TAG = 'Nice to have'
+export const RELATED_WORK = 'Related work'
+export const NEXT_STEP_LEAD = 'Next step:'
+export const NEXT_SKIP = 'Put this time into a better-fit job. Your answers are kept for the others.'
+export const NEXT_ANSWER = 'Answer the question about a must-have below first.'
+export const nextContact = (contact: string, company: string) =>
+  `Ask ${contact}, the contact you added, about the role at ${company}, or for a referral.`
+export const nextNetwork = (company: string) =>
+  `Ask your own network who they know at ${company}. If nobody, an informational chat with someone there is next, and applying cold last.`
+export const NEXT_DEAL_BREAKER = 'Answer the question about a deal-breaker first: Read my fit asks it.'
+export const NEXT_READ = 'Read the fit once the deal-breakers are settled.'
+export const TAILOR = 'Tailor a resume'
+export const tailorFor = (title: string) => `Tailor a resume for ${title}`
+export const openFit = (title: string) => `Open the fit read for ${title} in the side panel`
+
+// The Batch progress card
+export const BATCH_KIND = 'Batch progress'
+export const batchTitle = (read: number, total: number) => `${read} of ${total} read as jobs`
+export const batchNotRead = (n: number) =>
+  n === 1 ? '1 couldn’t be read; the reason is above.' : `${n} couldn’t be read; the reasons are above.`
+export const batchLeft = (n: number) =>
+  n === 1 ? '1 was not read, because you stopped.' : `${n} were not read, because you stopped.`
+export const JOBS_READ = 'Jobs read'

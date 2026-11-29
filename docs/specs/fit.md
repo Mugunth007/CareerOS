@@ -41,6 +41,15 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 ## For a screen reader
 - Reading the fit or a pasted posting says "Claude is reading. This can take a minute." when it starts, and "Claude has read the fit. The answer is under the job title.", "Claude has read the posting." or "That didn't finish. The message on the screen says why." when it ends. "Claude is reading" shows beside the buttons only while Claude reads, not while an answer to a must-have is saved.
 
+## Deal-breakers first (PRD 9.9)
+- Above the fit, "Deal-breakers, checked first" lists the job's deal-breakers with the conversation's check and words (see chat.md, The job conversation): work authorisation, location and office days, years counted from the dates of the roles, and pay against the person's lowest figure. The verdict comes from the same function as the conversation's (`jobVerdict`).
+- The first unknown one is asked there, with the conversation's question ("Can you meet this?" and the rest, Yes, No, and With sponsorship for work authorisation). Until it is answered there is no verdict, and with no read yet "Read the fit" is not offered. A must-have that is a deal-breaker is asked only there, not again on its line. An answered one has "Change your answer", which forgets it.
+- A failed one is "Skip this one" with "A skip means this posting asks for things your facts don't show yet. It isn't a verdict on you." and "A deal-breaker isn't met: <what>.", whatever the read said; with no read yet, Claude is not asked. When the app set the tier, the job becomes tier 4 with that reason and "Nothing to do", and with an unknown one its next step is to answer the question first.
+- Every Skip on this screen has the skip line.
+
+## From a conversation
+- The job conversation reads the fit with the same read (`runFit`) after checking deal-breakers first, and keeps its answers with these (see chat.md, The job conversation). The job screen opens in the side panel from its cards, without its back link and heading.
+
 ## Getting there
 - A job's row on the Jobs screen links to `#/targets/<id>`. "Back to jobs" returns to `#/targets`. An unknown id says "This job isn't here any more."
 - A "Transferable" or "Partly" requirement that rests on an achievement or position links to "Describe this in your own words" for that fact (see profile.md, Your words).

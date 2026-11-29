@@ -8,9 +8,10 @@ import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { EligibilityAnswer, FitRead, GateAnswer, Id, Rec, Requirement, Target, Verdict } from '../../model/types'
 import { answerKey, applyAnswers, gateKind } from '../../domain/eligibility'
+import { jobVerdict } from '../../domain/dealBreakers'
 import type { Runtime } from '../../runtime/types'
 import { FitError, NOT_FOUND, NO_PROFILE, usable } from '../../domain/profile'
-import { POSTING_TOO_SHORT } from '../messages'
+import { POSTING_TOO_SHORT, dealBreakerReason } from '../messages'
 import { DEFAULT_APPLY, GROUPS, NOTHING_TO_DO, NO_REQUIREMENTS, answerFirst, findReferrer } from './copy'
 
 /** Requirements by heading. Boilerplate is returned apart, because it is never counted. */
@@ -65,33 +66,40 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
   const fit: FitRead = { id: newId('fit'), targetId, createdAt: new Date().toISOString(), ...answer }
   await repo.fitReads.put(fit)
   await repo.pruneVersions(targetId)
-  if (now.tierSetBy === 'app') {
-    await repo.targets.put({
-      ...now,
-      tier: tierFor(fit.verdict),
-      reason: fit.reason,
-      // Past "To apply" the next step follows the status, so a fit read leaves it alone.
-      nextStep: now.status === 'To apply' ? nextStepFor(fit.verdict, now.company, fit.asks?.length ?? 0) : now.nextStep
-    })
-  }
+  await settleTarget(repo, targetId)
   return fit
+}
+
+/**
+ * Sets the job's tier, reason and next step from the one verdict every screen shows (`jobVerdict`): a failed
+ * deal-breaker is a Skip whatever the read said, an unknown one is to answer first, else the latest read decides.
+ * Only when the app set the tier; past "To apply" the next step follows the status and is left alone.
+ */
+export async function settleTarget(repo: Repo, targetId: Id, today = new Date()): Promise<void> {
+  const t = await repo.targets.get(targetId)
+  if (!t || t.tierSetBy !== 'app') return
+  const fit = await repo.latestFit(targetId)
+  const v = jobVerdict(t, fit, await repo.records.all(), await repo.answers(), await repo.direction(), today)
+  if (!fit && !v.failed) return
+  const toApply = t.status === 'To apply'
+  const next: Target = v.failed
+    ? { ...t, tier: 4, reason: dealBreakerReason(v.failed), nextStep: toApply ? NOTHING_TO_DO : t.nextStep }
+    : {
+        ...t,
+        tier: tierFor(fit!.verdict),
+        reason: fit!.reason,
+        nextStep: !toApply
+          ? t.nextStep
+          : v.unknown
+            ? cap(answerFirst(t.company, 1 + (fit!.asks?.length ?? 0)))
+            : nextStepFor(fit!.verdict, t.company, fit!.asks?.length ?? 0)
+      }
+  if (next.tier !== t.tier || next.reason !== t.reason || next.nextStep !== t.nextStep) await repo.targets.put(next)
 }
 
 /** Saves a read with the person's answers applied, and moves the job's tier, reason and next step with it when the app set them. */
 async function keepApplied(repo: Repo, target: Target, fit: FitRead, answers: EligibilityAnswer[]): Promise<void> {
-  const next = { ...fit, ...applyAnswers(fit, target.requirements, answers) }
-  await repo.fitReads.put(next)
-  if (target.tierSetBy === 'app') {
-    await repo.targets.put({
-      ...target,
-      tier: tierFor(next.verdict),
-      reason: next.reason,
-      nextStep:
-        target.status === 'To apply'
-          ? nextStepFor(next.verdict, target.company, next.asks?.length ?? 0)
-          : target.nextStep
-    })
-  }
+  await repo.fitReads.put({ ...fit, ...applyAnswers(fit, target.requirements, answers) })
 }
 
 /** Applies the saved answers to every job's latest read again: after an answer is given, changed or removed. */
@@ -100,6 +108,7 @@ async function reapplyAnswers(repo: Repo): Promise<void> {
   for (const t of await repo.targets.all()) {
     const fit = await repo.latestFit(t.id)
     if (fit) await keepApplied(repo, t, fit, answers)
+    await settleTarget(repo, t.id)
   }
 }
 
@@ -115,6 +124,15 @@ export async function answerGate(repo: Repo, targetId: Id, requirementId: Id, an
     answer,
     updatedAt: new Date().toISOString()
   })
+  await reapplyAnswers(repo)
+}
+
+/**
+ * Keeps an answer the job conversation asked for (a deal-breaker, PRD 9.9), under its own key, and applies it to every
+ * job's latest read, as an answer given on the job screen is.
+ */
+export async function keepAnswer(repo: Repo, a: Omit<EligibilityAnswer, 'updatedAt'>): Promise<void> {
+  await repo.setAnswer({ ...a, updatedAt: new Date().toISOString() })
   await reapplyAnswers(repo)
 }
 

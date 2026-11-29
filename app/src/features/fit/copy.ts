@@ -19,8 +19,7 @@ export const IN_YOUR_WORDS = 'Describe this in your own words'
 export const inYourWordsFor = (req: string) => `Describe this in your own words, for: ${req}`
 
 // Must-have questions in the fit read
-export const CAN_YOU_MEET = 'Can you meet this?'
-export const ANSWER_WORDS = { yes: 'Yes', no: 'No', 'with-sponsorship': 'With sponsorship' } as const
+export { ANSWER_WORDS, CAN_YOU_MEET } from '../messages'
 export const answerLabel = (answer: string, req: string) => `${answer}: ${req}`
 export const CHANGE_ANSWER = 'Change your answer'
 export const changeAnswerLabel = (req: string) => `Change your answer: ${req}`

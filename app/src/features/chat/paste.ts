@@ -1,12 +1,21 @@
 import { MAX_OWN_WORDS, type Block } from '../../model/types'
 
 /** What pasted material looks like, judged by code alone (PRD 6.3). Nothing is read until the person picks. */
-export type PasteKind = 'link' | 'posting' | 'resume' | 'other'
+export type PasteKind = 'link' | 'links' | 'posting' | 'resume' | 'other'
 
 const LINK = /^(?:https?:\/\/|www\.)[^\s<>"]+$/i
 
 /** True when the text is one link and nothing else. */
 export const isLink = (text: string): boolean => LINK.test(text.trim())
+
+/** The most links read as jobs from one message. */
+export const MAX_LINKS = 10
+
+/** The links in text that is several links and nothing else (one per line or space apart), or [] when it isn't. */
+export function linksIn(text: string): string[] {
+  const parts = text.trim().split(/\s+/).filter(Boolean)
+  return parts.length > 1 && parts.every((p) => LINK.test(p)) ? [...new Set(parts)] : []
+}
 
 // Words that head the sections of a job posting.
 const POSTING_WORDS = [
@@ -37,6 +46,7 @@ const CONTACT = /[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d ()-]{8,}\d/
 export function classifyPaste(text: string): PasteKind {
   const t = text.trim()
   if (isLink(t)) return 'link'
+  if (linksIn(t).length > 1) return 'links'
   if (t.length < 100) return 'other'
   const lines = t
     .split(/\r?\n/)

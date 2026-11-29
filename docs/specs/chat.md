@@ -1,11 +1,12 @@
 # Conversations
 
-A conversation with the coaches (PRD §6). The coach runtime is not built yet (PRD phase 0), so every coach message is built by code from fixed templates and the person's records, through a `CoachEngine`. The guided engine in `features/chat/engine.ts` is the only one for now; later issues (#163 to #165) add the real flows.
+A conversation with the coaches (PRD §6). The coach runtime is not built yet (PRD phase 0), so every coach message is built by code from fixed templates and the person's records, through a `CoachEngine`. The guided engine in `features/chat/engine.ts` is the only one for now; later issues (#164, #165) add the rest of the flows.
 
 ## Addresses
 
 - `#/start` opens Getting started, the first run (below). Once it is saved it lives at `#/c/conv_start`, and `#/start` goes there.
 - `#/c/new` opens a new conversation with the Career coach; `#/c/new?coach=skill` starts it with the Skill coach. A coach that is not enabled, or not known, starts the Career coach.
+- `#/c/new?job=<targetId>` opens that job's conversation, or starts and saves it at once (one per job; see The job conversation), and the address becomes `#/c/<id>`. With `&then=fit` it also reads the fit. A job that is not stored says "This job is no longer in your list."
 - `#/c/<id>` opens a stored conversation. An id that is not stored shows "This conversation isn't here any more." with "Start a new conversation".
 - A new conversation is not saved until the person does something: sends a message, picks a starter prompt or attaches a file. Then it is saved with the coach's welcome first, and the address becomes `#/c/<id>` without a new history entry.
 
@@ -71,12 +72,41 @@ The 1.x step-by-step first run is now one conversation with the Career coach, ti
 - An open question gets an honest fixed reply: "I can't answer open questions yet. That arrives in a later update of CareerOS." and the "For now…" line, with the starter prompts as quick replies.
 - Pasted material is sorted by code, never by Claude, and nothing is read until the person picks:
   - A link: "That's a link. I won't open it until you say what it is." with "Read this job", "Read this page about me" and "Just talk about it".
+  - Several links and nothing else (space or line apart): "Those are 3 links. I won't open any of them until you say so." with "Read these as jobs" and "Just talk about it". At most 10 are read.
   - Text that looks like a job posting (section words such as requirements, responsibilities, qualifications, "about the role", "you will", and a first line that reads as a job title; two signs needed): "That looks like a job posting. I read it only if you ask." with "Read this as a job" and "Just talk about it".
   - Text that looks like a resume (section headings such as Experience, Education and Skills on their own lines, date ranges, an email or phone; three signs needed): "That looks like a resume. I add it to your profile only if you ask." with "Add this to my profile" and "Just talk about it".
   - Anything else: "I've kept that as material to look at, not as your own words." and that the coaches can't talk it through yet.
 - "Add this to my profile" reads the pasted text as a resume, and "Read this page about me" reads the link, through the profile's own reading (the same checks, notices and Claude errors as on Profile). Then the coach says what the profile said and shows the Facts found card.
-- "Read this job" and "Read this as a job" say reading a job here arrives in the next update, with "Open Jobs". "Just talk about it" says open conversation arrives later and the paste stays as material.
+- "Read this job", "Read this as a job" and "Read these as jobs" read the job as the Jobs screen does (see The job conversation). "Just talk about it" says open conversation arrives later and the paste stays as material.
 - Quick replies lock once one is picked: each stays readable and focusable, the chosen one is pressed, and the pick is saved with the conversation.
+
+## The job conversation (PRD 6.5, 6.7, 9.9)
+
+Nothing here is Claude's words: the job is read by the Jobs screen's own reading (`readPosting`, its checks and its errors), the fit by the job screen's own read (`assessFit`, its checks), and every card and coach sentence is built by code.
+
+- **Reading a job.** "Read this job" reads the link, and "Read this as a job" the pasted posting, through `addTarget` exactly as Jobs does. The status line names the step ("Reading the job page…", "Reading the posting…") with Stop; a stopped read saves nothing ("Stopped. Nothing more was read."). A link to a job already saved is that job: "You already have this job, so I opened its conversation." A read that fails says why in Jobs' words, with "You can still add it on the Jobs screen by its company and role." and "Open Jobs".
+- After a read, the coach says "I read it as a job: <Company · Role>. It has its own conversation, so everything about it stays in one place." with the Job card, then that job's conversation opens and reads the fit.
+- **One conversation per job.** Its topic is the job, its title "Company · Role" by code (never from the first message), and it is listed under Jobs in the rail. It is saved when it opens, starting with "This conversation is about this job. Its fit read, and anything else about it, stays here." and the Job card, and, for a job read before on Jobs, its Fit read card. "Talk about this job" (on Jobs, on a Job card elsewhere, on the Batch progress card) opens it, the same one every time.
+- **Several links.** Read one at a time, "Reading job 2 of 4…", with Stop. Each job read is its own Job card as soon as it is read, and each failure says why; Stop keeps what was read. A **Batch progress** card ends it: "2 of 3 read as jobs", each job with "Talk about this job", "1 couldn't be read; the reason is above." and, when stopped, how many were not read. No fit is read for them until their conversation is opened.
+- **The Job card** draws the saved job live: company · role, where and pay, the must-haves (must-have and core requirements, tagged "Must-have") and "Nice to have" (also listed). Actions: "Read my fit" in the job's own conversation, "Talk about this job" anywhere else; "Open" (the job screen in the side panel); "Remove" (the job, its posting, fit reads and resumes, as on Jobs, without asking), which leaves "This job is no longer in your list." and "Removed <title>, with its fit read and resumes." with Undo, which puts all of it back while the conversation is open.
+- **Deal-breakers first.** Before any verdict, code checks the four in PRD 9.9 order, each only when the job raises it (`domain/dealBreakers.ts`):
+  1. Work authorisation: a must-have about it. Only the person can say.
+  2. Location and office days: a must-have about relocation, on-site days or location, else where the job says it is, unless it is fully remote. Only the person can say.
+  3. Years of experience: the first must-have or core requirement that asks for a number of years ("5 or more years", "8+ years", "3-5 years" counts 3). Counted by code from the dates of the person's roles that are not rejected, overlaps once, "present" to today. Enough is met; too few is not met; when a role has no dates (or none do) and the count falls short, the person is asked.
+  4. Pay: the posting's range against the lowest figure in the person's own "Anything you won't accept?" answer (the posting never sets it, PRD 9.5). The top of the range at or above it is met; below it is not. Hourly against yearly, or a different currency, can't be compared, so the person is asked, as they are when they gave no figure.
+- **Question for you.** The first unknown deal-breaker is asked, one at a time: "Before your fit, one thing your profile doesn't show yet." and the card: the job's words ("Acme lists this: Chicago, IL (hybrid…)", "Acme pays …"), "Can you meet this?" (or "Can you work there, on those terms?", "Do you have this much experience?", "Is that at or above the lowest pay you'd take?"), Yes and No, and "With sponsorship" for work authorisation. "Your answer carries over to other jobs that ask the same, and never goes on your resume." Answers are kept with the job screen's answers (`keepAnswer`): work authorisation once for all jobs, the rest by their words (place by the job's location words, pay by the posting's pay words). They are listed and forgotten on Profile. Once answered the card says "You said: Yes." with "Change your answer"; an answer applies to every job at once, and answering the last question goes on to the fit.
+- **A failed deal-breaker is a Skip**, whatever the skills, and Claude is not asked: the Fit read card, then "<what> is a deal-breaker here, so I stopped there instead of reading the rest."
+- Otherwise the status line says "Checking deal-breakers, then 4 requirements against your facts…" and the fit is read as on the job screen (`runFit`): no profile says "Add your resume first…" with "Add my resume"; a job with no requirements says to open it and paste the posting; Claude's errors are said in its words.
+- **One verdict everywhere.** The Fit read card, the job screen, Jobs (the tier, reason and next step the app sets) and Today take the verdict from one function, `jobVerdict` in `domain/dealBreakers.ts`: a failed deal-breaker is Skip, an unknown one means no verdict until it is answered, else the read's own. The deal-breaker words (names, notes, questions, the skip line, "A deal-breaker isn't met: …") are shared in `features/messages.ts`.
+- **The Fit read card** is drawn live from the job, the answers and the latest read:
+  - "Deal-breakers, checked first": each one by name (Work authorisation, Location and office days, Years of experience, Pay), the job's words and how it was settled ("you said yes", "7 years, counted from the dates of your roles" with chips for up to three of the roles counted, "at or above your lowest figure of $140,000"), and Met or Not met in words, or "Not answered yet".
+  - The verdict in words, "Apply", "Apply, with a referral" or "Skip this one": a failed deal-breaker makes it Skip; while one is unknown there is no verdict, and the next step says "Answer the question about a deal-breaker first: Read my fit asks it."; else it is the read's own. Skip is neutral grey, never red, and always has the line "A skip means this posting asks for things your facts don't show yet. It isn't a verdict on you."
+  - The reason: for a failed deal-breaker "A deal-breaker isn't met: <what>."; else the read's checked reason, with chips for up to three records the read rests on.
+  - Up to three gaps from the read, tagged "Must-have" or "Nice to have", and "Related work" when the read found it partly or in another setting.
+  - The next step, the way in (PRD principle 7): a contact the person added on the job ("Ask <contact>, the contact you added, …"), else "Ask your own network who they know at <company>. If nobody, an informational chat with someone there is next, and applying cold last."; for a Skip, "Put this time into a better-fit job. Your answers are kept for the others."; with a must-have still to answer, "Answer the question about a must-have below first."
+  - Actions: "Open" (the job screen, with the fit read and the resume, in the side panel), "Tailor a resume" (the job screen, where the resume is tailored), "Draft a "who do you know?" note" and "Ask the Skill coach about a gap". The last two are not built yet and say so: the note arrives with #165, the Skill coach's help with #164.
+- **After the card**, the coach's sentences are built by code from the read and the records, each citing the record it names, and go through the claim check like any coach message: "The read rests most on your role as <title> at <organisation>." (or the skill, achievement or fact a met requirement rests on), "The nearest you have to one of their asks: …" for related work, "Some facts this read rests on aren't confirmed yet. Confirming them makes it firmer." and "The gaps on the card are where to look before you apply." A sentence citing a fact rejected since the read is left out, with the left-out line; the rest end with "Checked against N of your facts".
+- Another must-have the read could not show (a licence, a clearance) is asked after the card: "One more must-have your profile doesn't show. Your answer changes the read above at once." with its Question for you card.
 
 ## Coaches
 
@@ -97,7 +127,7 @@ The 1.x step-by-step first run is now one conversation with the Career coach, ti
 
 ## Titles
 
-- A topic conversation is titled by code from the first thing the person sent: their words (cut at a word near 48 characters), the file's name, or "A pasted link" / "Pasted text". The pencil button renames it; a renamed title is never changed by code.
+- A job's conversation is titled "Company · Role" by code. A topic conversation is titled by code from the first thing the person sent: their words (cut at a word near 48 characters), the file's name, or "A pasted link" / "Pasted text". The pencil button renames it; a renamed title is never changed by code.
 
 ## Limits
 
@@ -113,4 +143,5 @@ The 1.x step-by-step first run is now one conversation with the Career coach, ti
 ## Known limits
 
 - The Support card's lines are reachable only in the conversation that showed them; PRD 9.6 also wants them in Settings.
-- The guided engine writes no sentence about the person except the role line in the welcome, which cites its record. The PRD's fuller chat claim check (negation, posting text as evidence, names against the whole profile, counts in prose, the second opinion) arrives with the coach runtime.
+- The guided engine writes no sentence about the person except the role line in the welcome and the job conversation's sentences after a fit read, each of which cites its record.
+- Undo after removing a job from a card lasts while the conversation is open; after that the job is gone, as from Jobs. The PRD's fuller chat claim check (negation, posting text as evidence, names against the whole profile, counts in prose, the second opinion) arrives with the coach runtime.

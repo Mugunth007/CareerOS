@@ -7,8 +7,17 @@ import type { WriteAnswer } from '../../ai/tasks/writeResume'
 import type { Repo } from '../../model/repo'
 import type { Rec } from '../../model/types'
 import { TargetScreen } from '../../features/fit'
+import { DEAL_BREAKERS_MET } from './fit'
 import { fakeRuntime, seededRepo } from '../builders'
 import { FIT, RESUME_RECORDS, TARGET } from '../fixtures/resumeFixtures'
+
+/**
+ * Jordan's records, with the earliest role starting early enough that the years the Acme job asks for count as met
+ * (a deal-breaker, PRD 9.9), so the job screen shows the read's own verdict.
+ */
+export const DATED = RESUME_RECORDS.map((r) =>
+  r.id === 'rec_pos_dash' && r.kind === 'position' ? { ...r, start: '2019-01' } : r
+)
 
 /** A fresh copy of Claude's resume answer for the Acme job. */
 export const fresh = () => JSON.parse(JSON.stringify(answer)) as WriteAnswer
@@ -25,9 +34,11 @@ export async function setup(o: Opts = {}) {
   const rt = fakeRuntime({ ai: { writeResume: 'ai' in o ? o.ai : fresh() } })
   const repo = await seededRepo(rt, {
     targets: [TARGET],
-    records: o.records ?? RESUME_RECORDS,
+    records: o.records ?? DATED,
     fitReads: o.fit !== false ? [FIT] : []
   })
+  // The Acme job's deal-breakers, answered yes, so the job screen shows the read's own verdict.
+  for (const a of DEAL_BREAKERS_MET) await repo.setAnswer(a)
   const mount = () =>
     render(
       <>

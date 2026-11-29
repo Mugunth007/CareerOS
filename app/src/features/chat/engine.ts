@@ -15,11 +15,14 @@ import {
   PLAN_INTRO,
   RESUME_OFFER,
   SAMPLE_WHILE,
-  JOBS_LATER,
   KEPT_AS_MATERIAL,
   ADD_BY_HAND_LATER,
   NO_LINK,
   NOT_YET,
+  NO_POSTING,
+  NOTE_LATER,
+  SAW_LINKS,
+  SKILL_GAP_LATER,
   OPEN_LATER,
   PASTE_A_JOB,
   READ_STOPPED,
@@ -30,7 +33,7 @@ import {
   TALK_LATER,
   yourRole
 } from './copy'
-import { classifyPaste } from './paste'
+import { MAX_LINKS, classifyPaste, linksIn } from './paste'
 import { wellbeingOf } from './wellbeing'
 
 /** The Getting started conversation, the first run (docs/specs/chat.md). There is only ever one. */
@@ -46,6 +49,9 @@ interface EngineContext {
 /** A read the screen runs through the existing resume path (the profile feature), never through the coach. */
 export type ReadRequest = { kind: 'text'; text: string } | { kind: 'link'; url: string }
 
+/** Jobs the screen reads exactly as the Jobs screen does: one link, several, or pasted posting text. */
+export type JobRequest = { url: string } | { text: string }
+
 /**
  * What the coach does next: say something (and then, perhaps, open another screen or put the person in the composer),
  * ask the screen to run a read, or open another screen.
@@ -53,6 +59,7 @@ export type ReadRequest = { kind: 'text'; text: string } | { kind: 'link'; url: 
 export type Turn =
   | { kind: 'say'; blocks: Block[]; after?: { go: string } | { focus: 'composer' } }
   | { kind: 'read'; read: ReadRequest }
+  | { kind: 'job'; jobs: JobRequest[] }
   | { kind: 'go'; hash: string }
 
 /** How a read went, in the profile's own words, and the source it saved. */
@@ -160,11 +167,13 @@ export const guidedEngine: CoachEngine = {
       const blocks =
         kind === 'link'
           ? [say(SAW_LINK), replies(['read-job', 'read-page', 'just-talk'], message.id)]
-          : kind === 'posting'
-            ? [say(SAW_POSTING), replies(['read-as-job', 'just-talk'], message.id)]
-            : kind === 'resume'
-              ? [say(SAW_RESUME), replies(['add-to-profile', 'just-talk'], message.id)]
-              : [say(SAW_TEXT, TALK_LATER), replies(['what-can-you-do'])]
+          : kind === 'links'
+            ? [say(SAW_LINKS(linksIn(paste.text).length)), replies(['read-jobs', 'just-talk'], message.id)]
+            : kind === 'posting'
+              ? [say(SAW_POSTING), replies(['read-as-job', 'just-talk'], message.id)]
+              : kind === 'resume'
+                ? [say(SAW_RESUME), replies(['add-to-profile', 'just-talk'], message.id)]
+                : [say(SAW_TEXT, TALK_LATER), replies(['what-can-you-do'])]
       return { kind: 'say', blocks: [...first, ...blocks] }
     }
     // Distress gets the acknowledgement and a smaller step, never a push to do more.
@@ -194,8 +203,23 @@ export const guidedEngine: CoachEngine = {
       case 'what-can-you-do':
         return { kind: 'say', blocks: [say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER)] }
       case 'read-job':
+        return pasted?.kind === 'pasted' && pasted.as === 'link'
+          ? { kind: 'job', jobs: [{ url: pasted.text }] }
+          : { kind: 'say', blocks: [say(NO_LINK)] }
+      case 'read-jobs': {
+        const urls = pasted?.kind === 'pasted' ? linksIn(pasted.text).slice(0, MAX_LINKS) : []
+        return urls.length
+          ? { kind: 'job', jobs: urls.map((url) => ({ url })) }
+          : { kind: 'say', blocks: [say(NO_LINK)] }
+      }
       case 'read-as-job':
-        return { kind: 'say', blocks: [say(JOBS_LATER), replies(['open-jobs'])] }
+        return pasted?.kind === 'pasted' && pasted.as === 'text'
+          ? { kind: 'job', jobs: [{ text: pasted.text }] }
+          : { kind: 'say', blocks: [say(NO_POSTING)] }
+      case 'draft-note':
+        return { kind: 'say', blocks: [say(NOTE_LATER)] }
+      case 'ask-skill-gap':
+        return { kind: 'say', blocks: [say(SKILL_GAP_LATER)] }
       case 'read-page':
         return pasted?.kind === 'pasted' && pasted.as === 'link'
           ? { kind: 'read', read: { kind: 'link', url: pasted.text } }

@@ -98,3 +98,7 @@ export const removeJob = (title: string) => `Remove ${title}`
 
 // Said to screen readers (see ui/Announcer.tsx)
 export const JOB_ADDED = 'Claude has read the posting. The job is in your list.'
+
+// The job's own conversation (docs/specs/chat.md)
+export const TALK_ABOUT = 'Talk about this job'
+export const talkAbout = (title: string) => `Talk about this job: ${title}`
