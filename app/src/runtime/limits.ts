@@ -24,3 +24,12 @@ export function onListFull(fn: () => void): () => void {
 export function resetListFull(): void {
   full = false
 }
+
+// Conversations (docs/specs/chat.md). The rail shows at most this many, and one conversation holds at most this many
+// messages; past either the app says so in plain words instead of saving.
+export const MAX_CONVERSATIONS = 200
+export const MAX_MESSAGES = 500
+/** A store document holds at most 256 KiB, so a conversation's messages are saved in pages of at most this many bytes. */
+export const PAGE_BYTES = 200_000
+/** The most one pasted block may hold, in UTF-8 bytes, so that a message always fits in one page. */
+export const MAX_PASTE_BYTES = 150_000

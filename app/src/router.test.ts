@@ -21,15 +21,27 @@ describe('parseRoute', () => {
     ['#/profile?add=', { name: 'profile' }],
     ['#/profile?bridge=rec_1&for=SQL%20work', { name: 'profile', bridge: { id: 'rec_1', for: 'SQL work' } }],
     ['#/profile?bridge=rec_1', { name: 'profile', bridge: { id: 'rec_1' } }],
-    ['#/profile?add=%E0%A4%A', { name: 'profile' }]
+    ['#/profile?add=%E0%A4%A', { name: 'profile' }],
+    ['#/c/new', { name: 'chat', id: null }],
+    ['#/c/new?coach=skill', { name: 'chat', id: null, coach: 'skill' }],
+    ['#/c/conv_abc', { name: 'chat', id: 'conv_abc' }],
+    ['#/c/a%20b', { name: 'chat', id: 'a b' }]
   ])('%s', (hash, route) => {
     expect(parseRoute(hash)).toEqual(route)
   })
 
-  it.each(['#/nope', '#/targets/', '#/targets/a/b', '#/targets/%E0%A4%A', '#/targets/%', '#profile', '#/profile/x'])(
-    'resolves %s to Today without throwing',
-    (hash) => {
-      expect(parseRoute(hash)).toEqual({ name: 'today' })
-    }
-  )
+  it.each([
+    '#/nope',
+    '#/targets/',
+    '#/targets/a/b',
+    '#/targets/%E0%A4%A',
+    '#/targets/%',
+    '#profile',
+    '#/profile/x',
+    '#/c/',
+    '#/c/%E0%A4%A',
+    '#/c/a/b'
+  ])('resolves %s to Today without throwing', (hash) => {
+    expect(parseRoute(hash)).toEqual({ name: 'today' })
+  })
 })

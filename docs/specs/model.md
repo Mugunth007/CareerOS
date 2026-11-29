@@ -8,6 +8,13 @@ Plain-words behaviour for the cases the tests cover.
 - Given a stored document, when it is removed, then it is no longer returned.
 - Given a direction, when it is set and read, then it comes back; before it is set, it is null.
 
+## Conversations
+- A conversation is saved as its head (collection `conversations`: id, title, who titled it, topic, the coach the next message goes to, createdAt, updatedAt, and how many pages it has) and its messages in pages (collection `messages`, id `<conversation id>:<n>`). A page holds at most 200,000 bytes, so a document stays under the store's 256 KiB limit; one pasted block holds at most 150,000 bytes.
+- `chats.list()` returns every head without messages; `chats.get(id)` returns the whole conversation, or null; a page that is missing makes it fail rather than return part of a conversation.
+- Saving writes the pages first, then the head, then removes pages it no longer needs. Removing removes the head first, then its pages.
+- A message is from the person or from a coach (career or skill), with ordered typed blocks: the person's own words (under 2,000 characters), pasted material (a link or text), a file (name and size), checked sentences (each with the record ids it rests on, the rule of each sentence left out, and the records checked against), a card (by type, pointing at record or source ids, never copies of their text), a divider (a coach joined), a note, and quick replies (by id, the one picked, and the message they are about). The schema rejects anything else.
+- The person's choices (meta `prefs`, `{ showChecks }`) default to Show checks off.
+
 ## Ids
 - When a new id is made with a prefix, then it is the prefix, an underscore, and at least 12 random letters, digits or underscores; two ids differ.
 
@@ -25,7 +32,7 @@ Plain-words behaviour for the cases the tests cover.
 - Given none, then null.
 
 ## Wipe
-- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too.
+- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too, and so are conversations, their pages and the person's choices.
 
 ## Backup
 - Given data in every collection, when exported and imported into an empty repo, then all data is equal, and the file says app careeros, schema 1, and an ISO exportedAt.
@@ -40,6 +47,7 @@ Plain-words behaviour for the cases the tests cover.
 
 - Given resumes with `leaveOut` (what the person left off that resume: `records` and `dates`, lists of record ids, and an optional `foldFrom` position id), when exported and imported, then it is restored as it was. It is optional, so a resume saved before it existed restores without it; schema stays 1. A `leaveOut` that does not fit makes the result bad-json and nothing changes.
 - Given that first-run setup was skipped, when exported and imported, then it stays skipped (an optional top-level field `setup`; schema stays 1). A backup without it leaves setup not skipped.
+- Given conversations and the person's choices, when exported and imported, then they are restored as they were (optional top-level fields `conversations`, with their messages, and `prefs`; schema stays 1). A backup without them restores none.
 - Given a write fails during an import, then what was stored before is put back and the import throws RestoreError with `undone` true. If putting it back fails too, `undone` is false and what is stored is partial; importing the same file again ends in exactly the backup's contents.
 
 ## Reading and size limits

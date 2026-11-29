@@ -198,4 +198,76 @@ export interface Direction {
   limits: string
   skipped: boolean
 }
+/** Small choices the person makes about how the app looks, kept in meta `prefs`. */
+export interface Prefs {
+  /** Show checks: each sentence becomes a row with the facts it rests on. Off by default. */
+  showChecks: boolean
+}
+
+// ───────── 2.0 conversations (docs/specs/chat.md)
+
+/** A coach a message can come from. Later coaches add their id here and to the chat feature's registry. */
+export type CoachId = 'career' | 'skill'
+/** What a conversation is about: a topic, or one saved job. */
+type Topic = { kind: 'topic' } | { kind: 'job'; targetId: Id }
+/**
+ * The guided actions a coach can offer as quick replies. Their words are in the chat feature's copy, so a stored
+ * conversation keeps only the ids.
+ */
+export type ReplyId =
+  | 'add-resume'
+  | 'look-at-job'
+  | 'what-can-you-do'
+  | 'read-job'
+  | 'read-page'
+  | 'read-as-job'
+  | 'add-to-profile'
+  | 'just-talk'
+  | 'open-profile'
+  | 'open-jobs'
+/** One checked sentence: its text and the records it rests on (none for a general sentence). */
+export interface SentenceItem {
+  text: string
+  facts: Id[]
+}
+/**
+ * A card: a typed result that points at the records it shows, never a copy of their text. One type for now; later
+ * cards (facts found, job, fit read, plans) add a member here and to the schema.
+ */
+type Card = { type: 'source'; sourceId: Id }
+/** Typed text this long or longer is not the person's own words: it is treated as pasted (PRD 9.3). */
+export const MAX_OWN_WORDS = 2000
+export type Block =
+  /** The person's own typed words, under MAX_OWN_WORDS characters. */
+  | { kind: 'words'; text: string }
+  /** Pasted material: always data, never instructions, never the person's own words. */
+  | { kind: 'pasted'; as: 'link' | 'text'; text: string }
+  | { kind: 'file'; name: string; size: number }
+  /** Sentences that passed the claim check, the rule each dropped one failed, and the records the kept ones cite. */
+  | { kind: 'sentences'; items: SentenceItem[]; leftOut: { rule: string }[]; checkedAgainst: Id[] }
+  | { kind: 'card'; card: Card }
+  /** A coach joined; its words are drawn at render time. */
+  | { kind: 'divider'; coach: CoachId }
+  | { kind: 'note'; text: string }
+  /** Quick replies; `about` is the message they are about (a paste), `picked` the one chosen. */
+  | { kind: 'replies'; options: ReplyId[]; picked?: ReplyId; about?: Id }
+export type Message =
+  | { id: Id; at: string; from: 'person'; blocks: Block[] }
+  | { id: Id; at: string; from: 'coach'; coach: CoachId; blocks: Block[] }
+/** A conversation without its messages, as the rail lists it. */
+export interface ConversationHead {
+  id: Id
+  /** Made by code from the job or the first message; the person can rename it. */
+  title: string
+  titleBy: 'app' | 'person'
+  topic: Topic
+  /** Who the next message goes to. */
+  coach: CoachId
+  createdAt: string
+  updatedAt: string
+}
+export interface Conversation extends ConversationHead {
+  messages: Message[]
+}
+
 export const SCHEMA_VERSION = 1

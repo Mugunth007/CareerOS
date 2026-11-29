@@ -3,6 +3,8 @@ import { useMemo, useSyncExternalStore } from 'react'
 export type Route =
   | { name: 'today' | 'profile' | 'targets' | 'feedback' | 'settings' | 'start' | 'gallery' | 'sample' | 'permissions' }
   | { name: 'target'; id: string }
+  /** A conversation: one that is stored (`id`), or a new one (`id` null) that starts with `coach`. */
+  | { name: 'chat'; id: string | null; coach?: string }
   /** Profile with "Add by hand" open on an achievement in these words (from a line the resume check left out). */
   | { name: 'profile'; add: string }
   /** Profile with "Describe in your own words" open on one record, for one job requirement. */
@@ -48,6 +50,15 @@ export function parseRoute(hash: string): Route {
       return { name: 'profile' }
     }
   }
+  const chat = /^#\/c\/([^/?]+)(?:\?coach=([a-z-]+))?$/.exec(hash)
+  if (chat) {
+    if (chat[1] === 'new') return { name: 'chat', id: null, ...(chat[2] ? { coach: chat[2] } : {}) }
+    try {
+      return { name: 'chat', id: decodeURIComponent(chat[1]) }
+    } catch {
+      return { name: 'today' }
+    }
+  }
   const m = /^#\/targets\/([^/]+)$/.exec(hash)
   if (m) {
     try {
@@ -81,3 +92,4 @@ export function redirect(hash: string) {
 }
 
 export const targetHash = (id: string) => `#/targets/${encodeURIComponent(id)}`
+export const chatHash = (id: string) => `#/c/${encodeURIComponent(id)}`

@@ -1,10 +1,36 @@
+import { PAGE_BYTES } from '../runtime/limits'
 import type { Runtime } from '../runtime/types'
-import type { Direction, EligibilityAnswer, FitRead, Id, Rec, Review, ResumeDoc, Source, Target } from './types'
+import type {
+  Conversation,
+  ConversationHead,
+  Direction,
+  EligibilityAnswer,
+  FitRead,
+  Id,
+  Message,
+  Prefs,
+  Rec,
+  Review,
+  ResumeDoc,
+  Source,
+  Target
+} from './types'
 
 interface Col<T> {
   all(): Promise<T[]>
   get(id: Id): Promise<T | null>
   put(doc: T): Promise<void>
+  remove(id: Id): Promise<void>
+}
+
+/** The conversations, each saved as its head and its messages in pages (see PAGE_BYTES). */
+interface Chats {
+  /** Every conversation's head, without its messages. */
+  list(): Promise<ConversationHead[]>
+  get(id: Id): Promise<Conversation | null>
+  /** Saves the whole conversation: its pages first, then its head, then it removes pages it no longer needs. */
+  save(conv: Conversation): Promise<void>
+  /** Removes the head first, so a delete that fails partway never lists a conversation with missing messages. */
   remove(id: Id): Promise<void>
 }
 
@@ -16,6 +42,10 @@ export interface Repo {
   resumes: Col<ResumeDoc>
   /** Small single documents the app keeps by name (the LinkedIn snapshot and its edits). */
   meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<void>; remove(id: Id): Promise<void> }
+  chats: Chats
+  /** The person's display choices; the defaults when none are saved. */
+  prefs(): Promise<Prefs>
+  setPrefs(p: Prefs): Promise<void>
   direction(): Promise<Direction | null>
   setDirection(d: Direction): Promise<void>
   /** What the person said about must-haves (see EligibilityAnswer). */
@@ -40,9 +70,52 @@ export interface Repo {
 }
 
 // The small named documents the app keeps; `setup` remembers that first-run setup was skipped.
-const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup', 'eligibility']
+const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup', 'eligibility', 'prefs']
 const KEEP_VERSIONS = 5
-const COLLECTIONS = ['sources', 'records', 'targets', 'fitReads', 'resumes', 'meta'] as const
+const COLLECTIONS = [
+  'sources',
+  'records',
+  'targets',
+  'fitReads',
+  'resumes',
+  'conversations',
+  'messages',
+  'meta'
+] as const
+const DEFAULT_PREFS: Prefs = { showChecks: false }
+
+type StoredHead = ConversationHead & { pages: number }
+interface Page {
+  id: Id
+  conversationId: Id
+  page: number
+  messages: Message[]
+}
+const bytes = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length
+const pageId = (conversationId: Id, n: number) => `${conversationId}:${n}`
+
+/**
+ * Splits messages into pages of at most PAGE_BYTES, in order. A message that is bigger than a page on its own gets a
+ * page of its own (the chat feature keeps every message well under a page, see MAX_PASTE_BYTES).
+ * @internal test seam
+ */
+export function paginate(messages: Message[]): Message[][] {
+  const pages: Message[][] = []
+  let cur: Message[] = []
+  let size = 0
+  for (const m of messages) {
+    const b = bytes(m) + 1
+    if (cur.length && size + b > PAGE_BYTES) {
+      pages.push(cur)
+      cur = []
+      size = 0
+    }
+    cur.push(m)
+    size += b
+  }
+  if (cur.length) pages.push(cur)
+  return pages
+}
 
 export function createRepo(store: Runtime['store']): Repo {
   const col = <T extends { id: Id }>(name: string): Col<T> => ({
@@ -56,6 +129,44 @@ export function createRepo(store: Runtime['store']): Repo {
   const targets = col<Target>('targets')
   const fitReads = col<FitRead>('fitReads')
   const resumes = col<ResumeDoc>('resumes')
+  const chats: Chats = {
+    async list() {
+      const heads = await store.list<StoredHead>('conversations')
+      return heads.map(({ pages: _pages, ...head }) => head)
+    },
+    async get(id) {
+      const head = await store.get<StoredHead>('conversations', id)
+      if (!head) return null
+      const { pages, ...rest } = head
+      const messages: Message[] = []
+      for (let n = 0; n < pages; n++) {
+        const page = await store.get<Page>('messages', pageId(id, n))
+        if (!page) throw new Error(`Conversation ${id}: page ${n} is missing`)
+        messages.push(...page.messages)
+      }
+      return { ...rest, messages }
+    },
+    async save(conv) {
+      const { messages, ...head } = conv
+      const before = await store.get<StoredHead>('conversations', conv.id)
+      const pages = paginate(messages)
+      for (const [n, msgs] of pages.entries())
+        await store.put<Page>('messages', pageId(conv.id, n), {
+          id: pageId(conv.id, n),
+          conversationId: conv.id,
+          page: n,
+          messages: msgs
+        })
+      await store.put<StoredHead>('conversations', conv.id, { ...head, pages: pages.length })
+      for (let n = pages.length; n < (before?.pages ?? 0); n++) await store.remove('messages', pageId(conv.id, n))
+    },
+    async remove(id) {
+      const head = await store.get<StoredHead>('conversations', id)
+      if (!head) return
+      await store.remove('conversations', id)
+      for (let n = 0; n < head.pages; n++) await store.remove('messages', pageId(id, n))
+    }
+  }
   const answersOf = async () =>
     (await store.get<{ answers: EligibilityAnswer[] }>('meta', 'eligibility'))?.answers ?? []
 
@@ -65,6 +176,11 @@ export function createRepo(store: Runtime['store']): Repo {
     targets,
     fitReads,
     resumes,
+    chats,
+    async prefs() {
+      return { ...DEFAULT_PREFS, ...(await store.get<Partial<Prefs>>('meta', 'prefs')) }
+    },
+    setPrefs: (p) => store.put('meta', 'prefs', p),
     meta: {
       get: <T>(id: Id) => store.get<T>('meta', id),
       put: <T>(id: Id, doc: T) => store.put('meta', id, doc),

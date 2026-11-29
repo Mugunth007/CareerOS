@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_OWN_WORDS } from './types'
 
 const str = z.string()
 const opt = z.string().optional()
@@ -160,6 +161,63 @@ const LinkedInEditsSchema = z.object({
   takenAt: str
 })
 
+const PrefsSchema = z.object({ showChecks: z.boolean() })
+
+const coach = z.enum(['career', 'skill'])
+const REPLY_IDS = [
+  'add-resume',
+  'look-at-job',
+  'what-can-you-do',
+  'read-job',
+  'read-page',
+  'read-as-job',
+  'add-to-profile',
+  'just-talk',
+  'open-profile',
+  'open-jobs'
+] as const
+const reply = z.enum(REPLY_IDS)
+const TopicSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('topic') }),
+  z.object({ kind: z.literal('job'), targetId: str })
+])
+const CardSchema = z.discriminatedUnion('type', [z.object({ type: z.literal('source'), sourceId: str })])
+const BlockSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('words'),
+    text: z
+      .string()
+      .min(1)
+      .max(MAX_OWN_WORDS - 1)
+  }),
+  z.object({ kind: z.literal('pasted'), as: z.enum(['link', 'text']), text: z.string().min(1) }),
+  z.object({ kind: z.literal('file'), name: str, size: z.number().int().nonnegative() }),
+  z.object({
+    kind: z.literal('sentences'),
+    items: z.array(z.object({ text: z.string().min(1), facts: z.array(str) })),
+    leftOut: z.array(z.object({ rule: str })),
+    checkedAgainst: z.array(str)
+  }),
+  z.object({ kind: z.literal('card'), card: CardSchema }),
+  z.object({ kind: z.literal('divider'), coach }),
+  z.object({ kind: z.literal('note'), text: str }),
+  z.object({ kind: z.literal('replies'), options: z.array(reply).min(1), picked: reply.optional(), about: opt })
+])
+const MessageSchema = z.discriminatedUnion('from', [
+  z.object({ id: str, at: str, from: z.literal('person'), blocks: z.array(BlockSchema).min(1) }),
+  z.object({ id: str, at: str, from: z.literal('coach'), coach, blocks: z.array(BlockSchema).min(1) })
+])
+const ConversationHeadSchema = z.object({
+  id: str,
+  title: z.string().min(1),
+  titleBy: z.enum(['app', 'person']),
+  topic: TopicSchema,
+  coach,
+  createdAt: str,
+  updatedAt: str
+})
+export const ConversationSchema = ConversationHeadSchema.extend({ messages: z.array(MessageSchema) })
+
 export const BackupSchema = z.object({
   app: z.literal('careeros'),
   schema: z.literal(1),
@@ -174,5 +232,8 @@ export const BackupSchema = z.object({
   linkedinEdits: LinkedInEditsSchema.optional(),
   eligibility: EligibilitySchema.optional(),
   /** That first-run setup was skipped. */
-  setup: z.object({ dismissed: z.boolean() }).optional()
+  setup: z.object({ dismissed: z.boolean() }).optional(),
+  /** 2.0 conversations with their messages; a backup without them restores none. */
+  conversations: z.array(ConversationSchema).optional(),
+  prefs: PrefsSchema.optional()
 })

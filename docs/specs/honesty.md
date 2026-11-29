@@ -54,6 +54,9 @@ Every fact Claude suggests (from a resume, pasted text, a web page) and every fa
 - Text Claude writes about records that is not a resume line, such as a fit read's reason and notes, is checked by every line rule except the basis rule, because such text may rest on no record ("Nothing shows payments work."). Its figures, spelled-out numbers, proper terms and role words must be in the evidence it is given: the records it cites and, for a fit read, the job's own words and the person's wishes and limits (see fit.md).
 - A few ordinary words that often start such sentences are on the common-word list: nothing, nobody, pay, salary, wage, limit, location, relocation, onsite, remote, hybrid, schedule, hours.
 
+## Sentences in a conversation
+- Before a coach message is stored, each sentence that cites records runs through the line rules against those records, with the person's skills and name as context (`checkClaims` in `honesty/claims.ts`). One that fails is dropped and only the problem code is kept, never the sentence. A sentence that cites nothing is general and is kept as it is. See [chat.md](chat.md).
+
 ## Words Claude's resume lines may not use
 - A line with any of these words (whole word, any case, a hyphen may be a space) is dropped: results-driven, passionate, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter. "Dynamic" is not on the list, so "dynamic pricing" is allowed.
 
