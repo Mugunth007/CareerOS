@@ -34,6 +34,7 @@ import {
   ADD_BY_HAND_LATER,
   NO_LINK,
   NOT_YET,
+  PASTE_TEXT_INSTEAD,
   NO_POSTING,
   AFTER_THE_NOTE,
   FLAGS_INTRO,
@@ -388,6 +389,15 @@ export const guidedEngine: CoachEngine = {
           ? { kind: 'job', jobs: urls.map((url) => ({ url })) }
           : { kind: 'say', blocks: [say(NO_LINK)] }
       }
+      case 'try-again':
+        // The same read again, from the message the person pasted.
+        if (pasted?.kind === 'pasted')
+          return pasted.as === 'link'
+            ? { kind: 'job', jobs: [{ url: pasted.text }] }
+            : { kind: 'job', jobs: [{ text: pasted.text }] }
+        return { kind: 'say', blocks: [say(NO_POSTING)] }
+      case 'paste-instead':
+        return { kind: 'say', blocks: [say(PASTE_TEXT_INSTEAD)], after: { focus: 'composer' } }
       case 'read-as-job':
         return pasted?.kind === 'pasted' && pasted.as === 'text'
           ? { kind: 'job', jobs: [{ text: pasted.text }] }

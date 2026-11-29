@@ -208,7 +208,9 @@ const REPLY_IDS = [
   'nobody-yet',
   'draft-informational',
   'draft-follow-up',
-  'see-flags'
+  'see-flags',
+  'try-again',
+  'paste-instead'
 ] as const
 const reply = z.enum(REPLY_IDS)
 const TopicSchema = z.discriminatedUnion('kind', [
