@@ -525,7 +525,7 @@ describe('wellbeing', () => {
     expect(await within(log()).findByText(CRISIS_REPLY)).toBeTruthy()
     expect(within(log()).getByText(/call or text 988/)).toBeTruthy()
     // The emergency line comes first; "Close" folds the card and keeps the lines one press away.
-    expect(within(log()).getAllByRole('listitem')[0].textContent).toBe(
+    expect(document.querySelector('.chat-lines li')?.textContent).toBe(
       'In danger right now? Call your local emergency number.'
     )
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
