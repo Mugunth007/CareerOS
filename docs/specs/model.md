@@ -13,7 +13,8 @@ Plain-words behaviour for the cases the tests cover.
 - `chats.list()` returns every head without messages; `chats.get(id)` returns the whole conversation, or null; a page that is missing makes it fail rather than return part of a conversation.
 - Saving writes the pages first, then the head, then removes pages it no longer needs. Removing removes the head first, then its pages.
 - A message is from the person or from a coach (career or skill), with ordered typed blocks: the person's own words (under 2,000 characters), pasted material (a link or text), a file (name and size), checked sentences (each with the record ids it rests on, the rule of each sentence left out, and the records checked against), a card (by type, pointing at record or source ids, never copies of their text; a draft card holds the ids of the records it rests on, the sentences left out, and only the person's own words: their edit, the day they applied and one new thing; a contact card holds the person's own sentence and what code read from it; a flags card holds the person's own explanations), a divider (a coach joined), a note, and quick replies (by id, the one picked, and the message they are about). The schema rejects anything else.
-- The person's choices (meta `prefs`, `{ showChecks }`) default to Show checks off.
+- The person's choices (meta `prefs`, `{ showChecks, theme? }`) default to Show checks off and the system's theme. Saving one choice keeps the others.
+- Deleting a conversation removes its head and pages only (PRD 6.7). Its plans (a First-week plan, a learning plan not removed) are kept first in collection `keptPlans`: the conversation's head under a new id (`kept_<conversation id>_<n>`), with only the messages that hold a plan card and only those cards, so Today still lists them. Undo saves the conversation again and removes what was kept.
 
 ## Contacts
 - A contact (collection `contacts`: id, name, company, role and how the person knows them if given, the person's own words it came from, addedAt, updatedAt) is saved only when the person adds it from a Contact card. Name and company are required; name and company at most 120 characters, role 120, how 300; at most 500 contacts (`runtime/limits.ts`). Contacts are never sent to Claude.
@@ -36,7 +37,7 @@ Plain-words behaviour for the cases the tests cover.
 - Given none, then null.
 
 ## Wipe
-- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too, and so are conversations, their pages, the person's choices and their contacts.
+- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too, and so are conversations, their pages, the plans kept from deleted conversations, the person's choices and their contacts.
 
 ## Backup
 - Given data in every collection, when exported and imported into an empty repo, then all data is equal, and the file says app careeros, schema 1, and an ISO exportedAt.
@@ -51,7 +52,7 @@ Plain-words behaviour for the cases the tests cover.
 
 - Given resumes with `leaveOut` (what the person left off that resume: `records` and `dates`, lists of record ids, and an optional `foldFrom` position id), when exported and imported, then it is restored as it was. It is optional, so a resume saved before it existed restores without it; schema stays 1. A `leaveOut` that does not fit makes the result bad-json and nothing changes.
 - Given that first-run setup was skipped (1.x "Set up later"), when exported and imported, then it stays skipped (an optional top-level field `setup`; schema stays 1). A backup without it leaves setup not skipped.
-- Given conversations and the person's choices, when exported and imported, then they are restored as they were (optional top-level fields `conversations`, with their messages, and `prefs`; schema stays 1). A backup without them restores none.
+- Given conversations and the person's choices, when exported and imported, then they are restored as they were (optional top-level fields `conversations`, with their messages, `keptPlans` and `prefs`; schema stays 1). A backup without them restores none.
 - Given a write fails during an import, then what was stored before is put back and the import throws RestoreError with `undone` true. If putting it back fails too, `undone` is false and what is stored is partial; importing the same file again ends in exactly the backup's contents.
 
 ## Reading and size limits

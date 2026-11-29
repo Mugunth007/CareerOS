@@ -1,5 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Briefcase, CalendarDays, Copy, ExternalLink, Plus, Settings, Trash2, UserRound } from 'lucide-react'
+import {
+  Briefcase,
+  CalendarDays,
+  Copy,
+  ExternalLink,
+  MoreHorizontal,
+  Plus,
+  Settings,
+  Trash2,
+  UserRound
+} from 'lucide-react'
 import {
   Actions,
   AppShell,
@@ -397,6 +407,12 @@ export function Gallery() {
                 <MenuRule />
                 <MenuItem danger onSelect={() => toast.show('Removed')}>
                   Remove
+                </MenuItem>
+              </Menu>
+              <Menu label={<MoreHorizontal size={18} aria-hidden />} name="Conversation options" place="down right">
+                <MenuItem onSelect={() => toast.show('Renamed')}>Rename</MenuItem>
+                <MenuItem danger onSelect={() => toast.show('Deleted')}>
+                  Delete conversation
                 </MenuItem>
               </Menu>
             </div>
@@ -906,6 +922,17 @@ export function Gallery() {
                         sub="Career coach"
                         current={shellPage === 'start'}
                         onClick={() => setShellPage('start')}
+                        menu={
+                          <Menu
+                            label={<MoreHorizontal size={18} aria-hidden />}
+                            name="Options for Getting started"
+                            place="down right"
+                          >
+                            <MenuItem danger onSelect={() => toast.show('Deleted')}>
+                              Delete conversation
+                            </MenuItem>
+                          </Menu>
+                        }
                       />
                     </RailSection>
                     <RailSection title="Jobs">

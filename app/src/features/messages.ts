@@ -145,3 +145,12 @@ export function dealBreakerQuestion(
       }
   }
 }
+/** The support lines (PRD 9.6): fixed words, never Claude's. On the wellbeing card in a conversation and in Settings. */
+export const SUPPORT_TITLE = 'You can talk to someone now'
+export const SUPPORT_LINES = [
+  'In the US, call or text 988, the Suicide & Crisis Lifeline, at any hour.',
+  'Elsewhere, findahelpline.com lists free, confidential lines by country.',
+  'If you are in danger right now, call your local emergency number.'
+]
+/** What "Show checks" is called, in a conversation's header and in Settings. */
+export const SHOW_CHECKS = 'Show checks'

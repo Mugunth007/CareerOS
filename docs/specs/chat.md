@@ -8,6 +8,7 @@ A conversation with the coaches (PRD §6). The coach runtime is not built yet (P
 - `#/c/new` opens a new conversation with the Career coach; `#/c/new?coach=skill` starts it with the Skill coach, which opens with the Gaps across jobs card (see The Skill coach). A coach that is not enabled, or not known, starts the Career coach.
 - `#/c/new?job=<targetId>` opens that job's conversation, or starts and saves it at once (one per job; see The job conversation), and the address becomes `#/c/<id>`. With `&then=fit` it also reads the fit; with `&then=follow-up` (from Today) it drafts a follow-up, as "Draft a follow-up" does. A job that is not stored says "This job is no longer in your list."
 - `#/c/<id>` opens a stored conversation. An id that is not stored shows "This conversation isn't here any more." with "Start a new conversation".
+- "New conversation" (`#/c/new`) always starts a fresh one, also from inside a conversation; `#/c/new?job=<id>` opens or continues that job's one conversation.
 - A new conversation is not saved until the person does something: sends a message, picks a starter prompt or attaches a file. Then it is saved with the coach's welcome first, and the address becomes `#/c/<id>` without a new history entry.
 
 ## Getting started (the first run, PRD 6.2)
@@ -49,7 +50,7 @@ The 1.x step-by-step first run is now one conversation with the Career coach, ti
 ## Wellbeing (PRD 9.6)
 
 - Code checks the person's own words in every message (not pasted material) against fixed phrase lists (`features/chat/wellbeing.ts`), tuned against job-search figures of speech ("this market is killing me", "dying to hear back") with tests both ways.
-- Crisis words get a gentle fixed reply and the Support card ("You can talk to someone now": 988 in the US by call or text, findahelpline.com elsewhere, the local emergency number if in danger), and nothing about jobs in that reply. "I'm safe" folds the card to "The support lines stay here if you need them." with "Show the support lines"; that is saved.
+- Crisis words get a gentle fixed reply and the Support card ("You can talk to someone now": 988 in the US by call or text, findahelpline.com elsewhere, the local emergency number if in danger), and nothing about jobs in that reply. "I'm safe" folds the card to "The support lines stay here if you need them." with "Show the support lines"; that is saved. The same lines are always in Settings, under Support (settings.md).
 - Distress that isn't a crisis ("I'm exhausted", "burned out", "overwhelmed") gets a fixed acknowledgement first and a smaller step, never a push to do more; anything pasted with it is still sorted as usual.
 
 ## A new conversation
@@ -194,11 +195,20 @@ Every word of a draft is a fixed template in `copy.ts`, filled by code from the 
 
 ## Show checks
 
-- A switch in the conversation header, off by default, saved for the person (meta `prefs`) and applied as `data-checks="on"` on the conversation: each sentence becomes a row with the short ids of the facts it rests on, or "general".
+- A switch in the conversation header, off by default, saved for the person (meta `prefs`) and applied as `data-checks="on"` on the conversation: each sentence becomes a row with the short ids of the facts it rests on, or "general". Settings has the same switch; each reads the saved choice when it opens, so they always agree.
 
 ## Titles
 
-- A job's conversation is titled "Company · Role" by code. A topic conversation is titled by code from the first thing the person sent: their words (cut at a word near 48 characters), the file's name, or "A pasted link" / "Pasted text". The pencil button renames it; a renamed title is never changed by code.
+- A job's conversation is titled "Company · Role" by code. A topic conversation is titled by code from the first thing the person sent: their words (cut at a word near 48 characters), the file's name, or "A pasted link" / "Pasted text". "Rename" in the header's menu ("Conversation options") renames it: focus goes to the name field, and after Save or Cancel back to the menu button. A renamed title is never changed by code.
+
+## Deleting a conversation (PRD 6.7)
+
+- "Delete conversation" is in the header's menu ("Conversation options", shown once the conversation is saved, off while a coach is working) and in the menu beside it in the rail (shell.md).
+- It deletes the conversation's messages only. Facts, jobs, resumes and contacts made in it are stored on their own and stay; its plans are kept apart first (model.md), so Today still lists them.
+- A toast says "Deleted “<title>”. Your facts, jobs, plans and resumes are kept." with Undo for ten seconds. Undo puts the conversation back as it was (its plans back in it), opens it again if it was open, and focuses it: its heading if it was open, else its link in the rail. If it can't be put back: "The conversation couldn't be put back. Check your connection and try again." If the delete fails: "The conversation wasn't deleted. Check your connection and try again."
+- Deleting the open conversation goes to the home address (shell.md), which opens the most recent one left, or Today; in the drawer rail it closes the drawer. Focus goes to the new screen's heading.
+- Work a coach started in a conversation before it was deleted (from the rail, while a read or reply is still running) ends without saving it again; once Undo puts it back, it saves as usual.
+- "Delete all conversations" is in Settings (settings.md).
 
 ## Limits
 
@@ -213,9 +223,9 @@ Every word of a draft is a fixed template in `copy.ts`, filled by code from the 
 
 ## Known limits
 
-- The Support card's lines are reachable only in the conversation that showed them; PRD 9.6 also wants them in Settings.
 - The guided engine writes no sentence about the person except the role line in the welcome, the job conversation's sentences after a fit read, the Skill coach's related-work and "your words" sentences, each of which cites its record, and the drafts' sentences, each checked against its records. General sentences may carry a job's own words (a gap's requirement), which are not checked against the records.
 - Gap kinds are read from words, so a requirement worded unusually can get "Kind not known" or the wrong kind; the kind is a hint, and the counts are what code is sure of. Gaps match across jobs only by the same words.
 - Contacts are read from a few fixed patterns of the person's words, so a contact named another way gets no card (the person can say it again plainly); a company name in lower case isn't read. A draft's edit is checked sentence by sentence against the facts and the job's words, so the known limits of the line rules apply to it (honesty.md), and a sentence that reads the same as one in the built draft isn't checked again.
 - Flags read dates only: a title that doesn't fit a level isn't judged (PRD appendix C).
+- Undo after deleting a conversation puts back the conversation as it was when deleted: a tick made on its kept plan in Today in those ten seconds is not carried back.
 - Undo after removing a job from a card lasts while the conversation is open; after that the job is gone, as from Jobs. The PRD's fuller chat claim check (negation, posting text as evidence, names against the whole profile, counts in prose, the second opinion) arrives with the coach runtime.

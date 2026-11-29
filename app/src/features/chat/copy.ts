@@ -1,5 +1,6 @@
 import type { ReplyId } from '../../model/types'
 import type { LineProblem } from '../../honesty/claims'
+import { SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -108,12 +109,8 @@ export const CRISIS_REPLY =
 export const DISTRESS_REPLY =
   'That sounds hard, and it makes sense to feel worn down. Keep today small: one thing is enough, or nothing at all. If it has gone on a while, talking to someone you trust or a professional can help.'
 export const WELLBEING_KIND = 'Support'
-export const WELLBEING_TITLE = 'You can talk to someone now'
-export const WELLBEING_LINES = [
-  'In the US, call or text 988, the Suicide & Crisis Lifeline, at any hour.',
-  'Elsewhere, findahelpline.com lists free, confidential lines by country.',
-  'If you are in danger right now, call your local emergency number.'
-]
+export const WELLBEING_TITLE = SUPPORT_TITLE
+export const WELLBEING_LINES = SUPPORT_LINES
 export const IM_SAFE = "I'm safe"
 export const WELLBEING_DISMISSED = 'The support lines stay here if you need them.'
 export const SHOW_LINES = 'Show the support lines'
@@ -189,7 +186,7 @@ export const FILE_INPUT = 'Resume file'
 export const SEND_TO = 'Send to'
 export const REPLIES = 'Replies'
 export const SUGGESTIONS = 'Suggestions'
-export const SHOW_CHECKS = 'Show checks'
+export const SHOW_CHECKS = CHECKS_NAME
 export const PASTED_LINK = 'Pasted link · read only if you choose'
 export const PASTED_TEXT = 'Pasted text · material, not your own words'
 export const GONE = "This conversation isn't here any more."
@@ -631,3 +628,12 @@ export const editNote = (flag: string) => `Edit your explanation: ${flag}`
 export const ADD_BREAK = 'Add a career-break record'
 export const addBreakFor = (flag: string) => `Add a career-break record on Profile: ${flag}`
 export const NO_ROLES_FOR_FLAGS = 'Flags come from the dates of your roles, and your facts have no dated roles yet.'
+
+// ───────── deleting a conversation (PRD 6.7)
+export const CONVERSATION_OPTIONS = 'Conversation options'
+export const optionsFor = (title: string) => `Options for ${title}`
+export const DELETE_CONVERSATION = 'Delete conversation'
+export const conversationDeleted = (title: string) =>
+  `Deleted “${title}”. Your facts, jobs, plans and resumes are kept.`
+export const DELETE_CONVERSATION_FAILED = "The conversation wasn't deleted. Check your connection and try again."
+export const UNDO_DELETE_FAILED = "The conversation couldn't be put back. Check your connection and try again."

@@ -2,7 +2,7 @@
 // read is silent on purpose, so it must not hold the app back. It also drops answers that a newer read replaced.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Repo } from './model/repo'
-import type { ConversationHead } from './model/types'
+import type { ConversationHead, Theme } from './model/types'
 
 export interface ShellData {
   /** The address this was read for; null before the first read. */
@@ -12,6 +12,10 @@ export interface ShellData {
   targets: number
   /** Every conversation's head, most recently updated first. */
   conversations: ConversationHead[]
+  /** The person's colour theme (Settings). */
+  theme: Theme
+  /** False from a write until a read that started after it has come back, so nothing redirects on what was. */
+  fresh: boolean
 }
 
 const WAIT = 120
@@ -39,11 +43,26 @@ const heads = (repo: Repo) =>
     (all) => all.sort(newestFirst),
     () => []
   )
+// A theme that can't be read follows the system.
+const themeOf = (repo: Repo) =>
+  repo.prefs().then(
+    (p) => p.theme ?? 'system',
+    () => 'system' as const
+  )
 
 /** What the rail and the first-run gate need, read again after writes and, until known, on each new address. */
 export function useShellData(repo: Repo, hash: string, onWrite: (listener: () => void) => () => void): ShellData {
-  const [data, setData] = useState<ShellData>({ hash: null, first: null, targets: 0, conversations: [] })
+  const [data, setData] = useState<ShellData>({
+    hash: null,
+    first: null,
+    targets: 0,
+    conversations: [],
+    theme: 'system',
+    fresh: true
+  })
+  const [stale, setStale] = useState(false)
   const seq = useRef(0)
+  const writes = useRef(0)
   const at = useRef(hash)
   at.current = hash
   const known = useRef<boolean | null>(null)
@@ -52,27 +71,36 @@ export function useShellData(repo: Repo, hash: string, onWrite: (listener: () =>
   const load = useCallback(async () => {
     const mine = ++seq.current
     const forHash = at.current
+    const after = writes.current
+    const settled = () => {
+      if (after === writes.current) setStale(false)
+    }
     try {
       // Past first run the rail needs only the number of jobs and the conversations. With nothing left
       // (everything was deleted) the whole progress is read again, so first run can come back.
       if (known.current === false) {
-        const [records, targets, conversations] = await Promise.all([
+        const [records, targets, conversations, theme] = await Promise.all([
           repo.records.all(),
           repo.targets.all(),
-          heads(repo)
+          heads(repo),
+          themeOf(repo)
         ])
         if (mine !== seq.current) return
         if (records.length > 0 || targets.length > 0) {
-          setData({ hash: forHash, first: false, targets: targets.length, conversations })
+          setData({ hash: forHash, first: false, targets: targets.length, conversations, theme, fresh: true })
+          settled()
           return
         }
       }
-      const [p, conversations] = await Promise.all([readNew(repo), heads(repo)])
+      const [p, conversations, theme] = await Promise.all([readNew(repo), heads(repo), themeOf(repo)])
       if (mine !== seq.current) return
-      setData({ hash: forHash, first: p.first, targets: p.targets, conversations })
+      setData({ hash: forHash, first: p.first, targets: p.targets, conversations, theme, fresh: true })
+      settled()
     } catch {
       // The screens say it when a read fails. A failed first read must not hold the whole app back or trap anyone in setup.
-      if (mine === seq.current) setData((d) => (d.first === null ? { ...d, hash: forHash, first: false } : d))
+      if (mine !== seq.current) return
+      setData((d) => (d.first === null ? { ...d, hash: forHash, first: false } : d))
+      settled()
     }
   }, [repo])
 
@@ -83,6 +111,8 @@ export function useShellData(repo: Repo, hash: string, onWrite: (listener: () =>
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
     const off = onWrite(() => {
+      writes.current++
+      setStale(true)
       clearTimeout(timer)
       timer = setTimeout(() => void load(), WAIT)
     })
@@ -91,5 +121,5 @@ export function useShellData(repo: Repo, hash: string, onWrite: (listener: () =>
       clearTimeout(timer)
     }
   }, [onWrite, load])
-  return data
+  return stale ? { ...data, fresh: false } : data
 }

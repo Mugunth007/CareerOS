@@ -1,10 +1,14 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { extractText } from '../../ingest/extractText'
 import type { Rec } from '../../model/types'
 import { RESUME_RECORDS } from '../../test/fixtures/resumeFixtures'
 import { aRecord } from '../../test/builders'
 import { asBlob, fresh, setup, write } from '../../test/screens/resume'
+
+// Each download builds a real PDF or Word file, which can take longer than the default 1s wait on a busy machine.
+beforeAll(() => configure({ asyncUtilTimeout: 5000 }))
+afterAll(() => configure({ asyncUtilTimeout: 1000 }))
 
 afterEach(() => {
   cleanup()

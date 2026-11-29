@@ -1,12 +1,34 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { deleteAllConversations } from '../../domain/conversations'
 import { RestoreError, checkBackup, exportBackup, importBackup } from '../../model/backup'
 import type { Repo } from '../../model/repo'
+import type { Prefs, Theme } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
-import { Banner, Button, Field, announce } from '../../ui'
+import { Banner, Button, Card, Field, PageHeader, Segmented, Switch, announce, applyTheme, focusSoon } from '../../ui'
 import { SAVE_FAILED, STEP_FAILED } from '../messages'
 import {
+  ABOUT_COACHES,
+  APPEARANCE,
   APP,
+  COACHES_ARE_CLAUDE,
+  CONVERSATIONS,
+  CONVERSATIONS_KEEP,
+  CONVERSATIONS_NOT_DELETED,
+  DELETE_ALL_CONVERSATIONS,
+  LEDE,
+  SHOW_CHECKS,
+  SHOW_CHECKS_HINT,
+  SUPPORT,
+  SUPPORT_LEAD,
+  SUPPORT_RESOURCES,
+  THEME,
+  THEMES,
+  THEME_HINT,
+  conversationCount,
+  conversationsDeleted,
+  deleteAllWarning,
+  deleteConversations,
   BACKUP_FILE,
   BACKUP_HINT,
   BACKUP_NOT_SAVED,
@@ -45,7 +67,23 @@ import './settings.css'
 
 type Work = { kind: 'restore' | 'delete'; done: number; total: number } | null
 
-/** Backup, restore, delete everything, install, version and the privacy note. */
+const THEME_OPTIONS = (['system', 'light', 'dark'] as const).map((id) => ({ id, label: THEMES[id] }))
+
+/** One section of the page: a card whose title is the section's heading. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="settings-section" aria-label={title}>
+      <Card title={title} titleAs="h2">
+        {children}
+      </Card>
+    </section>
+  )
+}
+
+/**
+ * Appearance, the conversations, the support lines, backup, restore, delete everything, the coaches, install, version
+ * and the privacy note (docs/specs/settings.md).
+ */
 export function SettingsScreen({
   repo,
   rt,
@@ -63,7 +101,12 @@ export function SettingsScreen({
   const [typed, setTyped] = useState('')
   const [install, setInstall] = useState<'available' | 'installed' | 'unavailable'>('unavailable')
   const [browser, setBrowser] = useState(true)
+  const [prefs, setPrefsShown] = useState<Prefs | null>(null)
+  const [convs, setConvs] = useState<number | null>(null)
+  const [confirmAll, setConfirmAll] = useState(false)
+  const [deletingAll, setDeletingAll] = useState(false)
   const pick = useRef<HTMLInputElement>(null)
+  const convCard = useRef<HTMLElement>(null)
   const alive = useRef(true)
   useEffect(
     () => () => {
@@ -85,8 +128,76 @@ export function SettingsScreen({
       () => {}
     )
   }, [rt])
+  // Read once on opening; the conversation's Show checks reads the same saved choice when it opens.
+  useEffect(() => {
+    void repo.prefs().then(
+      (p) => {
+        if (alive.current) setPrefsShown(p)
+      },
+      () => {
+        if (alive.current) setPrefsShown({ showChecks: false })
+      }
+    )
+    void countConversations()
+  }, [repo]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const busy = work !== null
+  const busy = work !== null || deletingAll
+
+  async function countConversations() {
+    try {
+      const n = (await repo.chats.list()).length
+      if (alive.current) setConvs(n)
+    } catch {
+      /* the count is left out; Delete all conversations stays off */
+    }
+  }
+
+  /** Shows a choice at once and saves it; if the save fails, the choice goes back and the page says so. */
+  async function choose(next: Partial<Prefs>) {
+    if (!prefs) return
+    const before = prefs
+    setPrefsShown({ ...prefs, ...next })
+    if (next.theme) applyTheme(next.theme)
+    try {
+      await repo.setPrefs(next)
+    } catch {
+      if (!alive.current) return
+      setPrefsShown(before)
+      if (next.theme) applyTheme(before.theme)
+      setMessage({ tone: 'error', text: SAVE_FAILED })
+    }
+  }
+
+  const askDeleteAll = () => {
+    setConfirmAll(true)
+    focusSoon(() => convCard.current?.querySelector<HTMLElement>('[data-focus="cancel-all"]'))
+  }
+  const cancelDeleteAll = () => {
+    setConfirmAll(false)
+    focusSoon(() => convCard.current?.querySelector<HTMLElement>('[data-focus="delete-all"]'))
+  }
+  async function deleteAll() {
+    setMessage(null)
+    setDeletingAll(true)
+    try {
+      const n = await deleteAllConversations(repo)
+      if (!alive.current) return
+      setMessage({ tone: 'info', text: conversationsDeleted(n) })
+      announce(conversationsDeleted(n))
+    } catch {
+      if (!alive.current) return
+      // An error banner is an alert, so it is said as it appears.
+      setMessage({ tone: 'error', text: CONVERSATIONS_NOT_DELETED })
+    } finally {
+      if (alive.current) {
+        setDeletingAll(false)
+        setConfirmAll(false)
+        await countConversations()
+        // The button that was pressed is gone: focus goes to the section's heading.
+        focusSoon(() => convCard.current?.querySelector('h2'))
+      }
+    }
+  }
 
   // The request may be refused or fail; either way, read the state again so the screen says what is true.
   async function requestInstall() {
@@ -180,22 +291,75 @@ export function SettingsScreen({
 
   return (
     <main className="page settings">
-      <h1>{SETTINGS}</h1>
+      <PageHeader title={SETTINGS} lede={LEDE} />
 
       {work && (
-        <div className="head-block stack-tight">
+        <div className="stack-tight">
           <p>{workProgress(work.kind === 'restore', work.done, work.total)}</p>
           <p className="hint">{KEEP_OPEN}</p>
         </div>
       )}
-      {message && (
-        <div className="head-block">
-          <Banner tone={message.tone}>{message.text}</Banner>
-        </div>
-      )}
+      {message && <Banner tone={message.tone}>{message.text}</Banner>}
 
-      <section className="settings-section stack" aria-labelledby="set-data">
-        <h2 id="set-data">{YOUR_DATA}</h2>
+      <Section title={APPEARANCE}>
+        {prefs && (
+          <>
+            <div className="stack-tight">
+              <p className="settings-label">{THEME}</p>
+              <Segmented
+                label={THEME}
+                options={THEME_OPTIONS}
+                value={prefs.theme ?? 'system'}
+                onChange={(t: Theme) => void choose({ theme: t })}
+              />
+              <p className="hint">{THEME_HINT}</p>
+            </div>
+            <Switch
+              title={SHOW_CHECKS}
+              desc={SHOW_CHECKS_HINT}
+              checked={prefs.showChecks}
+              onChange={(on) => void choose({ showChecks: on })}
+            />
+          </>
+        )}
+      </Section>
+
+      <section className="settings-section" aria-label={CONVERSATIONS} ref={convCard}>
+        <Card title={CONVERSATIONS} titleAs="h2">
+          {convs !== null && <p>{conversationCount(convs)}</p>}
+          <p className="hint">{CONVERSATIONS_KEEP}</p>
+          {!confirmAll ? (
+            <div className="row-start">
+              <Button data-focus="delete-all" disabled={busy || !convs} onClick={askDeleteAll}>
+                {DELETE_ALL_CONVERSATIONS}
+              </Button>
+            </div>
+          ) : (
+            <div className="stack-tight" role="group" aria-label={DELETE_ALL_CONVERSATIONS}>
+              <p>{deleteAllWarning(convs ?? 0)}</p>
+              <div className="row-start">
+                <Button variant="danger" disabled={busy} onClick={() => void deleteAll()}>
+                  {deleteConversations(convs ?? 0)}
+                </Button>
+                <Button variant="ghost" data-focus="cancel-all" disabled={deletingAll} onClick={cancelDeleteAll}>
+                  {CANCEL}
+                </Button>
+              </div>
+            </div>
+          )}
+        </Card>
+      </section>
+
+      <Section title={SUPPORT}>
+        <p>{SUPPORT_LEAD}</p>
+        <ul className="settings-lines">
+          {SUPPORT_RESOURCES.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title={YOUR_DATA}>
         <p className="hint">{BACKUP_HINT}</p>
         <div className="row-start">
           <Button disabled={busy} onClick={() => void exportNow()}>
@@ -232,10 +396,9 @@ export function SettingsScreen({
             </div>
           </div>
         )}
-      </section>
+      </Section>
 
-      <section className="settings-section stack" aria-labelledby="set-delete">
-        <h2 id="set-delete">{DELETE_EVERYTHING}</h2>
+      <Section title={DELETE_EVERYTHING}>
         <p className="hint">
           {DELETE_HINT} {KEEP_OPEN}
         </p>
@@ -245,10 +408,13 @@ export function SettingsScreen({
             {DELETE_EVERYTHING}
           </Button>
         </div>
-      </section>
+      </Section>
 
-      <section className="settings-section stack" aria-labelledby="set-app">
-        <h2 id="set-app">{APP}</h2>
+      <Section title={ABOUT_COACHES}>
+        <p>{COACHES_ARE_CLAUDE}</p>
+      </Section>
+
+      <Section title={APP}>
         {install === 'available' && (
           <div className="row-start">
             <Button onClick={() => void requestInstall()}>{INSTALL}</Button>
@@ -258,16 +424,15 @@ export function SettingsScreen({
         {install === 'unavailable' && <p>{INSTALL_ELSEWHERE}</p>}
         {rt.kind === 'artifact' && !browser && <p>{NEEDS_APP}</p>}
         <p className="hint">{version(__APP_VERSION__)}</p>
-      </section>
+      </Section>
 
-      <section className="settings-section stack" aria-labelledby="set-privacy">
-        <h2 id="set-privacy">{PRIVACY_HEADING}</h2>
+      <Section title={PRIVACY_HEADING}>
         <p>{PRIVACY}</p>
         <div className="row-start">
           <a href="#/permissions">{WHAT_IT_CAN_DO}</a>
           <a href="#/sample">{SEE_SAMPLE}</a>
         </div>
-      </section>
+      </Section>
     </main>
   )
 }

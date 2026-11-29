@@ -4,7 +4,7 @@ import type { Repo } from './model/repo'
 import type { ConversationHead } from './model/types'
 import type { Runtime } from './runtime/types'
 import { CanvasContext, type CanvasApi, type CanvasPanel } from './features/canvas'
-import { ChatScreen, coachFrom, coachOf } from './features/chat'
+import { ChatScreen, ConversationMenu, coachFrom, coachOf } from './features/chat'
 import { FeedbackScreen } from './features/feedback'
 import { PermissionsScreen } from './features/permissions'
 import { SampleScreen } from './features/sample'
@@ -17,7 +17,7 @@ import { NAV } from './nav'
 import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
 import { listFull, onListFull } from './runtime/limits'
-import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection } from './ui'
+import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, applyTheme } from './ui'
 import { TOO_MANY_ITEMS } from './features/messages'
 import './shell.css'
 
@@ -56,6 +56,9 @@ export function Shell({
   useEffect(() => onListFull(() => setFull(true)), [])
   const busyRef = useRef(false)
   const mounted = useRef(false)
+  const newButton = useRef<HTMLButtonElement>(null)
+  // The person's theme (Settings), read again after every write.
+  useEffect(() => applyTheme(data.theme), [data.theme])
 
   // The canvas: what it shows, and the control that opened it, so closing can give focus back.
   // It belongs to the address it was opened at, so a new address closes it.
@@ -86,9 +89,12 @@ export function Shell({
   // Whatever is known about a first run is only trusted for the address it was read at, unless there is data.
   const ready = data.first !== null
   const trusted = data.hash === hash || data.first === false
+  // After a write (a conversation deleted, say), the home address redirects only once the rail is read again.
+  // Today shown there meanwhile stays, so a write made on it does not draw it again.
+  const settled = trusted && data.fresh
   // The home address opens the most recent conversation; with none, Getting started for a new person, else Today.
   const homeTo =
-    route.name !== 'home' || !trusted || busy
+    route.name !== 'home' || !settled || busy
       ? null
       : data.conversations.length
         ? chatHash(data.conversations[0].id)
@@ -234,6 +240,7 @@ export function Shell({
         href={chatHash(c.id)}
         current={currentChat === c.id}
         disabled={busy}
+        menu={<ConversationMenu repo={repo} conv={c} inRail disabled={busy} after={() => newButton.current} />}
       />
     )
   }
@@ -242,6 +249,7 @@ export function Shell({
     <>
       <div className="shell-brand type-display">{BRAND}</div>
       <Button
+        ref={newButton}
         className="shell-new"
         disabled={busy}
         onClick={() => {

@@ -1,4 +1,4 @@
-import { BROWSER_UNAVAILABLE } from '../messages'
+import { BROWSER_UNAVAILABLE, SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
 
 // Every user-facing string the settings screen shows.
 
@@ -49,3 +49,35 @@ export const SEE_SAMPLE = 'See a sample'
 export const RESTORE_STARTED = 'Restoring your backup. This can take a while.'
 export const DELETE_STARTED = 'Deleting everything. This can take a while.'
 export const DELETED = 'Everything is deleted.'
+
+// ───────── 2.0: the page header and the new sections
+export const LEDE = 'How CareerOS looks, your conversations, where to find support, and your data.'
+export const APPEARANCE = 'Appearance'
+export const THEME = 'Theme'
+export const THEMES = { system: 'System', light: 'Light', dark: 'Dark' } as const
+export const THEME_HINT = 'System follows the light or dark setting of your device.'
+export const SHOW_CHECKS = CHECKS_NAME
+export const SHOW_CHECKS_HINT =
+  'In a conversation, each sentence shows the facts it rests on. The same switch is in every conversation.'
+
+export const CONVERSATIONS = 'Conversations'
+export const conversationCount = (n: number) =>
+  n === 0 ? 'You have no conversations.' : n === 1 ? 'You have 1 conversation.' : `You have ${n} conversations.`
+export const CONVERSATIONS_KEEP =
+  'Deleting a conversation removes its messages only. The facts, jobs, plans and resumes made in it stay.'
+export const DELETE_ALL_CONVERSATIONS = 'Delete all conversations'
+export const deleteAllWarning = (n: number) =>
+  `This deletes ${n === 1 ? 'your 1 conversation' : `all ${n} conversations`} and can't be undone. Your facts, jobs, plans and resumes stay.`
+export const deleteConversations = (n: number) => (n === 1 ? 'Delete 1 conversation' : `Delete ${n} conversations`)
+export const conversationsDeleted = (n: number) =>
+  `Deleted ${n === 1 ? '1 conversation' : `${n} conversations`}. Your facts, jobs, plans and resumes are kept.`
+export const CONVERSATIONS_NOT_DELETED =
+  'Not every conversation was deleted. Check your connection and press Delete all conversations again.'
+
+export const SUPPORT = 'Support'
+export const SUPPORT_LEAD = SUPPORT_TITLE
+export const SUPPORT_RESOURCES = SUPPORT_LINES
+
+export const ABOUT_COACHES = 'About the coaches'
+export const COACHES_ARE_CLAUDE =
+  "The coaches are Claude, following CareerOS's instructions in roles such as Career coach and Skill coach. They aren't people."

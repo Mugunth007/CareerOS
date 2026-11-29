@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { exportBackup } from '../../model/backup'
 import { createRepo, type Repo } from '../../model/repo'
@@ -64,7 +64,16 @@ describe('Settings', () => {
   it('has the sections, a heading and the exact privacy note', () => {
     open()
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy()
-    for (const h of ['Your data', 'Delete everything', 'App', 'Privacy'])
+    for (const h of [
+      'Appearance',
+      'Conversations',
+      'Support',
+      'Your data',
+      'Delete everything',
+      'About the coaches',
+      'App',
+      'Privacy'
+    ])
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeTruthy()
     expect(screen.getByText(PRIVACY)).toBeTruthy()
   })
@@ -321,6 +330,144 @@ describe('Settings', () => {
       open()
       await screen.findByText('Privacy')
       expect(screen.queryByText(/works when CareerOS is open in a chat in the Claude desktop app/)).toBeNull()
+    })
+  })
+
+  describe('2.0 sections', () => {
+    async function openWith(seed: (repo: Repo) => Promise<void>) {
+      const rt = localRuntime()
+      const repo = createRepo(rt.store)
+      await seed(repo)
+      render(
+        <>
+          <SettingsScreen repo={repo} rt={rt} />
+          <Announcer />
+        </>
+      )
+      return { rt, repo }
+    }
+    const conversations = async (repo: Repo) => {
+      await fill(repo)
+      for (const id of ['c1', 'c2'])
+        await repo.chats.save({
+          id,
+          title: `Topic ${id}`,
+          titleBy: 'app',
+          topic: { kind: 'topic' },
+          coach: 'career',
+          createdAt: T,
+          updatedAt: T,
+          messages: [
+            {
+              id: 'm1',
+              at: T,
+              from: 'coach',
+              coach: 'career',
+              blocks: [{ kind: 'card', card: { type: 'first-week', done: [] } }]
+            }
+          ]
+        })
+    }
+
+    it('shows the support lines, always', () => {
+      open()
+      const support = screen.getByRole('region', { name: 'Support' })
+      expect(support.textContent).toContain('You can talk to someone now')
+      expect(Array.from(support.querySelectorAll('li')).map((l) => l.textContent)).toEqual([
+        'In the US, call or text 988, the Suicide & Crisis Lifeline, at any hour.',
+        'Elsewhere, findahelpline.com lists free, confidential lines by country.',
+        'If you are in danger right now, call your local emergency number.'
+      ])
+    })
+
+    it('says the coaches are Claude, not people', () => {
+      open()
+      expect(screen.getByRole('region', { name: 'About the coaches' }).textContent).toMatch(
+        /The coaches are Claude, following CareerOS's instructions.*They aren't people\./
+      )
+    })
+
+    it('Delete all conversations asks first in the page, and Cancel changes nothing', async () => {
+      const confirm = vi.spyOn(window, 'confirm')
+      const { repo } = await openWith(conversations)
+      expect(await screen.findByText('You have 2 conversations.')).toBeTruthy()
+      expect(
+        screen.getByText(
+          'Deleting a conversation removes its messages only. The facts, jobs, plans and resumes made in it stay.'
+        )
+      ).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Delete all conversations' }))
+      const ask = screen.getByRole('group', { name: 'Delete all conversations' })
+      expect(ask.textContent).toContain(
+        "This deletes all 2 conversations and can't be undone. Your facts, jobs, plans and resumes stay."
+      )
+      await waitFor(() => expect(document.activeElement?.textContent).toBe('Cancel'))
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByRole('group', { name: 'Delete all conversations' })).toBeNull()
+      expect(await repo.chats.list()).toHaveLength(2)
+      expect(confirm).not.toHaveBeenCalled()
+      confirm.mockRestore()
+    })
+
+    it('Delete all conversations deletes only them, keeps facts, jobs and plans, and says so', async () => {
+      const { repo } = await openWith(async (r) => {
+        await conversations(r)
+        await r.targets.put({
+          id: 't1',
+          sourceId: 's1',
+          company: 'Initech',
+          role: 'Lead',
+          requirements: [],
+          knockouts: [],
+          tier: 1,
+          tierSetBy: 'app',
+          reason: '',
+          nextStep: 'n',
+          status: 'To apply',
+          addedAt: T
+        })
+      })
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete all conversations' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Delete 2 conversations' }))
+      const said = 'Deleted 2 conversations. Your facts, jobs, plans and resumes are kept.'
+      expect((await screen.findByRole('note')).textContent).toBe(said)
+      expect(screen.getByTestId('announcer').textContent).toBe(said)
+      expect(await screen.findByText('You have no conversations.')).toBeTruthy()
+      expect(await repo.chats.list()).toEqual([])
+      expect((await repo.records.all()).map((r) => r.id)).toEqual(['k1'])
+      expect((await repo.targets.all()).map((t) => t.id)).toEqual(['t1'])
+      expect((await repo.sources.all()).map((x) => x.id)).toEqual(['s1'])
+      expect((await repo.keptPlans.all()).map((k) => k.title).sort()).toEqual(['Topic c1', 'Topic c2'])
+      expect((screen.getByRole('button', { name: 'Delete all conversations' }) as HTMLButtonElement).disabled).toBe(
+        true
+      )
+      await waitFor(() => expect(document.activeElement?.textContent).toBe('Conversations'))
+    })
+
+    it('says when not every conversation was deleted', async () => {
+      const { rt } = await openWith(conversations)
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete all conversations' }))
+      rt.store.remove = async () => {
+        throw new Error('offline')
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Delete 2 conversations' }))
+      expect(
+        await screen.findByText(
+          'Not every conversation was deleted. Check your connection and press Delete all conversations again.'
+        )
+      ).toBeTruthy()
+    })
+
+    it('a theme that does not save goes back and says so', async () => {
+      const { rt } = await openWith(async () => {})
+      const theme = await screen.findByRole('group', { name: 'Theme' })
+      rt.store.put = async () => {
+        throw new Error('offline')
+      }
+      fireEvent.click(within(theme).getByRole('button', { name: 'Light' }))
+      expect(await screen.findByText("That didn't save. Check your connection and try again.")).toBeTruthy()
+      expect(within(theme).getByRole('button', { name: 'System' }).getAttribute('aria-pressed')).toBe('true')
+      expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
     })
   })
 })

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from 'zustand'
-import { Pencil } from 'lucide-react'
 import {
   Banner,
   Button,
@@ -8,10 +7,10 @@ import {
   Composer,
   Empty,
   Field,
-  IconButton,
   StatusLine,
   Suggestions,
-  Switch
+  Switch,
+  focusSoon
 } from '../../ui'
 import type { Repo } from '../../model/repo'
 import type { CoachId, Message, ReplyId } from '../../model/types'
@@ -36,7 +35,6 @@ import {
   MESSAGE,
   NEW_CONVERSATION,
   PLACEHOLDER,
-  RENAME,
   RENAME_LABEL,
   REPLY_WORDS,
   SAVE,
@@ -50,6 +48,7 @@ import {
 import type { MessageActions } from './actions'
 import { MessageView } from './MessageView'
 import { ChecksPanel, CoachInfo } from './Panels'
+import { ConversationMenu } from './ConversationMenu'
 import { splitDraft } from './paste'
 import './chat.css'
 
@@ -100,7 +99,9 @@ export function ChatScreen({
     })
   })
   const [held, setHeld] = useState(make)
-  if (held.key !== key && held.store.getState().conv?.id !== id) setHeld(make())
+  // The same conversation under its new address keeps its store, now known by that address, so a later #/c/new (or
+  // #/c/new?job=…) is a new key and gets a new store: a fresh conversation, or the job's own one.
+  if (held.key !== key) setHeld(held.store.getState().conv?.id === id && id !== null ? { ...held, key } : make())
   const store = held.store
   const s = useStore(store)
   const canvas = useCanvas()
@@ -112,6 +113,17 @@ export function ChatScreen({
   const [today] = useState(() => new Date())
   const file = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
+  const head = useRef<HTMLElement>(null)
+  // Rename swaps the title for a field and back: focus goes to the field, then back to the menu's button.
+  const startRename = (title: string) => {
+    setRenaming(title)
+    // After the menu has given focus back to its button, which the field then replaces.
+    setTimeout(() => focusSoon(() => head.current?.querySelector('input')), 0)
+  }
+  const endRename = () => {
+    setRenaming(null)
+    focusSoon(() => head.current?.querySelector<HTMLElement>('[aria-haspopup="menu"]'))
+  }
 
   useEffect(() => {
     void store.getState().load()
@@ -261,7 +273,7 @@ export function ChatScreen({
         if (!busy) void s.attach(f)
       }}
     >
-      <header className="chat-head">
+      <header className="chat-head" ref={head}>
         <div className="chat-title">
           {renaming === null ? (
             <>
@@ -273,23 +285,21 @@ export function ChatScreen({
               className="chat-rename"
               onSubmit={async (e) => {
                 e.preventDefault()
-                if (await s.rename(renaming)) setRenaming(null)
+                if (await s.rename(renaming)) endRename()
               }}
             >
               <Field label={RENAME_LABEL} value={renaming} onChange={setRenaming} />
               <Button type="submit" variant="primary" size="sm">
                 {SAVE}
               </Button>
-              <Button size="sm" onClick={() => setRenaming(null)}>
+              <Button size="sm" onClick={endRename}>
                 {CANCEL}
               </Button>
             </form>
           )}
         </div>
         {renaming === null && s.saved && (
-          <IconButton aria-label={RENAME} onClick={() => setRenaming(conv.title)}>
-            <Pencil size={18} aria-hidden />
-          </IconButton>
+          <ConversationMenu repo={repo} conv={conv} disabled={busy} onRename={() => startRename(conv.title)} />
         )}
         <div className="chat-checks">
           <Switch title={SHOW_CHECKS} checked={s.showChecks} onChange={(on) => void s.setShowChecks(on)} />

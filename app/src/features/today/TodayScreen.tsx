@@ -3,7 +3,7 @@ import { localDay } from '../../domain/days'
 import { jobVerdict, openQuestions, type DealBreaker } from '../../domain/dealBreakers'
 import { titleOf } from '../../domain/targets'
 import type { Repo } from '../../model/repo'
-import type { Conversation, Status, Target } from '../../model/types'
+import type { Conversation, KeptPlans, Status, Target } from '../../model/types'
 import { chatHash, jobFollowUpHash } from '../../router'
 import { Card, Checklist, Empty, PageHeader, Row, Rows } from '../../ui'
 import { tickPlan, weekPlans, type WeekPlan } from '../chat'
@@ -31,6 +31,7 @@ import {
   answerFor,
   draftFollowUpFor,
   factsWaiting,
+  fromDeleted,
   inConversation,
   openConversation
 } from './copy'
@@ -48,6 +49,8 @@ interface Loaded {
   actions: Action[]
   questions: { target: Target; asks: DealBreaker[] }[]
   convs: Conversation[]
+  /** The plans of deleted conversations, listed with the rest. */
+  kept: KeptPlans[]
   plans: WeekPlan[]
   unconfirmed: number
 }
@@ -72,14 +75,15 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
     let alive = true
     void (async () => {
       try {
-        const [targets, recs, resumes, reads, answers, direction, heads] = await Promise.all([
+        const [targets, recs, resumes, reads, answers, direction, heads, kept] = await Promise.all([
           repo.targets.all(),
           repo.records.all(),
           repo.resumes.all(),
           repo.fitReads.all(),
           repo.answers(),
           repo.direction(),
-          repo.chats.list()
+          repo.chats.list(),
+          repo.keptPlans.all()
         ])
         const convs = (await Promise.all(heads.map((h) => repo.chats.get(h.id)))).filter(
           (c): c is Conversation => c !== null
@@ -99,7 +103,8 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
             actions: nextActions(targets, recs, resumes, localDay(now), fits),
             questions,
             convs,
-            plans: weekPlans(convs, recs, targets),
+            kept,
+            plans: weekPlans([...convs, ...kept], recs, targets),
             unconfirmed: recs.filter((r) => r.prov.review === 'unreviewed').length
           })
         }
@@ -115,25 +120,26 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   /** A tick here is the same saved change as a tick in the conversation; it is put back if the save fails. */
   const tick = async (plan: WeekPlan, item: string, done: boolean) => {
     if (!state) return
-    const conv = state.convs.find((c) => c.id === plan.conversationId)
+    const kept = state.kept.some((k) => k.id === plan.conversationId)
+    const conv = (kept ? state.kept : state.convs).find((c) => c.id === plan.conversationId)
     const next = conv && tickPlan(conv, plan, item, done, new Date().toISOString())
     if (!next) return
     const before = state
-    const convs = state.convs.map((c) => (c.id === next.id ? next : c))
-    const show = (cs: Conversation[]) => (s: Loaded | null) =>
+    const swap = <C extends Conversation>(cs: C[]) => cs.map((c) => (c.id === next.id ? next : c))
+    const show = (s: Loaded | null) =>
       s && {
         ...s,
-        convs: cs,
+        ...(kept ? { kept: swap(s.kept) } : { convs: swap(s.convs) }),
         plans: s.plans.map((p) =>
           p.conversationId === plan.conversationId && p.messageId === plan.messageId && p.block === plan.block
             ? { ...p, items: p.items.map((it) => (it.id === item ? { ...it, done } : it)) }
             : p
         )
       }
-    setState(show(convs))
+    setState(show)
     setSaveError(null)
     try {
-      await repo.chats.save(next)
+      await (kept ? repo.keptPlans.put(next) : repo.chats.save(next))
     } catch {
       setState(before)
       setSaveError(SAVE_FAILED)
@@ -141,6 +147,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   }
 
   const byId = new Map(state?.targets.map((t) => [t.id, t]))
+  const deleted = new Set(state?.kept.map((k) => k.id))
   const due = state?.actions.filter((a) => DUE_KINDS.includes(a.kind)) ?? []
   const facts = state?.actions.filter((a) => a.kind === 'review-facts') ?? []
   const steps = state?.actions.filter((a) => !DUE_KINDS.includes(a.kind) && a.kind !== 'review-facts') ?? []
@@ -215,7 +222,9 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
             <div className="today-plan" key={`${p.conversationId}-${p.messageId}-${p.block}`}>
               <div className="ui-card-kind">{p.kind}</div>
               <h3 className="today-plan-title type-display">{p.title}</h3>
-              <p className="hint">{inConversation(p.conversationTitle)}</p>
+              <p className="hint">
+                {deleted.has(p.conversationId) ? fromDeleted(p.conversationTitle) : inConversation(p.conversationTitle)}
+              </p>
               <Checklist
                 label={p.title}
                 onChange={(id, on) => void tick(p, id, on)}
@@ -226,11 +235,13 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
                   meanwhile: it.meanwhile
                 }))}
               />
-              <div className="ui-actions">
-                <a className="btn sm" href={chatHash(p.conversationId)} aria-label={openConversation(p.title)}>
-                  {OPEN_CONVERSATION}
-                </a>
-              </div>
+              {!deleted.has(p.conversationId) && (
+                <div className="ui-actions">
+                  <a className="btn sm" href={chatHash(p.conversationId)} aria-label={openConversation(p.title)}>
+                    {OPEN_CONVERSATION}
+                  </a>
+                </div>
+              )}
             </div>
           ))}
         </Section>
