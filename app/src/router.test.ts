@@ -32,6 +32,7 @@ describe('parseRoute', () => {
     ['#/c/new?job=tgt_1&then=fit', { name: 'chat', id: null, job: 'tgt_1', fit: true }],
     ['#/c/new?job=tgt_1&then=follow-up', { name: 'chat', id: null, job: 'tgt_1', followUp: true }],
     ['#/c/new?job=tgt_1&then=flags', { name: 'chat', id: null, job: 'tgt_1', flags: true }],
+    ['#/c/new?job=tgt_1&then=referral', { name: 'chat', id: null, job: 'tgt_1', referral: true }],
     ['#/profile?break', { name: 'profile', addBreak: true }],
     ['#/settings?data', { name: 'settings', data: true }]
   ])('%s', (hash, route) => {

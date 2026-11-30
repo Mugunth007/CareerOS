@@ -188,6 +188,10 @@ export const REMOVE = 'Remove'
 export const editContactLabel = (name: string) => `Edit ${name}`
 export const removeContactLabel = (name: string) => `Remove ${name} from your contacts`
 export const contactRemoved = (name: string) => `Removed ${name} from your contacts`
+export const DRAFT_A_NOTE = 'Draft a note'
+export const draftNoteLabel = (name: string, role: string, company: string) =>
+  `Draft a note to ${name} about the ${role} role at ${company}`
+export const noJobForNote = (company: string, first: string) => `Add a job at ${company} to draft a note to ${first}.`
 
 // AddSource
 export const ADD_RESUME_FILE = 'Add a resume file'

@@ -28,6 +28,9 @@ export const HOW_KNOWN = [
  */
 export const coachSees = (c: Contact): { id: string; company: string } => ({ id: c.id, company: c.company })
 
+/** The person's contacts as a coach may see them (PRD 10): each one's id and company only, never a name or a note. */
+export const listContacts = (contacts: Contact[]): { id: string; company: string }[] => contacts.map(coachSees)
+
 /** The fields, trimmed and within their limits; null without a name and a company. */
 export function cleanContact(f: ContactFields): ContactFields | null {
   const cut = (v: string | undefined, n: number) => (v ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
@@ -96,4 +99,15 @@ export function contactNameAt(target: Target, contacts: Contact[], spellings: st
     contacts.find((x) => sameCompany(x.company, target.company, spellings))?.name ??
     (target.contact?.trim() || undefined)
   )
+}
+
+/**
+ * The saved job a note to this contact is about (Profile's Draft a note): a job at their company, the most recent still
+ * to apply for, else the most recent; undefined when the person saved no job there.
+ */
+export function jobForContact(contact: Contact, targets: Target[], spellings: string[][]): Target | undefined {
+  const here = targets
+    .filter((t) => sameCompany(t.company, contact.company, spellings))
+    .sort((a, b) => b.addedAt.localeCompare(a.addedAt))
+  return here.find((t) => t.status === 'To apply') ?? here[0]
 }

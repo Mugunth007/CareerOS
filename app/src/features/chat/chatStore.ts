@@ -317,6 +317,8 @@ export interface ChatOptions {
   followUpOnOpen?: boolean
   /** With `job`: show Things a reader may ask about once it is open. */
   flagsOnOpen?: boolean
+  /** With `job`: draft the referral ask once it is open, as "Draft a referral ask" does. */
+  referralOnOpen?: boolean
   /** Today, for counting years from dates. */
   today?: () => Date
 }
@@ -958,6 +960,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             if (opts.fitOnOpen && get().saved) void get().readFit(opts.job)
             else if (opts.followUpOnOpen && get().saved) void get().ask('draft-follow-up')
             else if (opts.flagsOnOpen && get().saved) void get().ask('see-flags')
+            else if (opts.referralOnOpen && get().saved) void get().ask('draft-referral')
             return
           }
           const stored = id ? await repo.chats.get(id) : null

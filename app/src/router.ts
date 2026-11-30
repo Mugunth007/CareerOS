@@ -18,6 +18,8 @@ export type Route =
       fit?: boolean
       followUp?: boolean
       flags?: boolean
+      /** Draft the referral ask to the contact at the job's company (from a contact in Profile). */
+      referral?: boolean
     }
   /** Profile with "Add by hand" open on an achievement in these words (from a line the resume check left out). */
   | { name: 'profile'; add: string }
@@ -78,7 +80,7 @@ export function parseRoute(hash: string): Route {
       return { name: 'profile' }
     }
   }
-  const job = /^#\/c\/new\?job=([^&]+)(?:&then=(fit|follow-up|flags))?$/.exec(hash)
+  const job = /^#\/c\/new\?job=([^&]+)(?:&then=(fit|follow-up|flags|referral))?$/.exec(hash)
   if (job) {
     try {
       const then =
@@ -88,7 +90,9 @@ export function parseRoute(hash: string): Route {
             ? { followUp: true }
             : job[2] === 'flags'
               ? { flags: true }
-              : {}
+              : job[2] === 'referral'
+                ? { referral: true }
+                : {}
       return { name: 'chat', id: null, job: decodeURIComponent(job[1]), ...then }
     } catch {
       return { name: 'today' }
@@ -145,3 +149,5 @@ export const jobChatHash = (targetId: string, fit = false) =>
 /** The conversation about one job, with Things a reader may ask about shown in it (when tailoring a resume). */
 export const jobFlagsHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=flags`
 export const jobFollowUpHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=follow-up`
+/** The conversation about one job, opened or started, with the referral ask to the contact there drafted in it. */
+export const jobReferralHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=referral`

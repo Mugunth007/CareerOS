@@ -485,6 +485,8 @@ export function ProfileScreen({
       <AnswersPanel repo={repo} records={s.records} />
       <Contacts
         contacts={s.contacts}
+        targets={s.targets}
+        records={s.records}
         busy={s.busy}
         onUpdate={s.updateContact}
         onRemove={s.removeContact}

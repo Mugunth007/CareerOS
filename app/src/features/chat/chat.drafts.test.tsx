@@ -177,6 +177,13 @@ describe('the way in, from the Fit read card', () => {
     expect(ask.textContent).toContain('Hi Priya,')
   })
 
+  it('is drafted at once when a contact in Profile opens the conversation to draft it', async () => {
+    await boot({ contacts: [PRIYA], hash: `#/c/new?job=${TARGET.id}&then=referral` })
+    const ask = await waitFor(() => lastCard(REFERRAL))
+    expect(within(ask).getByRole('heading', { name: 'To Priya Shah at Acme' })).toBeTruthy()
+    await waitFor(() => expect(location.hash).toMatch(/^#\/c\/conv_/))
+  })
+
   it('a contact named on the job on Jobs counts too', async () => {
     await boot({ target: { contact: 'Sam Lee' } })
     await fitButton('Draft a referral ask')

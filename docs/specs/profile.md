@@ -31,8 +31,9 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 - "Change your answer" on an answer offers Yes, No (and With sponsorship, for work authorisation only), Forget and Cancel. A changed or forgotten answer is applied to every job's latest read, as on the job screen. On the lowest pay it opens "What you won't accept (pay, location, hours)" with the person's own words; saving keeps what they want and settles each job's verdict again.
 
 ## Contacts (#166)
-- The contacts the person added in a conversation (chat.md), by name: "<Name> · <Company>", their role and how the person knows them, and the person's own sentence in quotes. "CareerOS saves only contacts you add, and never sends them to Claude." With none: "No contacts yet. Tell the Career coach about someone you know at a company, in your own words, and it offers to save them."
+- The contacts the person added in a conversation (networking.md), by name: "<Name> · <Company>", their role and how the person knows them, and the person's own sentence in quotes. "CareerOS saves only contacts you add, and never sends them to Claude." With none: "No contacts yet. Tell the Career coach about someone you know at a company, in your own words, and it offers to save them."
 - "Edit" opens Name, Company, Role and How you know them, with focus in Name; a contact needs a name and a company. Saving or Cancel returns focus to Edit. "Remove" removes it at once, says "Removed <name> from your contacts" with "Undo", which puts it back as it was, and moves focus to the next contact, else the one before, else the Contacts heading.
+- "Draft a note" opens the conversation about a saved job at the contact's company and drafts the referral ask there; with no such job it is off and says "Add a job at <company> to draft a note to <first name>." (networking.md, #307).
 
 ## Reading the screen
 - Given records, then they are grouped as Person, Experience (newest position first, each with its achievements beneath), Education, Credentials, Skills and Links; rejected records are not shown under All, Unconfirmed or Confirmed.

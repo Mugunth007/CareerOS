@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Contact, Rec } from '../model/types'
 import { aRecord, aTarget } from '../test/builders'
-import { contactNameAt, sameCompany, spellingsOf } from './contacts'
+import { contactNameAt, jobForContact, listContacts, sameCompany, spellingsOf } from './contacts'
 
 const ibm = {
   ...aRecord('position', { id: 'p1', organization: 'International Business Machines', title: 'Engineer' }),
@@ -47,5 +47,40 @@ describe('the contact at a job’s company', () => {
     const job = aTarget({ company: 'International Business Machines' })
     expect(contactNameAt(job, [sam], spellingsOf([ibm as Rec]))).toBe('Sam Lee')
     expect(contactNameAt(job, [sam], [])).toBeUndefined()
+  })
+})
+
+describe('listContacts', () => {
+  it('gives only each contact’s id and company, never a name, role, how or note', () => {
+    const listed = listContacts([{ ...sam, role: 'Engineer', how: 'Worked together', note: 'Owes me a coffee' }])
+    expect(listed).toEqual([{ id: 'c1', company: 'IBM' }])
+    const text = JSON.stringify(listed)
+    for (const word of ['Sam', 'Lee', 'Engineer', 'Worked', 'coffee']) expect(text).not.toContain(word)
+  })
+})
+
+describe('the job a note to a contact is about', () => {
+  const at = (id: string, addedAt: string, over: Parameters<typeof aTarget>[0] = {}) =>
+    aTarget({ id, company: 'IBM', addedAt, ...over })
+  it('is the most recent job at their company still to apply for', () => {
+    const jobs = [
+      at('old', '2026-10-01T00:00:00.000Z'),
+      at('newer', '2026-11-01T00:00:00.000Z'),
+      at('applied', '2026-11-20T00:00:00.000Z', { status: 'Applied' }),
+      aTarget({ id: 'elsewhere', company: 'Globex', addedAt: '2026-11-25T00:00:00.000Z' })
+    ]
+    expect(jobForContact(sam, jobs, [])?.id).toBe('newer')
+  })
+  it('is the most recent one when none is still to apply for, and none without a job there', () => {
+    const jobs = [
+      at('a', '2026-10-01T00:00:00.000Z', { status: 'Applied' }),
+      at('b', '2026-11-01T00:00:00.000Z', { status: 'Interviewing' })
+    ]
+    expect(jobForContact(sam, jobs, [])?.id).toBe('b')
+    expect(jobForContact(sam, [aTarget({ company: 'Globex' })], [])).toBeUndefined()
+  })
+  it('matches the company through a saved spelling', () => {
+    const job = aTarget({ id: 'ibm', company: 'International Business Machines' })
+    expect(jobForContact(sam, [job], spellingsOf([ibm as Rec]))?.id).toBe('ibm')
   })
 })

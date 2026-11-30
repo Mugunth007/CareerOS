@@ -3,7 +3,7 @@ import { AiError, aiNotice } from '../../ai/errors'
 import { addSourceAndRead, applyDrafts } from '../../ai/tasks/readResume'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
-import type { Achievement, CareerBreak, Contact, Id, Rec, Review, Source } from '../../model/types'
+import type { Achievement, CareerBreak, Contact, Id, Rec, Review, Source, Target } from '../../model/types'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { checkBreak, type BreakFields } from '../../domain/breaks'
 import type { Runtime } from '../../runtime/types'
@@ -102,8 +102,10 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
    */
   addCredential(values: Values): Promise<Id | null>
   setHandOpen(open: boolean): void
-  /** The contacts the person added in a conversation (docs/specs/chat.md). */
+  /** The contacts the person added in a conversation (docs/specs/networking.md). */
   contacts: Contact[]
+  /** The saved jobs, so a contact can offer Draft a note about a job at their company. */
+  targets: Target[]
   /** Saves a contact's changed fields: null when saved, else why not. */
   updateContact(id: Id, fields: ContactFields): Promise<string | null>
   /** Removes a contact; the removed contact, for Undo, or null when nothing was removed. */
@@ -134,13 +136,14 @@ export function createProfileStore(
   let running: AbortController | null = null
   return createStore<ProfileState>()((set, get) => {
     const refresh = async () => {
-      const [records, sources, contacts, breaks] = await Promise.all([
+      const [records, sources, contacts, breaks, targets] = await Promise.all([
         repo.records.all(),
         repo.sources.all(),
         repo.contacts.all(),
-        repo.careerBreaks.all()
+        repo.careerBreaks.all(),
+        repo.targets.all()
       ])
-      set({ records, sources, contacts, breaks, loaded: true, loadError: false })
+      set({ records, sources, contacts, breaks, targets, loaded: true, loadError: false })
     }
 
     async function typedSource(line: string): Promise<Source> {
@@ -494,6 +497,7 @@ export function createProfileStore(
       },
       setHandOpen: (handOpen) => set({ handOpen }),
       contacts: [],
+      targets: [],
       breaks: [],
       async saveBreak(f, bid) {
         const checked = checkBreak(f)
