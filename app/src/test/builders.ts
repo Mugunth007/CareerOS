@@ -1,6 +1,6 @@
 // Test builders: records, targets, sources and a runtime with a store, built the same way in every test.
 // Only tests import this file. Each builder takes the fields a test cares about and fills in the rest.
-import { createRepo, type Repo } from '../model/repo'
+import { baseOf, createRepo, type Repo } from '../model/repo'
 import type { Conversation, FitRead, Id, Message, Prov, Rec, Review, Source, Target } from '../model/types'
 import { localRuntime, type LocalRuntime, type LocalSeed } from '../runtime/local'
 import { AiError, type Runtime } from '../runtime/types'
@@ -161,7 +161,7 @@ export async function seededRepo(rt: Runtime, data: StoreData = {}): Promise<Rep
 export function failPuts(rt: Runtime, collection?: string): () => void {
   const put = rt.store.put
   rt.store.put = (async (c: string, id: string, doc: unknown) => {
-    if (collection === undefined || c === collection) throw new Error('offline')
+    if (collection === undefined || baseOf(c) === collection) throw new Error('offline')
     return put(c, id, doc)
   }) as typeof put
   return () => {

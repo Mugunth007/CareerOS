@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { localRuntime } from '../runtime/local'
-import { createRepo, type Repo } from './repo'
+import { baseOf, createRepo, type Repo } from './repo'
 import { RestoreError, checkBackup, exportBackup, importBackup } from './backup'
 import { STEPS } from './migrations'
 import { V1_BACKUP } from '../test/fixtures/backupFixtures'
@@ -251,7 +251,8 @@ describe('backup', () => {
     expect(await importBackup(b, V1_BACKUP)).toEqual({ ok: true })
     const file = JSON.parse(V1_BACKUP)
     // A restore writes each document new, so each has rev 1.
-    const saved = (docs: object[]) => docs.map((d) => ({ ...d, rev: 1 }))
+    // all() lists by id (repo.ts).
+    const saved = (docs: { id: string }[]) => docs.map((d) => ({ ...d, rev: 1 })).sort((x, y) => (x.id < y.id ? -1 : 1))
     expect(await b.records.all()).toEqual(saved(file.records))
     expect(await b.targets.all()).toEqual(saved(file.targets))
     expect(await b.direction()).toEqual({ ...file.direction, rev: 1 })
@@ -338,7 +339,7 @@ describe('backup', () => {
     const put = rt.store.put.bind(rt.store)
     let broken = true
     rt.store.put = (async (c: string, id: string, doc: unknown) => {
-      if (broken && c === 'sources') throw new Error('store down')
+      if (broken && baseOf(c) === 'sources') throw new Error('store down')
       return put(c, id, doc)
     }) as typeof rt.store.put
     const err = await importBackup(b, json).catch((e: unknown) => e)

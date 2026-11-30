@@ -33,7 +33,7 @@ import { CONTACT_LIMITS, MAX_CONTACTS, MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PAST
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { jobChatHash } from '../../router'
-import { CHANGED_ELSEWHERE, SAVE_FAILED, failedWhat } from '../messages'
+import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, failedWhat } from '../messages'
 import { keepAnswer, runFit, settleTarget } from '../fit'
 import { createProfileStore } from '../profile'
 import { NeedsDetails, TargetError, addTarget, normalizeUrl, removeTarget } from '../targets'
@@ -278,7 +278,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({ showChecks: prefs.showChecks, sendKey: prefs.sendKey ?? 'enter', direction, contacts })
       await readJobs()
     }
-    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE }
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
     const engineCtx = () => ({
       coach: get().conv?.coach ?? opts.coach,
       records: get().records,

@@ -1,6 +1,7 @@
 import { MIN_CHARS } from '../ingest/pageText'
 import type { DealBreaker } from '../domain/dealBreakers'
 import type { FitResult, Verdict } from '../model/types'
+import { CAPS } from '../runtime/limits'
 
 // Copy that more than one feature shows. Copy used by one feature is in that feature's copy.ts.
 // Layers below features/ cannot import from here, so they keep their own words:
@@ -16,6 +17,21 @@ import type { FitResult, Verdict } from '../model/types'
 export const SAVE_FAILED = "That didn't save. Check your connection and try again."
 /** A save found that another window or device had changed the same thing first (model/errors.ts). */
 export const CHANGED_ELSEWHERE = 'This changed in another window, so it was reloaded. Make your change again.'
+/** What each split kind is called when CareerOS counts it (runtime/limits.ts, CAPS). */
+export const KIND_WORDS: Record<keyof typeof CAPS, string> = {
+  records: 'facts',
+  sources: 'sources',
+  targets: 'jobs',
+  fitReads: 'fit reads',
+  resumes: 'resumes'
+}
+const kindOf = (collection: string) => (collection in CAPS ? (collection as keyof typeof CAPS) : null)
+/** A new item would pass the most CareerOS keeps of its kind (model/errors.ts, FullError). */
+export const FULL = (collection: string): string => {
+  const k = kindOf(collection)
+  if (!k) return 'CareerOS is holding as much of this as it can. Remove some to add more.'
+  return `You've saved ${CAPS[k].toLocaleString('en-US')} ${KIND_WORDS[k]}, the most CareerOS can keep. Remove old ${KIND_WORDS[k]} to add more.`
+}
 export const LINK_FAILED = "We couldn't read that page. Check the link and try again, or paste the page text here."
 export const LOAD_FAILED = "CareerOS couldn't load your saved data. Check your connection."
 export const TOO_MANY_ITEMS = 'CareerOS has more saved items than it can show at once. Export a backup and tell us.'

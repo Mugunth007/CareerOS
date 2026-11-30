@@ -1,6 +1,6 @@
-import { PAGE_BYTES } from '../runtime/limits'
+import { CAPS, PAGE_BYTES, SHARDS, SHARD_CAP } from '../runtime/limits'
 import type { Runtime } from '../runtime/types'
-import { ConflictError } from './errors'
+import { ConflictError, FullError } from './errors'
 import { newId } from './ids'
 import type {
   BackupHead,
@@ -57,6 +57,10 @@ interface Backups {
   get(id: Id): Promise<string | null>
 }
 
+/** The kinds kept in SHARDS buckets each (docs/specs/model.md, "Reading and size limits"). */
+export type Sharded = keyof typeof CAPS
+export const SHARDED: readonly Sharded[] = ['sources', 'records', 'targets', 'fitReads', 'resumes']
+
 export interface Repo {
   sources: Col<Source>
   records: Col<Rec>
@@ -100,6 +104,14 @@ export interface Repo {
    * `keepBackups` leaves the backups kept in the account, for a restore from a file.
    */
   wipe(onProgress?: (done: number, total: number) => void, opts?: { keepBackups?: boolean }): Promise<void>
+  /** How many of each split kind its last full read (`all()`) found, kept up to date by its saves and removals. */
+  counts(): Partial<Record<Sharded, number>>
+  /**
+   * Migration step `2-shards`: moves every document of each split kind from its one collection of before into its
+   * bucket, writing the new one before removing the old one, and reads the old collection again until it is empty.
+   * A copy already in its bucket is kept. Documents are moved as they are (their rev too); nothing is refused.
+   */
+  splitFlat(): Promise<void>
 }
 
 // The small named documents the app keeps; `setup` remembers that first-run setup was skipped, `schema` the data's
@@ -108,12 +120,28 @@ const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup', 'eligibili
 const KEEP_VERSIONS = 5
 const KEEP_BACKUPS = 2
 const BACKUP_COLLECTIONS = ['backups', 'backupPages']
-export const COLLECTIONS = [
-  'sources',
-  'records',
-  'targets',
-  'fitReads',
-  'resumes',
+
+/** FNV-1a (32-bit) of the id's UTF-8 bytes, mod SHARDS: the bucket an id is kept in. It never changes. */
+export function shardOf(id: Id): number {
+  let h = 0x811c9dc5
+  for (const b of new TextEncoder().encode(id)) h = Math.imul(h ^ b, 0x01000193) >>> 0
+  return h % SHARDS
+}
+/** A bucket's collection name, `records_3`. The db's path rules for '.' are not written down, so `_`. */
+export const bucketName = (name: Sharded, n: number) => `${name}_${n}`
+/** The kind a stored collection holds: `records` for `records_3`, else the name itself. */
+export const baseOf = (name: string): string => {
+  const m = /^(.+)_\d+$/.exec(name)
+  return m && (SHARDED as readonly string[]).includes(m[1]) ? m[1] : name
+}
+const BUCKETS = SHARDED.flatMap((name) => Array.from({ length: SHARDS }, (_, n) => bucketName(name, n)))
+/**
+ * Every stored collection. The split kinds are listed under their one name of before too: data from before migration
+ * step `2-shards` is there, and wipe and migrate must still see it.
+ */
+export const COLLECTIONS: readonly string[] = [
+  ...SHARDED,
+  ...BUCKETS,
   'contacts',
   'careerBreaks',
   'conversations',
@@ -122,7 +150,7 @@ export const COLLECTIONS = [
   'backups',
   'backupPages',
   'meta'
-] as const
+]
 const DEFAULT_PREFS: Prefs = { showChecks: false }
 
 type StoredHead = ConversationHead & { pages: number }
@@ -193,11 +221,12 @@ export function createRepo(store: Runtime['store']): Repo {
    * `doc` was read with (a missing rev on either is 0), someone else saved it since, and it throws ConflictError
    * without writing. Otherwise it writes `doc` with rev one higher (1 for a new document) and says that rev.
    * The read and the write are two calls, so two saves landing within one write of each other can still both pass
-   * (docs/specs/model.md, Known limits).
+   * (docs/specs/model.md, Known limits). `onNew` runs before a new document is written, and may refuse it by throwing.
    */
-  const checked = async <T>(name: string, id: Id, doc: T): Promise<number> => {
+  const checked = async <T>(name: string, id: Id, doc: T, onNew?: () => void): Promise<number> => {
     const cur = await store.get(name, id)
-    if (cur && revOf(cur) !== revOf(doc)) throw new ConflictError(name, id)
+    if (cur && revOf(cur) !== revOf(doc)) throw new ConflictError(baseOf(name), id)
+    if (!cur) onNew?.()
     const rev = cur ? revOf(cur) + 1 : 1
     await store.put(name, id, { ...doc, rev })
     return rev
@@ -208,11 +237,57 @@ export function createRepo(store: Runtime['store']): Repo {
     put: (doc) => checked(name, doc.id, doc),
     remove: (id) => store.remove(name, id)
   })
-  const sources = col<Source>('sources')
-  const records = col<Rec>('records')
-  const targets = col<Target>('targets')
-  const fitReads = col<FitRead>('fitReads')
-  const resumes = col<ResumeDoc>('resumes')
+  // Per split kind, how many each bucket held at its last full read; none until the first.
+  const counts = new Map<Sharded, number[]>()
+  // The split kinds whose collection of before is known to be empty, so all() stops reading it.
+  const flatEmpty = new Set<Sharded>()
+  const sharded = <T extends { id: Id }>(name: Sharded): Col<T> => {
+    const bucket = (id: Id) => bucketName(name, shardOf(id))
+    const room = (n: number) => () => {
+      const c = counts.get(name)
+      if (!c) return
+      if (c.reduce((a, b) => a + b, 0) >= CAPS[name] || c[n] >= SHARD_CAP) throw new FullError(name)
+    }
+    const add = (n: number, by: number) => {
+      const c = counts.get(name)
+      if (c) c[n] = Math.max(0, c[n] + by)
+    }
+    return {
+      async all() {
+        const lists = await Promise.all(Array.from({ length: SHARDS }, (_, n) => store.list<T>(bucketName(name, n))))
+        counts.set(
+          name,
+          lists.map((l) => l.length)
+        )
+        const out = lists.flat()
+        // Until migration step `2-shards` has moved them, documents of before are still in the one collection.
+        if (!flatEmpty.has(name)) {
+          const flat = await store.list<T>(name)
+          if (flat.length === 0) flatEmpty.add(name)
+          const seen = new Set(out.map((d) => d.id))
+          out.push(...flat.filter((d) => !seen.has(d.id)))
+        }
+        // By id, as one collection of the db lists them, so the order does not depend on the buckets.
+        return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      },
+      get: (id) => store.get<T>(bucket(id), id),
+      async put(doc) {
+        const n = shardOf(doc.id)
+        const rev = await checked(bucket(doc.id), doc.id, doc, room(n))
+        if (rev === 1) add(n, 1)
+        return rev
+      },
+      async remove(id) {
+        await store.remove(bucket(id), id)
+        add(shardOf(id), -1)
+      }
+    }
+  }
+  const sources = sharded<Source>('sources')
+  const records = sharded<Rec>('records')
+  const targets = sharded<Target>('targets')
+  const fitReads = sharded<FitRead>('fitReads')
+  const resumes = sharded<ResumeDoc>('resumes')
   const contacts = col<Contact>('contacts')
   const careerBreaks = col<CareerBreak>('careerBreaks')
   const keptPlans = col<KeptPlans>('keptPlans')
@@ -415,6 +490,38 @@ export function createRepo(store: Runtime['store']): Repo {
       }
       for (const id of META_KEYS)
         if ((await store.get('meta', id)) !== null) throw new Error(`Delete everything: meta/${id} is still there`)
+      for (const name of SHARDED) {
+        counts.set(
+          name,
+          Array.from({ length: SHARDS }, () => 0)
+        )
+        flatEmpty.add(name)
+      }
+    },
+    counts() {
+      const out: Partial<Record<Sharded, number>> = {}
+      for (const [name, c] of counts) out[name] = c.reduce((a, b) => a + b, 0)
+      return out
+    },
+    async splitFlat() {
+      for (const name of SHARDED) {
+        const moved = new Set<Id>()
+        // One read returns at most LIST_LIMIT, so it reads again until the collection is empty.
+        for (;;) {
+          const docs = (await store.list<{ id?: Id }>(name)).filter((d): d is { id: Id } => typeof d.id === 'string')
+          if (docs.length === 0) break
+          for (const d of docs) {
+            if (moved.has(d.id)) throw new Error(`Split ${name}: ${d.id} is still there after it was moved`)
+            moved.add(d.id)
+            const b = bucketName(name, shardOf(d.id))
+            // A copy already in its bucket came from an earlier run that stopped, or was saved since: keep it.
+            if ((await store.get(b, d.id)) === null) await store.put(b, d.id, d)
+            await store.remove(name, d.id)
+          }
+        }
+        flatEmpty.add(name)
+      }
+      counts.clear()
     }
   }
 }

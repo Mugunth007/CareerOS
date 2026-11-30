@@ -19,7 +19,7 @@ import type { FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError } from '../../domain/profile'
 import { asyncSlice, runClaude, type AsyncSlice } from '../../state/async'
-import { CHANGED_ELSEWHERE, SAVE_FAILED, STEP_FAILED, WRITING } from '../messages'
+import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, STEP_FAILED, WRITING } from '../messages'
 import { announceStep } from '../../ui'
 import { RESUME_WRITTEN } from './copy'
 import { ResumeError, buildResume } from './build'
@@ -68,7 +68,7 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       set({ target, fit, records: await repo.records.all(), doc, previous, loaded: true })
     }
 
-    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, aiNotice }
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL, aiNotice }
     /** Runs a change, then reads everything again. A change to the shown version starts from what is stored now. */
     const run = (fn: () => Promise<void>) => runClaude(ctx, fn, [FitError, ResumeError])
 

@@ -11,3 +11,14 @@ export class ConflictError extends Error {
     this.name = 'ConflictError'
   }
 }
+
+/**
+ * A new document would pass the most CareerOS keeps of its kind (CAPS in runtime/limits.ts) or of one bucket
+ * (SHARD_CAP). Nothing was written. `collection` is the kind, for example `targets`.
+ */
+export class FullError extends Error {
+  constructor(public collection: string) {
+    super(`${collection} is full`)
+    this.name = 'FullError'
+  }
+}

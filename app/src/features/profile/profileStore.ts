@@ -7,7 +7,7 @@ import type { Achievement, BreakLabel, CareerBreak, Contact, Id, Rec, Review, So
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { CHANGED_ELSEWHERE, LINK_FAILED, READING, READING_LINKEDIN, SAVE_FAILED, STEP_FAILED } from '../messages'
+import { CHANGED_ELSEWHERE, FULL, LINK_FAILED, READING, READING_LINKEDIN, SAVE_FAILED, STEP_FAILED } from '../messages'
 import { announceStep } from '../../ui'
 import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
@@ -150,7 +150,7 @@ export function createProfileStore(
       return src
     }
 
-    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE }
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
     // Runs a write. On failure the screen is re-read so it matches what is stored.
     const write = (fn: () => Promise<unknown>) => runSave(ctx, fn)
 

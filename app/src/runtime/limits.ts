@@ -38,3 +38,12 @@ export const MAX_PASTE_BYTES = 150_000
 // words on a card may be, in characters.
 export const MAX_CONTACTS = 500
 export const CONTACT_LIMITS = { name: 120, company: 120, role: 120, how: 300, note: 600, edit: 4000 } as const
+
+// Split collections (docs/specs/model.md, "Reading and size limits"). Records, sources, jobs, fit reads and resumes
+// are each kept in SHARDS collections, so one read of each stays under LIST_LIMIT. A bucket holds at most SHARD_CAP,
+// and each kind at most its cap in CAPS; a new one past either is refused (model/errors.ts, FullError).
+export const SHARDS = 8
+export const SHARD_CAP = 900
+export const CAPS = { records: 5000, sources: 500, targets: 2000, fitReads: 5000, resumes: 5000 } as const
+/** Settings shows the counts once any kind reaches this share of its cap. */
+export const NEAR_FULL = 0.8

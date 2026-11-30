@@ -432,7 +432,7 @@ describe('updating 1.x data at start (#281)', () => {
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
     expect(await rt.store.get('meta', 'schema')).toBeNull()
     expect(await rt.store.list('backups')).toEqual([])
-    expect(await rt.store.list('targets')).toHaveLength(1)
+    expect(await createRepo(rt.store).targets.all()).toHaveLength(1)
 
     restore()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

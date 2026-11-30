@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { exportBackup } from '../../model/backup'
-import { createRepo, type Repo } from '../../model/repo'
+import { baseOf, createRepo, type Repo } from '../../model/repo'
 import { localRuntime, type LocalRuntime } from '../../runtime/local'
 import type { Runtime } from '../../runtime/types'
 import { Announcer } from '../../ui'
@@ -227,7 +227,7 @@ describe('Settings', () => {
       const put = rt.store.put.bind(rt.store)
       let broken = true
       rt.store.put = (async (c: string, id: string, doc: unknown) => {
-        if (broken && c === 'sources') throw new Error('x')
+        if (broken && baseOf(c) === 'sources') throw new Error('x')
         return put(c, id, doc)
       }) as typeof rt.store.put
       pick(file(json))

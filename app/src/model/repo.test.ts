@@ -4,7 +4,7 @@ import { LIST_LIMIT } from '../runtime/limits'
 import { aConversation, aPersonMessage } from '../test/builders'
 import { exportBackup, importBackup } from './backup'
 import { ConflictError } from './errors'
-import { createRepo } from './repo'
+import { baseOf, createRepo } from './repo'
 import { newId } from './ids'
 import type { FitRead, Rec, Source, Target, ResumeDoc } from './types'
 
@@ -272,7 +272,10 @@ describe('repo operations', () => {
 
   it('wipe fails, rather than saying it worked, when a document is still there after it was removed', async () => {
     const store = localRuntime().store
-    const repo = createRepo({ ...store, remove: async (c, id) => (c === 'records' ? undefined : store.remove(c, id)) })
+    const repo = createRepo({
+      ...store,
+      remove: async (c, id) => (baseOf(c) === 'records' ? undefined : store.remove(c, id))
+    })
     await repo.records.put(skill('k1', 's1'))
     await expect(repo.wipe()).rejects.toThrow(/still there/)
   })
