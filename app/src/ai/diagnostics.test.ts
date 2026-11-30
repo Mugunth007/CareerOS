@@ -131,3 +131,32 @@ describe('diagnostics from runTask', () => {
     expect(DiagnosticSchema.safeParse({ ...e, task: TYPED }).success).toBe(false)
   })
 })
+
+describe('the turn id (#349)', () => {
+  it('every entry reported inside one turn carries the same turn id; outside a turn, none', async () => {
+    const { inTurn, report, setDiagnosticsSink } = await import('./diagnostics')
+    const got: { task: string; turn?: number }[] = []
+    setDiagnosticsSink((d) => void got.push({ task: d.task, turn: d.turn }))
+    const e = (task: string) => ({
+      at: new Date().toISOString(),
+      task,
+      tier: 'quick' as const,
+      attempt: 1,
+      promptBytes: 1,
+      answerBytes: 1,
+      ms: 1,
+      code: 'ok' as const
+    })
+    await inTurn(async () => {
+      report(e('chatTurn'))
+      report(e('secondOpinion'))
+    })
+    await inTurn(async () => report(e('chatTurn')))
+    report(e('readResume'))
+    setDiagnosticsSink(null)
+    expect(got[0].turn).toBeTypeOf('number')
+    expect(got[1].turn).toBe(got[0].turn)
+    expect(got[2].turn).not.toBe(got[0].turn)
+    expect(got[3].turn).toBeUndefined()
+  })
+})

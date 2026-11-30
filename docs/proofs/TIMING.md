@@ -52,3 +52,24 @@ This is hard to time by hand. Watch a screen recording at 60 frames a second: fr
 
 ## Writing it down
 In [RESULTS.md](RESULTS.md#20a-time-targets), fill in each row with every run's time, the date, the plan, the surface and the plugin version. A target that is missed gets its own open issue, linked from its row (#317). Don't make the app faster under #317; that is #314.
+
+## 2.0b: the spike numbers on the finished chat (#349)
+The 2.0b exit gate (PRD v2.1 section 13) asks that the phase 0 numbers ([PHASE-0.md](PHASE-0.md), [RESULTS.md](RESULTS.md#phase-0-measurements-276)) still hold now that the chat is finished. Do this on each surface where chat is on (the desktop-app chat and the web), first on a free plan, then on a paid one. CI already counts calls and bytes for scripted conversations (the chat loop's budget test, #327); this is the same on real Claude.
+
+Before you start: open Settings, Diagnostics, and press "Clear diagnostics", so the summary counts only this session.
+
+### A. Ten chat turns
+1. Load the sample profile, or Jordan Rivera's fixtures, and open a conversation about one job.
+2. Ask the ten questions below, one at a time, waiting for each reply to finish. They are the ordinary questions of the chat eval (`app/src/test/eval/chat/conversations.ts`): "what should I lead with for this job", "where am I strongest for this role", "what is the gap I should prepare to talk about", "what are my strongest achievements", "how should I describe my most recent role to a recruiter", "which of my skills should I lead with", "what should I focus on this week in my search", and the first three again in a second job's conversation.
+3. For each, start a stopwatch as you press Enter, and stop it when the first sentence of the reply appears. Write down the ten times. The target is a median of about 4 seconds.
+4. Open Settings, Diagnostics. Under "Coach replies written by Claude", read the two lines, then press "Copy the reply summary" and "Copy". The summary is numbers only: replies, calls to Claude per reply (usually and at most), bytes sent and seconds per reply. The target is a median of 3 calls or fewer. Paste it into RESULTS.md.
+
+### B. A day's use
+In one day, on the free plan: read a resume, read 10 jobs (one batch of 10 is fine), and send 5 chat turns. Write down whether any step said a usage limit was reached, and at which step.
+
+### C. The section 1 time targets
+Do sections 1 and 2 above again on the 2.0b build: resume to Facts found under 2 minutes, one job to its fit read under 30 seconds.
+
+### Writing it down
+Fill in the "2.0b: spike numbers still hold" table in [RESULTS.md](RESULTS.md#20b-spike-numbers-still-hold-349), next to the phase 0 numbers. Any number worse than phase 0 gets its own issue, linked from its row, and the owner either accepts it in writing on #349 or it blocks the release #351. Don't optimise under #349; budgets are the owner's call (blueprint R3).
+

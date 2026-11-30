@@ -487,6 +487,20 @@ Timed on the 2.0a release candidate with Claude on a free plan, following [TIMIN
 
 Code alone, from CI (`app/e2e/timing.spec.ts`, local runtime, no Claude): resume to Facts found about 221 ms, job to fit read about 239 ms, on a Mac on 2026-11-30. The budget is 2 s for each.
 
+## 2.0b: spike numbers still hold (#349)
+
+The steps are in [TIMING.md](TIMING.md#20b-the-spike-numbers-on-the-finished-chat-349). Each row is compared with the phase 0 number beside it. A worse number gets an issue, linked here, and the owner accepts it on #349 or it blocks #351.
+
+| Measure | Target | Phase 0 | Desktop chat, free | Desktop chat, paid | Web, free | Web, paid | Date | Plugin version |
+|---|---|---|---|---|---|---|---|---|
+| First checked sentence on screen, median of 10 turns | about 4 s | 815 ms first finished sentence, desktop chat, paid (probe, run 5) | not run | not run | not run | not run | | |
+| Claude calls per turn, median (Settings, "Copy the reply summary") | 3 or fewer | median 2, scripted (M4) | not run | not run | not run | not run | | |
+| Claude calls per turn, most | 10 (the loop's backstop) | 3, scripted (M4) | not run | not run | not run | not run | | |
+| Bytes sent per turn, median | none set | not measured | not run | not run | not run | not run | | |
+| A day's use: a resume read, 10 job reads, 5 chat turns | no usage limit | not measured (M2 pending) | not run | n/a | not run | n/a | | |
+| Resume to Facts found | under 2 minutes | not measured (M1 pending) | not run | not run | not run | not run | | |
+| One job to its fit read | under 30 seconds | not measured (M1 pending) | not run | not run | not run | not run | | |
+
 ## Phase 0 measurements (#276)
 
 The phase 0 exit gate (PRD 2.1 section 13) asks for: at most 16 tools a call; the first checked sentence on screen in about 4 seconds; a median of 3 or fewer Claude calls a turn; how many job reads a free plan allows; and the section 1 time targets (resume to the Facts found card in under 2 minutes, one job to its fit read in under 30 seconds). Blueprint assumptions V2, V4 and V5 rest on these numbers.

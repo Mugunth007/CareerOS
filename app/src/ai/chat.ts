@@ -5,7 +5,7 @@ import type { ChatMessage, ChatResult, Runtime, ToolCall } from '../runtime/type
 import { classifierGate } from '../honesty/classifierGate'
 import { recordText } from '../honesty/checks'
 import { refit, type TurnInput } from './context'
-import { report } from './diagnostics'
+import { inTurn, report } from './diagnostics'
 import { AiError } from './errors'
 import { tierOf } from './policy'
 import { sentenceSplitter } from './sentences'
@@ -103,7 +103,12 @@ export function needsFallback(o: Pick<TurnOutcome, 'shown' | 'leftOut' | 'trunca
 }
 
 /** Runs one coach turn: Claude's text, checked sentence by sentence, and its tool calls, within the limits. */
-export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {}): Promise<TurnOutcome> {
+export function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {}): Promise<TurnOutcome> {
+  // Every call this turn makes, the second opinion and any wording task included, is logged under one turn (#349).
+  return inTurn(() => turnCalls(rt, input, opts))
+}
+
+async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
   if (!(opts.enabled ?? __CHAT__)) throw new AiError('unavailable')
   // A pasted turn (#331): the new message holds pasted text, or a tool in this turn returned fetched or pasted text.
   // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
