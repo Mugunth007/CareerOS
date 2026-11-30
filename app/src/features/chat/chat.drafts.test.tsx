@@ -147,6 +147,12 @@ describe('the way in, from the Fit read card', () => {
         { kind: 'who', facts: [], copiedOn: localDay(new Date()), madeIn: { id: conv?.id } }
       ])
     )
+    const [draft] = await repo.drafts.all()
+    await waitFor(async () =>
+      expect((await repo.activity.since()).filter((e) => e.kind === 'draft-copied')).toMatchObject([
+        { ref: { collection: 'drafts', id: draft.id } }
+      ])
+    )
   })
 
   it('“Nobody yet” offers the informational-interview request, which asks about their work, never for a job', async () => {

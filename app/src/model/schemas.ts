@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CONTACT_LIMITS } from '../runtime/limits'
 import {
+  ACTIVITY_KINDS,
   ALIAS_KINDS,
   BREAK_LABELS,
   FIRST_WEEK_ITEMS,
@@ -86,6 +87,18 @@ const RequirementSchema = z.object({
   quote: str
 })
 
+const status = z.enum([
+  'To apply',
+  'Applied',
+  'Recruiter screen',
+  'Interviewing',
+  'Offer',
+  'Accepted',
+  'Declined',
+  'Rejected',
+  'Withdrawn',
+  'Skipped'
+])
 const TargetSchema = z.object({
   id: str,
   sourceId: str,
@@ -101,18 +114,7 @@ const TargetSchema = z.object({
   tierSetBy: z.enum(['app', 'person']),
   reason: str,
   nextStep: str,
-  status: z.enum([
-    'To apply',
-    'Applied',
-    'Recruiter screen',
-    'Interviewing',
-    'Offer',
-    'Accepted',
-    'Declined',
-    'Rejected',
-    'Withdrawn',
-    'Skipped'
-  ]),
+  status,
   statusSince: day.optional(),
   dueOn: day.optional(),
   contact: opt,
@@ -475,6 +477,27 @@ export const RunSchema = z.object({
   rev
 })
 
+/**
+ * One entry of the activity log (docs/specs/model.md, Activity): ids and fixed values only, never words from the person
+ * or from Claude. `part` is a plan step (a First-week item or a week's place); `from` and `to` are statuses or reviews.
+ */
+export const ActivitySchema = z.object({
+  at: str,
+  kind: z.enum(ACTIVITY_KINDS),
+  ref: z.object({
+    collection: z.enum(['records', 'targets', 'drafts', 'plans']),
+    id: str,
+    part: z
+      .string()
+      .regex(/^[a-z0-9-]{1,40}$/)
+      .optional()
+  }),
+  from: z.union([status, review]).optional(),
+  to: z.union([status, review]).optional(),
+  seeded: z.literal(true).optional()
+})
+const ActivityDaySchema = z.object({ id: str, entries: z.array(ActivitySchema), rev })
+
 export const BackupSchema = z.object({
   app: z.literal('careeros'),
   /** Any version up to this one; an older file is migrated in memory before it is restored. */
@@ -501,5 +524,7 @@ export const BackupSchema = z.object({
   keptPlans: z.array(ConversationSchema).optional(),
   plans: z.array(PlanSchema).optional(),
   drafts: z.array(DraftSchema).optional(),
-  aliases: z.array(AliasSchema).optional()
+  aliases: z.array(AliasSchema).optional(),
+  /** The activity log's day documents (schema 2); a backup without them restores none. */
+  activity: z.array(ActivityDaySchema).optional()
 })

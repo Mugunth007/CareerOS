@@ -165,6 +165,10 @@ describe("this week's plan", () => {
     await waitFor(async () => {
       expect((await repo.plans.get('plan_week'))?.done).toEqual(['dates'])
       expect((await repo.plans.get('plan_sql'))?.done).toEqual([0])
+      expect((await repo.activity.since()).map((e) => [e.kind, e.ref.id, e.ref.part])).toEqual([
+        ['plan-step-done', 'plan_week', 'dates'],
+        ['plan-step-done', 'plan_sql', '0']
+      ])
     })
     cleanup()
     render(<ChatScreen repo={repo} rt={rt} id="conv_start" />)

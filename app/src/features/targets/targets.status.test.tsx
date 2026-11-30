@@ -35,7 +35,7 @@ describe('status and its dates', () => {
     const { repo, rt } = setup()
     await seed(repo, [{ company: 'Globex', role: 'GPM', status: 'Applied', dueOn: '2026-12-01' }])
     await openRow('Globex · GPM')
-    const puts = countPuts(rt)
+    const puts = countPuts(rt, 'targets')
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'Offer' } })
     await waitFor(() => expect(puts.n).toBe(1))
     const t = (await repo.targets.get('tgt_0'))!

@@ -11,6 +11,8 @@ import { tickPlan, weekPlans, type WeekPlan } from '../chat'
 import { LoadFailed } from '../LoadFailed'
 import { CHANGED_ELSEWHERE, CHECK_NAMES, SAVE_FAILED, VERDICT_WORDS } from '../messages'
 import { SaveError } from '../SaveError'
+import { logActivity } from '../../state/activity'
+import { doneCounts } from './done'
 import { nextActions, type Action } from './nextActions'
 import {
   ADD_A_JOB,
@@ -55,10 +57,6 @@ const jobHref = (id: string | undefined) => `#/targets/${encodeURIComponent(id ?
 const hrefOf = (a: Action) => (a.kind === 'review-facts' ? '#/profile' : jobHref(a.targetId))
 /** The steps a job's status and dates give: due now, whatever the tier. */
 const DUE_KINDS: Action['kind'][] = ['follow-up', 'prepare', 'decide']
-/** Statuses that mean the person applied, and those that mean the employer replied, for Done so far. */
-const APPLIED: Status[] = ['Applied', 'Recruiter screen', 'Interviewing', 'Offer', 'Accepted', 'Declined', 'Rejected']
-const REPLIED: Status[] = ['Recruiter screen', 'Interviewing', 'Offer', 'Accepted', 'Declined', 'Rejected']
-const SCREENED: Status[] = ['Recruiter screen', 'Interviewing', 'Offer', 'Accepted', 'Declined']
 /** A copied note is followed up only after this many days with no change to the job. */
 const COPIED_FOLLOW_UP_DAYS = 5
 const RUNWAY_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -124,7 +122,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
     let alive = true
     void (async () => {
       try {
-        const [targets, recs, resumes, reads, answers, direction, heads, plansStored, drafts, prefs] =
+        const [targets, recs, resumes, reads, answers, direction, heads, plansStored, drafts, prefs, log] =
           await Promise.all([
             repo.targets.all(),
             repo.records.all(),
@@ -135,7 +133,8 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
             repo.chats.list(),
             repo.plans.all(),
             repo.drafts.all(),
-            repo.prefs()
+            repo.prefs(),
+            repo.activity.since()
           ])
         // One verdict for each job, as on every screen (jobVerdict): a failed deal-breaker is a Skip here too.
         const now = today()
@@ -146,15 +145,17 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           .map((t) => ({ target: t, asks: openQuestions(verdicts.get(t.id)!) }))
           .filter((q) => q.asks.length > 0)
         const plans = weekPlans(plansStored, heads, recs, targets)
+        // From the activity log, so removing a job or a conversation doesn't lower them; jobs read has no entry yet.
+        const c = doneCounts(log)
         const done = (
           [
-            ['confirmed', recs.filter((r) => r.prov.review === 'confirmed').length],
+            ['confirmed', c.confirmed],
             ['read', new Set(reads.map((f) => f.targetId)).size],
-            ['copied', drafts.filter((d) => d.copiedOn).length],
-            ['steps', plans.reduce((n, p) => n + p.items.filter((i) => i.done).length, 0)],
-            ['applied', targets.filter((t) => APPLIED.includes(t.status)).length],
-            ['replied', targets.filter((t) => REPLIED.includes(t.status)).length],
-            ['screens', targets.filter((t) => SCREENED.includes(t.status)).length]
+            ['copied', c.copied],
+            ['steps', c.steps],
+            ['applied', c.applied],
+            ['replied', c.replied],
+            ['screens', c.screens]
           ] as const
         )
           .filter(([, n]) => n > 0)
@@ -203,6 +204,10 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
       const rev = await repo.plans.put(next)
       // The next tick saves over this one, so it carries the rev just written.
       setState(show({ ...next, rev }))
+      await logActivity(repo, {
+        kind: done ? 'plan-step-done' : 'plan-step-undone',
+        ref: { collection: 'plans', id: next.id, part: item }
+      })
     } catch (e) {
       setState(before)
       if (e instanceof ConflictError) {

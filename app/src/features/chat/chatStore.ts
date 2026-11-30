@@ -91,6 +91,7 @@ import {
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany } from './drafts'
 import { tickPlan } from './plans'
+import { eachLogged, factDone, logActivity } from '../../state/activity'
 import {
   START_ID,
   guidedEngine,
@@ -452,7 +453,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       return async (id: Id | undefined, change: (d: T) => T | null) => {
         const had = id ? read().get(id) : undefined
         const next = had && get().saved ? change(had) : null
-        if (!had || !next) return
+        if (!had || !next) return false
         const show = (d: T) => write(new Map(read()).set(d.id, d))
         show(next)
         const ok = await runSave(ctx, async () => {
@@ -469,18 +470,30 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           }
         })
         if (!ok && read().get(had.id) === next) show(had)
+        return ok
       }
     }
-    const changePlan = changeDoc<Plan>(
+    // Each says whether it saved; changePlan and changeDraft are the same, saying nothing.
+    const savePlan = changeDoc<Plan>(
       () => get().plans,
       (plans) => set({ plans }),
       repo.plans
     )
-    const changeDraft = changeDoc<Draft>(
+    const saveDraft = changeDoc<Draft>(
       () => get().drafts,
       (drafts) => set({ drafts }),
       repo.drafts
     )
+    const changePlan = async (...a: Parameters<typeof savePlan>) => void (await savePlan(...a))
+    const changeDraft = async (...a: Parameters<typeof saveDraft>) => void (await saveDraft(...a))
+    /** Ticks or unticks a plan step, then logs it once the plan is saved. */
+    async function tickAndLog(id: Id | undefined, kind: Plan['kind'], part: string, done: boolean): Promise<void> {
+      if (!(await savePlan(id, (p) => (p.kind === kind ? tickPlan(p, part, done, now()) : null)))) return
+      await logActivity(repo, {
+        kind: done ? 'plan-step-done' : 'plan-step-undone',
+        ref: { collection: 'plans', id: id!, part }
+      })
+    }
     /** The plan or draft a card of this type in this message points at. */
     const docIn = (messageId: Id, type: 'first-week' | 'plan' | 'draft'): Id | undefined => {
       const msg = get().conv?.messages.find((m) => m.id === messageId)
@@ -961,18 +974,29 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         await runSave(ctx, () => repo.setPrefs({ showChecks: on }))
       },
       confirmFacts: (ids) =>
-        review(async () => {
-          for (const fid of ids) await repo.setReview(fid, 'confirmed')
-        }),
-      rejectFact: (fid) => review(() => repo.setReview(fid, 'rejected')),
-      bringBack: (ids) =>
-        review(async () => {
-          for (const fid of ids) await repo.setReview(fid, 'unreviewed')
-        }),
-      setPlanItem: (messageId, item, done) =>
-        changePlan(docIn(messageId, 'first-week'), (p) =>
-          p.kind === 'first-week' ? tickPlan(p, item, done, now()) : null
+        review(() =>
+          eachLogged(
+            repo,
+            ids,
+            (fid) => repo.setReview(fid, 'confirmed'),
+            (fid) => factDone('fact-confirmed', fid)
+          )
         ),
+      rejectFact: (fid) =>
+        review(async () => {
+          await repo.setReview(fid, 'rejected')
+          await logActivity(repo, factDone('fact-rejected', fid))
+        }),
+      bringBack: (ids) =>
+        review(() =>
+          eachLogged(
+            repo,
+            ids,
+            (fid) => repo.setReview(fid, 'unreviewed'),
+            (fid) => ({ kind: 'undo', ref: { collection: 'records', id: fid }, to: 'unreviewed' })
+          )
+        ),
+      setPlanItem: (messageId, item, done) => tickAndLog(docIn(messageId, 'first-week'), 'first-week', item, done),
       dismissWellbeing: (messageId) =>
         changeCard(messageId, (b) =>
           b.card.type === 'wellbeing' ? { kind: 'card', card: { type: 'wellbeing', dismissed: true } } : null
@@ -1082,6 +1106,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           for (const f of snap.fits) await repo.fitReads.put(f)
           for (const r of snap.resumes) await repo.resumes.put(r)
           await repo.targets.put(snap.target)
+          await logActivity(repo, { kind: 'undo', ref: { collection: 'targets', id: targetId } })
         })
         if (ok) {
           removed.delete(targetId)
@@ -1161,10 +1186,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         changeCard(messageId, (b) =>
           b.card.type === 'bridge' && !b.card.savedId ? { kind: 'card', card: { ...b.card, dismissed: true } } : null
         ),
-      setPlanStep: (messageId, step, done) =>
-        changePlan(docIn(messageId, 'plan'), (p) =>
-          p.kind === 'learning' ? tickPlan(p, String(step), done, now()) : null
-        ),
+      setPlanStep: (messageId, step, done) => tickAndLog(docIn(messageId, 'plan'), 'learning', String(step), done),
       removePlan: (messageId, removed) =>
         changePlan(docIn(messageId, 'plan'), (p) => {
           const { removed: _was, ...rest } = p
@@ -1265,8 +1287,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         messages.splice(Math.min(at, messages.length), 0, msg)
         await commit({ ...conv, messages, updatedAt: now() })
       },
-      draftCopied: (messageId) =>
-        changeDraft(docIn(messageId, 'draft'), (d) => (d.copiedOn ? null : { ...d, copiedOn: localDay(new Date()) })),
+      async draftCopied(messageId) {
+        const id = docIn(messageId, 'draft')
+        if (await saveDraft(id, (d) => (d.copiedOn ? null : { ...d, copiedOn: localDay(new Date()) }))) {
+          await logActivity(repo, { kind: 'draft-copied', ref: { collection: 'drafts', id: id! } })
+        }
+      },
       answerDraft: (messageId, field, value) =>
         changeDraft(docIn(messageId, 'draft'), (d) => {
           const v = value.replace(/\s+/g, ' ').trim()

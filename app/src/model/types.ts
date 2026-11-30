@@ -643,3 +643,42 @@ export interface Run {
   /** How many times it was saved (model/repo.ts): a save checks it first, so two tabs can't both take a run. */
   rev?: number
 }
+
+/** What an activity entry records (docs/specs/model.md, Activity). */
+export const ACTIVITY_KINDS = [
+  'fact-confirmed',
+  'fact-rejected',
+  'fact-edited',
+  'undo',
+  'job-added',
+  'job-removed',
+  'job-status',
+  'draft-copied',
+  'plan-step-done',
+  'plan-step-undone'
+] as const
+type ActivityKind = (typeof ACTIVITY_KINDS)[number]
+/**
+ * One thing the person did, for Done so far (PRD 11.1, "Counts"). Ids and fixed values only, never words from the
+ * person or from Claude. Entries are only ever added.
+ */
+export interface Activity {
+  at: string
+  kind: ActivityKind
+  /** What it was done to. `part` is a plan step: a First-week item, or a learning plan's week by its place. */
+  ref: { collection: 'records' | 'targets' | 'drafts' | 'plans'; id: Id; part?: string }
+  /** For `job-status`, the status before and after; for `undo`, `to` is what was put back (a review or a status). */
+  from?: Status | Review
+  to?: Status | Review
+  /** Written by migration step `2-activity-seed` for what was already true. */
+  seeded?: true
+}
+/**
+ * The entries of one day (collection `activity`), id 'YYYY-MM-DD' (the UTC day of `at`). A day with more than a page of
+ * entries goes on in 'YYYY-MM-DD:1', ':2' and so on.
+ */
+export interface ActivityDay {
+  id: Id
+  entries: Activity[]
+  rev?: number
+}

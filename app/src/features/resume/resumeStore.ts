@@ -18,6 +18,7 @@ import type { Repo } from '../../model/repo'
 import type { FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError } from '../../domain/profile'
+import { factDone, logActivity } from '../../state/activity'
 import { asyncSlice, runClaude, type AsyncSlice } from '../../state/async'
 import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, STEP_FAILED, WRITING } from '../messages'
 import { announceStep } from '../../ui'
@@ -128,7 +129,10 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
         await change((d) => ({ ...d, lines }))
       },
       confirm: async (recordId) => {
-        await run(() => repo.setReview(recordId, 'confirmed'))
+        await run(async () => {
+          await repo.setReview(recordId, 'confirmed')
+          await logActivity(repo, factDone('fact-confirmed', recordId))
+        })
       },
       leaveOut: async (recordId) => {
         await change((d) => leaveOutRecord(d, recordId))

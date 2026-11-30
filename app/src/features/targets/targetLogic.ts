@@ -10,6 +10,7 @@ import type { Runtime } from '../../runtime/types'
 import { BROWSER_UNAVAILABLE, LINK_FAILED, POSTING_TOO_SHORT } from '../messages'
 import { LINK_NEEDS_APP, checkLink } from '../links'
 import { localDay } from '../../domain/days'
+import { logActivity } from '../../state/activity'
 import { trimEndOf } from '../../honesty/text'
 import { DUPLICATE, FIRST_STEP, PASTED_POSTING, STATUS_STEP } from './copy'
 
@@ -173,6 +174,7 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput, sig
     }
     throw e
   }
+  await logActivity(repo, { kind: 'job-added', ref: { collection: 'targets', id: target.id } })
   return target
 }
 
@@ -202,6 +204,8 @@ export async function editTarget(repo: Repo, id: string, edit: TargetEdit): Prom
     else delete next.dueOn
   }
   await repo.targets.put(next)
+  if (next.status !== t.status)
+    await logActivity(repo, { kind: 'job-status', ref: { collection: 'targets', id }, from: t.status, to: next.status })
 }
 
 /** Removes the target with its posting source, fit reads and resumes. The target goes last, so a failed remove can be tried again. */
@@ -212,4 +216,5 @@ export async function removeTarget(repo: Repo, id: string): Promise<void> {
   for (const r of await repo.resumes.all()) if (r.targetId === id) await repo.resumes.remove(r.id)
   await repo.sources.remove(t.sourceId)
   await repo.targets.remove(id)
+  await logActivity(repo, { kind: 'job-removed', ref: { collection: 'targets', id } })
 }

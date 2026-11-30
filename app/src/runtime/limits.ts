@@ -51,3 +51,7 @@ export const NEAR_FULL = 0.8
 // Runs (docs/specs/model.md, "Runs"). The tab running a run says so every `heartbeat` ms; a lock whose heartbeat is older
 // than `stale` ms is taken as gone. Ended runs are kept `keepDays` days, and at most `keep` of them.
 export const RUNS = { heartbeat: 15_000, stale: 60_000, keepDays: 30, keep: 50 } as const
+
+// The activity log (docs/specs/model.md, Activity): one document a day, kept this many days, so one read of every day
+// stays under LIST_LIMIT. A day's document holds at most PAGE_BYTES of entries before the day goes on in another.
+export const ACTIVITY_KEEP_DAYS = 730

@@ -64,12 +64,16 @@ describe('editing in place', () => {
     const { repo, rt } = setup()
     await seed(repo, [{ company: 'Globex', role: 'GPM' }])
     await openRow('Globex · GPM')
-    let release: () => void = () => {}
+    // Every write waits until released, the job's and then the activity entry's.
+    let held = true
+    const waiting: (() => void)[] = []
+    const release = () => {
+      held = false
+      waiting.splice(0).forEach((go) => go())
+    }
     const put = rt.store.put
     rt.store.put = (c, id, d) =>
-      new Promise<void>((res) => {
-        release = () => res(put(c, id, d))
-      })
+      held ? new Promise<void>((res) => waiting.push(() => res(put(c, id, d)))) : put(c, id, d)
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'Applied' } })
     await waitFor(() =>
       expect((screen.getByLabelText('Reason').closest('fieldset') as HTMLFieldSetElement).disabled).toBe(true)

@@ -6,6 +6,7 @@ import type { Repo } from '../../model/repo'
 import type { Achievement, BreakLabel, CareerBreak, Contact, Id, Rec, Review, Source } from '../../model/types'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import type { Runtime } from '../../runtime/types'
+import { eachLogged, factDone, logActivity } from '../../state/activity'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { CHANGED_ELSEWHERE, FULL, LINK_FAILED, READING, READING_LINKEDIN, SAVE_FAILED, STEP_FAILED } from '../messages'
 import { announceStep } from '../../ui'
@@ -344,10 +345,19 @@ export function createProfileStore(
       },
       cancelImport: () => running?.abort(),
       confirm: (ids) =>
+        write(() =>
+          eachLogged(
+            repo,
+            ids,
+            (id) => repo.setReview(id, 'confirmed'),
+            (id) => factDone('fact-confirmed', id)
+          )
+        ),
+      reject: (id) =>
         write(async () => {
-          for (const id of ids) await repo.setReview(id, 'confirmed')
+          await repo.setReview(id, 'rejected' as Review)
+          await logActivity(repo, factDone('fact-rejected', id))
         }),
-      reject: (id) => write(() => repo.setReview(id, 'rejected' as Review)),
       async bridge(originalId, text) {
         const line = text.replace(/\s+/g, ' ').trim()
         const records = await repo.records.all()
@@ -376,6 +386,7 @@ export function createProfileStore(
             prov: { sourceId: src.id, quote: line, review: 'confirmed' }
           }
           await repo.records.put(rec)
+          await logActivity(repo, factDone('fact-confirmed', rec.id))
         })
         return ok ? null : SAVE_FAILED
       },
@@ -422,9 +433,14 @@ export function createProfileStore(
         return ok ? null : SAVE_FAILED
       },
       restore: (prev) =>
-        write(async () => {
-          for (const p of prev) await repo.setReview(p.id, p.review)
-        }),
+        write(() =>
+          eachLogged(
+            repo,
+            prev,
+            (p) => repo.setReview(p.id, p.review),
+            (p) => ({ kind: 'undo', ref: { collection: 'records', id: p.id }, to: p.review })
+          )
+        ),
       save: (kind, values, id) =>
         write(async () => {
           const fields = fieldsOf(kind, values)
@@ -451,6 +467,8 @@ export function createProfileStore(
             a.numbers = had.filter((n) => a.text.toLowerCase().includes(n.toLowerCase()))
           }
           await repo.records.put(rec)
+          // A fact typed by hand is confirmed as it is saved; a change to one is an edit.
+          await logActivity(repo, factDone(id ? 'fact-edited' : 'fact-confirmed', rec.id))
           set({ handOpen: false })
         }),
       setHandOpen: (handOpen) => set({ handOpen }),

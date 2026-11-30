@@ -209,12 +209,12 @@ export function failPuts(rt: Runtime, collection?: string): () => void {
   }
 }
 
-/** Count store writes from now on. */
-export function countPuts(rt: Runtime): { readonly n: number } {
+/** Count store writes from now on: all of them, or only those to one collection. */
+export function countPuts(rt: Runtime, collection?: string): { readonly n: number } {
   const put = rt.store.put
   const count = { n: 0 }
   rt.store.put = (async (c: string, id: string, doc: unknown) => {
-    count.n++
+    if (collection === undefined || baseOf(c) === collection) count.n++
     return put(c, id, doc)
   }) as typeof put
   return count

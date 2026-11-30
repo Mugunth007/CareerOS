@@ -26,6 +26,7 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
   const plans = await repo.plans.all()
   const drafts = await repo.drafts.all()
   const aliases = await repo.aliases.all()
+  const activity = await repo.activity.days()
   return {
     app: 'careeros',
     schema,
@@ -47,7 +48,8 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
     ...(keptPlans.length ? { keptPlans } : {}),
     ...(plans.length ? { plans } : {}),
     ...(drafts.length ? { drafts } : {}),
-    ...(aliases.length ? { aliases } : {})
+    ...(aliases.length ? { aliases } : {}),
+    ...(activity.length ? { activity } : {})
   }
 }
 
@@ -69,7 +71,8 @@ const FILE_COLLECTIONS = [
   'drafts',
   'aliases',
   'conversations',
-  'keptPlans'
+  'keptPlans',
+  'activity'
 ] as const
 
 /** The steps an older file still needs. */
@@ -152,6 +155,7 @@ async function replaceWith(
   const plans = d.plans ?? []
   const drafts = d.drafts ?? []
   const aliases = d.aliases ?? []
+  const activity = d.activity ?? []
   const writes =
     d.sources.length +
     d.records.length +
@@ -165,6 +169,7 @@ async function replaceWith(
     plans.length +
     drafts.length +
     aliases.length +
+    activity.length +
     extra
   let wiped = 0
   await repo.wipe(
@@ -196,6 +201,7 @@ async function replaceWith(
   for (const p of plans) await step(repo.plans.put(p))
   for (const x of drafts) await step(repo.drafts.put(x))
   for (const a of aliases) await step(repo.aliases.put(a))
+  for (const a of activity) await step(repo.activity.restoreDay(a))
   for (const c of conversations) await step(repo.chats.save(c as Conversation))
   for (const k of keptPlans) await step(repo.keptPlans.put(k as Conversation))
   if (d.prefs) await step(repo.setPrefs(d.prefs))

@@ -1,9 +1,11 @@
-import { CAPS, PAGE_BYTES, SHARDS, SHARD_CAP } from '../runtime/limits'
+import { ACTIVITY_KEEP_DAYS, CAPS, PAGE_BYTES, SHARDS, SHARD_CAP } from '../runtime/limits'
 import type { Runtime } from '../runtime/types'
 import { ConflictError, FullError } from './errors'
 import { newId } from './ids'
 import { ENDED } from './types'
 import type {
+  Activity,
+  ActivityDay,
   Alias,
   BackupHead,
   CareerBreak,
@@ -62,6 +64,24 @@ interface Backups {
   get(id: Id): Promise<string | null>
 }
 
+/**
+ * The append-only activity log behind Done so far (docs/specs/model.md, Activity). Nothing changes or removes one entry.
+ * Not split into buckets: it keeps at most ACTIVITY_KEEP_DAYS day documents, under one read's LIST_LIMIT.
+ */
+interface ActivityLog {
+  /**
+   * Adds the entries to the day of the first one's `at`, in one checked save; on a conflict (another window added to
+   * that day first) it reads the day again and tries once more. Starting a day removes days over ACTIVITY_KEEP_DAYS old.
+   */
+  append(...entries: Activity[]): Promise<void>
+  /** Every entry kept from this day ('YYYY-MM-DD') on, oldest day first; every entry kept when no day is given. */
+  since(day?: string): Promise<Activity[]>
+  /** The day documents as stored, for a backup file. */
+  days(): Promise<ActivityDay[]>
+  /** Writes a day document from a backup file. */
+  restoreDay(day: ActivityDay): Promise<void>
+}
+
 /** The kinds kept in SHARDS buckets each (docs/specs/model.md, "Reading and size limits"). */
 export type Sharded = keyof typeof CAPS
 export const SHARDED: readonly Sharded[] = ['sources', 'records', 'targets', 'fitReads', 'resumes']
@@ -87,6 +107,7 @@ export interface Repo {
    * everything removes them, and backups never hold them.
    */
   runs: Col<Run> & { /** Those not ended: pending, running, waiting or paused. */ unfinished(): Promise<Run[]> }
+  activity: ActivityLog
   /** Small single documents the app keeps by name (the LinkedIn snapshot and its edits). */
   meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<number>; remove(id: Id): Promise<void> }
   chats: Chats
@@ -164,6 +185,7 @@ export const COLLECTIONS: readonly string[] = [
   'drafts',
   'aliases',
   'runs',
+  'activity',
   'conversations',
   'messages',
   'keptPlans',
@@ -231,6 +253,12 @@ export function paginate(messages: Message[]): Message[][] {
   if (cur.length) pages.push(cur)
   return pages
 }
+
+const DAY_MS = 86_400_000
+/** The day an activity entry is kept under: the UTC day of its time. */
+const dayOf = (at: string) => new Date(at).toISOString().slice(0, 10)
+/** The id of a day's document: the day itself, then 'YYYY-MM-DD:1' and on once a page is full. */
+const dayPageId = (day: string, n: number) => (n === 0 ? day : `${day}:${n}`)
 
 /** A document's save count; one saved before saves were counted has none, which counts as 0. */
 const revOf = (doc: unknown): number => (doc as { rev?: number } | null)?.rev ?? 0
@@ -318,6 +346,65 @@ export function createRepo(store: Runtime['store']): Repo {
   const runs: Repo['runs'] = {
     ...runCol,
     unfinished: async () => (await runCol.all()).filter((r) => !ENDED.includes(r.status))
+  }
+  // This window's appends run one after another, in order: two at once could both read a day as missing and both
+  // write it, so one entry would be lost (the checked save can't tell within one write, see Known limits).
+  let appending: Promise<unknown> = Promise.resolve()
+  const appendNow = async (entries: Activity[]) => {
+    if (entries.length === 0) return
+    const day = dayOf(entries[0].at)
+    const once = async () => {
+      // The day's last page, and its place.
+      let n = 0
+      let cur = await store.get<ActivityDay>('activity', day)
+      while (cur) {
+        const next = await store.get<ActivityDay>('activity', dayPageId(day, n + 1))
+        if (!next) break
+        cur = next
+        n++
+      }
+      if (cur && bytes([...cur.entries, ...entries]) <= PAGE_BYTES) {
+        await checked<ActivityDay>('activity', cur.id, { ...cur, entries: [...cur.entries, ...entries] })
+        return
+      }
+      const id = dayPageId(day, cur ? n + 1 : 0)
+      await checked<ActivityDay>('activity', id, { id, entries })
+      if (cur) return
+      // A new day: days older than ACTIVITY_KEEP_DAYS go.
+      const oldest = dayOf(new Date(Date.parse(entries[0].at) - ACTIVITY_KEEP_DAYS * DAY_MS).toISOString())
+      for (const d of await store.list<ActivityDay>('activity'))
+        if (d.id.slice(0, 10) < oldest) await store.remove('activity', d.id)
+    }
+    try {
+      await once()
+    } catch (e) {
+      if (!(e instanceof ConflictError)) throw e
+      await once()
+    }
+  }
+  const activity: ActivityLog = {
+    append(...entries) {
+      const run = appending.then(() => appendNow(entries))
+      appending = run.catch(() => undefined)
+      return run
+    },
+    async since(day = '') {
+      const days = (await activity.days()).filter((d) => d.id.slice(0, 10) >= day)
+      return days.flatMap((d) => d.entries)
+    },
+    async days() {
+      const days = await store.list<ActivityDay>('activity')
+      // By day, then by page: 'YYYY-MM-DD' first, then ':1', ':2', … ':10' by number.
+      const key = (id: string) => [id.slice(0, 10), Number(id.slice(11) || 0)] as const
+      return days.sort((a, b) => {
+        const [da, na] = key(a.id)
+        const [db, nb] = key(b.id)
+        return da < db ? -1 : da > db ? 1 : na - nb
+      })
+    },
+    restoreDay: async (d) => {
+      await checked<ActivityDay>('activity', d.id, d)
+    }
   }
   const chats: Chats = {
     async list() {
@@ -426,6 +513,7 @@ export function createRepo(store: Runtime['store']): Repo {
     drafts,
     aliases,
     runs,
+    activity,
     chats,
     backups,
     keptPlans,

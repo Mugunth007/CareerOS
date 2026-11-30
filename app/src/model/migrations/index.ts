@@ -1,6 +1,7 @@
 import type { Repo } from '../repo'
 import { BackupSchema } from '../schemas'
 import { SCHEMA_VERSION, type SchemaDoc } from '../types'
+import { seedActivity } from './activity'
 import { cardsToDocs } from './cards'
 
 /**
@@ -57,7 +58,9 @@ export const STEPS: Step[] = [
   { id: '2-shards', to: 2, after: (repo) => repo.splitFlat() },
   // Plan and draft cards held the plan or draft; each becomes its own document, and the card points at it (cards.ts).
   { id: '2-plans', to: 2, after: cardsToDocs('plans') },
-  { id: '2-drafts', to: 2, after: cardsToDocs('drafts') }
+  { id: '2-drafts', to: 2, after: cardsToDocs('drafts') },
+  // Done so far reads the activity log: what is already true gets entries, so counts don't drop (activity.ts).
+  { id: '2-activity-seed', to: 2, after: (repo) => seedActivity(repo) }
 ]
 
 /** The schema document for data that every step has run on. */
