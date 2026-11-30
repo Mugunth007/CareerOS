@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { EligibilityAnswer, Requirement } from '../model/types'
 import {
+  acceptedInstead,
   answerFor,
   answerKey,
   applyAnswers,
+  degreeAnswer,
   gateKind,
   isSoftAsk,
   mayNotBeNeeded,
   meets,
-  sponsorshipOf
+  rolesPicked,
+  softKey,
+  sponsorshipOf,
+  yearsField
 } from './eligibility'
 import { createRepo } from '../model/repo'
 import { exportBackup, importBackup } from '../model/backup'
@@ -109,5 +114,50 @@ describe('Design 16 (#204): soft asks, phrases that may not be needed, and spons
     ]
     expect(answerFor(gate, answers, 't1')?.answer).toBe('with-adjustments')
     expect(answerFor(gate, answers, 't2')).toBeUndefined()
+  })
+})
+
+describe('#295: the degree question and years in a field, kept for one job', () => {
+  const r = (text: string, tier: Requirement['tier'] = 'core'): Requirement => ({ id: text, text, tier, quote: text })
+  const kept = (key: string, answer: EligibilityAnswer['answer'], roles?: string[]): EligibilityAnswer => ({
+    key,
+    kind: key.startsWith('degree') ? 'degree' : 'years',
+    asked: key,
+    answer,
+    ...(roles ? { roles } : {}),
+    updatedAt: ''
+  })
+  it('keeps the degree answer under its own kind, for that job only; only Yes takes it off the top gaps', () => {
+    const degree = r("Bachelor's degree in business or a related field")
+    expect(softKey('degree', degree, 't1')).toBe("degree:bachelor's degree in business or a related field@t1")
+    const yes = [kept(softKey('degree', degree, 't1'), 'yes')]
+    expect(degreeAnswer(degree, yes, 't1')?.answer).toBe('yes')
+    expect(acceptedInstead(degree, yes, 't1')).toBe(true)
+    // Another job with the same words is not answered.
+    expect(acceptedInstead(degree, yes, 't2')).toBe(false)
+    expect(acceptedInstead(degree, [kept(softKey('degree', degree, 't1'), 'no')], 't1')).toBe(false)
+    expect(acceptedInstead(degree, [kept(softKey('degree', degree, 't1'), 'not-sure')], 't1')).toBe(false)
+    // Not a must-have answer: it never changes a verdict.
+    const out = applyAnswers(
+      { items: [{ requirementId: degree.id, result: 'new', recordIds: [], note: '' }], verdict: 'apply', reason: 'x' },
+      [{ ...degree, tier: 'gate' }],
+      [kept(softKey('degree', degree, 't1'), 'no')]
+    )
+    expect(out.verdict).toBe('apply')
+  })
+  it('reads the field a years requirement names, and none when it names no field', () => {
+    expect(yearsField(r('5+ years in instructional design'))).toBe('instructional design')
+    expect(yearsField(r('3 years of experience with Python.'))).toBe('Python')
+    expect(yearsField(r('8 years of product management'))).toBe('product management')
+    expect(yearsField(r('5+ years of experience'))).toBeUndefined()
+    expect(yearsField(r('3+ years experience required'))).toBeUndefined()
+    expect(yearsField(r('Experience in instructional design'))).toBeUndefined()
+  })
+  it('keeps the roles picked for a years requirement, for that job only', () => {
+    const years = r('5+ years in instructional design')
+    const answers = [kept(softKey('years', years, 't1'), 'yes', ['p1', 'p3'])]
+    expect(rolesPicked(years, answers, 't1')).toEqual(['p1', 'p3'])
+    expect(rolesPicked(years, answers, 't2')).toBeUndefined()
+    expect(rolesPicked(r('5+ years of experience'), answers, 't1')).toBeUndefined()
   })
 })

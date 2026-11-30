@@ -1,22 +1,37 @@
 import { useRef, useState } from 'react'
-import { Aside, Button, Card, NextStep, Outcome, Row, Rows, Sentence, Tag, Verdict, focusSoon } from '../../ui'
-import { SPONSOR_ASKED, SPONSOR_KEY, WORK_KEY, jobVerdict, type DealBreaker } from '../../domain/dealBreakers'
+import { Aside, Button, Card, Check, NextStep, Outcome, Row, Rows, Sentence, Tag, Verdict, focusSoon } from '../../ui'
+import {
+  SPONSOR_ASKED,
+  SPONSOR_KEY,
+  WORK_KEY,
+  countYears,
+  jobVerdict,
+  type DealBreaker
+} from '../../domain/dealBreakers'
 import { NOTICES, countryOf, noticeMet } from '../../domain/country'
 import {
+  acceptedInstead,
   answerIn,
   answerKey,
   asksForNotice,
+  degreeAnswer,
   isCredentialAsk,
+  isDegreeAsk,
   isNoticeAsk,
   isSoftAsk,
   mayNotBeNeeded,
-  standingOf
+  rolesPicked,
+  standingOf,
+  yearsField
 } from '../../domain/eligibility'
+import { labelOf } from '../../domain/labels'
 import { titleOf } from '../../domain/targets'
-import type { FitRead, GateAnswer, Id, Message, Requirement, Target } from '../../model/types'
+import type { FitRead, GateAnswer, Id, Message, Rec, Requirement, Target } from '../../model/types'
 import {
   ADJUSTMENTS_NOTE,
   CHOICES,
+  DEGREE_ACCEPTED,
+  DEGREE_CHOICES,
   SPONSOR_CHOICES,
   SPONSOR_SAYS,
   WHY_SKIPS,
@@ -37,7 +52,8 @@ import {
   VERDICT_WORDS,
   dealBreakerNote,
   dealBreakerQuestion,
-  dealBreakerReason
+  dealBreakerReason,
+  yearsFromPicked
 } from '../messages'
 import type { MessageActions } from './actions'
 import { Chip, Gutter, numberer } from './Chip'
@@ -106,8 +122,18 @@ import {
   runLeft,
   runPaused,
   WORK_QUESTIONS_KIND,
-  authorisedIn
+  authorisedIn,
+  BATCH_ANSWER_NOTE,
+  BATCH_QUESTIONS_KIND,
+  BATCH_QUESTIONS_TITLE,
+  DEGREE_QUESTION,
+  GAP_ANSWER_KEPT,
+  NO_ROLES,
+  ROLES_QUESTION,
+  USE_ROLES,
+  forJobs
 } from './copy'
+import { listOf } from './skill'
 import { READ_JOBS } from './readJobs'
 import { nextStepOf, readRestsOn } from './job'
 
@@ -240,13 +266,16 @@ function QuestionItem({
   t,
   check,
   k,
-  a
+  a,
+  jobs
 }: {
   msgId: Id
   t: Target
   check: Exclude<Ask, 'years'>
   k: string
   a: MessageActions
+  /** In a batch's questions: every job this question is for, named under it. One answer counts for all of them. */
+  jobs?: Target[]
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const [changing, setChanging] = useState(false)
@@ -282,10 +311,12 @@ function QuestionItem({
       </div>
     )
   const said = answerIn(a.answers, k, t.id)
-  const choices: GateAnswer[] = check === 'sponsor' ? SPONSOR_CHOICES : CHOICES
+  // "Yes, with adjustments" is for one job only, so a question for several jobs is Yes or No.
+  const choices: GateAnswer[] = check === 'sponsor' || (jobs && jobs.length > 1) ? SPONSOR_CHOICES : CHOICES
   return (
     <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
       <p className="chat-question-title">{q.title}</p>
+      {jobs && <p className="chat-meta">{forJobs(listOf(jobs.map((j) => j.company)))}</p>}
       {q.sub && <p className="chat-meta">{q.sub}</p>}
       {said && !changing ? (
         <div className="ui-actions">
@@ -364,9 +395,10 @@ export function QuestionsCard({
   a
 }: {
   msg: Message
-  card: { targetId: Id; items: { check: Exclude<Ask, 'years'>; key: string }[] }
+  card: { targetId: Id; targetIds?: Id[]; items: { check: Exclude<Ask, 'years'>; key: string }[] }
   a: MessageActions
 }) {
+  if (card.targetIds) return <BatchQuestions msg={msg} card={{ ...card, targetIds: card.targetIds }} a={a} />
   const t = a.targets.get(card.targetId)
   if (!t) return <Gone kind={QUESTIONS_KIND} targetId={card.targetId} a={a} />
   return (
@@ -378,6 +410,46 @@ export function QuestionsCard({
       </div>
       <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
       <p className="chat-meta">{ADJUSTMENTS_NOTE}</p>
+    </Card>
+  )
+}
+
+/**
+ * A batch's questions (PRD 9.9, `batchQuestions`): each unknown deal-breaker across several jobs, asked once, naming
+ * the jobs it is for, drawn live. One answer counts for every job it names; work authorisation and sponsorship are one
+ * question for all of them.
+ */
+function BatchQuestions({
+  msg,
+  card,
+  a
+}: {
+  msg: Message
+  card: { targetIds: Id[]; items: { check: Exclude<Ask, 'years'>; key: string }[] }
+  a: MessageActions
+}) {
+  const jobs = card.targetIds.map((id) => a.targets.get(id)).filter((t): t is Target => t !== undefined)
+  // The jobs that still ask each question, as they are now.
+  const asking = (check: Exclude<Ask, 'years'>, key: string) =>
+    jobs.filter((t) =>
+      check === 'must'
+        ? t.requirements.some((r) => answerKey(r) === key)
+        : verdictOf(t, a).dealBreakers.some((d) => d.key === key)
+    )
+  return (
+    <Card kind={BATCH_QUESTIONS_KIND} title={BATCH_QUESTIONS_TITLE}>
+      <div className="chat-questions">
+        {card.items.map((x) => {
+          const these = asking(x.check, x.key)
+          return these.length ? (
+            <QuestionItem key={x.key} msgId={msg.id} t={these[0]} check={x.check} k={x.key} a={a} jobs={these} />
+          ) : (
+            <p key={x.key}>{QUESTION_GONE}</p>
+          )
+        })}
+      </div>
+      <p className="chat-meta">{BATCH_ANSWER_NOTE}</p>
+      <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
     </Card>
   )
 }
@@ -488,6 +560,110 @@ function CredentialRow({ r, fit, a }: { r: Requirement; fit: FitRead; a: Message
   )
 }
 
+type Position = Extract<Rec, { kind: 'position' }>
+
+/**
+ * A gap's own question on the Fit read card (PRD 9.7), kept for this job only and never sent to Claude: for a degree,
+ * whether the person's experience is usually accepted in its place; for years in a field, which of their roles count.
+ * Neither changes the verdict.
+ */
+function GapQuestion({ t, r, a }: { t: Target; r: Requirement; a: MessageActions }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [changing, setChanging] = useState(false)
+  const picked = rolesPicked(r, a.answers, t.id)
+  const [chosen, setChosen] = useState<Id[]>(() => picked ?? [])
+  const roles = a.records.filter((x): x is Position => x.kind === 'position' && x.prov.review !== 'rejected')
+  const change = (title: string) => (
+    <Button
+      data-focus="change"
+      size="sm"
+      disabled={a.busy}
+      aria-label={changeAnswerTo(title)}
+      onClick={() => {
+        setChosen(picked ?? [])
+        setChanging(true)
+      }}
+    >
+      {CHANGE_ANSWER}
+    </Button>
+  )
+  if (isDegreeAsk(r)) {
+    const said = degreeAnswer(r, a.answers, t.id)
+    if (said && !changing)
+      return (
+        <span ref={ref} className="ui-actions">
+          <span>{said.answer === 'yes' ? DEGREE_ACCEPTED : youSaid(ANSWER_WORDS[said.answer])}</span>
+          {change(DEGREE_QUESTION)}
+        </span>
+      )
+    return (
+      <span ref={ref} className="chat-question" role="group" aria-label={DEGREE_QUESTION}>
+        <span className="chat-question-title">{DEGREE_QUESTION}</span>
+        <span className="ui-actions">
+          {DEGREE_CHOICES.map((c) => (
+            <Button
+              key={c}
+              size="sm"
+              disabled={a.busy}
+              aria-label={answerTo(ANSWER_WORDS[c], DEGREE_QUESTION)}
+              onClick={() => {
+                setChanging(false)
+                a.onGapAnswer(t.id, r.id, c)
+                focusSoon(inCard(ref.current, 'change'))
+              }}
+            >
+              {ANSWER_WORDS[c]}
+            </Button>
+          ))}
+        </span>
+        <span className="chat-meta">{GAP_ANSWER_KEPT}</span>
+      </span>
+    )
+  }
+  if (!yearsField(r)) return null
+  if (picked && !changing)
+    return (
+      <span ref={ref} className="ui-actions">
+        <span>{yearsFromPicked(countYears(a.records, a.today, picked).years)}</span>
+        {change(ROLES_QUESTION)}
+      </span>
+    )
+  return (
+    <span ref={ref} className="chat-question" role="group" aria-label={ROLES_QUESTION}>
+      <span className="chat-question-title">{ROLES_QUESTION}</span>
+      {roles.length === 0 ? (
+        <span className="chat-meta">{NO_ROLES}</span>
+      ) : (
+        <>
+          {roles.map((p) => (
+            <Check
+              key={p.id}
+              label={labelOf(p)}
+              checked={chosen.includes(p.id)}
+              onChange={(on) => setChosen((c) => (on ? [...c, p.id] : c.filter((id) => id !== p.id)))}
+            />
+          ))}
+          <span className="ui-actions">
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={a.busy || chosen.length === 0}
+              onClick={() => {
+                setChanging(false)
+                a.onGapAnswer(t.id, r.id, 'yes', chosen)
+                focusSoon(inCard(ref.current, 'change'))
+              }}
+            >
+              {USE_ROLES}
+            </Button>
+          </span>
+          <span className="chat-meta">{GAP_ANSWER_KEPT}</span>
+        </>
+      )}
+    </span>
+  )
+}
+
 /**
  * The skip line under a Skip (PRD principle 5): the employer's cause when it is theirs; the fixed line on the first Skip
  * in a conversation; folded into "Why skips aren't about you" on later ones.
@@ -521,11 +697,14 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
   const items = new Map(fit?.items.map((i) => [i.requirementId, i]))
   const notNeeded = t.requirements.filter(mayNotBeNeeded)
   const credentialAsks = fit ? t.requirements.filter((r) => isCredentialAsk(r) && !mayNotBeNeeded(r)) : []
+  // A degree the person said their experience is accepted in place of is never the top gap (PRD 9.7).
+  const accepted = (r: Requirement) => (acceptedInstead(r, a.answers, t.id) ? 1 : 0)
   const gaps =
     fit && !failed
       ? fit.gaps
           .map((id) => t.requirements.find((r) => r.id === id))
           .filter((r): r is Requirement => r !== undefined && !mayNotBeNeeded(r))
+          .sort((x, y) => accepted(x) - accepted(y))
           .slice(0, 3)
       : []
   const live = verdict && verdict !== 'skip'
@@ -658,7 +837,9 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
                       )}
                     </>
                   }
-                />
+                >
+                  {(isDegreeAsk(r) || yearsField(r)) && <GapQuestion t={t} r={r} a={a} />}
+                </Row>
               )
             })}
           </Rows>
@@ -718,7 +899,9 @@ export function BatchCard({
     const group: Group = v.verdict ?? (v.unknown || fit?.asks?.length ? 'questions' : 'unread')
     const gap = v.failed
       ? undefined
-      : fit?.gaps.map((g) => t.requirements.find((r) => r.id === g)).find((r) => r && !mayNotBeNeeded(r))
+      : fit?.gaps
+          .map((g) => t.requirements.find((r) => r.id === g))
+          .find((r) => r && !mayNotBeNeeded(r) && !acceptedInstead(r, a.answers, t.id))
     return { id, group, t, v, gap, next: nextStepOf(t, v, fit, { contacts: a.contacts, today: a.today }).text }
   })
   const gone = rows.filter((r) => !r.t)

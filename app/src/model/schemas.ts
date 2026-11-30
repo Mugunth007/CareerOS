@@ -158,6 +158,8 @@ const GATE_KINDS = [
   'language',
   'notice',
   'sponsorship',
+  'degree',
+  'years',
   'other'
 ] as const
 const EligibilitySchema = z.object({
@@ -166,7 +168,8 @@ const EligibilitySchema = z.object({
       key: str,
       kind: z.enum(GATE_KINDS),
       asked: str,
-      answer: z.enum(['yes', 'no', 'with-adjustments', 'with-sponsorship']),
+      answer: z.enum(['yes', 'no', 'with-adjustments', 'with-sponsorship', 'not-sure']),
+      roles: z.array(str).optional(),
       updatedAt: str
     })
   ),
@@ -331,6 +334,7 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('questions'),
     targetId: str,
+    targetIds: z.array(str).min(1).optional(),
     items: z.array(z.object({ check: z.enum(['work', 'place', 'pay', 'sponsor', 'must']), key: str })).min(1)
   }),
   z.object({ type: z.literal('fit'), targetId: str }),

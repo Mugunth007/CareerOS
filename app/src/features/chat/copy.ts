@@ -472,6 +472,17 @@ export const answerTo = (answer: string, question: string) => `${answer}: ${ques
 export const youSaid = (answer: string) => `You said: ${answer}.`
 export const CHANGE_ANSWER = 'Change your answer'
 export const QUESTION_GONE = 'This question is no longer asked: the job or its requirement has changed.'
+// A batch's questions, asked once for several jobs (PRD 9.9)
+export const BATCH_QUESTIONS_KIND = 'Questions for these jobs'
+export const BATCH_QUESTIONS_TITLE = 'What these jobs ask first'
+export const forJobs = (companies: string) => `For ${companies}.`
+export const BATCH_ANSWER_NOTE = 'One answer counts for every job it names.'
+// The Fit read card's questions about a gap (PRD 9.7): a degree, and years in a field. Kept for this job only.
+export const DEGREE_QUESTION = 'Is your experience usually accepted in its place?'
+export const ROLES_QUESTION = 'Which of your roles count toward this?'
+export const USE_ROLES = 'Count these roles'
+export const NO_ROLES = 'Add your roles to your profile, with their dates, to count them here.'
+export const GAP_ANSWER_KEPT = 'Kept for this job only. It is never sent to Claude.'
 
 // The Fit read card
 export const FIT_KIND = 'Fit read'

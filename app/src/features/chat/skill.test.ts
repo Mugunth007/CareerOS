@@ -115,6 +115,22 @@ describe('gaps across jobs', () => {
     )
     expect(view.gaps).toMatchObject([{ kind: 'related', relatedId: 'rec_w', must: 1, targetIds: ['b'] }])
   })
+
+  it('leaves out a degree for the job where the person said their experience is accepted in its place (#295)', () => {
+    const deg = "Bachelor's degree in business"
+    const a = job('a', [['a1', deg, 'core']])
+    const b = job('b', [['b1', deg, 'core']])
+    const fits = new Map([
+      ['a', fit('a', [['a1', 'new']])],
+      ['b', fit('b', [['b1', 'new']])]
+    ])
+    const said = (answer: 'yes' | 'no' | 'not-sure') => [
+      { key: `degree:bachelor's degree in business@a`, kind: 'degree' as const, asked: deg, answer, updatedAt: AT }
+    ]
+    expect(gapsAcross([a, b], fits, [], said('yes')).gaps).toMatchObject([{ must: 1, targetIds: ['b'] }])
+    expect(gapsAcross([a, b], fits, [], said('no')).gaps).toMatchObject([{ must: 2, targetIds: ['a', 'b'] }])
+    expect(gapsAcross([a, b], fits, [], said('not-sure')).gaps).toMatchObject([{ must: 2 }])
+  })
 })
 
 describe('a plan’s steps', () => {

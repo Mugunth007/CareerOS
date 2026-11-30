@@ -120,7 +120,8 @@ const ANSWER_NOTES = {
   yes: 'you said yes',
   no: 'you said no',
   'with-adjustments': 'you said yes, with adjustments, for this job',
-  'with-sponsorship': 'you said with sponsorship'
+  'with-sponsorship': 'you said with sponsorship',
+  'not-sure': 'you said not sure'
 } as const
 const SPONSOR_RULED_OUT = 'the posting rules out sponsorship'
 /** What the posting says about sponsorship (PRD 9.9), always beside its own words. */
@@ -150,11 +151,18 @@ export const ANSWER_WORDS = {
   yes: 'Yes',
   no: 'No',
   'with-adjustments': 'Yes, with adjustments',
-  'with-sponsorship': 'With sponsorship'
+  'with-sponsorship': 'With sponsorship',
+  'not-sure': 'Not sure'
 } as const
 /** The answers a deal-breaker or must-have question offers (PRD 9.7); sponsorship is Yes or No. */
 export const CHOICES: ('yes' | 'with-adjustments' | 'no')[] = ['yes', 'with-adjustments', 'no']
 export const SPONSOR_CHOICES: ('yes' | 'no')[] = ['yes', 'no']
+/** What "Is your experience usually accepted in its place?" about a degree offers (PRD 9.7). */
+export const DEGREE_CHOICES: ('yes' | 'no' | 'not-sure')[] = ['yes', 'no', 'not-sure']
+/** A degree gap the person said their experience is accepted in place of, for that job. */
+export const DEGREE_ACCEPTED = 'You said your experience is accepted in its place.'
+/** A years gap in a field, counted from the roles the person picked for that job. */
+export const yearsFromPicked = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}, from the roles you picked.`
 /** "Yes, with adjustments" is kept for one job only; the coach never asks what the adjustment is. */
 export const ADJUSTMENTS_NOTE =
   'Yes, with adjustments, counts as yes for this job only. You don’t need to say what they are.'

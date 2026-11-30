@@ -1,4 +1,4 @@
-import { answerFor, gateKind, meets } from '../../domain/eligibility'
+import { acceptedInstead, answerFor, gateKind, meets } from '../../domain/eligibility'
 import { relatedFact } from '../../domain/related'
 import { titleOf } from '../../domain/targets'
 import { properTerms, wordsOf } from '../../honesty/checks'
@@ -75,8 +75,8 @@ export function gapKind(text: string, relatedId: Id | undefined): GapKind {
 
 /**
  * The requirements no fact meets, across every saved job's latest fit read: an item the read found "new" or "partly".
- * Standard wording and must-haves only the person can say (or has said yes to) are left out. Must-haves first, most
- * jobs first.
+ * Standard wording, must-haves only the person can say (or has said yes to), and a degree the person said their
+ * experience is accepted in place of for that job are left out. Must-haves first, most jobs first.
  */
 export function gapsAcross(
   targets: Target[],
@@ -96,6 +96,8 @@ export function gapsAcross(
     for (const item of fit.items) {
       const req = reqs.get(item.requirementId)
       if (!req || req.tier === 'boilerplate') continue
+      // A degree the person said their experience is usually accepted in place of, for this job (PRD 9.7).
+      if (acceptedInstead(req, answers, t.id)) continue
       if (req.tier === 'gate') {
         if (PERSON_ONLY.has(gateKind(req.text))) continue
         const said = answerFor(req, answers)

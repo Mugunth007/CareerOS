@@ -205,12 +205,16 @@ export type GateKind =
   | 'notice'
   /** "Will you need them to sponsor you?": yes means the person needs sponsorship (PRD 9.9). */
   | 'sponsorship'
+  /** "Is your experience usually accepted in its place?" about a degree, for one job (PRD 9.7). Never read from words. */
+  | 'degree'
+  /** The roles the person picked as counting toward a years requirement in a field, for one job. Never read from words. */
+  | 'years'
   | 'other'
 /**
  * "with-adjustments" counts as yes and is kept for that one job only (PRD 9.7, D9). "with-sponsorship" is from before the
- * sponsorship question had its own card; it is still read.
+ * sponsorship question had its own card; it is still read. "not-sure" is only offered for a degree.
  */
-export type GateAnswer = 'yes' | 'no' | 'with-adjustments' | 'with-sponsorship'
+export type GateAnswer = 'yes' | 'no' | 'with-adjustments' | 'with-sponsorship' | 'not-sure'
 /** What the person said about a kind of must-have. Kept on its own, never printed on a resume or in LinkedIn edits. */
 export interface EligibilityAnswer {
   /** The kind of must-have for work authorization and relocation; for the rest, the kind and the requirement's words. */
@@ -219,6 +223,8 @@ export interface EligibilityAnswer {
   /** The requirement as the job put it when the person answered. */
   asked: string
   answer: GateAnswer
+  /** For a years answer: the roles the person picked as counting toward it. */
+  roles?: Id[]
   updatedAt: string
 }
 export type Section = 'summary' | 'experience' | 'skills' | 'education' | 'credentials'
@@ -396,7 +402,14 @@ type Card =
    */
   | { type: 'question'; targetId: Id; check: 'work' | 'place' | 'years' | 'pay' | 'sponsor' | 'must'; key: string }
   /** Several questions for one job, asked together once (PRD 9.9). Each is drawn live from its answer, as above. */
-  | { type: 'questions'; targetId: Id; items: { check: 'work' | 'place' | 'pay' | 'sponsor' | 'must'; key: string }[] }
+  | {
+      type: 'questions'
+      /** The one job they are for; or, with targetIds, the first of several jobs (PRD 9.9). */
+      targetId: Id
+      /** Several jobs' deal-breakers asked together, once (batchQuestions): each answer applies to all of them. */
+      targetIds?: Id[]
+      items: { check: 'work' | 'place' | 'pay' | 'sponsor' | 'must'; key: string }[]
+    }
   /** The fit read of a job: its deal-breakers, then the latest read, drawn live. */
   | { type: 'fit'; targetId: Id }
   /** Several links read as jobs: how many were tried, the jobs read, and whether the person stopped it. */

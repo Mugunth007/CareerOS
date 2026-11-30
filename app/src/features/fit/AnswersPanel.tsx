@@ -151,8 +151,14 @@ export function AnswersPanel({ repo, records }: { repo: Repo; records: Rec[] }) 
 
   const work = s.answers.filter((a) => a.kind === 'work-authorization' || a.kind === 'sponsorship')
   const place = s.answers.filter((a) => PLACE.has(a.kind))
+  // A degree or years answer is about one job's gap and is changed on that job's Fit read card.
   const other = s.answers.filter(
-    (a) => a.kind !== 'work-authorization' && a.kind !== 'sponsorship' && !PLACE.has(a.kind)
+    (a) =>
+      a.kind !== 'work-authorization' &&
+      a.kind !== 'sponsorship' &&
+      a.kind !== 'degree' &&
+      a.kind !== 'years' &&
+      !PLACE.has(a.kind)
   )
   const floor = payFloor(s.direction, s.searching)
   const years = countYears(records, today)

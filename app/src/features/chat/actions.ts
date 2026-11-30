@@ -71,6 +71,8 @@ export interface MessageActions {
   onNotice(notice: Notice): void
   /** Getting started's work permit questions, kept for every job. */
   onWorkAnswer(check: 'work' | 'sponsor', answer: 'yes' | 'no'): void
+  /** A gap's question on the Fit read card: a degree's Yes, No or Not sure, or the roles that count toward years. */
+  onGapAnswer(targetId: Id, requirementId: Id, answer: GateAnswer, roles?: Id[]): void
   onOpenJob(targetId: Id): void
   onTalk(targetId: Id): void
   onTailor(targetId: Id): void

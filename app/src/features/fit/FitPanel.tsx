@@ -10,14 +10,16 @@ import type {
   Target
 } from '../../model/types'
 import { NOTICES, type Where } from '../../domain/country'
-import type { JobVerdict } from '../../domain/dealBreakers'
+import { countYears, type JobVerdict } from '../../domain/dealBreakers'
 import {
+  acceptedInstead,
   answerFor,
   answerKey,
   asksForNotice,
   isCredentialAsk,
   isSoftAsk,
   mayNotBeNeeded,
+  rolesPicked,
   standingOf
 } from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
@@ -39,7 +41,9 @@ import {
   REVIEW_WORDS,
   SKIP_LINE,
   VERDICT_WORDS,
-  dealBreakerReason
+  DEGREE_ACCEPTED,
+  dealBreakerReason,
+  yearsFromPicked
 } from '../messages'
 import { groupRequirements } from './fit'
 import {
@@ -259,6 +263,8 @@ export function FitPanel({
   onForget?: (key: string) => void
 }) {
   const [showStandard, setShowStandard] = useState(false)
+  // Years from the roles the person picked are counted to the day the screen opened.
+  const [today] = useState(() => new Date())
   const { groups, boilerplate } = groupRequirements(target.requirements)
   // A must-have that is a deal-breaker is asked above, with the deal-breakers, not again on its line.
   const askedAbove = new Set(
@@ -268,6 +274,8 @@ export function FitPanel({
   const gaps = fit.gaps
     .map((id) => target.requirements.find((r) => r.id === id))
     .filter((r): r is Requirement => !!r && r.tier !== 'boilerplate' && !mayNotBeNeeded(r))
+    // A degree the person said their experience is accepted in place of is never the top gap (PRD 9.7).
+    .sort((x, y) => Number(acceptedInstead(x, answers, target.id)) - Number(acceptedInstead(y, answers, target.id)))
 
   return (
     <div className="stack fit-panel">
@@ -298,10 +306,13 @@ export function FitPanel({
           <ul className="plain-list">
             {gaps.map((g) => {
               const it = item(g.id)
+              const picked = rolesPicked(g, answers, target.id)
               return (
                 <li key={g.id}>
                   <span>{g.text}</span> {it && <Tag tone={resultTone(it.result)}>{RESULT_LABELS[it.result]}</Tag>}
                   {it?.note && <p className="hint">{it.note}</p>}
+                  {acceptedInstead(g, answers, target.id) && <p className="hint">{DEGREE_ACCEPTED}</p>}
+                  {picked && <p className="hint">{yearsFromPicked(countYears(records, today, picked).years)}</p>}
                 </li>
               )
             })}

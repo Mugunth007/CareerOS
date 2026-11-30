@@ -11,7 +11,7 @@ import {
   openQuestions,
   type DealBreakerCheck
 } from '../../domain/dealBreakers'
-import { answerKey, gateKind } from '../../domain/eligibility'
+import { answerKey, gateKind, isDegreeAsk, softKey } from '../../domain/eligibility'
 import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import { titleOf } from '../../domain/targets'
 import { checkClaims } from '../../honesty/claims'
@@ -195,6 +195,11 @@ export interface ChatState extends AsyncSlice {
    * so every job's fit read uses them and doesn't ask again.
    */
   keepWorkAnswer(check: 'work' | 'sponsor', answer: 'yes' | 'no'): Promise<void>
+  /**
+   * The person's answer about a gap of one job (PRD 9.7): whether their experience is usually accepted in place of a
+   * degree, or which roles count toward years in a field. Kept for that job only; never sent to Claude.
+   */
+  gapAnswer(targetId: Id, requirementId: Id, answer: GateAnswer, roles?: Id[]): Promise<void>
   removeJob(targetId: Id): Promise<void>
   undoRemove(targetId: Id): Promise<void>
   /** The person answered a Hand-over card in this message: the card locks, then the chosen coach answers. */
@@ -1133,7 +1138,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!(await runSave(ctx, () => keepAnswer(repo, { key, ...a, answer: ans }, targetId)))) return
         // Deal-breakers asked before the fit read: once the last one is answered, the read goes on.
         const conv = get().conv
-        if (check === 'must' || conv?.messages[conv.messages.length - 1]?.id !== messageId) return
+        const msg = conv?.messages.find((m) => m.id === messageId)
+        // A batch's questions (several jobs) only keep the answer: reading those jobs is the batch's own step.
+        const batch = msg?.blocks.some((b) => b.kind === 'card' && b.card.type === 'questions' && b.card.targetIds)
+        if (check === 'must' || batch || conv?.messages[conv.messages.length - 1]?.id !== messageId) return
         await refresh()
         const now = jobVerdict(
           target,
@@ -1149,6 +1157,23 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async setNotice(notice) {
         if (get().busy || get().step) return
         await runSave(ctx, () => keepWhere(repo, { notice }))
+      },
+      async gapAnswer(targetId, requirementId, ans, roles) {
+        if (get().busy || get().step) return
+        const req = get()
+          .targets.get(targetId)
+          ?.requirements.find((r) => r.id === requirementId)
+        if (!req) return
+        const kind = isDegreeAsk(req) ? 'degree' : 'years'
+        await runSave(ctx, () =>
+          keepAnswer(repo, {
+            key: softKey(kind, req, targetId),
+            kind,
+            asked: req.text,
+            answer: ans,
+            ...(kind === 'years' ? { roles: roles ?? [] } : {})
+          })
+        )
       },
       async keepWorkAnswer(check, ans) {
         if (get().busy || get().step) return

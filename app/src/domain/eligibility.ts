@@ -164,6 +164,49 @@ const DEGREE_ASK =
   /\b(?:bachelor'?s?|master'?s?|degree|b\.?sc?\b|b\.?a\.?\b|b\.?tech|m\.?sc?\b|mba|ph\.?d|doctorate|diploma|graduate of)\b/i
 /** True when a requirement asks for years of experience or a degree: read as a gap, never as a Skip. */
 export const isSoftAsk = (req: Pick<Requirement, 'text'>) => YEARS_ASK.test(req.text) || DEGREE_ASK.test(req.text)
+/** True when a requirement asks for a degree. */
+export const isDegreeAsk = (req: Pick<Requirement, 'text'>) => DEGREE_ASK.test(req.text)
+
+// "5+ years in instructional design", "3 years of experience with Python", "8 years of product management". Plain
+// "5+ years of experience" names no field.
+const QUALIFIERS = '(?:(?:relevant|professional|industry|hands-on|practical|related|direct|progressive|work)\\s+)*'
+const YEARS_IN = new RegExp(
+  `\\byears?\\s+(?:of\\s+)?${QUALIFIERS}(?:experience\\s+)?(?:in|with|as|doing|leading|managing|building|running)\\s+(\\S.*)$`,
+  'i'
+)
+const YEARS_OF = new RegExp(`\\byears?\\s+of\\s+(?!${QUALIFIERS}experience\\b)(\\S.*)$`, 'i')
+/** The field a years requirement names ("instructional design"), or undefined when it names none or asks no years. */
+export function yearsField(req: Pick<Requirement, 'text'>): string | undefined {
+  if (!YEARS_ASK.test(req.text)) return undefined
+  const m = YEARS_IN.exec(req.text) ?? YEARS_OF.exec(req.text)
+  const field = m?.[1].replace(/[.;,:!]+$/, '').trim()
+  return field || undefined
+}
+
+/**
+ * The key a degree or years answer is kept under: its kind, the requirement's words and the job, so it is for that job
+ * only. These answers are the person's: never sent to Claude, never printed, and they never change a verdict.
+ */
+export const softKey = (kind: 'degree' | 'years', req: Pick<Requirement, 'text'>, targetId: Id) =>
+  jobKey(`${kind}:${plainWords(req.text)}`, targetId)
+
+/** The person's answer about a degree requirement of this job: is their experience usually accepted in its place? */
+export const degreeAnswer = (req: Pick<Requirement, 'text'>, answers: EligibilityAnswer[], targetId: Id) =>
+  isDegreeAsk(req) ? answers.find((a) => a.key === softKey('degree', req, targetId)) : undefined
+
+/** True when the person said their experience is accepted in place of this degree: no longer a top gap. */
+export const acceptedInstead = (req: Pick<Requirement, 'text'>, answers: EligibilityAnswer[], targetId: Id) =>
+  degreeAnswer(req, answers, targetId)?.answer === 'yes'
+
+/** The roles the person picked as counting toward a years requirement in a field, for this job; undefined before. */
+export const rolesPicked = (
+  req: Pick<Requirement, 'text'>,
+  answers: EligibilityAnswer[],
+  targetId: Id
+): Id[] | undefined =>
+  yearsField(req) && !isDegreeAsk(req)
+    ? answers.find((a) => a.key === softKey('years', req, targetId))?.roles
+    : undefined
 
 /**
  * Posting phrases that may not be needed for the job (PRD 9.7): shown as such on the fit read, never as the person's

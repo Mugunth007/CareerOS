@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EligibilityAnswer, Requirement } from '../model/types'
 import { aRecord, aTarget, AT } from '../test/builders'
-import { countYears, dealBreakers, payFloor, yearsWanted } from './dealBreakers'
+import { SPONSOR_KEY, WORK_KEY, batchQuestions, countYears, dealBreakers, payFloor, yearsWanted } from './dealBreakers'
 
 const TODAY = new Date('2026-11-28T12:00:00Z')
 const req = (id: string, text: string, tier: Requirement['tier'] = 'gate'): Requirement => ({
@@ -166,5 +166,35 @@ describe('reading figures', () => {
     expect(payFloor({ wants: '', limits: 'No less than £60k, no nights', skipped: false })?.text).toBe('£60,000')
     expect(payFloor({ wants: '', limits: 'no more than 2 days a week in the office', skipped: false })).toBeUndefined()
     expect(payFloor({ wants: '', limits: '', skipped: true })).toBeUndefined()
+  })
+})
+
+describe('#295: years from the roles picked, and a batch’s questions asked once', () => {
+  it('countYears counts only the roles picked', () => {
+    const roles = [role('p1', '2015-01', '2018-12'), role('p2', '2019-01', '2020-12'), role('p3', '2021-01', '2023-12')]
+    expect(countYears(roles, TODAY).years).toBe(9)
+    expect(countYears(roles, TODAY, ['p1', 'p3'])).toEqual({ years: 7, recordIds: ['p1', 'p3'], undated: 0 })
+    expect(countYears(roles, TODAY, []).years).toBe(0)
+  })
+  it('merges unknown deal-breakers across jobs by answer key: work and sponsorship once, sponsorship first', () => {
+    const auth = req('r_auth', 'Authorized to work in the US')
+    const a = aTarget({ id: 't1', company: 'Acme', location: 'Austin, TX (hybrid)', requirements: [auth] })
+    const b = aTarget({ id: 't2', company: 'Globex', location: 'Austin, TX (hybrid)', requirements: [auth] })
+    const c = aTarget({ id: 't3', company: 'Initech', location: 'Denver, CO (on-site)', requirements: [auth] })
+    const qs = batchQuestions([a, b, c], [], [], null)
+    expect(qs.map((q) => [q.check, q.key, q.targetIds])).toEqual([
+      ['sponsor', SPONSOR_KEY, ['t1', 't2', 't3']],
+      ['work', WORK_KEY, ['t1', 't2', 't3']],
+      ['place', 'location:austin, tx (hybrid)', ['t1', 't2']],
+      ['place', 'location:denver, co (on-site)', ['t3']]
+    ])
+    // Once answered, a question is asked of no job; a job that already fails asks nothing.
+    const answered = [
+      { ...said(WORK_KEY, 'yes'), kind: 'work-authorization' as const },
+      said('location:denver, co (on-site)', 'no')
+    ]
+    expect(batchQuestions([a, b, c], [], answered, null).map((q) => [q.key, q.targetIds])).toEqual([
+      ['location:austin, tx (hybrid)', ['t1', 't2']]
+    ])
   })
 })

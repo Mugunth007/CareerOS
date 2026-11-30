@@ -50,6 +50,10 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 - A failed one is "Skip this one" with "A skip means this posting asks for things your facts don't show yet. It isn't a verdict on you." and "A deal-breaker isn't met: <what>.", whatever the read said; with no read yet, Claude is not asked. When the app set the tier, the job becomes tier 4 with that reason and "Nothing to do", and with an unknown one its next step is to answer the question first.
 - Every Skip on this screen has the skip line.
 
+## A degree, and years in a field (PRD 9.7, #295)
+- A degree requirement and a years requirement that names a field are gaps, never a Skip or a must-have to say No to. The conversation's Fit read card asks about them (see chat.md, The Fit read card): "Is your experience usually accepted in its place?" (Yes, No, Not sure) and "Which of your roles count toward this?". Each answer is kept for that job only, under its own kind (`degree`, `years`), is never sent to Claude (`assessFit`'s prompt has no answers), never printed, not listed on Profile, and never changes the verdict.
+- Under "Work on these", a degree the person said Yes to says "You said your experience is accepted in its place." and is listed last; a years requirement with roles picked says "<N> years, from the roles you picked.", counted by `countYears` from those roles only.
+
 ## From a conversation
 - The job conversation reads the fit with the same read (`runFit`) after checking deal-breakers first, and keeps its answers with these (see chat.md, The job conversation). The job screen opens in the side panel from its cards, without its back link and heading.
 

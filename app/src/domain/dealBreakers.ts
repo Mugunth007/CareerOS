@@ -78,14 +78,19 @@ function month(d: string | undefined, today: Date, end: boolean): number | undef
 
 /**
  * Whole years of work counted from the dates of the person's roles that are not rejected, with overlaps counted once.
- * A role with a start and no end counts to today only when it says "present"; one with no start is not counted.
- * @internal test seam
+ * A role with a start and no end counts to today only when it says "present"; one with no start is not counted. With
+ * `only`, just the roles the person picked count (a years requirement in a field).
  */
-export function countYears(records: Rec[], today: Date): { years: number; recordIds: Id[]; undated: number } {
+export function countYears(
+  records: Rec[],
+  today: Date,
+  only?: Id[]
+): { years: number; recordIds: Id[]; undated: number } {
   const spans: [number, number, Id][] = []
   let undated = 0
   for (const r of records) {
     if (r.kind !== 'position' || r.prov.review === 'rejected') continue
+    if (only && !only.includes(r.id)) continue
     const a = month(r.start, today, false)
     const b = month(r.end, today, true)
     if (a === undefined || b === undefined || b < a) {
@@ -318,3 +323,39 @@ export function jobVerdict(
 /** The deal-breakers still to answer for a job: none once one has failed, since the job is a Skip whatever they say. */
 export const openQuestions = (v: JobVerdict): DealBreaker[] =>
   v.failed ? [] : v.dealBreakers.filter((d) => d.state === 'unknown')
+
+/** One question across several jobs: a deal-breaker unknown for each of them, kept under one answer key. */
+export interface BatchQuestion {
+  check: DealBreakerCheck
+  key: string
+  /** The jobs that ask it, in the order given. */
+  targetIds: Id[]
+  /** The deal-breaker as the first of those jobs asks it. */
+  first: DealBreaker
+}
+
+/**
+ * The unknown deal-breakers across several jobs (a batch, PRD 9.9), merged by the key their answer is kept under, so
+ * each is asked once and its answer applies to every job that asks it: work authorisation and sponsorship are one
+ * question for all of them. A job that already fails a deal-breaker asks nothing. Sponsorship first, then work, place
+ * and pay. Code only: nothing here calls Claude.
+ */
+export function batchQuestions(
+  targets: Target[],
+  records: Rec[],
+  answers: EligibilityAnswer[],
+  direction: Direction | null,
+  where: Where = {},
+  today: Date = new Date()
+): BatchQuestion[] {
+  const found = new Map<string, BatchQuestion>()
+  for (const t of targets)
+    for (const d of openQuestions(jobVerdict(t, null, records, answers, direction, today, where))) {
+      const q = found.get(d.key)
+      if (q) {
+        if (!q.targetIds.includes(t.id)) q.targetIds.push(t.id)
+      } else found.set(d.key, { check: d.check, key: d.key, targetIds: [t.id], first: d })
+    }
+  const ORDER: DealBreakerCheck[] = ['sponsor', 'work', 'place', 'pay']
+  return [...found.values()].sort((a, b) => ORDER.indexOf(a.check) - ORDER.indexOf(b.check))
+}
