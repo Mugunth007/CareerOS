@@ -317,6 +317,7 @@ const CardSchema = z.discriminatedUnion('type', [
     targetIds: z.array(str),
     stopped: z.boolean().optional()
   }),
+  z.object({ type: z.literal('run'), runId: str }),
   z.object({ type: z.literal('handover'), to: coach, choice: z.enum(['switch', 'stay']).optional() }),
   z.object({ type: z.literal('gaps') }),
   z.object({

@@ -387,6 +387,21 @@ export const batchDone = (read: number, total: number) =>
     : `I read ${read} of ${total} as jobs. Each has its own conversation: open one with Talk about this job.`
 export const batchStopped = (read: number, total: number) =>
   `Stopped. ${read} of ${total} ${read === 1 ? 'is' : 'are'} read and kept; nothing more was read.`
+export const RUN_BUSY =
+  'Another set of jobs is being read, here or in another tab. Wait for it to finish, then try again.'
+
+// The Continue card: a batch that stopped partway when the page closed
+export const RUN_KIND = 'Jobs to read'
+export const runPaused = (done: number, total: number) =>
+  `Reading these jobs stopped partway. ${done} of ${total} ${done === 1 ? 'is' : 'are'} done.`
+export const runGoing = (done: number, total: number) =>
+  `Reading these jobs. ${done} of ${total} ${done === 1 ? 'is' : 'are'} done.`
+export const runFinished = (done: number, total: number) => `Finished. ${done} of ${total} read.`
+export const runLeft = (done: number, total: number) => `Left as it was. ${done} of ${total} read.`
+export const RUN_OUTDATED = 'CareerOS was updated since, so the rest starts again. What was read is kept.'
+export const CONTINUE = 'Continue'
+export const START_AGAIN = 'Start again'
+export const LEAVE_IT = 'Leave it'
 
 // The Job card
 export const JOB_KIND = 'Job'

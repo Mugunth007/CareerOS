@@ -48,6 +48,6 @@ export const CAPS = { records: 5000, sources: 500, targets: 2000, fitReads: 5000
 /** Settings shows the counts once any kind reaches this share of its cap. */
 export const NEAR_FULL = 0.8
 
-// Runs (docs/specs/model.md, "Runs"). A lock whose heartbeat is older than `stale` ms is taken as gone; ended runs are
-// kept `keepDays` days, and at most `keep` of them.
-export const RUNS = { stale: 60_000, keepDays: 30, keep: 50 } as const
+// Runs (docs/specs/model.md, "Runs"). The tab running a run says so every `heartbeat` ms; a lock whose heartbeat is older
+// than `stale` ms is taken as gone. Ended runs are kept `keepDays` days, and at most `keep` of them.
+export const RUNS = { heartbeat: 15_000, stale: 60_000, keepDays: 30, keep: 50 } as const

@@ -27,12 +27,15 @@ import type {
   Rec,
   ReplyId,
   ResumeDoc,
+  Run,
   SentenceItem,
   Source,
   Target
 } from '../../model/types'
 import { CONTACT_LIMITS, MAX_CONTACTS, MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PASTE_BYTES } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
+import { createRunner, type Outcome } from '../../workflows/runner'
+import { StepFailed, type Workflow } from '../../workflows/workflow'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { jobChatHash } from '../../router'
 import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, failedWhat } from '../messages'
@@ -55,6 +58,7 @@ import {
   READING_POSTING,
   READ_FAILED_HOW,
   READ_STOPPED,
+  RUN_BUSY,
   batchDone,
   batchStopped,
   checkingThen,
@@ -101,6 +105,7 @@ import {
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { gapsAcross } from './skill'
+import { READ_JOBS, readJobsWorkflow, type JobInput } from './readJobs'
 
 export interface ChatState extends AsyncSlice {
   /** The conversation shown. A new one is a draft that is saved with the first thing the person does. */
@@ -136,6 +141,8 @@ export interface ChatState extends AsyncSlice {
   step: string | null
   /** A read that can be stopped is running. */
   stoppable: boolean
+  /** The runs started from this conversation, by id, which their cards draw live (model/runs.ts). */
+  runs: Map<Id, Run>
   load(): Promise<void>
   /** Reads the records again, so chips show what is stored now. */
   reloadRecords(): Promise<void>
@@ -199,6 +206,13 @@ export interface ChatState extends AsyncSlice {
   /** The person's own explanation of a flag, or null to remove it. */
   saveFlagNote(messageId: Id, key: string, text: string | null): Promise<void>
   stop(): void
+  /**
+   * Continues a run that stopped partway (its Continue card), reading only what it hadn't. A run of an older version
+   * starts again instead, over what it hadn't finished.
+   */
+  continueRun(runId: Id): Promise<void>
+  /** "Leave it": the run ends where it stopped, keeping what it read. */
+  leaveRun(runId: Id): Promise<void>
   /** What the coach's first message would be, for a conversation that has none yet. */
   welcome(): Block[]
   /** The starter prompts for a conversation that has none yet. */
@@ -591,7 +605,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     /** What was removed with a job, kept in memory so Undo can put it all back. */
     const removed = new Map<Id, { target: Target; source: Source | null; fits: FitRead[]; resumes: ResumeDoc[] }>()
 
-    type JobOutcome = { target: Target; existed: boolean } | { stopped: true } | { text: string; byHand: boolean }
+    type JobOutcome =
+      { target: Target; existed: boolean } | { stopped: true } | { text: string; byHand: boolean; code: string }
 
     /** Reads one job exactly as the Jobs screen does. A link to a job already saved is that job. */
     async function readOneJob(job: JobRequest, signal: AbortSignal): Promise<JobOutcome> {
@@ -603,100 +618,174 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       try {
         return { target: await addTarget(repo, rt, job, signal), existed: false }
       } catch (e) {
-        if (e instanceof TargetError) return { text: e.message, byHand: false }
+        if (e instanceof TargetError) return { text: e.message, byHand: false, code: 'not-read' }
         if (e instanceof NeedsDetails) {
           if (e.code === 'cancelled') return { stopped: true }
-          return { text: aiNotice(e.code) ?? ('url' in job ? LINK_NOT_READ : POSTING_NOT_READ), byHand: true }
+          return {
+            text: aiNotice(e.code) ?? ('url' in job ? LINK_NOT_READ : POSTING_NOT_READ),
+            byHand: true,
+            code: e.code
+          }
         }
-        return { text: SAVE_FAILED, byHand: false }
+        return { text: SAVE_FAILED, byHand: false, code: 'save-failed' }
       }
     }
 
     /**
      * Reads pasted jobs. One job gets a Job card here, then its own conversation opens and reads the fit there.
-     * Several are read one at a time ("Reading job 2 of 4…"): each finished one is its own Job card, and Stop keeps them.
+     * Several are a run of readJobs@1 (see runBatch).
      */
     async function readJobsFrom(jobs: JobRequest[]): Promise<void> {
+      if (jobs.length > 1) {
+        const inputs = jobs.map(inputOf)
+        if (inputs.every((j): j is JobInput => j !== null))
+          return runBatch(() => runner.start(readJobsFlow, inputs, get().conv?.id))
+      }
+      const job = jobs[0]
+      if (!job) return
       const ctl = new AbortController()
       jobRun = ctl
-      const total = jobs.length
-      const read: Id[] = []
-      let tried = 0
       try {
-        for (const [i, job] of jobs.entries()) {
-          if (ctl.signal.aborted) break
-          set({
-            step: total > 1 ? readingJob(i + 1, total) : 'url' in job ? READING_JOB_LINK : READING_POSTING,
-            stoppable: true
-          })
-          tried++
-          const r = await readOneJob(job, ctl.signal)
-          if ('stopped' in r) {
-            tried--
-            break
-          }
-          if (total === 1) {
-            set({ step: null, stoppable: false })
-            if ('text' in r) {
-              // When Claude couldn't read it, offer to read it again and the way round it, tied to what was pasted.
-              const about = [...(get().conv?.messages ?? [])]
-                .reverse()
-                .find((m) => m.from === 'person' && m.blocks.some((b) => b.kind === 'pasted'))?.id
-              // A link that failed (the page, or Claude reading it) can be read again or pasted as text instead.
-              const retry = r.byHand || 'url' in job
-              const options: ReplyId[] = !retry
-                ? ['open-jobs']
-                : 'url' in job
-                  ? ['try-again', 'paste-instead', 'open-jobs']
-                  : ['try-again', 'open-jobs']
-              await coachSays(say(r.text, ...(r.byHand ? [READ_FAILED_HOW] : [])), {
-                kind: 'replies',
-                options,
-                ...(about && retry ? { about } : {})
-              })
-              return
-            }
-            await get().reloadRecords()
-            if (
-              !(await coachSays(
-                say(r.existed ? ALREADY_HAVE : jobRead(titleOf(r.target))),
-                card({ type: 'job', targetId: r.target.id })
-              ))
-            )
-              return
-            const here = get().conv?.topic
-            if (here?.kind === 'job' && here.targetId === r.target.id) {
-              if (!r.existed) await get().readFit(r.target.id)
-            } else opts.go?.(jobChatHash(r.target.id, !r.existed))
-            return
-          }
-          if ('text' in r) await coachSays(say(r.text))
-          else {
-            read.push(r.target.id)
-            await get().reloadRecords()
-            await coachSays(card({ type: 'job', targetId: r.target.id }))
-          }
-        }
-        if (total === 1) {
+        set({ step: 'url' in job ? READING_JOB_LINK : READING_POSTING, stoppable: true })
+        const r = await readOneJob(job, ctl.signal)
+        set({ step: null, stoppable: false })
+        if ('stopped' in r) {
           await coachSays(say(READ_STOPPED))
           return
         }
-        const stopped = ctl.signal.aborted
-        set({ step: null, stoppable: false })
-        // A conversation titled for what was pasted takes the jobs' own names, company and role (#219).
-        const here = get().conv
-        const first = read.map((id) => get().targets.get(id)).find((t) => t !== undefined)
-        if (here && first && here.titleBy === 'app' && GENERIC_TITLES.has(here.title)) {
-          const title = read.length > 1 ? andMore(titleOf(first), read.length - 1) : titleOf(first)
-          set({ conv: { ...here, title } })
+        if ('text' in r) {
+          // When Claude couldn't read it, offer to read it again and the way round it, tied to what was pasted.
+          const about = [...(get().conv?.messages ?? [])]
+            .reverse()
+            .find((m) => m.from === 'person' && m.blocks.some((b) => b.kind === 'pasted'))?.id
+          // A link that failed (the page, or Claude reading it) can be read again or pasted as text instead.
+          const retry = r.byHand || 'url' in job
+          const options: ReplyId[] = !retry
+            ? ['open-jobs']
+            : 'url' in job
+              ? ['try-again', 'paste-instead', 'open-jobs']
+              : ['try-again', 'open-jobs']
+          await coachSays(say(r.text, ...(r.byHand ? [READ_FAILED_HOW] : [])), {
+            kind: 'replies',
+            options,
+            ...(about && retry ? { about } : {})
+          })
+          return
         }
-        await coachSays(
-          say(stopped ? batchStopped(read.length, total) : batchDone(read.length, total)),
-          card({ type: 'batch', total, tried, targetIds: read, ...(stopped ? { stopped: true } : {}) })
+        await get().reloadRecords()
+        if (
+          !(await coachSays(
+            say(r.existed ? ALREADY_HAVE : jobRead(titleOf(r.target))),
+            card({ type: 'job', targetId: r.target.id })
+          ))
         )
+          return
+        const here = get().conv?.topic
+        if (here?.kind === 'job' && here.targetId === r.target.id) {
+          if (!r.existed) await get().readFit(r.target.id)
+        } else opts.go?.(jobChatHash(r.target.id, !r.existed))
       } finally {
         jobRun = null
         set({ step: null, stoppable: false })
+      }
+    }
+
+    /** What a step reads: the link, or where the pasted text is (the newest message of the person's that pasted it). */
+    function inputOf(job: JobRequest): JobInput | null {
+      if ('url' in job) return { url: job.url }
+      for (const m of [...(get().conv?.messages ?? [])].reverse()) {
+        if (m.from !== 'person') continue
+        const block = m.blocks.findIndex((b) => b.kind === 'pasted' && b.text === job.text)
+        if (block >= 0) return { messageId: m.id, block }
+      }
+      return null
+    }
+    /** The job a step reads, from its input: null when the pasted message is gone. */
+    function jobOf(input: JobInput): JobRequest | null {
+      if ('url' in input) return { url: input.url }
+      const b = get()
+        .conv?.messages.find((m) => m.id === input.messageId)
+        ?.blocks.at(input.block)
+      return b?.kind === 'pasted' ? { text: b.text } : null
+    }
+
+    /**
+     * readJobs@1: each step reads one job ("Reading job 2 of 4…"), and each finished one is its own Job card at once;
+     * a job that can't be read says why. The run keeps each step's outcome, so Stop keeps what was read and a reload
+     * can continue it.
+     */
+    const readJobsFlow = readJobsWorkflow(async (step, ctx, signal) => {
+      running = ctx.run.id
+      const i = ctx.run.steps.findIndex((x) => x.key === step.key)
+      set({ step: readingJob(i + 1, ctx.run.total), stoppable: true })
+      const job = step.input ? jobOf(step.input) : null
+      if (!job) throw new StepFailed('gone')
+      const r = await readOneJob(job, signal)
+      if ('stopped' in r) throw new StepFailed('cancelled')
+      if ('text' in r) {
+        await coachSays(say(r.text))
+        throw new StepFailed(r.code)
+      }
+      await get().reloadRecords()
+      await coachSays(card({ type: 'job', targetId: r.target.id }))
+      return { resultIds: [r.target.id] }
+    })
+    const runner = createRunner(repo, [readJobsFlow as Workflow<unknown>])
+    let running: Id | null = null
+    runner.subscribe((run) => {
+      if (run.conversationId && run.conversationId === get().conv?.id)
+        set({ runs: new Map(get().runs).set(run.id, run) })
+    })
+
+    /** Runs a batch (started, or continued), then ends it with the Batch summary, as Stop does too. */
+    async function runBatch(go: () => Promise<Outcome>): Promise<void> {
+      let out: Outcome
+      try {
+        out = await go()
+      } finally {
+        running = null
+        set({ step: null, stoppable: false })
+      }
+      if (out.kind === 'busy') {
+        set({ notice: RUN_BUSY })
+        return
+      }
+      if (out.kind !== 'ended') return
+      const run = out.run
+      const total = run.total
+      const read = run.steps.flatMap((x) => (x.status === 'done' ? x.resultIds : []))
+      const tried = run.steps.filter((x) => x.status === 'done' || x.status === 'failed').length
+      const stopped = run.status === 'stopped'
+      // A conversation titled for what was pasted takes the jobs' own names, company and role (#219).
+      const here = get().conv
+      const first = read.map((id) => get().targets.get(id)).find((t) => t !== undefined)
+      if (here && first && here.titleBy === 'app' && GENERIC_TITLES.has(here.title)) {
+        const title = read.length > 1 ? andMore(titleOf(first), read.length - 1) : titleOf(first)
+        set({ conv: { ...here, title } })
+      }
+      await coachSays(
+        say(stopped ? batchStopped(read.length, total) : batchDone(read.length, total)),
+        card({ type: 'batch', total, tried, targetIds: read, ...(stopped ? { stopped: true } : {}) })
+      )
+    }
+
+    /** This conversation's runs, and a Continue card for each that stopped partway and has none yet. */
+    async function readRuns(): Promise<void> {
+      const conv = get().conv
+      if (!conv || !get().saved) return
+      try {
+        const runs = (await repo.runs.all()).filter((r) => r.conversationId === conv.id)
+        set({ runs: new Map(runs.map((r) => [r.id, r])) })
+        const shown = new Set(
+          conv.messages.flatMap((m) =>
+            m.blocks.flatMap((b) => (b.kind === 'card' && b.card.type === 'run' ? [b.card.runId] : []))
+          )
+        )
+        const paused = runs.filter((r) => r.status === 'paused' && r.workflow === READ_JOBS.id && !shown.has(r.id))
+        const coach = conv.coach
+        if (paused.length) await append(...paused.map((r) => fromCoach(coach, [card({ type: 'run', runId: r.id })])))
+      } catch {
+        /* a run that can't be read shows no card; the jobs it read are saved */
       }
     }
 
@@ -750,6 +839,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       missingJob: false,
       step: null,
       stoppable: false,
+      runs: new Map(),
       load: withLoad({
         set,
         refresh: async () => {
@@ -766,6 +856,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           if (stored) {
             set({ conv: stored, saved: true, missing: false })
             await readJobs()
+            await readRuns()
             // Getting started has one address once it is saved.
             if (opts.start) opts.onCreated?.(stored.id)
           } else if (id && !opts.start) {
@@ -1193,6 +1284,22 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       stop() {
         reader?.getState().cancelImport()
         jobRun?.abort()
+        if (running) runner.stop(running)
+      },
+      async continueRun(runId) {
+        const run = get().runs.get(runId)
+        if (!run || get().stoppable) return
+        await runBatch(async () => {
+          const out = await runner.continue(runId)
+          if (out.kind !== 'outdated') return out
+          // Started by an older version: it ends here, keeping what it read, and the rest is read again from the start.
+          await runner.leave(runId)
+          const inputs = out.run.steps.flatMap((x) => (x.status !== 'done' && x.input ? [x.input] : []))
+          return inputs.length ? runner.start(readJobsFlow, inputs, get().conv?.id) : out
+        })
+      },
+      async leaveRun(runId) {
+        await runner.leave(runId)
       },
       welcome() {
         const conv = get().conv

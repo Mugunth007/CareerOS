@@ -358,6 +358,8 @@ type Card =
   | { type: 'fit'; targetId: Id }
   /** Several links read as jobs: how many were tried, the jobs read, and whether the person stopped it. */
   | { type: 'batch'; total: number; tried: number; targetIds: Id[]; stopped?: boolean }
+  /** A run that stopped partway (a closed tab), with Continue and Leave it: drawn live from the run (model/runs.ts). */
+  | { type: 'run'; runId: Id }
   /** A coach suggests a switch, and the waiting question goes to that coach on Switch (PRD 6.6). `choice` is the pick. */
   | { type: 'handover'; to: CoachId; choice?: 'switch' | 'stay' }
   /** The gaps across every saved job's latest fit read, drawn live (docs/specs/chat.md). */
