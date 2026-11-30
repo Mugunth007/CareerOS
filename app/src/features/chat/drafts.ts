@@ -18,7 +18,7 @@ import { lineContext } from '../../honesty/resumeLines'
 import type { LineProblem } from '../../honesty/rules'
 import { claimsTargetJob, holdsARole, type EditProblem } from '../../honesty/targetClaim'
 import { isCommon } from '../../honesty/rules/properTerms'
-import type { Contact, DraftKind, Id, MessageKind, Rec, Target } from '../../model/types'
+import type { Contact, Id, MessageKind, Rec, Target } from '../../model/types'
 import {
   ABOUT_THEIR_WORK,
   ASKS_FOR_JOB,
@@ -70,9 +70,9 @@ import {
 } from './copy'
 
 // Draft messages (PRD 9.10, docs/specs/chat.md). Every word is a fixed template from copy.ts, filled by code from the
-// job, the contact and the records the card names; with chat on, Claude may word the sentences about the person's work (#344). A sentence about the person rests on its
-// records and passes the line rules (checkLine) before it can be shown; one resting on an unconfirmed fact waits for the
-// person ("Confirm this first"), because a draft leaves the app.
+// job, the contact and the records the card names; with chat on, Claude may word the sentences about the person's work
+// (#344). A sentence about the person rests on its records and passes the line rules (checkLine) before it can be
+// shown; one resting on an unconfirmed fact waits for the person ("Confirm this first"), because a draft leaves the app.
 
 /** A sentence about the person: checked against `facts` (and `extra`, its position) before it is shown. */
 export interface FactPart {

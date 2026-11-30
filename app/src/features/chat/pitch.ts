@@ -11,8 +11,7 @@ const ASKS_PITCH =
 export const asksForPitch = (text: string) => ASKS_PITCH.test(text)
 
 /** The person's own words for their roles, saved through Bridge wording. */
-export const bridgeWords = (records: Rec[]) =>
-  records.flatMap((r) => (r.kind === 'achievement' && r.bridgeOf ? [r.text] : []))
+const bridgeWords = (records: Rec[]) => records.flatMap((r) => (r.kind === 'achievement' && r.bridgeOf ? [r.text] : []))
 
 /** A new pitch made by code from the confirmed facts, for this conversation's job if it has one; null if none passes. */
 export function templatePitchDoc(records: Rec[], direction: Direction | null, job?: Target): NewDoc | null {

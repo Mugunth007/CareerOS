@@ -17,7 +17,7 @@ export interface PrepSheetInput {
   /** Every record: only confirmed ones are sent, and the check reads the rest. */
   records: Rec[]
 }
-export interface PrepQuestion {
+interface PrepQuestion {
   question: string
   /** Outline sentences with their `[f:<id>]` markers; after the check, those that passed, markers taken out. */
   outline: string[]
