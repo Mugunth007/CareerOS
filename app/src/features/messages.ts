@@ -246,6 +246,12 @@ export const ANSWER_WORDS = {
   'with-sponsorship': 'Yes, if they sponsor you',
   'not-sure': 'Not sure'
 } as const
+/** "authorized" for the US, "authorised" for every other country: one spelling per country (#430). */
+export const authorisedWord = (country?: string) =>
+  country && /\bUS\b|\bU\.S\.|United States/i.test(country) ? 'authorized' : 'authorised'
+/** Under the sponsorship question (#430): what sponsoring means, including a need that comes later. */
+export const SPONSOR_HELP =
+  'Sponsoring means the employer applies for or renews a visa so you can work for them. Say yes if you need it now or will later, for example when OPT or another temporary permit ends.'
 /** The answers a deal-breaker or must-have question offers (PRD 9.7); sponsorship is Yes or No. */
 export const CHOICES: ('yes' | 'with-adjustments' | 'no')[] = ['yes', 'with-adjustments', 'no']
 export const SPONSOR_CHOICES: ('yes' | 'no')[] = ['yes', 'no']
@@ -303,7 +309,7 @@ export function dealBreakerQuestion(
   switch (d.check) {
     case 'work': {
       // It names the country the person is searching in, and asks about authorisation, never citizenship.
-      const q = `Are you authorised to work in ${d.country ?? 'the country of this job'}?`
+      const q = `Are you ${authorisedWord(d.country)} to work in ${d.country ?? 'the country of this job'}?`
       return { title: q, sub: `${company} asks: ${d.asked}`, ask: q, sponsor: false }
     }
     case 'sponsor':

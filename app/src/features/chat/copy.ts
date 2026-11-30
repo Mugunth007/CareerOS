@@ -2,7 +2,7 @@ import type { ReplyId, Searching } from '../../model/types'
 import type { LineProblem } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
-import { COACH_WORDS, KEPT } from '../messages'
+import { COACH_WORDS, KEPT, authorisedWord } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -138,7 +138,7 @@ export const WORK_QUESTIONS_INTRO =
   'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again.'
 export const WORK_QUESTIONS_KIND = 'Work permits'
 export const authorisedIn = (country?: string) =>
-  `Are you authorised to work in ${country ?? 'the country you’re searching in'}?`
+  `Are you ${authorisedWord(country)} to work in ${country ?? 'the country you’re searching in'}?`
 /** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
 export const MOOD_ACK = {
   'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",

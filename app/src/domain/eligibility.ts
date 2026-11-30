@@ -36,6 +36,11 @@ export function gateKind(text: string): GateKind {
   return KINDS.find(([, re]) => re.test(text))?.[0] ?? 'other'
 }
 
+// "Yes, with adjustments" means something only for place, office days, travel and other must-haves (#430).
+const ADJUSTABLE = new Set<GateKind>(['relocation', 'onsite', 'location', 'travel', 'other'])
+/** True when a must-have with these words may be answered "Yes, with adjustments". */
+export const takesAdjustments = (text: string): boolean => ADJUSTABLE.has(gateKind(text))
+
 // One answer covers every job for these kinds; for the rest the answer is about the requirement's own words.
 const ONE_ANSWER = new Set<GateKind>(['work-authorization', 'relocation'])
 

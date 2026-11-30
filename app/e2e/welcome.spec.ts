@@ -64,7 +64,7 @@ async function aJobAndAWayIn(page: Page) {
   const sponsor = asks.getByRole('button', { name: 'No: Will you need them to sponsor you?' })
   if (await sponsor.count()) await sponsor.click()
   for (const ask of [
-    /^Yes: Are you authorised to work in /,
+    /^Yes: Are you authori[sz]ed to work in /,
     'Yes: Acme lists this: Chicago, IL (hybrid, 2 days in office)',
     'Yes: Acme pays $150,000 - $180,000 plus bonus'
   ]) {
@@ -91,7 +91,7 @@ test('Laid off: where are you searching, the First-week plan, the resume, then a
   const asks = log(page).getByRole('group', { name: 'What Acme asks first' })
   await asks.getByRole('button', { name: 'No: Will you need them to sponsor you?' }).click()
   for (const ask of [
-    'Are you authorised to work in the US?',
+    'Are you authorized to work in the US?',
     'Acme lists this: Chicago, IL (hybrid, 2 days in office)',
     'Acme pays $150,000 - $180,000 plus bonus'
   ])

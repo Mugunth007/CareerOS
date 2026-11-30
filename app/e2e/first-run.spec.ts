@@ -57,7 +57,7 @@ test('a new person goes from Getting started to a tailored resume download', asy
   const asks = log(page).getByRole('group', { name: 'What Acme asks first' })
   await asks.getByRole('button', { name: 'No: Will you need them to sponsor you?' }).click()
   for (const ask of [
-    'Are you authorised to work in the US?',
+    'Are you authorized to work in the US?',
     'Acme lists this: Chicago, IL (hybrid, 2 days in office)',
     'Acme pays $150,000 - $180,000 plus bonus'
   ])

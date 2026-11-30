@@ -10,6 +10,7 @@ import type { Repo } from '../../model/repo'
 import type { Direction, EligibilityAnswer, FitRead, Rec, Target } from '../../model/types'
 import { AT, aRecord, fakeRuntime, seededRepo, type StoreData } from '../../test/builders'
 import { RECORDS, REQUIREMENTS, TARGET } from '../../test/fixtures/fitFixtures'
+import { SPONSOR_HELP } from '../messages'
 
 const POSTING = readFileSync(join(__dirname, '../../../fixtures/postings/acme-senior-pm.txt'), 'utf8')
 const ACME_URL = 'https://boards.acme.example.test/jobs/4012'
@@ -160,12 +161,13 @@ describe('reading a job in a conversation', () => {
       WORK_Q,
       'Acme lists this: Chicago, IL (hybrid, 2 days in office)'
     ])
-    // Sponsorship is Yes or No, with the posting's own words; the others add "Yes, with adjustments".
+    // Sponsorship and work are Yes or No, with the posting's own words; place adds "Yes, with adjustments" (#430).
     expect(within(q).getByText(/^Doesn’t sponsor: “.*without sponsorship”$/)).toBeTruthy()
     expect(
       within(q).queryByRole('button', { name: 'Yes, with adjustments: Will you need them to sponsor you?' })
     ).toBeNull()
-    expect(within(q).getByRole('button', { name: `Yes, with adjustments: ${WORK_Q}` })).toBeTruthy()
+    expect(within(q).queryByRole('button', { name: `Yes, with adjustments: ${WORK_Q}` })).toBeNull()
+    expect(within(q).getByText(SPONSOR_HELP)).toBeTruthy()
     expect(within(q).queryByRole('button', { name: /With sponsorship/ })).toBeNull()
     expect(asked.assessFit).toHaveLength(0)
     fireEvent.click(within(q).getByRole('button', { name: 'No: Will you need them to sponsor you?' }))
@@ -484,7 +486,8 @@ describe('one verdict for a job, wherever it is shown', () => {
     expect(within(lastCard('Fit read')).queryByText(/^Apply|^Skip this one/, { selector: '.ui-verdict' })).toBeNull()
     const dbs = within(await jobScreen())
     expect(dbs.getByRole('group', { name: WORK_Q })).toBeTruthy()
-    expect(dbs.getByRole('button', { name: `Yes, with adjustments: ${WORK_Q}` })).toBeTruthy()
+    expect(dbs.getByRole('button', { name: `No: ${WORK_Q}` })).toBeTruthy()
+    expect(dbs.queryByRole('button', { name: `Yes, with adjustments: ${WORK_Q}` })).toBeNull()
     expect(screen.queryByRole('heading', { name: /^Apply|^Skip this one/ })).toBeNull()
   })
 

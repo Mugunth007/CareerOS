@@ -222,8 +222,8 @@ describe('Getting started: what follows the first read on each route (#292)', ()
       .map((k) => k.closest('.ui-card') as HTMLElement)
     expect(cards).toHaveLength(1)
     const card = cards[0]
-    // The work question names the country the person is searching in.
-    const work = 'Are you authorised to work in the US?'
+    // The work question names the country the person is searching in, spelt as that country spells it (#430).
+    const work = 'Are you authorized to work in the US?'
     const sponsor = 'Will you need them to sponsor you?'
     expect(
       within(card)
