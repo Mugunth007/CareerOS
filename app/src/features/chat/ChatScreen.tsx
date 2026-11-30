@@ -334,6 +334,8 @@ export function ChatScreen({
     onPlanStep: (mid, i, done) => void s.setPlanStep(mid, i, done),
     onRemovePlan: (mid, removed) => void s.removePlan(mid, removed),
     contacts: s.contacts,
+    plans: s.plans,
+    drafts: s.drafts,
     removedContacts: s.removedContacts,
     onAddContact: (mid, f) => s.addContact(mid, f),
     onUpdateContact: (cid, f) => s.updateContact(cid, f),

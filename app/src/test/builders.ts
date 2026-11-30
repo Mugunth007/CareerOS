@@ -1,7 +1,7 @@
 // Test builders: records, targets, sources and a runtime with a store, built the same way in every test.
 // Only tests import this file. Each builder takes the fields a test cares about and fills in the rest.
 import { baseOf, createRepo, type Repo } from '../model/repo'
-import type { Conversation, FitRead, Id, Message, Prov, Rec, Review, Source, Target } from '../model/types'
+import type { Conversation, Draft, FitRead, Id, Message, Plan, Prov, Rec, Review, Source, Target } from '../model/types'
 import { localRuntime, type LocalRuntime, type LocalSeed } from '../runtime/local'
 import { AiError, type Runtime } from '../runtime/types'
 
@@ -83,6 +83,42 @@ export const aConversation = (over: Partial<Conversation> = {}): Conversation =>
   ...over
 })
 
+/** A First-week plan with nothing ticked, made in conversation `conv_1`, unless given. */
+export const aFirstWeek = (over: Partial<Plan & { kind: 'first-week' }> = {}): Plan => ({
+  id: 'plan_1',
+  kind: 'first-week',
+  targetIds: [],
+  done: [],
+  madeIn: { id: 'conv_1', title: 'Getting started' },
+  createdAt: AT,
+  updatedAt: AT,
+  ...over
+})
+/** A learning plan for one gap with nothing ticked, made in conversation `conv_1`, unless given. */
+export const aLearningPlan = (over: Partial<Plan & { kind: 'learning' }> = {}): Plan => ({
+  id: 'plan_1',
+  kind: 'learning',
+  gap: 'SQL',
+  targetIds: [],
+  done: [],
+  madeIn: { id: 'conv_1', title: 'Getting started' },
+  createdAt: AT,
+  updatedAt: AT,
+  ...over
+})
+/** A "who do you know?" draft for job `tgt_1`, resting on no facts, unless given. */
+export const aDraft = (over: Partial<Draft> = {}): Draft => ({
+  id: 'draft_1',
+  kind: 'who',
+  targetId: 'tgt_1',
+  facts: [],
+  leftOut: [],
+  madeIn: { id: 'conv_1', title: 'Getting started' },
+  createdAt: AT,
+  updatedAt: AT,
+  ...over
+})
+
 /** A message from the person in their own words. */
 export const aPersonMessage = (text: string, id = 'msg_p'): Message => ({
   id,
@@ -142,6 +178,8 @@ export interface StoreData {
   sources?: Source[]
   fitReads?: FitRead[]
   conversations?: Conversation[]
+  plans?: Plan[]
+  drafts?: Draft[]
   meta?: Record<string, unknown>
 }
 
@@ -152,6 +190,8 @@ export async function seededRepo(rt: Runtime, data: StoreData = {}): Promise<Rep
   for (const r of data.records ?? []) await repo.records.put(r)
   for (const s of data.sources ?? []) await repo.sources.put(s)
   for (const f of data.fitReads ?? []) await repo.fitReads.put(f)
+  for (const p of data.plans ?? []) await repo.plans.put(p)
+  for (const d of data.drafts ?? []) await repo.drafts.put(d)
   for (const c of data.conversations ?? []) await repo.chats.save(c)
   for (const [id, doc] of Object.entries(data.meta ?? {})) await repo.meta.put(id, doc)
   return repo

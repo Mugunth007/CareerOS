@@ -144,14 +144,17 @@ describe('calm Today (#210)', () => {
 it('offers a follow-up for a note copied five or more days ago, while the job is still to apply for (#210)', async () => {
   const repo = createRepo(localRuntime().store)
   await repo.targets.put(target('a'))
-  const card = {
-    type: 'draft' as const,
-    kind: 'who' as const,
+  await repo.drafts.put({
+    id: 'draft_1',
+    kind: 'who',
     targetId: 'a',
     facts: [],
     leftOut: [],
-    copiedOn: '2026-11-18'
-  }
+    copiedOn: '2026-11-18',
+    madeIn: { id: 'c1', title: 'Acme' },
+    createdAt: '2026-11-18T00:00:00.000Z',
+    updatedAt: '2026-11-18T00:00:00.000Z'
+  })
   await repo.chats.save({
     id: 'c1',
     title: 'Acme',
@@ -161,7 +164,13 @@ it('offers a follow-up for a note copied five or more days ago, while the job is
     createdAt: '2026-11-18T00:00:00.000Z',
     updatedAt: '2026-11-18T00:00:00.000Z',
     messages: [
-      { id: 'm1', at: '2026-11-18T00:00:00.000Z', from: 'coach', coach: 'career', blocks: [{ kind: 'card', card }] }
+      {
+        id: 'm1',
+        at: '2026-11-18T00:00:00.000Z',
+        from: 'coach',
+        coach: 'career',
+        blocks: [{ kind: 'card', card: { type: 'draft', draftId: 'draft_1' } }]
+      }
     ]
   })
   render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
@@ -170,4 +179,25 @@ it('offers a follow-up for a note copied five or more days ago, while the job is
   })
   expect(link.getAttribute('href')).toBe('#/c/c1')
   expect(within(screen.getByRole('region', { name: 'Done so far' })).getByText('1 draft copied')).toBeTruthy()
+})
+
+it('a copied note from a deleted conversation opens the job’s own conversation', async () => {
+  const repo = createRepo(localRuntime().store)
+  await repo.targets.put(target('a'))
+  await repo.drafts.put({
+    id: 'draft_1',
+    kind: 'who',
+    targetId: 'a',
+    facts: [],
+    leftOut: [],
+    copiedOn: '2026-11-18',
+    madeIn: { id: 'gone', title: 'Acme' },
+    createdAt: '2026-11-18T00:00:00.000Z',
+    updatedAt: '2026-11-18T00:00:00.000Z'
+  })
+  render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
+  const link = await screen.findByRole('link', {
+    name: "Follow up on the note you sent about Acme, if you haven't heard back"
+  })
+  expect(link.getAttribute('href')).toBe('#/c/new?job=a')
 })

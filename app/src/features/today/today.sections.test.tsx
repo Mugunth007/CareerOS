@@ -2,8 +2,19 @@
 // plan, facts waiting and the job steps, and plan ticks that stay in step with the conversation.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { Conversation, Message, Target } from '../../model/types'
-import { AT, aConversation, aRecord, aTarget, aProv, failPuts, fakeRuntime, seededRepo } from '../../test/builders'
+import type { Conversation, FirstWeekItem, Message, Plan, Target } from '../../model/types'
+import {
+  AT,
+  aConversation,
+  aFirstWeek,
+  aLearningPlan,
+  aRecord,
+  aTarget,
+  aProv,
+  failPuts,
+  fakeRuntime,
+  seededRepo
+} from '../../test/builders'
 import type { StoreData } from '../../test/builders'
 import { ChatScreen } from '../chat'
 import { TodayScreen } from './index'
@@ -17,16 +28,21 @@ const WORK = {
   tier: 'gate' as const,
   quote: 'q'
 }
-const plansMessage = (done: { week?: string[]; plan?: number[] } = {}): Message => ({
+const plansMessage = (): Message => ({
   id: 'msg_plan',
   at: AT,
   from: 'coach',
   coach: 'career',
   blocks: [
-    { kind: 'card', card: { type: 'first-week', done: (done.week ?? []) as never } },
-    { kind: 'card', card: { type: 'plan', gap: 'SQL', targetIds: ['tgt_due'], done: done.plan ?? [] } }
+    { kind: 'card', card: { type: 'first-week', planId: 'plan_week' } },
+    { kind: 'card', card: { type: 'plan', planId: 'plan_sql' } }
   ]
 })
+const madeIn = { id: 'conv_start', title: 'Getting started' }
+const plansOf = (done: { week?: FirstWeekItem[]; plan?: number[] } = {}): Plan[] => [
+  aFirstWeek({ id: 'plan_week', done: done.week ?? [], madeIn }),
+  aLearningPlan({ id: 'plan_sql', targetIds: ['tgt_due'], done: done.plan ?? [], madeIn })
+]
 const conv = (over: Partial<Conversation> = {}) =>
   aConversation({ id: 'conv_start', title: 'Getting started', messages: [plansMessage()], ...over })
 
@@ -48,7 +64,8 @@ describe('the sections', () => {
   const data: StoreData = {
     targets,
     records: [aRecord('skill', { id: 'rec_sql', name: 'SQL', prov: aProv('unreviewed') })],
-    conversations: [conv()]
+    conversations: [conv()],
+    plans: plansOf()
   }
 
   it('are shown in order, each from its own data', async () => {
@@ -106,7 +123,8 @@ describe("this week's plan", () => {
   it('lists the First-week plan and learning plans from the conversations, with their ticks', async () => {
     await open({
       targets: [aTarget({ id: 'tgt_due', company: 'Acme' })],
-      conversations: [conv({ messages: [plansMessage({ week: ['tell'], plan: [1] })] })]
+      conversations: [conv()],
+      plans: plansOf({ week: ['tell'], plan: [1] })
     })
     const week = await screen.findByRole('list', { name: 'This week, gently' })
     const boxes = within(week).getAllByRole('checkbox') as HTMLInputElement[]
@@ -125,24 +143,28 @@ describe("this week's plan", () => {
   })
 
   it('leaves out a plan the person removed', async () => {
-    const removed: Message = {
-      ...plansMessage(),
-      blocks: [{ kind: 'card', card: { type: 'plan', gap: 'SQL', targetIds: [], done: [], removed: true } }]
-    }
-    await open({ targets: [aTarget()], conversations: [conv({ messages: [removed] })] })
+    await open({
+      targets: [aTarget()],
+      conversations: [conv()],
+      plans: [aLearningPlan({ id: 'plan_sql', removed: true, madeIn })]
+    })
     await screen.findByRole('region', { name: 'Your jobs' })
     expect(screen.queryByRole('list', { name: 'Three weeks toward SQL' })).toBeNull()
   })
 
-  it('saves a tick with the conversation, so the conversation shows it too', async () => {
-    const { rt, repo } = await open({ targets: [aTarget({ id: 'tgt_due' })], conversations: [conv()] })
+  it('saves a tick to the plan, so the conversation shows it too', async () => {
+    const { rt, repo } = await open({
+      targets: [aTarget({ id: 'tgt_due' })],
+      conversations: [conv()],
+      plans: plansOf()
+    })
     const week = await screen.findByRole('list', { name: 'This week, gently' })
     fireEvent.click(within(week).getAllByRole('checkbox')[3])
     const plan = screen.getByRole('list', { name: 'Three weeks toward SQL' })
     fireEvent.click(within(plan).getAllByRole('checkbox')[0])
     await waitFor(async () => {
-      const blocks = (await repo.chats.get('conv_start'))!.messages[0].blocks
-      expect(blocks.map((b) => (b.kind === 'card' && 'done' in b.card ? b.card.done : null))).toEqual([['dates'], [0]])
+      expect((await repo.plans.get('plan_week'))?.done).toEqual(['dates'])
+      expect((await repo.plans.get('plan_sql'))?.done).toEqual([0])
     })
     cleanup()
     render(<ChatScreen repo={repo} rt={rt} id="conv_start" />)
@@ -159,14 +181,15 @@ describe("this week's plan", () => {
 
   it('shows a tick made in the conversation', async () => {
     const rt = fakeRuntime({})
-    const repo = await seededRepo(rt, { targets: [aTarget({ id: 'tgt_due' })], conversations: [conv()] })
+    const repo = await seededRepo(rt, {
+      targets: [aTarget({ id: 'tgt_due' })],
+      conversations: [conv()],
+      plans: plansOf()
+    })
     render(<ChatScreen repo={repo} rt={rt} id="conv_start" />)
     const inChat = await screen.findByRole('list', { name: 'First-week plan' })
     fireEvent.click(within(inChat).getAllByRole('checkbox')[1])
-    await waitFor(async () => {
-      const b = (await repo.chats.get('conv_start'))!.messages[0].blocks[0]
-      expect(b.kind === 'card' && b.card.type === 'first-week' && b.card.done).toEqual(['tell'])
-    })
+    await waitFor(async () => expect((await repo.plans.get('plan_week'))?.done).toEqual(['tell']))
     cleanup()
     render(<TodayScreen repo={repo} today={() => NOW} />)
     const week = await screen.findByRole('list', { name: 'This week, gently' })
@@ -174,7 +197,7 @@ describe("this week's plan", () => {
   })
 
   it('puts a tick back and says so when it does not save', async () => {
-    const { rt } = await open({ targets: [aTarget({ id: 'tgt_due' })], conversations: [conv()] })
+    const { rt } = await open({ targets: [aTarget({ id: 'tgt_due' })], conversations: [conv()], plans: plansOf() })
     const week = await screen.findByRole('list', { name: 'This week, gently' })
     failPuts(rt)
     fireEvent.click(within(week).getAllByRole('checkbox')[1])

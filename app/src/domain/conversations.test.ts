@@ -3,8 +3,8 @@ import { exportBackup, importBackup } from '../model/backup'
 import { createRepo } from '../model/repo'
 import type { Message } from '../model/types'
 import { localRuntime } from '../runtime/local'
-import { AT, aCoachMessage, aConversation, aRecord, aTarget } from '../test/builders'
-import { deleteAllConversations, deleteConversation, keptPlansOf, restoreConversation } from './conversations'
+import { AT, aCoachMessage, aConversation, aFirstWeek, aLearningPlan, aRecord, aTarget } from '../test/builders'
+import { deleteAllConversations, deleteConversation, restoreConversation } from './conversations'
 
 const withPlans: Message = {
   id: 'm_plan',
@@ -13,56 +13,43 @@ const withPlans: Message = {
   coach: 'skill',
   blocks: [
     { kind: 'sentences', items: [{ text: 'A plan.', facts: [] }], leftOut: [], checkedAgainst: [] },
-    { kind: 'card', card: { type: 'plan', gap: 'SQL', targetIds: ['tgt_1'], done: [1] } },
-    { kind: 'card', card: { type: 'plan', gap: 'Go', targetIds: [], done: [], removed: true } },
-    { kind: 'card', card: { type: 'first-week', done: [] } }
+    { kind: 'card', card: { type: 'plan', planId: 'plan_sql' } },
+    { kind: 'card', card: { type: 'first-week', planId: 'plan_week' } }
   ]
 }
 const conv = aConversation({ id: 'c1', title: 'Plans', messages: [aCoachMessage(['Hello.']), withPlans] })
-
-describe('keptPlansOf', () => {
-  it('keeps only the plan cards a person has not removed, in messages that hold one, under the new id', () => {
-    const kept = keptPlansOf(conv, 'kept_1')!
-    expect(kept.id).toBe('kept_1')
-    expect(kept.title).toBe('Plans')
-    expect(kept.messages.map((m) => m.id)).toEqual(['m_plan'])
-    expect(kept.messages[0].blocks.map((b) => (b.kind === 'card' ? b.card.type : b.kind))).toEqual([
-      'plan',
-      'first-week'
-    ])
-  })
-  it('is null for a conversation with no plan', () => {
-    expect(keptPlansOf(aConversation({ messages: [aCoachMessage(['Hi.'])] }), 'k')).toBeNull()
-  })
-})
+const plans = [
+  aLearningPlan({ id: 'plan_sql', targetIds: ['tgt_1'], done: [1], madeIn: { id: 'c1', title: 'Plans' } }),
+  aFirstWeek({ id: 'plan_week', madeIn: { id: 'c1', title: 'Plans' } })
+]
 
 describe('deleting conversations', () => {
-  it('deletes one, keeping its plans and everything else, and Undo puts it back as it was', async () => {
-    const repo = createRepo(localRuntime().store)
+  it('deletes one, keeping its plans and everything else with no kept-plans write, and Undo puts it back', async () => {
+    const rt = localRuntime()
+    const repo = createRepo(rt.store)
     await repo.records.put(aRecord('skill', { id: 'rec_1', name: 'SQL' }))
     await repo.targets.put(aTarget({ id: 'tgt_1' }))
+    for (const p of plans) await repo.plans.put(p)
     await repo.chats.save(conv)
+    const put = rt.store.put
+    const written: string[] = []
+    rt.store.put = ((c: string, id: string, doc: unknown) => {
+      written.push(c)
+      return put(c, id, doc)
+    }) as typeof put
     const d = (await deleteConversation(repo, 'c1'))!
+    expect(written).toEqual([])
     expect(await repo.chats.list()).toEqual([])
-    expect((await repo.keptPlans.all()).map((k) => k.id)).toEqual([d.keptId])
+    expect(await repo.keptPlans.all()).toEqual([])
+    expect((await repo.plans.all()).map((p) => p.id)).toEqual(['plan_sql', 'plan_week'])
     expect(await repo.records.all()).toHaveLength(1)
     expect(await repo.targets.all()).toHaveLength(1)
     await restoreConversation(repo, d)
     expect(await repo.chats.get('c1')).toEqual({ ...conv, rev: 1 })
-    expect(await repo.keptPlans.all()).toEqual([])
   })
 
   it('is nothing for a conversation that is not stored', async () => {
     expect(await deleteConversation(createRepo(localRuntime().store), 'nope')).toBeNull()
-  })
-
-  it('keeps the plans of a conversation deleted twice under the same id (Getting started) apart', async () => {
-    const repo = createRepo(localRuntime().store)
-    await repo.chats.save(conv)
-    await deleteConversation(repo, 'c1')
-    await repo.chats.save(conv)
-    await deleteConversation(repo, 'c1')
-    expect(new Set((await repo.keptPlans.all()).map((k) => k.id)).size).toBe(2)
   })
 
   it('deletes all, and stops rather than looping when one will not go', async () => {
@@ -76,8 +63,9 @@ describe('deleting conversations', () => {
     await expect(deleteAllConversations(repo)).rejects.toThrow(/stuck is still there/)
   })
 
-  it('kept plans and the theme are in a backup, restored, and wiped', async () => {
+  it('the plans of a deleted conversation and the theme are in a backup, restored, and wiped', async () => {
     const from = createRepo(localRuntime().store)
+    for (const p of plans) await from.plans.put(p)
     await from.chats.save(conv)
     await deleteConversation(from, 'c1')
     await from.setPrefs({ theme: 'dark' })
@@ -85,10 +73,10 @@ describe('deleting conversations', () => {
     expect(await from.prefs()).toEqual({ showChecks: true, theme: 'dark' })
     const to = createRepo(localRuntime().store)
     expect(await importBackup(to, await exportBackup(from))).toEqual({ ok: true })
-    expect(await to.keptPlans.all()).toEqual(await from.keptPlans.all())
+    expect(await to.plans.all()).toEqual(await from.plans.all())
     expect(await to.prefs()).toEqual({ showChecks: true, theme: 'dark' })
     await to.wipe()
-    expect(await to.keptPlans.all()).toEqual([])
+    expect(await to.plans.all()).toEqual([])
     expect(await to.prefs()).toEqual({ showChecks: false })
   })
 })

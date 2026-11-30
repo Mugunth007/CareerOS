@@ -281,12 +281,13 @@ describe('a learning plan', () => {
     expect(card.textContent).not.toMatch(/https?:|course|udemy|coursera/i)
     expect(within(log()).getByText(/I left out courses and links/)).toBeTruthy()
 
-    // Mark done is saved with the conversation and is there when it is opened again.
+    // Mark done is saved to the plan the card points at, and is there when the conversation is opened again.
     fireEvent.click(steps[0])
     await waitFor(async () => {
       const conv = await stored(repo)
-      const plan = conv?.messages.flatMap((m) => m.blocks).find((b) => b.kind === 'card' && b.card.type === 'plan')
-      expect(plan).toMatchObject({ card: { done: [0] } })
+      const card = conv?.messages.flatMap((m) => m.blocks).find((b) => b.kind === 'card' && b.card.type === 'plan')
+      const planId = card?.kind === 'card' && card.card.type === 'plan' ? card.card.planId : ''
+      expect(await repo.plans.get(planId)).toMatchObject({ kind: 'learning', done: [0], madeIn: { id: conv?.id } })
     })
     const id = (await stored(repo))?.id as string
     location.hash = '#/targets'

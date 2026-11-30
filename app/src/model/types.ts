@@ -92,7 +92,7 @@ export interface Achievement extends Base {
 }
 export type Rec = Person | Position | Education | Credential | Skill | Link | Achievement
 /** A record as Claude proposes it: no ids, no source, no review, and a quote. */
-type Draft<R> = R extends Rec
+type Proposed<R> = R extends Rec
   ? Omit<
       R,
       'id' | 'updatedAt' | 'prov' | 'positionId' | 'bridgeOf' | 'plainTitle' | 'aliases' | 'region' | 'status'
@@ -101,7 +101,7 @@ type Draft<R> = R extends Rec
       positionRef?: number
     }
   : never
-export type DraftRec = Draft<Rec>
+export type DraftRec = Proposed<Rec>
 export type ReqTier = 'gate' | 'core' | 'listed' | 'boilerplate'
 export interface Requirement {
   id: Id
@@ -339,8 +339,8 @@ type Card =
   | { type: 'source'; sourceId: Id }
   /** The records read from one source, drawn live from the records. */
   | { type: 'facts'; sourceId: Id }
-  /** The fixed First-week plan; `done` is what the person ticked. */
-  | { type: 'first-week'; done: FirstWeekItem[] }
+  /** The fixed First-week plan, drawn live from its Plan. */
+  | { type: 'first-week'; planId: Id }
   /** The optional questions about the role wanted and what the person won't accept, saved as the direction. */
   | { type: 'direction' }
   /** Fixed support resources, shown when the person's words match a crisis phrase (PRD 9.6). */
@@ -372,27 +372,10 @@ type Card =
    * `picked` is the title the person aimed for (perhaps edited); `dismissed` when they chose none.
    */
   | { type: 'roles'; picked?: string; dismissed?: boolean }
-  /** A learning plan for one gap, for the jobs that asked for it; `done` holds the steps ticked, by their place. */
-  | { type: 'plan'; gap: string; targetIds: Id[]; done: number[]; removed?: boolean }
-  /**
-   * A draft message for one job, built by code from fixed templates and the records in `facts`, drawn live (PRD 9.10).
-   * `leftOut` holds the sentences the person left out (by their key), `edited` the person's own edit of the whole text,
-   * `appliedOn` the day they said they applied (a follow-up, when the job has none) and `newThing` the one new thing
-   * they typed for a follow-up when no fact was left to add.
-   */
-  | {
-      type: 'draft'
-      kind: DraftKind
-      targetId: Id
-      contactId?: Id
-      facts: Id[]
-      leftOut: string[]
-      edited?: string
-      appliedOn?: string
-      newThing?: string
-      /** The day the person copied it, 'YYYY-MM-DD': Today offers a follow-up later (#210). */
-      copiedOn?: string
-    }
+  /** A learning plan for one gap, drawn live from its Plan. */
+  | { type: 'plan'; planId: Id }
+  /** A draft message for one job, drawn live from its Draft (PRD 9.10). */
+  | { type: 'draft'; draftId: Id }
   /**
    * A contact proposed from the person's own typed words, which `quote` holds; the fields are what code read from them,
    * or what the person changed. `contactId` once added; `dismissed` when the person chose not to.
@@ -411,6 +394,71 @@ type Card =
   | { type: 'flags'; notes: { key: string; text: string }[] }
 /** The kinds of draft message (PRD 9.10). */
 export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up'
+
+/** Where a plan or draft was made: the conversation, and its title then (shown once the conversation is deleted). */
+export interface MadeIn {
+  id: Id
+  title: string
+}
+
+/**
+ * A plan (PRD 11.1): the First-week plan, or a learning plan for one gap and the jobs that asked for it. A card in a
+ * conversation points at it, and Today lists it; deleting the conversation keeps it. `done` holds what the person
+ * ticked: First-week items, or a learning plan's weeks by their place.
+ */
+export type Plan = {
+  id: Id
+  targetIds: Id[]
+  /** The person removed it from the conversation (a learning plan); it can be brought back. */
+  removed?: boolean
+  madeIn?: MadeIn
+  createdAt: string
+  updatedAt: string
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
+} & ({ kind: 'first-week'; done: FirstWeekItem[] } | { kind: 'learning'; gap: string; done: number[] })
+
+/**
+ * A draft message for one job (PRD 9.10, 11.1), built by code from fixed templates and the records in `facts`, drawn
+ * live. `leftOut` holds the sentences the person left out (by their key), `edited` the person's own edit of the whole
+ * text, `appliedOn` the day they said they applied (a follow-up, when the job has none) and `newThing` the one new
+ * thing they typed for a follow-up when no fact was left to add.
+ */
+export interface Draft {
+  id: Id
+  kind: DraftKind
+  targetId: Id
+  contactId?: Id
+  facts: Id[]
+  leftOut: string[]
+  edited?: string
+  appliedOn?: string
+  newThing?: string
+  /** The day the person copied it, 'YYYY-MM-DD': Today offers a follow-up later (#210). */
+  copiedOn?: string
+  madeIn?: MadeIn
+  createdAt: string
+  updatedAt: string
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
+}
+
+/** What an alias names. */
+export const ALIAS_KINDS = ['organisation', 'school', 'product', 'other'] as const
+/**
+ * Other names for something that is not a record's own field (PRD 11.1): a company's old name, a school's short name.
+ * A record's own `aliases` stay on the record. The name check reads these from #298.
+ */
+export interface Alias {
+  id: Id
+  name: string
+  other: string[]
+  kind: (typeof ALIAS_KINDS)[number]
+  addedAt: string
+  updatedAt: string
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
+}
 
 /**
  * Someone the person added (PRD 11.1): only ever from their own typed words or their own edit, never read from a page,
@@ -494,8 +542,9 @@ export interface Conversation extends ConversationHead {
 }
 
 /**
- * The plans of a deleted conversation, kept so that deleting a conversation never deletes a plan (PRD 6.7): the
- * conversation's head under a new id, with only the messages that hold a plan card and only those cards.
+ * The plans of a conversation deleted before plans were their own documents (PRD 6.7): the conversation's head under a
+ * new id, with only the messages that hold a plan card and only those cards. Migration step `2-plans` moves their
+ * plans into `plans`; nothing new is written here, and the documents stay readable until 3.0.
  */
 export type KeptPlans = Conversation
 

@@ -124,7 +124,7 @@ const REFERRAL = 'Draft message · referral ask'
 
 describe('the way in, from the Fit read card', () => {
   it('with no contact: the “who do you know?” note, which uses no facts and copies as it reads', async () => {
-    await boot()
+    const repo = await boot()
     await fitButton('Draft a “who do you know?” note')
     const note = await waitFor(() => lastCard(WHO))
     expect(within(note).getByRole('heading', { name: 'A note to a few people you know' })).toBeTruthy()
@@ -140,6 +140,13 @@ describe('the way in, from the Fit read card', () => {
     await within(note).findByRole('status')
     expect(clip[0]).toMatch(/^Hi \[first name\],\n\nI’m looking at/)
     expect(clip[0]).toMatch(/Thanks,\nJordan$/)
+    // The draft is its own document, made in this conversation; copying it keeps the day there.
+    const conv = (await repo.chats.list()).find((c) => c.topic.kind === 'job')
+    await waitFor(async () =>
+      expect(await repo.drafts.all()).toMatchObject([
+        { kind: 'who', facts: [], copiedOn: localDay(new Date()), madeIn: { id: conv?.id } }
+      ])
+    )
   })
 
   it('“Nobody yet” offers the informational-interview request, which asks about their work, never for a job', async () => {

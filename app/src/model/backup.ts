@@ -2,7 +2,7 @@ import type { z } from 'zod'
 import { STEPS, currentSchema, type Step } from './migrations'
 import type { Repo } from './repo'
 import { BackupSchema } from './schemas'
-import { SCHEMA_VERSION, type SchemaDoc } from './types'
+import { SCHEMA_VERSION, type Conversation, type SchemaDoc } from './types'
 
 type Backup = z.infer<typeof BackupSchema>
 
@@ -23,6 +23,9 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
   const contacts = await repo.contacts.all()
   const careerBreaks = await repo.careerBreaks.all()
   const keptPlans = await repo.keptPlans.all()
+  const plans = await repo.plans.all()
+  const drafts = await repo.drafts.all()
+  const aliases = await repo.aliases.all()
   return {
     app: 'careeros',
     schema,
@@ -41,7 +44,10 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
     ...(prefs ? { prefs } : {}),
     ...(contacts.length ? { contacts } : {}),
     ...(careerBreaks.length ? { careerBreaks } : {}),
-    ...(keptPlans.length ? { keptPlans } : {})
+    ...(keptPlans.length ? { keptPlans } : {}),
+    ...(plans.length ? { plans } : {}),
+    ...(drafts.length ? { drafts } : {}),
+    ...(aliases.length ? { aliases } : {})
   }
 }
 
@@ -59,6 +65,9 @@ const FILE_COLLECTIONS = [
   'resumes',
   'contacts',
   'careerBreaks',
+  'plans',
+  'drafts',
+  'aliases',
   'conversations',
   'keptPlans'
 ] as const
@@ -140,6 +149,9 @@ async function replaceWith(
   const contacts = d.contacts ?? []
   const careerBreaks = d.careerBreaks ?? []
   const keptPlans = d.keptPlans ?? []
+  const plans = d.plans ?? []
+  const drafts = d.drafts ?? []
+  const aliases = d.aliases ?? []
   const writes =
     d.sources.length +
     d.records.length +
@@ -150,6 +162,9 @@ async function replaceWith(
     contacts.length +
     careerBreaks.length +
     keptPlans.length +
+    plans.length +
+    drafts.length +
+    aliases.length +
     extra
   let wiped = 0
   await repo.wipe(
@@ -176,8 +191,13 @@ async function replaceWith(
   if (d.setup) await step(repo.meta.put(SETUP_ID, { id: SETUP_ID, dismissed: d.setup.dismissed }))
   for (const c of contacts) await step(repo.contacts.put(c))
   for (const b of careerBreaks) await step(repo.careerBreaks.put(b))
-  for (const c of conversations) await step(repo.chats.save(c))
-  for (const k of keptPlans) await step(repo.keptPlans.put(k))
+  // Plans and drafts before the conversations whose cards point at them. An older file's cards may still hold their
+  // plan or draft (OldCardSchema): steps 2-plans and 2-drafts rewrite them once the file is restored.
+  for (const p of plans) await step(repo.plans.put(p))
+  for (const x of drafts) await step(repo.drafts.put(x))
+  for (const a of aliases) await step(repo.aliases.put(a))
+  for (const c of conversations) await step(repo.chats.save(c as Conversation))
+  for (const k of keptPlans) await step(repo.keptPlans.put(k as Conversation))
   if (d.prefs) await step(repo.setPrefs(d.prefs))
   if (schema) await repo.meta.put('schema', schema)
 }

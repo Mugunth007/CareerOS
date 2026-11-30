@@ -44,7 +44,7 @@ export const RESTORE = 'Restore'
 export const CANCEL = 'Cancel'
 export const DELETE_EVERYTHING = 'Delete everything'
 export const DELETE_HINT =
-  'This removes your resume facts, jobs, fit reads, resumes and answers from here, and checks that nothing is left. Backups and resumes you downloaded are files on your device, which it does not touch: delete those yourself. Export a backup first if you might want them back.'
+  'This removes your resume facts, jobs, fit reads, resumes, answers, conversations, plans, drafts, contacts and career breaks from here, and checks that nothing is left. Backups and resumes you downloaded are files on your device, which it does not touch: delete those yourself. Export a backup first if you might want them back.'
 export const TYPE_DELETE = 'Type DELETE to confirm'
 export const APP = 'App'
 export const INSTALL = 'Install as an app'

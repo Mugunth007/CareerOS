@@ -19,6 +19,7 @@ The step follows the status and its dates, in any tier, and the job's typed next
 - Rejected: for 7 days after the status was set (days 0 to 6), "Company said no this time. If you'd like, ask them for feedback". Then nothing. A rejection with no stored date gives nothing, and a rejected job asks for no facts.
 - Accepted, Declined, Withdrawn and Skipped give nothing.
 - A date that is not a real day counts as missing.
+- A note the person copied (a draft other than a follow-up, read from `drafts`, model.md) for a job still To apply, 5 or more days ago, gives "Follow up on the note you sent about Company, if you haven't heard back", once per job. It opens the conversation the draft was made in, or the job's own conversation once that one is deleted.
 
 ### Next steps on your jobs: jobs still to apply for
 - A job that has requirements and no fit read gives "Read the fit for Role at Company".
@@ -31,9 +32,9 @@ The step follows the status and its dates, in any tier, and the job's typed next
 - The hint: "Only you can answer these. Each answer carries over to other jobs that ask the same."
 
 ## This week's plan
-- Every First-week plan and every learning plan the conversations hold that the person hasn't removed, oldest conversation first, read from the stored cards: the kind ("First-week plan", "Learning plan"), the title ("This week, gently", "Three weeks toward <gap>"), "From the conversation <title>", the steps with their ticks (a learning plan's with their Meanwhile steps, from the person's own jobs, as in the conversation), and "Open the conversation" (named "Open the conversation with <plan title>").
-- A plan from a conversation the person deleted is kept (model.md) and listed with the rest, with "From the conversation <title>, which you deleted" and no Open link. Its ticks are saved with what was kept.
-- A tick here is saved with the conversation, the same change a tick there makes, so the conversation shows it and Today shows a tick made there. It shows at once; if the save fails it is put back and the page says "That didn't save. Check your connection and try again.", which can be dismissed.
+- Every First-week plan and every learning plan the person hasn't removed, oldest first, read from `plans` (model.md): the kind ("First-week plan", "Learning plan"), the title ("This week, gently", "Three weeks toward <gap>"), "From the conversation <title>", the steps with their ticks (a learning plan's with their Meanwhile steps, from the person's own jobs, as in the conversation), and "Open the conversation" (named "Open the conversation with <plan title>").
+- A plan from a conversation the person deleted is kept (model.md) and listed with the rest, with "From the conversation <title>, which you deleted" (its title when the plan was made) and no Open link. Its ticks are saved to the plan like any other.
+- A tick here is saved to the plan, the same change a tick there makes, so the conversation shows it and Today shows a tick made there. It shows at once; if the save fails it is put back and the page says "That didn't save. Check your connection and try again.", which can be dismissed.
 
 ## Facts waiting for you
 - The facts a resume relies on (above), then "n facts are waiting for you to confirm them." (or "1 fact is waiting for you to confirm it.") counting every fact not yet reviewed, and "Open Profile". Profile's filter is not an address, so this opens Profile as it is.
