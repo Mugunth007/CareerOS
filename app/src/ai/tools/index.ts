@@ -12,6 +12,7 @@ import { gapsAcrossJobs } from './gapsAcrossJobs'
 import { getFitRead } from './getFitRead'
 import { getJob } from './getJob'
 import { handOver } from './handOver'
+import { interviewPrep } from './interviewPrep'
 import { leaveOut } from './leaveOut'
 import { listContacts } from './listContacts'
 import { listFacts } from './listFacts'
@@ -60,6 +61,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   getFitRead,
   getJob,
   handOver,
+  interviewPrep,
   leaveOut,
   listContacts,
   listFacts,

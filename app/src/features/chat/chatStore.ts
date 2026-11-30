@@ -122,6 +122,8 @@ import {
   PREP_INTRO,
   ROUTES_INTRO,
   MOCK_DONE,
+  NO_STORY_FACT,
+  STORY_INTRO,
   MOCK_FEEDBACK,
   MOCK_FIXED,
   MOCK_STOPPED,
@@ -152,12 +154,12 @@ import {
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { coachFrom } from './coaches'
-import { mockWorkflow } from './mockInterview'
+import { mockQuestions, mockWorkflow } from './mockInterview'
 import { runTask } from '../../ai/task'
 import { rankFacts } from '../../ai/context'
 import { INTERVIEWER_CARES } from '../coaches/interviewers'
 import { mockFeedback } from '../../ai/tasks/mockFeedback'
-import { checkStory } from '../../honesty/stories'
+import { buildStory, checkStory } from '../../honesty/stories'
 import { definitionOf } from '../coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
@@ -338,6 +340,9 @@ export interface ChatState extends AsyncSlice {
   answerMock(messageId: Id, turn: number, text: string): Promise<void>
   /** Ends a mock interview; its answers and feedback so far are kept. */
   stopMock(messageId: Id): Promise<void>
+  /** From a Prep card (#356): a story for one requirement, or a mock interview for the job. */
+  prepStory(targetId: Id, requirementId: Id): Promise<void>
+  prepPractise(targetId: Id, interviewer: Interviewer): Promise<void>
   updateBreak(id: Id, f: BreakFields): Promise<string | null>
   dismissBreak(messageId: Id): Promise<void>
   removeBreak(id: Id): Promise<void>
@@ -2180,6 +2185,18 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         } finally {
           set({ step: null, busy: false })
         }
+      },
+      async prepStory(targetId, requirementId) {
+        const t = get().targets.get(targetId)
+        const req = t?.requirements.find((q) => q.id === requirementId)
+        if (!t || !req || get().busy) return
+        const draft = buildStory(req.text, get().records, { targetIds: [t.id] })
+        await coachSays(...(draft ? [say(STORY_INTRO), card({ type: 'story', draft })] : [say(NO_STORY_FACT)]))
+      },
+      async prepPractise(targetId, interviewer) {
+        const t = get().targets.get(targetId)
+        if (!t || get().busy) return
+        await coachSays(card({ type: 'mock', interviewer, targetId: t.id, turns: mockQuestions(t) }))
       },
       async stopMock(messageId) {
         const b = cardIn(messageId, 'mock')

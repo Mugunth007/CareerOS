@@ -13,6 +13,7 @@ import type {
   FitRead,
   GateAnswer,
   Id,
+  Interviewer,
   Message,
   Notice,
   Plan,
@@ -133,6 +134,8 @@ export interface MessageActions {
   onUndoRemoveStory(messageId: Id): void
   onMockAnswer(messageId: Id, turn: number, text: string): Promise<void>
   onMockStop(messageId: Id): void
+  onPrepStory(targetId: Id, requirementId: Id): void
+  onPrepPractise(targetId: Id, interviewer: Interviewer): void
   onUpdateBreak(id: Id, f: BreakFields): Promise<string | null>
   onDismissBreak(messageId: Id): void
   onRemoveBreak(id: Id): void

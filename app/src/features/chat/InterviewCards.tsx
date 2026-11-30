@@ -1,12 +1,28 @@
 // The Interview coach's cards (#354, #355, #356; docs/specs/interviews.md), drawn by code from the person's data.
 import { useRef, useState } from 'react'
-import { Aside, Button, Card, Row, Rows, TextArea, focusSoon } from '../../ui'
-import type { Id, Message, Story, StoryPart } from '../../model/types'
+import { Aside, Button, Card, Row, Rows, TextArea, announce, focusSoon } from '../../ui'
+import { hasSystemDesign } from '../../ai/tools/interviewPrep'
+import { storiesFor } from '../../honesty/stories'
+import { INTERVIEWERS, type Id, type Interviewer, type Message, type Story, type StoryPart } from '../../model/types'
 import type { MessageActions } from './actions'
 import { Chip } from './Chip'
 import {
+  BUILD_A_STORY,
   CANCEL,
+  COPIED,
+  COPY,
   EDIT,
+  INTERVIEWER,
+  NO_STORY_YET,
+  PRACTISE_THIS,
+  PREP_AREAS,
+  PREP_AREAS_NOTE,
+  PREP_INTERVIEW_KIND,
+  SELECTED,
+  SYSTEM_DESIGN_GENERAL,
+  SYSTEM_DESIGN_TITLE,
+  buildStoryFor,
+  prepInterviewTitle,
   INTERVIEWER_ROLES,
   MOCK_DONE,
   MOCK_FEEDBACK,
@@ -295,5 +311,110 @@ export function MockCard({
         {card.ended && <p>{card.ended === 'done' ? MOCK_DONE : MOCK_STOPPED}</p>}
       </Card>
     </div>
+  )
+}
+
+/**
+ * The Prep card for one job (#356): each requirement as a question area, the saved stories that fit it (matched by
+ * code), Build a story where there is none, the general system-design note when the role has such a round, and Open,
+ * Copy and Practise this.
+ */
+export function InterviewPrepCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
+  const [status, setStatus] = useState<string | null>(null)
+  const [interviewer, setInterviewer] = useState<Interviewer>('startup-cto')
+  const t = a.targets.get(targetId)
+  if (!t) return null
+  const fit = a.fits.get(t.id) ?? null
+  const stories = [...a.stories.values()]
+  const areas = t.requirements
+    .filter((q) => q.tier !== 'gate')
+    .map((q) => ({ q, fits: storiesFor(q.id, t, fit, stories) }))
+  const sd = hasSystemDesign(t.role, t.requirements)
+  const title = prepInterviewTitle(t.role, t.company)
+  const text = [
+    title,
+    '',
+    `${PREP_AREAS}:`,
+    ...areas.flatMap(({ q, fits }) => [
+      `- ${q.text}`,
+      ...(fits.length ? fits.map((s) => `  ${s.title}`) : [`  ${NO_STORY_YET}`])
+    ]),
+    ...(sd ? ['', `${SYSTEM_DESIGN_TITLE}:`, ...SYSTEM_DESIGN_GENERAL] : [])
+  ].join('\n')
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard) throw new Error('no clipboard')
+      await navigator.clipboard.writeText(text)
+      setStatus(COPIED)
+      announce(COPIED)
+    } catch {
+      a.onOpenText(title, text)
+      setStatus(SELECTED)
+      announce(SELECTED)
+    }
+  }
+  return (
+    <Card
+      kind={PREP_INTERVIEW_KIND}
+      title={title}
+      actions={
+        <>
+          <Button onClick={() => void copy()}>{COPY}</Button>
+          <Button onClick={() => a.onOpenText(title, text)}>{OPEN}</Button>
+        </>
+      }
+    >
+      <p className="chat-meta">{PREP_AREAS_NOTE}</p>
+      <Rows label={PREP_AREAS}>
+        {areas.map(({ q, fits }) => (
+          <Row
+            key={q.id}
+            label={q.text}
+            trailing={
+              fits.length ? undefined : (
+                <Button size="sm" aria-label={buildStoryFor(q.text)} onClick={() => a.onPrepStory(t.id, q.id)}>
+                  {BUILD_A_STORY}
+                </Button>
+              )
+            }
+          >
+            {fits.length ? fits.map((s) => s.title).join(' · ') : <span className="chat-meta">{NO_STORY_YET}</span>}
+          </Row>
+        ))}
+      </Rows>
+      {sd && (
+        <div>
+          <h4 className="chat-prep-head">{SYSTEM_DESIGN_TITLE}</h4>
+          {SYSTEM_DESIGN_GENERAL.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      )}
+      <div className="row-start">
+        <label className="chat-meta" htmlFor={`interviewer-${t.id}`}>
+          {INTERVIEWER}
+        </label>
+        <select
+          id={`interviewer-${t.id}`}
+          className="select"
+          value={interviewer}
+          onChange={(e) => setInterviewer(e.target.value as Interviewer)}
+        >
+          {INTERVIEWERS.map((id) => (
+            <option key={id} value={id}>
+              {INTERVIEWER_ROLES[id]}
+            </option>
+          ))}
+        </select>
+        <Button variant="primary" onClick={() => a.onPrepPractise(t.id, interviewer)}>
+          {PRACTISE_THIS}
+        </Button>
+      </div>
+      {status && (
+        <p className="chat-meta" aria-hidden>
+          {status}
+        </p>
+      )}
+    </Card>
   )
 }

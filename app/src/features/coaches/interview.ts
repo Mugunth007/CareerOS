@@ -31,8 +31,9 @@ export const INTERVIEW_COACH: CoachDefinition & { cards: string[] } = {
     'buildStory',
     'listStories',
     'mockInterview',
+    'interviewPrep',
     'handOver'
   ],
   cards: ['story', 'mock', 'interview-prep', 'handover'],
-  hash: 'c4e2631e16d682f5'
+  hash: 'bf0ba3f6044ec63e'
 }

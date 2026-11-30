@@ -1,5 +1,6 @@
 // The chat loop (#327), on the scripted chat runtime: limits, Stop, the claim check, rate limits, diagnostics and the
 // call budget.
+import { NOT_CAREER } from '../../scripts/build-coaches.mjs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -20,7 +21,7 @@ const COACH: CoachDefinition = {
   role: 'Career coach',
   voice: 'Plain.',
   rules: [],
-  tools: Object.keys(TOOLS),
+  tools: Object.keys(TOOLS).filter((t) => !NOT_CAREER.includes(t)),
   hash: 'h'
 }
 const sql = RESUME_RECORDS.find((r) => r.kind === 'skill' && r.name === 'SQL')!

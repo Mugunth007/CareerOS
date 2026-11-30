@@ -14,3 +14,4 @@ export function networkingCoach(agentMd: string, tools: string[]): Def
 export const INTERVIEWER_FILES: string[]
 export function interviewers(files: Record<string, string>): { id: string; cares: string }[]
 export function render(def: unknown, name?: string, from?: string): string
+export const NOT_CAREER: string[]

@@ -53,6 +53,7 @@ export const POLICY = {
   getJob: { tier: null, evidence: 'code only: no Claude call' },
   buildStory: { tier: null, evidence: 'code only: no Claude call' },
   handOver: { tier: null, evidence: 'code only: no Claude call' },
+  interviewPrep: { tier: null, evidence: 'code only: no Claude call' },
   listStories: { tier: null, evidence: 'code only: no Claude call' },
   mockInterview: { tier: null, evidence: 'starts a card; its feedback runs mockFeedback (#355)' },
   leaveOut: { tier: null, evidence: 'code only: no Claude call' },

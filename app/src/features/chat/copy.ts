@@ -88,6 +88,24 @@ export const MOCK_FIXED = [
 ]
 export const MOCK_FIXED_NOTE = 'Claude couldn’t read this answer, so these are CareerOS’s general points.'
 export const PICK_INTERVIEWER = 'Who should interview you?'
+// ───────── prep for one job's interview (#356)
+export const PREP_INTERVIEW_KIND = 'Interview prep'
+export const prepInterviewTitle = (role: string, company: string) => `Interview: ${role} at ${company}`
+export const PREP_AREAS = 'What they’ll likely ask about'
+export const PREP_AREAS_NOTE =
+  'From the job’s requirements, in the posting’s words. Your stories that fit each are matched by CareerOS.'
+export const NO_STORY_YET = 'No story yet'
+export const BUILD_A_STORY = 'Build a story'
+export const buildStoryFor = (area: string) => `Build a story for: ${area}`
+export const PRACTISE_THIS = 'Practise this'
+export const SYSTEM_DESIGN_TITLE = 'If there is a system design round'
+/** General advice, marked general: how such a round usually runs and how to prepare. No figures, studies or sources. */
+export const SYSTEM_DESIGN_GENERAL = [
+  'General advice, not about you: a system design round usually starts with a broad problem.',
+  'Ask questions to narrow it, sketch the main parts, then talk through the trade-offs you would make and why.',
+  'To prepare, practise out loud with one system you built or worked on yourself.'
+]
+export const INTERVIEWER = 'Interviewer'
 /** The coach picker in a new, empty conversation (#352). */
 export const TALK_TO = 'Talk to'
 export const INTERVIEW_SCOPE = 'Stories, mock interviews, prep for one job'

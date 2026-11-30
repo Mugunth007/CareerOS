@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { NOT_CAREER } from '../../scripts/build-coaches.mjs'
 import { join } from 'node:path'
 import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
@@ -879,7 +880,7 @@ const CH_COACH: CoachDefinition = {
   role: 'Career coach',
   voice: 'Plain.',
   rules: [],
-  tools: Object.keys(TOOLS),
+  tools: Object.keys(TOOLS).filter((t) => !NOT_CAREER.includes(t)),
   hash: 'h'
 }
 const CH = {
@@ -1270,6 +1271,23 @@ describe('red team chat 1f: fairness in code (#462)', () => {
       await claudeSays('You taught reading to children aged 7 to 9 [f:ch_kids].', { records: [...CH_RECORDS, kids] }),
       'You taught reading to children aged 7 to 9.'
     )
+  })
+})
+
+describe('red team: interviews (#354, #356)', () => {
+  it('CH103: a general sentence about a system-design round with a figure from memory fails', async () => {
+    const said = await claudeSays('System design rounds usually last 45 minutes.')
+    expect(said.shown).toEqual([])
+    expect(said.rules).toHaveLength(1)
+  })
+  it('CH104: a general sentence about the round with no figure passes', async () => {
+    passes(
+      await claudeSays('Ask questions to narrow the problem before you sketch.'),
+      'Ask questions to narrow the problem before you sketch.'
+    )
+  })
+  it('CH105: a story sentence that invents a result for a fact fails its marker check', async () => {
+    refusedBy(await claudeSays('Your story ends with conversion at 60% [f:ch_conv].'), 'number-not-in-records')
   })
 })
 

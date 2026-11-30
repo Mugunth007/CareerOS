@@ -406,6 +406,8 @@ export function ChatScreen({
     onUndoRemoveStory: (mid) => void s.undoRemoveStory(mid),
     onMockAnswer: (mid, i, text) => s.answerMock(mid, i, text),
     onMockStop: (mid) => void s.stopMock(mid),
+    onPrepStory: (tid, rid) => void s.prepStory(tid, rid),
+    onPrepPractise: (tid, who) => void s.prepPractise(tid, who),
     onUpdateBreak: (bid, f) => s.updateBreak(bid, f),
     onDismissBreak: (mid) => void s.dismissBreak(mid),
     onRemoveBreak: (bid) => void s.removeBreak(bid),

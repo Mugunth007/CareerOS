@@ -244,6 +244,12 @@ function cardBlock(
         card: { type: 'mock', interviewer, ...(target ? { targetId: target.id } : {}), turns: mockQuestions(target) }
       }
     }
+    case 'interview-prep': {
+      const targetId = str('targetId')
+      return targetId && input.targets?.has(targetId)
+        ? { kind: 'card', card: { type: 'interview-prep', targetId } }
+        : null
+    }
     case 'story': {
       // Built by code from confirmed facts (#354); the card keeps the draft until the person saves it.
       const draft = c.draft as Extract<Block & { kind: 'card' }, { card: { type: 'story' } }>['card']['draft']

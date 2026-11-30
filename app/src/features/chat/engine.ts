@@ -1,4 +1,5 @@
 import { buildStory } from '../../honesty/stories'
+import { mockQuestions } from './mockInterview'
 import type {
   Block,
   CoachId,
@@ -511,6 +512,30 @@ const storyTurn = (words: string, ctx: EngineContext): Turn => {
   if (!draft) return { kind: 'say', blocks: [say(NO_STORY_FACT)] }
   return { kind: 'say', blocks: [say(STORY_INTRO), { kind: 'card', card: { type: 'story', draft } }] }
 }
+/** Asking for a mock interview (#355), or for one job's interview prep (#356). */
+const ASKS_MOCK = /\bmock interview\b|\bpractis(?:e|ing) (?:an |my |the )?interview\b|\binterview me\b/i
+const ASKS_INTERVIEW_PREP =
+  /\binterview prep\b|\bprep(?:are)? (?:me )?for (?:the |my |this )?interview\b|\bwhat will they ask\b|\bsystem design round\b/i
+/** A mock interview for this conversation's job, or a general one (#355). */
+const mockTurn = (ctx: EngineContext): Turn => {
+  const t = jobOf(ctx)
+  return {
+    kind: 'say',
+    blocks: [
+      {
+        kind: 'card',
+        card: { type: 'mock', interviewer: 'startup-cto', ...(t ? { targetId: t.id } : {}), turns: mockQuestions(t) }
+      }
+    ]
+  }
+}
+/** Prep for this conversation's job (#356); one job at a time, so a topic conversation is asked to open one. */
+const interviewPrepTurn = (ctx: EngineContext): Turn => {
+  const t = jobOf(ctx)
+  return t
+    ? { kind: 'say', blocks: [{ kind: 'card', card: { type: 'interview-prep', targetId: t.id } }] }
+    : { kind: 'say', blocks: [say(PREP_NO_JOB)] }
+}
 /** The routes back in (#339), drawn by code for where the person is searching. */
 const routesTurn = (): Turn => ({
   kind: 'say',
@@ -609,6 +634,8 @@ export const guidedEngine: CoachEngine = {
     if (ASKS_EXPLAIN_BREAK.test(ownWords(message))) return explainBreakTurn()
     if (ASKS_ROUTES.test(ownWords(message))) return routesTurn()
     if (ASKS_STORY.test(ownWords(message))) return storyTurn(ownWords(message), ctx)
+    if (ASKS_MOCK.test(ownWords(message))) return mockTurn(ctx)
+    if (ASKS_INTERVIEW_PREP.test(ownWords(message))) return interviewPrepTurn(ctx)
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     if (asksForPitch(ownWords(message))) return pitchTurn(ctx)
     if (ASKS_SCREEN.test(ownWords(message))) return prepTurn(ctx)
