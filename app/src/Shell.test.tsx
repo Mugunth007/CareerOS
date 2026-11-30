@@ -112,7 +112,7 @@ describe('the canvas', () => {
         })
       )
     })
-    const chip = await screen.findByRole('button', { name: /^Fact: Analyst at Northwind\. Needs your OK\./ })
+    const chip = await screen.findByRole('button', { name: /^Fact: Analyst at Northwind\. Waiting for your OK\./ })
     chip.focus()
     fireEvent.click(chip)
     const panel = await screen.findByRole('complementary', { name: 'Fact' })

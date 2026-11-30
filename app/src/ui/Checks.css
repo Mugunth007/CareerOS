@@ -113,6 +113,17 @@
 .ui-chip-word {
   white-space: nowrap;
 }
+/* On a phone, a tag after a sentence folds to its state mark and a short label, so the sentence stays readable (#461).
+   Its full name is still its accessible name, and pressing it opens the fact. */
+@media (max-width: 480px) {
+  .ui-sentence-text .ui-chip-label {
+    max-width: 12ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
 /* A short chip stays on one line; a long one wraps inside its pill rather than being cut. */
 .ui-chip svg {
   flex: none;

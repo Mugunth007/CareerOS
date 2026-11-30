@@ -4,6 +4,9 @@ import type { Id, Rec } from '../../model/types'
 import type { MessageActions } from './actions'
 import { REJECTED, REMOVED, STATE_WORDS, UNCONFIRMED, factName } from './copy'
 
+/** The one element, drawn by the chat screen, that says what pressing a fact tag does (#461). */
+export const CHIP_HELP_ID = 'chat-chip-help'
+
 export const short = (s: string, n = 40) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
 /** A fact chip's short label. */
 function chipLabel(r: Rec): string {
@@ -77,6 +80,7 @@ export function Chip({ id, a }: { id: Id; a: Pick<MessageActions, 'byId' | 'onFa
         label={gutterId(id)}
         word={REMOVED}
         name={factName(gutterId(id), STATE_WORDS.removed)}
+        describedBy={CHIP_HELP_ID}
         onOpen={() => a.onFact(id)}
       />
     )
@@ -87,6 +91,7 @@ export function Chip({ id, a }: { id: Id; a: Pick<MessageActions, 'byId' | 'onFa
       label={chipLabel(r)}
       word={state === 'rejected' ? REJECTED : UNCONFIRMED}
       name={factName(labelOf(r), STATE_WORDS[state])}
+      describedBy={CHIP_HELP_ID}
       onOpen={() => a.onFact(id)}
     />
   )

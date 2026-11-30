@@ -47,6 +47,7 @@ import {
   TRY_AGAIN,
   RULE_UNKNOWN,
   RULE_WORDS,
+  TAGS_EXPLAINED,
   SOURCE_GONE,
   WELLBEING_KIND,
   YOU,
@@ -243,7 +244,16 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
 }
 
 /** One message. Dividers and notes stand on their own line; the rest of a coach's blocks sit under its name. */
-export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
+export function MessageView({
+  msg,
+  a,
+  explainTags = false
+}: {
+  msg: Message
+  a: MessageActions
+  /** The first reply with fact tags in the conversation: it says once what they are (#461). */
+  explainTags?: boolean
+}) {
   const [more, setMore] = useState(false)
   if (msg.from === 'person') {
     return (
@@ -299,6 +309,7 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
             <CoachBlock block={b} msg={msg} a={a} />
           </Fragment>
         ))}
+        {explainTags && <p className="hint chat-tags-help">{TAGS_EXPLAINED}</p>}
         {folded.size > 0 && (
           <div className="ui-actions">
             <Button size="sm" aria-label={moreCardsLabel} onClick={() => setMore(true)}>

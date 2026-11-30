@@ -65,8 +65,10 @@ import {
   YOUR_MESSAGE,
   deleteThisMessage,
   TAKES_A_MINUTE,
-  GUIDED_NOTICE
+  GUIDED_NOTICE,
+  CHIP_HELP
 } from './copy'
+import { CHIP_HELP_ID } from './Chip'
 import type { MessageActions } from './actions'
 import { MessageView } from './MessageView'
 import { ChecksPanel, CoachInfo } from './Panels'
@@ -389,6 +391,10 @@ export function ChatScreen({
     s.saved || conv.messages.length
       ? conv.messages
       : [{ id: 'welcome', at: conv.createdAt, from: 'coach', coach: conv.coach, blocks: welcome }]
+  // The first coach reply with fact tags says once what they are (#461).
+  const firstTagged = shown.find(
+    (m) => m.from === 'coach' && m.blocks.some((b) => b.kind === 'sentences' && b.items.some((i) => i.facts.length))
+  )?.id
   const spoke = [...new Set(conv.messages.flatMap((m) => (m.from === 'coach' ? [m.coach] : [])))]
   const names = (spoke.length ? spoke : [conv.coach]).map((c) => coachOf(c).name).join(' · ')
   const title = s.saved || start ? conv.title : NEW_CONVERSATION
@@ -502,9 +508,12 @@ export function ChatScreen({
         }}
       >
         <div className="chat-col">
+          <p id={CHIP_HELP_ID} hidden>
+            {CHIP_HELP}
+          </p>
           {shown.map((m) => (
             <div key={m.id} className={pruning ? 'chat-prune' : undefined}>
-              <MessageView msg={m} a={a} />
+              <MessageView msg={m} a={a} explainTags={m.id === firstTagged} />
               {pruning && (
                 <Button
                   size="sm"

@@ -53,6 +53,7 @@ export function FactChip({
   label,
   word,
   name,
+  describedBy,
   onOpen
 }: {
   state: FactState
@@ -60,12 +61,21 @@ export function FactChip({
   label: ReactNode
   /** The visible state word for unconfirmed and rejected, such as "unconfirmed". Colour never carries it alone. */
   word?: string
-  /** The accessible name: the fact, its state and what pressing does. */
+  /** The accessible name: the fact and its state, kept short. */
   name: string
+  /** The id of the element that says what pressing does, read after the name. */
+  describedBy?: string
   onOpen: () => void
 }) {
   return (
-    <button type="button" className={`ui-chip ${state}`} data-state={state} aria-label={name} onClick={onOpen}>
+    <button
+      type="button"
+      className={`ui-chip ${state}`}
+      data-state={state}
+      aria-label={name}
+      aria-describedby={describedBy}
+      onClick={onOpen}
+    >
       {state === 'confirmed' && <Check size={12} aria-hidden />}
       <span className="ui-chip-label">{label}</span>
       {state !== 'confirmed' && word && <span className="ui-chip-word">· {word}</span>}

@@ -427,13 +427,19 @@ export const STOPPED = 'Stopped.'
 export const usingTool = (what: string) => `Looking at ${what}…`
 export const RULE_UNKNOWN = "It didn't pass the check against your facts."
 export const GENERAL = 'general'
-export const UNCONFIRMED = 'needs your OK'
+export const UNCONFIRMED = 'waiting for your OK'
 export const REJECTED = 'rejected'
 export const REMOVED = 'removed'
-export const factName = (label: string, state: string) => `Fact: ${label}. ${state}. Open it in Details.`
+/** A fact tag's spoken name, kept short (#461); what pressing it does is its description, CHIP_HELP. */
+export const factName = (label: string, state: string) => `Fact: ${label}. ${state}.`
+/** The description every fact tag points to, said after its name. */
+export const CHIP_HELP = 'Opens the fact in Details.'
+/** Said once, on the first reply with tags in a conversation (#461). */
+export const TAGS_EXPLAINED =
+  'The tags after a sentence are the facts from your profile it rests on. Press one to see the fact and where it came from.'
 export const STATE_WORDS = {
   confirmed: 'Confirmed',
-  unconfirmed: 'Needs your OK',
+  unconfirmed: 'Waiting for your OK',
   rejected: 'Rejected',
   removed: 'Removed'
 }
