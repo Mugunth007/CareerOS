@@ -62,7 +62,7 @@ describe('the Jobs table', () => {
     ])
     expect(
       within(table)
-        .getByRole('link', { name: /rests on facts that need your OK/ })
+        .getByRole('link', { name: /^Needs your OK: the read for .* rests on facts you haven't confirmed/ })
         .getAttribute('href')
     ).toBe('#/profile')
     expect(within(table).getByRole('link', { name: 'Acme · PM' }).getAttribute('href')).toBe('#/targets/t1')

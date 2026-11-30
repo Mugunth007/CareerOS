@@ -72,7 +72,7 @@ export const tierShort = (tier: Target['tier']) => TIER_HEADINGS[tier]
 export const NO_VERDICT = 'Not read yet'
 export const NEEDS_OK = 'Needs your OK'
 export const checkFacts = (title: string) =>
-  `The read for ${title} rests on facts that need your OK. Check them in Profile.`
+  `${NEEDS_OK}: the read for ${title} rests on facts you haven't confirmed. Check them in Profile.`
 export const REPLIED_YES = 'Yes'
 export const NOT_YET = 'Not yet'
 export const FOLLOW_UP_DUE = 'Due now'

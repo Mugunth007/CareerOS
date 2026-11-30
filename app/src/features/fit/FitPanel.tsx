@@ -64,7 +64,7 @@ function Supports({ req, item, records }: { req: Requirement; item: Item; record
       <Button
         variant="ghost"
         aria-expanded={open}
-        aria-label={whatSupports(req.text)}
+        aria-label={whatSupports(req.text, open)}
         onClick={() => setOpen((o) => !o)}
       >
         {open ? HIDE_SUPPORTS : SHOW_SUPPORTS}
