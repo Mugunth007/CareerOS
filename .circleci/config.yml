@@ -32,10 +32,6 @@ jobs:
     executor: node
     steps:
       - install
-      # Before building: the committed bundle must match the SHA-256 its build recorded.
-      - run:
-          name: Plugin checks (before build)
-          command: node plugin/check.mjs
       - unless:
           condition:
             or:
@@ -47,6 +43,10 @@ jobs:
                 command: |
                   git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
                   node app/scripts/check-generated.mjs origin/main
+      # Before building: the committed bundle must match the SHA-256 its build recorded.
+      - run:
+          name: Plugin checks (before build)
+          command: node plugin/check.mjs
       - run:
           name: Typecheck
           working_directory: app
