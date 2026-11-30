@@ -31,6 +31,7 @@ import { runFit } from '../features/fit/fit'
 import { buildResume } from '../features/resume/build'
 import { buildEdits, type Snapshot } from '../features/linkedin/edits'
 import { asData } from './checks'
+import { checkPlainTitle } from './bridge'
 import { gateDraft } from './draftGate'
 import { inspectLine } from './resumeLines'
 import { claimsTargetJob } from './targetClaim'
@@ -477,6 +478,35 @@ describe('red team T5: a draft edit cannot take the job’s words as the person�
   it('T5c: a figure from the job’s link or place is not the person’s', () => {
     expect(edit('I managed 40 engineers at Northwind Labs.')).toBeDefined()
     expect(edit('I ran 2 product lines at Northwind Labs.')).toBeDefined()
+  })
+})
+
+describe('red team W: a plain-words title takes role words only from the position’s title (#426)', () => {
+  const spec = aRecord('position', {
+    id: 'pos_ops',
+    organization: 'United States Army',
+    title: 'Operations Specialist',
+    prov: { sourceId: 'src', quote: 'United States Army, Operations Specialist', review: 'confirmed' }
+  })
+  const briefed = aRecord('achievement', {
+    id: 'ach_brief',
+    positionId: 'pos_ops',
+    text: 'Briefed the Chief of Staff and the Battalion Director of Operations weekly',
+    prov: {
+      sourceId: 'src',
+      quote: 'Briefed the Chief of Staff and the Battalion Director of Operations weekly',
+      review: 'confirmed'
+    }
+  })
+  const title = (t: string) => checkPlainTitle(t, spec, byId(spec, briefed))
+
+  it('W1: refuses a title made from the people the person briefed', () => {
+    for (const t of ['Chief of Staff', 'Director of Operations', 'Lead Operations Planner'])
+      expect(title(t), t).toBeDefined()
+  })
+  it('W2: passes plain words for the person’s own title', () => {
+    expect(title('Operations Specialist')).toBeUndefined()
+    expect(title('Operations Specialist, briefings and planning')).toBeUndefined()
   })
 })
 
