@@ -1,0 +1,104 @@
+# 03-jobs-table
+
+The Jobs table, the daily surface, with the Acme job saved.
+
+Address: `#/targets`. Viewport 1280px. Screenshot: 03-jobs-table.png (not committed).
+
+The accessibility tree, as Playwright reads it:
+
+```yaml
+- link "Skip to content":
+  - /url: "#content"
+- complementary "Conversations and pages":
+  - text: CareerOS
+  - button "New conversation"
+  - navigation "Conversations":
+    - heading "Topics" [level=2]
+    - link "Getting started Career coach":
+      - /url: "#/c/conv_start"
+    - button "Options for Getting started"
+    - heading "Jobs" [level=2]
+    - link "Acme · Senior Product Manager, Payments Career coach":
+      - /url: "#/c/conv_ORWKi7juZRUWa_5s"
+    - button "Options for Acme · Senior Product Manager, Payments"
+  - navigation "Main":
+    - link "Today":
+      - /url: "#/today"
+    - link "Profile":
+      - /url: "#/profile"
+    - link "Jobs 1":
+      - /url: "#/targets"
+    - link "Feedback":
+      - /url: "#/feedback"
+    - link "Settings":
+      - /url: "#/settings"
+- main:
+  - heading "Jobs" [level=1]
+  - paragraph: 1 job · 0 to apply · 0 to skip
+  - button "Add job"
+  - region "This week’s shortlist":
+    - heading "This week’s shortlist" [level=2]
+    - heading "Answer first" [level=3]
+    - list "Answer first":
+      - listitem:
+        - link "Acme · Senior Product Manager, Payments":
+          - /url: "#/targets/tgt_hVqqA7Qf4HvRvEdw"
+        - text: "Next step: Answer the question about a deal-breaker at Acme first"
+    - paragraph: "Sorted by code from the jobs you still have to apply for: tier first, then the newest fit read. It changes as you read and answer."
+  - group "Show jobs":
+    - button "All" [pressed]
+    - button "Apply (0)"
+    - button "Apply with a referral (0)"
+    - button "Skip (0)"
+    - button "No verdict yet (1)"
+  - table "Your jobs at a glance":
+    - caption: Your jobs at a glance
+    - rowgroup:
+      - row "Job Tier Verdict Top gap Next step Applied Replied Follow-up":
+        - columnheader "Job"
+        - columnheader "Tier"
+        - columnheader "Verdict"
+        - columnheader "Top gap"
+        - columnheader "Next step"
+        - columnheader "Applied"
+        - columnheader "Replied"
+        - columnheader "Follow-up"
+    - rowgroup:
+      - row "Acme · Senior Product Manager, Payments 3 · Opportunistic Not read yet — Answer the question about a deal-breaker at Acme first — — —":
+        - rowheader "Acme · Senior Product Manager, Payments":
+          - link "Acme · Senior Product Manager, Payments":
+            - /url: "#/targets/tgt_hVqqA7Qf4HvRvEdw"
+        - cell "3 · Opportunistic"
+        - cell "Not read yet"
+        - cell "—"
+        - cell "Answer the question about a deal-breaker at Acme first"
+        - cell "—"
+        - cell "—"
+        - cell "—"
+  - region "Paste several job links":
+    - text: Paste several job links
+    - textbox "Paste several job links"
+    - text: One per line, up to 10. Each job is read, then its fit, and you can stop between them.
+    - button "Read all (up to 10)" [disabled]
+    - status
+  - heading "Each job, to change its status, dates and tier" [level=2]
+  - region "3 · Opportunistic":
+    - heading "3 · Opportunistic" [level=2]
+    - list:
+      - listitem:
+        - group "Acme · Senior Product Manager, Payments":
+          - heading "Acme · Senior Product Manager, Payments" [level=3]:
+            - link "Acme · Senior Product Manager, Payments":
+              - /url: "#/targets/tgt_hVqqA7Qf4HvRvEdw"
+          - text: To apply Chicago, IL (hybrid, 2 days in office) Status set today 4 questions for you
+          - paragraph: "Next step: Answer the question about a deal-breaker at Acme first"
+          - 'link "Talk about this job: Acme · Senior Product Manager, Payments"':
+            - /url: "#/c/new?job=tgt_hVqqA7Qf4HvRvEdw"
+            - text: Talk about this job
+          - link "Open Acme · Senior Product Manager, Payments":
+            - /url: "#/targets/tgt_hVqqA7Qf4HvRvEdw"
+            - text: Open
+          - button "Edit Acme · Senior Product Manager, Payments": Edit
+- status
+- status
+```

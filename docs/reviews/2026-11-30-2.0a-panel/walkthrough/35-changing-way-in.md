@@ -1,0 +1,159 @@
+# 35-changing-way-in
+
+The changing route: the "who do you know?" draft, the way in.
+
+Address: `#/c/conv_CN8X6MMf0Q0Pc7DI`. Viewport 1280px. Screenshot: 35-changing-way-in.png (not committed).
+
+The accessibility tree, as Playwright reads it:
+
+```yaml
+- link "Skip to content":
+  - /url: "#content"
+- complementary "Conversations and pages":
+  - text: CareerOS
+  - button "New conversation"
+  - navigation "Conversations":
+    - heading "Topics" [level=2]
+    - link "Getting started Career coach":
+      - /url: "#/c/conv_start"
+    - button "Options for Getting started"
+    - heading "Jobs" [level=2]
+    - link "Acme · Senior Product Manager, Payments Career coach":
+      - /url: "#/c/conv_CN8X6MMf0Q0Pc7DI"
+    - button "Options for Acme · Senior Product Manager, Payments"
+  - navigation "Main":
+    - link "Today":
+      - /url: "#/today"
+    - link "Profile":
+      - /url: "#/profile"
+    - link "Jobs 1":
+      - /url: "#/targets"
+    - link "Feedback":
+      - /url: "#/feedback"
+    - link "Settings":
+      - /url: "#/settings"
+- main:
+  - heading "Acme · Senior Product Manager, Payments" [level=1]
+  - paragraph: Career coach
+  - button "Conversation options"
+  - switch "Show checks"
+  - text: Show checks
+  - log "Conversation":
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: This conversation is about this job. Its fit read, and anything else about it, stays here.
+      - group "Acme · Senior Product Manager, Payments":
+        - text: Job
+        - heading "Acme · Senior Product Manager, Payments" [level=3]
+        - paragraph: Chicago, IL (hybrid, 2 days in office) · $150,000 - $180,000 plus bonus
+        - list "Must-haves":
+          - listitem: Legally authorized to work in the United States without sponsorship Must-have
+          - listitem: 5 or more years in product management Must-have
+          - listitem: Experience shipping payments or billing software Must-have
+        - list "Nice to have":
+          - listitem: Comfort with SQL and dashboards Nice to have
+        - group: What does this mean?
+        - button "Read my fit"
+        - button "Open Acme · Senior Product Manager, Payments in Details": Open
+        - button "Remove Acme · Senior Product Manager, Payments": Remove
+      - paragraph: Claude read this, then code checked it
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Before your fit read, a question or two only you can answer.
+      - group "What Acme asks first":
+        - text: Questions for this job
+        - heading "What Acme asks first" [level=3]
+        - group "Will you need them to sponsor you?":
+          - paragraph: Will you need them to sponsor you?
+          - paragraph: "Doesn’t sponsor: “You must be legally authorized to work in the United States without sponsorship”"
+          - text: "You said: No."
+          - 'button "Change your answer: Will you need them to sponsor you?"': Change your answer
+        - group "Are you authorised to work in the US?":
+          - paragraph: Are you authorised to work in the US?
+          - paragraph: "Acme asks: Legally authorized to work in the United States without sponsorship"
+          - text: "You said: Yes."
+          - 'button "Change your answer: Are you authorised to work in the US?"': Change your answer
+        - 'group "Acme lists this: Chicago, IL (hybrid, 2 days in office)"':
+          - paragraph: "Acme lists this: Chicago, IL (hybrid, 2 days in office)"
+          - text: "You said: Yes."
+          - 'button "Change your answer: Acme lists this: Chicago, IL (hybrid, 2 days in office)"': Change your answer
+        - group "Acme pays $150,000 - $180,000 plus bonus":
+          - paragraph: Acme pays $150,000 - $180,000 plus bonus
+          - text: "You said: Yes."
+          - 'button "Change your answer: Acme pays $150,000 - $180,000 plus bonus"': Change your answer
+        - paragraph: Your answer carries over to other jobs that ask the same, and never goes on your resume.
+        - paragraph: Yes, with adjustments, counts as yes for this job only. You don’t need to say what they are.
+        - group: What does this mean?
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - group "Acme · Senior Product Manager, Payments":
+        - text: Fit read
+        - heading "Acme · Senior Product Manager, Payments" [level=3]
+        - region "Deal-breakers, checked first":
+          - heading "Deal-breakers, checked first" [level=4]
+          - list "Deal-breakers, checked first":
+            - listitem: Work authorisation Legally authorized to work in the United States without sponsorship · you said yes Met
+            - listitem: Location and office days Chicago, IL (hybrid, 2 days in office) · you said yes Met
+            - listitem: Pay $150,000 - $180,000 plus bonus · you said yes Met
+        - region "Sponsorship":
+          - heading "Sponsorship" [level=4]
+          - list "Sponsorship":
+            - listitem: Doesn’t sponsor You must be legally authorized to work in the United States without sponsorship You said you won’t need sponsorship.
+        - paragraph: Apply, with a referral
+        - paragraph:
+          - text: You have the product background, but nothing shows payments software, so a person inside Acme would help.
+          - 'button "Fact: Senior Product Manager, Monetization at Northwind Labs. Needs your OK. Open it in Details."': Northwind Labs · Senior Product Manager… · needs your OK
+          - 'button "Fact: Product Manager, Growth at Northwind Labs. Needs your OK. Open it in Details."': Northwind Labs · Product Manager, Growth · needs your OK
+          - 'button "Fact: Product Manager, Dashboards at Acme Analytics. Needs your OK. Open it in Details."': Acme Analytics · Product Manager, Dashb… · needs your OK
+        - paragraph: "Next step: Ask who you know at Acme for a referral"
+        - button "Draft a “who do you know?” note"
+        - group: What does this mean?
+        - button "Open the fit read for Acme · Senior Product Manager, Payments in Details": Open
+        - button "Tailor a resume for Acme · Senior Product Manager, Payments": Tailor a resume
+      - paragraph:
+        - text: The read rests most on your role as Senior Product Manager, Monetization at Northwind Labs.
+        - 'button "Fact: Senior Product Manager, Monetization at Northwind Labs. Needs your OK. Open it in Details."': Northwind Labs · Senior Product Manager… · needs your OK
+        - text: "The nearest you have to one of their asks: Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts."
+        - 'button "Fact: Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts.. Needs your OK. Open it in Details."': Led the migration to usage-based pricin… · needs your OK
+        - text: Some facts this read rests on aren’t confirmed yet. Confirming them makes it firmer.
+      - button "Checked against 2 of your facts, 2 need your OK"
+      - paragraph: Claude read this, then code checked it
+    - text: Draft a “who do you know?” note
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Here is a short note that asks a few people you know for a name, and nothing more.
+      - group "A note to a few people you know":
+        - text: Draft message · “who do you know?”
+        - heading "A note to a few people you know" [level=3]
+        - paragraph: Hi first name,
+        - paragraph: I’m looking at a Senior Product Manager, Payments role at Acme. Do you know anyone who works there?
+        - paragraph: A name is all I’m after, and no worries if nobody comes to mind.
+        - paragraph: Thanks, your name
+        - list "Checks on this draft":
+          - listitem: Names the company and the kind of role
+          - listitem: Asks only for a name
+          - listitem: Uses no facts about your work, so there’s nothing to confirm
+          - listitem: No filler phrases
+        - group: What does this mean?
+        - button "Copy"
+        - button "Edit"
+      - paragraph: Send it to people one at a time rather than as a group message. A direct ask gets more answers. If someone gives you a name, tell me who in your own words. If nobody does, an informational chat is next.
+      - group "If someone gives you a name, tell me who in your own words. If nobody does, an informational chat is next.":
+        - button "Someone gave me a name"
+        - button "Nobody yet"
+      - paragraph: Written by CareerOS from your facts
+  - text: Message
+  - textbox "Message":
+    - /placeholder: Paste a job, or pick one of the steps above
+  - button "Attach a file"
+  - text: Enter to send · Shift+Enter for a new line
+  - button "Send"
+  - button "Resume file"
+- status
+- status
+```

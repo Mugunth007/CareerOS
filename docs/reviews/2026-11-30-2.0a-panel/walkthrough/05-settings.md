@@ -1,0 +1,158 @@
+# 05-settings
+
+Settings: backup, restore, delete everything, preferences.
+
+Address: `#/settings`. Viewport 1280px. Screenshot: 05-settings.png (not committed).
+
+The accessibility tree, as Playwright reads it:
+
+```yaml
+- link "Skip to content":
+  - /url: "#content"
+- complementary "Conversations and pages":
+  - text: CareerOS
+  - button "New conversation"
+  - navigation "Conversations":
+    - heading "Topics" [level=2]
+    - link "Getting started Career coach":
+      - /url: "#/c/conv_start"
+    - button "Options for Getting started"
+    - heading "Jobs" [level=2]
+    - link "Acme · Senior Product Manager, Payments Career coach":
+      - /url: "#/c/conv_ORWKi7juZRUWa_5s"
+    - button "Options for Acme · Senior Product Manager, Payments"
+  - navigation "Main":
+    - link "Today":
+      - /url: "#/today"
+    - link "Profile":
+      - /url: "#/profile"
+    - link "Jobs 1":
+      - /url: "#/targets"
+    - link "Feedback":
+      - /url: "#/feedback"
+    - link "Settings":
+      - /url: "#/settings"
+- main:
+  - heading "Settings" [level=1]
+  - paragraph: How CareerOS looks, your conversations, where to find support, and your data.
+  - region "Appearance":
+    - group "Appearance":
+      - heading "Appearance" [level=2]
+      - paragraph: Theme
+      - group "Theme":
+        - button "System" [pressed]
+        - button "Light"
+        - button "Dark"
+      - paragraph: System follows the light or dark setting of your device.
+      - switch "Show checks In a conversation, each sentence shows the facts it rests on. The same switch is in every conversation."
+      - text: Show checks In a conversation, each sentence shows the facts it rests on. The same switch is in every conversation.
+  - region "Typing and listening":
+    - group "Typing and listening":
+      - heading "Typing and listening" [level=2]
+      - paragraph: Send a message with
+      - group "Send a message with":
+        - button "Enter" [pressed]
+        - button "Ctrl+Enter"
+      - paragraph: With Ctrl+Enter (Cmd+Enter on a Mac), Enter starts a new line instead.
+      - paragraph: With a screen reader, hear a reply
+      - group "With a screen reader, hear a reply":
+        - button "When it is complete" [pressed]
+        - button "As it arrives"
+      - paragraph: Replies arrive whole for now, so both work the same until replies are written as they arrive.
+      - button "Show keyboard shortcuts"
+  - region "Conversations":
+    - group "Conversations":
+      - heading "Conversations" [level=2]
+      - paragraph: You have 2 conversations.
+      - heading "What a delete keeps" [level=3]
+      - paragraph: "Deleting a message, a conversation or all your conversations removes only the messages. These stay:"
+      - list "What a delete keeps":
+        - listitem: Facts
+        - listitem: Jobs
+        - listitem: Fit reads
+        - listitem: Resumes
+        - listitem: Plans
+        - listitem: Drafts
+        - listitem: Contacts
+        - listitem: Credentials
+        - listitem: Other spellings
+        - listitem: Career breaks
+      - paragraph: Delete everything, further down, removes all of them, your conversations too.
+      - button "Delete all conversations"
+  - region "Where you’re searching":
+    - group "Where you’re searching":
+      - heading "Where you’re searching" [level=2]
+      - text: Country
+      - combobox "Country":
+        - option "Not answered yet"
+        - option "United States" [selected]
+        - option "United Kingdom"
+        - option "Canada"
+        - option "India"
+        - option "Australia"
+        - option "Somewhere else"
+      - paragraph: It sets what CareerOS says about work permits, pay, notice periods and support lines. Change it here any time.
+  - region "Support":
+    - group "Support":
+      - heading "Support" [level=2]
+      - paragraph: You can talk to someone now
+      - list:
+        - listitem: In danger right now? Call your local emergency number.
+        - listitem: "US and Canada: call or text 988, at any hour."
+        - listitem: "UK and Ireland: call Samaritans on 116 123, free, at any hour."
+        - listitem: "Australia: call Lifeline on 13 11 14, at any hour."
+        - listitem: "India: call Tele-MANAS on 14416, free, at any hour."
+        - listitem: "Everywhere else: findahelpline.com lists free, confidential lines by country."
+      - paragraph: CareerOS notices words of crisis or distress only in English. The lines are here whenever you need them.
+  - region "Your data":
+    - group "Your data":
+      - heading "Your data" [level=2]
+      - paragraph: A backup is one file with everything you have added. Keep it somewhere safe.
+      - button "Export backup"
+      - button "Restore backup"
+      - button "Backup file"
+  - region "Delete everything":
+    - group "Delete everything":
+      - heading "Delete everything" [level=2]
+      - paragraph: "This removes your resume facts, jobs, fit reads, resumes, answers, conversations, plans, drafts, contacts and career breaks from here, and checks that nothing is left. Backups and resumes you downloaded are files on your device, which it does not touch: delete those yourself. Export a backup first if you might want them back. Keep this window open until it finishes."
+      - text: Type DELETE to confirm
+      - textbox "Type DELETE to confirm"
+      - button "Delete everything" [disabled]
+  - region "About the coaches":
+    - group "About the coaches":
+      - heading "About the coaches" [level=2]
+      - paragraph: The coaches are Claude, following CareerOS's instructions in roles such as Career coach and Skill coach. They aren't people.
+  - region "App":
+    - group "App":
+      - heading "App" [level=2]
+      - paragraph: Installing as an app works in the Claude desktop app.
+      - paragraph: Version 0.1.4
+  - region "Diagnostics":
+    - group "Diagnostics":
+      - heading "Diagnostics" [level=2]
+      - paragraph: "A log of CareerOS's calls to Claude, kept in your account: when, which task, how big, how long and how each ended. Nothing you or Claude wrote is in it."
+      - paragraph: CareerOS asked Claude 2 times in the last 7 days.
+      - paragraph: Sent the most this week
+      - list:
+        - listitem: "readResume: 3.8 KB"
+        - listitem: "readPosting: 3.3 KB"
+      - button "Copy diagnostics"
+      - button "Clear diagnostics"
+  - region "Privacy":
+    - group "Privacy":
+      - heading "Privacy" [level=2]
+      - paragraph: Your data is kept in your own Claude account. When you ask CareerOS to read or write something, the text that task needs is sent to Claude, under Claude's own privacy terms.
+      - paragraph: "These are never sent to Claude:"
+      - list "These are never sent to Claude:":
+        - listitem: Your answers to deal-breaker and must-have questions
+        - listitem: Your notice period
+        - listitem: "Your contacts: their names, companies, roles and private notes"
+        - listitem: The reason for a career break
+        - listitem: A message where you write words of crisis
+      - link "What CareerOS can do":
+        - /url: "#/permissions"
+      - link "See a sample":
+        - /url: "#/sample"
+- status
+- status
+```
