@@ -333,14 +333,14 @@ export function FitPanel({
                 asked={(fit.asks?.includes(r.id) ?? false) && !askedAbove.has(r.id)}
                 answered={
                   r.tier === 'gate' && !askedAbove.has(r.id) && (item(r.id)?.recordIds.length ?? 0) === 0
-                    ? answerFor(r, answers, target.id)
+                    ? answerFor(r, answers, target.id, where?.searching)
                     : undefined
                 }
                 busy={busy}
                 where={where}
                 onAnswer={(a) => onAnswer(r.id, a)}
                 onNotice={onNotice}
-                onForget={() => onForget(answerKey(r))}
+                onForget={() => onForget(answerKey(r, where?.searching))}
               />
             ))}
           </ul>

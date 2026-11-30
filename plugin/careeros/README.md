@@ -2,7 +2,9 @@
 
 A job search tool that won't lie for you.
 
-CareerOS is a private app for managing a job search, made for people in a career transition. It helps you build your profile, judge which jobs really fit, tailor a resume to a job, and keep track of your applications.
+CareerOS is a private app for managing a job search, made for people in a career transition. It helps you build your profile, judge which jobs really fit, tailor a resume to a job, and keep track of your applications. You start in a conversation with the Career coach.
+
+CareerOS gives AI guidance from Claude. It is not a certified coach, therapist or lawyer.
 
 ## What you need
 
@@ -31,7 +33,7 @@ CareerOS declares these permissions (Claude calls them capabilities). Each one i
 | Permission | Declared as | What uses it | If you say no |
 |---|---|---|---|
 | Claude | `sample` | Reading your resume, a job posting, a link or your LinkedIn profile into facts you check; the fit read for a job; writing tailored resume lines and LinkedIn edits. Only the text for that task is sent, when you ask for it. It uses your Claude account's usage. | Claude reads and writes nothing. You can still add facts and jobs by hand and see the sample, but there is no fit read and no tailored resume. |
-| Storage | `db` | Keeping your profile, jobs, fit reads, resumes, notes and answers in your own Claude account, so they are there next time. | CareerOS can't open, because it has nowhere to keep your data. |
+| Storage | `db` | Keeping your profile, jobs, fit reads, resumes, conversations, plans, drafts, contacts, career breaks and answers in your own Claude account, so they are there next time. | CareerOS can't open, because it has nowhere to keep your data. |
 | Your account id | `user` | Keeping your data under your own account, apart from anyone else. CareerOS uses only the id. | CareerOS can't open, because it can't tell which data is yours. |
 | Install as an app | `desktop` | "Install as an app" in Settings, which opens CareerOS in its own window of the Claude desktop app. | CareerOS stays a page in Claude. Everything else works the same. |
 | Downloads | `downloads` | Saving a resume as a Word or PDF file, and saving a backup file, to your device. | Files don't save. Your resumes and data stay in CareerOS, where you can still read them. |

@@ -515,3 +515,10 @@ export const NEVER_SENT = [
   'The reason for a career break',
   'A message where you write words of crisis'
 ] as const
+
+/**
+ * Who writes the coaches' words in 2.0a (#429): one sentence for the chat's info panel and Settings, matching
+ * PRIVACY.md ("Conversations"). Rewrite it, and PRIVACY.md, before the coaches' replies come from Claude.
+ */
+export const COACH_WORDS =
+  "words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it."

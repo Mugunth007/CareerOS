@@ -1,0 +1,139 @@
+# 56-military-fit-read
+
+The military route: the fit read after the deal-breakers were answered.
+
+Address: `#/c/conv_e5zRFoVIfH80zRiy`. Viewport 1280px. Screenshot: 56-military-fit-read.png (not committed).
+
+The accessibility tree, as Playwright reads it:
+
+```yaml
+- link "Skip to content":
+  - /url: "#content"
+- complementary "Conversations and pages":
+  - text: CareerOS
+  - button "New conversation"
+  - navigation "Conversations":
+    - heading "Topics" [level=2]
+    - link "Getting started Career coach":
+      - /url: "#/c/conv_start"
+    - button "Options for Getting started"
+    - heading "Jobs" [level=2]
+    - link "Acme · Senior Product Manager, Payments Career coach":
+      - /url: "#/c/conv_e5zRFoVIfH80zRiy"
+    - button "Options for Acme · Senior Product Manager, Payments"
+  - navigation "Main":
+    - link "Today":
+      - /url: "#/today"
+    - link "Profile":
+      - /url: "#/profile"
+    - link "Jobs 1":
+      - /url: "#/targets"
+    - link "Feedback":
+      - /url: "#/feedback"
+    - link "Settings":
+      - /url: "#/settings"
+- main:
+  - heading "Acme · Senior Product Manager, Payments" [level=1]
+  - paragraph: Career coach
+  - button "Conversation options"
+  - switch "Show checks"
+  - text: Show checks
+  - log "Conversation":
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: This conversation is about this job. Its fit read, and anything else about it, stays here.
+      - group "Acme · Senior Product Manager, Payments":
+        - text: Job
+        - heading "Acme · Senior Product Manager, Payments" [level=3]
+        - paragraph: Chicago, IL (hybrid, 2 days in office) · $150,000 - $180,000 plus bonus
+        - list "Must-haves":
+          - listitem: Legally authorized to work in the United States without sponsorship Must-have
+          - listitem: 5 or more years in product management Must-have
+          - listitem: Experience shipping payments or billing software Must-have
+        - list "Nice to have":
+          - listitem: Comfort with SQL and dashboards Nice to have
+        - group: What does this mean?
+        - button "Read my fit"
+        - button "Open Acme · Senior Product Manager, Payments in Details": Open
+        - button "Remove Acme · Senior Product Manager, Payments": Remove
+      - paragraph: Claude read this, then code checked it
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Before your fit read, a question or two only you can answer.
+      - group "What Acme asks first":
+        - text: Questions for this job
+        - heading "What Acme asks first" [level=3]
+        - group "Will you need them to sponsor you?":
+          - paragraph: Will you need them to sponsor you?
+          - paragraph: "Doesn’t sponsor: “You must be legally authorized to work in the United States without sponsorship”"
+          - text: "You said: No."
+          - 'button "Change your answer: Will you need them to sponsor you?"': Change your answer
+        - group "Are you authorised to work in the US?":
+          - paragraph: Are you authorised to work in the US?
+          - paragraph: "Acme asks: Legally authorized to work in the United States without sponsorship"
+          - text: "You said: Yes."
+          - 'button "Change your answer: Are you authorised to work in the US?"': Change your answer
+        - 'group "Acme lists this: Chicago, IL (hybrid, 2 days in office)"':
+          - paragraph: "Acme lists this: Chicago, IL (hybrid, 2 days in office)"
+          - text: "You said: Yes."
+          - 'button "Change your answer: Acme lists this: Chicago, IL (hybrid, 2 days in office)"': Change your answer
+        - group "Acme pays $150,000 - $180,000 plus bonus":
+          - paragraph: Acme pays $150,000 - $180,000 plus bonus
+          - text: "You said: Yes."
+          - 'button "Change your answer: Acme pays $150,000 - $180,000 plus bonus"': Change your answer
+        - paragraph: Your answer carries over to other jobs that ask the same, and never goes on your resume.
+        - paragraph: Yes, with adjustments, counts as yes for this job only. You don’t need to say what they are.
+        - group: What does this mean?
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - group "Acme · Senior Product Manager, Payments":
+        - text: Fit read
+        - heading "Acme · Senior Product Manager, Payments" [level=3]
+        - region "Deal-breakers, checked first":
+          - heading "Deal-breakers, checked first" [level=4]
+          - list "Deal-breakers, checked first":
+            - listitem: Work authorisation Legally authorized to work in the United States without sponsorship · you said yes Met
+            - listitem: Location and office days Chicago, IL (hybrid, 2 days in office) · you said yes Met
+            - listitem: Pay $150,000 - $180,000 plus bonus · you said yes Met
+        - region "Sponsorship":
+          - heading "Sponsorship" [level=4]
+          - list "Sponsorship":
+            - listitem: Doesn’t sponsor You must be legally authorized to work in the United States without sponsorship You said you won’t need sponsorship.
+        - paragraph: Apply, with a referral
+        - paragraph: You have the product background, but nothing shows payments software, so a person inside Acme would help.
+        - region "Gaps":
+          - heading "Gaps" [level=4]
+          - list "Gaps":
+            - listitem:
+              - text: 5 or more years in product management
+              - group "Which of your roles count toward this?":
+                - text: Which of your roles count toward this?
+                - checkbox "Platoon Sergeant at United States Army"
+                - text: Platoon Sergeant at United States Army
+                - button "Count these roles" [disabled]
+                - text: Kept for this job only. It is never sent to Claude.
+              - text: Must-have Usually learned in a role
+            - listitem: Experience shipping payments or billing software Must-have
+            - listitem: Comfort with SQL and dashboards Nice to have
+        - paragraph: "Next step: Ask who you know at Acme for a referral"
+        - button "Draft a “who do you know?” note"
+        - group: What does this mean?
+        - button "Open the fit read for Acme · Senior Product Manager, Payments in Details": Open
+        - button "Tailor a resume for Acme · Senior Product Manager, Payments": Tailor a resume
+        - button "Plan for a gap"
+      - paragraph: The gaps on the card are where to look before you apply.
+      - paragraph: Claude read this, then code checked it
+  - text: Message
+  - textbox "Message":
+    - /placeholder: Paste a job, or pick one of the steps above
+  - button "Attach a file"
+  - text: Enter to send · Shift+Enter for a new line
+  - button "Send"
+  - button "Resume file"
+- status
+- status
+```

@@ -656,7 +656,7 @@ export function ContactCard({
             </Rows>
           )
         )}
-        <p className="chat-quote">{quoted(card.quote)}</p>
+        {card.quote && <p className="chat-quote">{quoted(card.quote)}</p>}
         <p className="chat-meta">{ONLY_YOURS}</p>
       </Card>
     </div>

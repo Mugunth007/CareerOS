@@ -1,0 +1,289 @@
+# 22-working-facts
+
+Still working and looking: after adding the resume: Facts found and the route's next steps.
+
+Address: `#/c/conv_start`. Viewport 1280px. Screenshot: 22-working-facts.png (not committed).
+
+The accessibility tree, as Playwright reads it:
+
+```yaml
+- link "Skip to content":
+  - /url: "#content"
+- complementary "Conversations and pages":
+  - text: CareerOS
+  - button "New conversation"
+  - navigation "Conversations":
+    - heading "Topics" [level=2]
+    - link "Getting started Career coach":
+      - /url: "#/c/conv_start"
+    - button "Options for Getting started"
+  - navigation "Main":
+    - link "Today":
+      - /url: "#/today"
+    - link "Profile":
+      - /url: "#/profile"
+    - link "Jobs":
+      - /url: "#/targets"
+    - link "Feedback":
+      - /url: "#/feedback"
+    - link "Settings":
+      - /url: "#/settings"
+- main:
+  - heading "Getting started" [level=1]
+  - paragraph: Career coach
+  - button "Conversation options"
+  - switch "Show checks"
+  - text: Show checks
+  - log "Conversation":
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: I’m the Career coach. Unlike a general chat, CareerOS shows where each fact came from, checks what it says against them, says plainly when to skip, and keeps your jobs and plans in one place. What you choose here stays in your Claude account. Before anything else, how are things right now?
+      - group "Before anything else, how are things right now?":
+        - button "Laid off or made redundant" [disabled]
+        - button "Still working and looking" [disabled] [pressed]
+        - button "Changing fields" [disabled]
+        - button "Coming back after a break" [disabled]
+        - button "Leaving the military" [disabled]
+        - button "New graduate, or new to the country" [disabled]
+        - button "Something else" [disabled]
+        - button "It’s been hard" [disabled]
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Searching while you work takes care. Nothing here ever contacts your employer. Where are you searching? I ask once. It sets what I say about work permits, pay and support.
+      - group "Where are you searching? I ask once. It sets what I say about work permits, pay and support.":
+        - button "United States" [disabled] [pressed]
+        - button "United Kingdom" [disabled]
+        - button "Canada" [disabled]
+        - button "India" [disabled]
+        - button "Australia" [disabled]
+        - button "Somewhere else" [disabled]
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: For now I can read only postings in English.
+      - paragraph: Leave out patient details, ID numbers and anything you’d not share with an employer. When you are ready, I can read your resume and add what I find to your profile, for you to confirm.
+      - group "When you are ready, I can read your resume and add what I find to your profile, for you to confirm.":
+        - button "Add my resume" [disabled] [pressed]
+        - button "See a sample first" [disabled]
+        - button "Just ask a question" [disabled]
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself.
+      - paragraph: Written by CareerOS from your facts
+    - text: resume.pdf 4 KB
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Added 19 facts from resume.pdf. Look at each one and confirm it. Confirm them now or later. Until you do, a fit read can still use them, and marks them as needing your OK.
+      - group "19 facts, 19 waiting for you":
+        - text: Facts found from resume.pdf
+        - heading "19 facts, 19 waiting for you" [level=3]
+        - region "Senior Product Manager, Monetization · Northwind Labs":
+          - heading "Senior Product Manager, Monetization · Northwind Labs · 3" [level=4]
+          - 'button "Confirm group: Senior Product Manager, Monetization · Northwind Labs"': Confirm group
+          - list "Senior Product Manager, Monetization · Northwind Labs":
+            - listitem:
+              - text: Senior Product Manager, Monetization at Northwind Labs “Northwind Labs, Austin, TX Senior Product Manager, Monetization | January 2025 - present” Needs your OK
+              - button "Confirm Senior Product Manager, Monetization at Northwind Labs": Confirm
+              - button "Edit Senior Product Manager, Monetization at Northwind Labs in Details": Edit
+              - button "Other spellings for Senior Product Manager, Monetization at Northwind Labs": Other spellings
+              - button "Reject Senior Product Manager, Monetization at Northwind Labs": Reject
+            - listitem:
+              - text: Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers. “Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers.” Needs your OK
+              - button "Confirm Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers.": Confirm
+              - button "Edit Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers. in Details": Edit
+              - button "Reject Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers.": Reject
+            - listitem:
+              - text: "Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts. “Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts.” Needs your OK"
+              - 'button "Confirm Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts."': Confirm
+              - 'button "Edit Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts. in Details"': Edit
+              - 'button "Reject Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts."': Reject
+        - region "Product Manager, Growth · Northwind Labs":
+          - heading "Product Manager, Growth · Northwind Labs · 2" [level=4]
+          - 'button "Confirm group: Product Manager, Growth · Northwind Labs"': Confirm group
+          - list "Product Manager, Growth · Northwind Labs":
+            - listitem:
+              - text: "Product Manager, Growth at Northwind Labs “Northwind Labs, Austin, TX Senior Product Manager, Monetization | January 2025 - present - Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers. - Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts. - Migrated 4,100 accounts in three waves, working with finance and sales; ran a pricing workshop with the São Paulo sales team. - Lead a squad of six engineers, a designer and an analyst; own a $400,000 budget. - Started the associate PM mentoring programme; both mentees shipped their first independent launch within six months. Product Manager, Growth | March 2023 - December 2024” Needs your OK"
+              - button "Confirm Product Manager, Growth at Northwind Labs": Confirm
+              - button "Edit Product Manager, Growth at Northwind Labs in Details": Edit
+              - button "Other spellings for Product Manager, Growth at Northwind Labs": Other spellings
+              - button "Reject Product Manager, Growth at Northwind Labs": Reject
+            - listitem:
+              - text: Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign. “Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign.” Needs your OK
+              - button "Confirm Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign.": Confirm
+              - button "Edit Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign. in Details": Edit
+              - button "Reject Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign.": Reject
+        - region "Product Manager, Dashboards · Acme Analytics":
+          - heading "Product Manager, Dashboards · Acme Analytics · 2" [level=4]
+          - 'button "Confirm group: Product Manager, Dashboards · Acme Analytics"': Confirm group
+          - list "Product Manager, Dashboards · Acme Analytics":
+            - listitem:
+              - text: Product Manager, Dashboards at Acme Analytics “Acme Analytics, Denver, CO Product Manager, Dashboards | January 2022 - February 2023” Needs your OK
+              - button "Confirm Product Manager, Dashboards at Acme Analytics": Confirm
+              - button "Edit Product Manager, Dashboards at Acme Analytics in Details": Edit
+              - button "Other spellings for Product Manager, Dashboards at Acme Analytics": Other spellings
+              - button "Reject Product Manager, Dashboards at Acme Analytics": Reject
+            - listitem:
+              - text: Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch. “Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.” Needs your OK
+              - button "Confirm Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.": Confirm
+              - button "Edit Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch. in Details": Edit
+              - button "Reject Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.": Reject
+        - region "Associate Product Manager · Acme Analytics":
+          - heading "Associate Product Manager · Acme Analytics · 1" [level=4]
+          - 'button "Confirm group: Associate Product Manager · Acme Analytics"': Confirm group
+          - list "Associate Product Manager · Acme Analytics":
+            - listitem:
+              - text: Associate Product Manager at Acme Analytics “Acme Analytics, Denver, CO Product Manager, Dashboards | January 2022 - February 2023 - Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch. Associate Product Manager | June 2020 - December 2021” Needs your OK
+              - button "Confirm Associate Product Manager at Acme Analytics": Confirm
+              - button "Edit Associate Product Manager at Acme Analytics in Details": Edit
+              - button "Other spellings for Associate Product Manager at Acme Analytics": Other spellings
+              - button "Reject Associate Product Manager at Acme Analytics": Reject
+        - region "Business Analyst · Brightpath Consulting":
+          - heading "Business Analyst · Brightpath Consulting · 1" [level=4]
+          - 'button "Confirm group: Business Analyst · Brightpath Consulting"': Confirm group
+          - list "Business Analyst · Brightpath Consulting":
+            - listitem:
+              - text: Business Analyst at Brightpath Consulting “Brightpath Consulting Business Analyst | July 2018 - May 2020” Needs your OK
+              - button "Confirm Business Analyst at Brightpath Consulting": Confirm
+              - button "Edit Business Analyst at Brightpath Consulting in Details": Edit
+              - button "Other spellings for Business Analyst at Brightpath Consulting": Other spellings
+              - button "Reject Business Analyst at Brightpath Consulting": Reject
+        - region "Licences, certifications and clearances":
+          - heading "Licences, certifications and clearances · 1" [level=4]
+          - 'button "Confirm group: Licences, certifications and clearances"': Confirm group
+          - list "Licences, certifications and clearances":
+            - listitem:
+              - text: Certified Product Owner “Certified Product Owner, Product Practice Council, 2025” Needs your OK
+              - button "Confirm Certified Product Owner": Confirm
+              - button "Edit Certified Product Owner in Details": Edit
+              - button "Other spellings for Certified Product Owner": Other spellings
+              - button "Reject Certified Product Owner": Reject
+        - region "More from resume.pdf":
+          - heading "More from resume.pdf · 9" [level=4]
+          - 'button "Confirm group: More from resume.pdf"': Confirm group
+          - list "More from resume.pdf":
+            - listitem:
+              - text: Pricing and packaging “Pricing and packaging” Needs your OK
+              - button "Confirm Pricing and packaging": Confirm
+              - button "Edit Pricing and packaging in Details": Edit
+              - button "Reject Pricing and packaging": Reject
+            - listitem:
+              - text: Experimentation “Experimentation” Needs your OK
+              - button "Confirm Experimentation": Confirm
+              - button "Edit Experimentation in Details": Edit
+              - button "Reject Experimentation": Reject
+            - listitem:
+              - text: SQL “SQL” Needs your OK
+              - button "Confirm SQL": Confirm
+              - button "Edit SQL in Details": Edit
+              - button "Reject SQL": Reject
+            - listitem:
+              - text: Product strategy “Product strategy” Needs your OK
+              - button "Confirm Product strategy": Confirm
+              - button "Edit Product strategy in Details": Edit
+              - button "Reject Product strategy": Reject
+            - listitem:
+              - text: Roadmapping “Roadmapping” Needs your OK
+              - button "Confirm Roadmapping": Confirm
+              - button "Edit Roadmapping in Details": Edit
+              - button "Reject Roadmapping": Reject
+            - listitem:
+              - text: Coaching “Coaching” Needs your OK
+              - button "Confirm Coaching": Confirm
+              - button "Edit Coaching in Details": Edit
+              - button "Reject Coaching": Reject
+            - listitem:
+              - text: Master of Business Administration, Lakeshore University “Master of Business Administration, Lakeshore University, 2023” Needs your OK
+              - button "Confirm Master of Business Administration, Lakeshore University": Confirm
+              - button "Edit Master of Business Administration, Lakeshore University in Details": Edit
+              - button "Other spellings for Master of Business Administration, Lakeshore University": Other spellings
+              - button "Reject Master of Business Administration, Lakeshore University": Reject
+            - listitem:
+              - text: Jordan Rivera “Jordan Rivera Austin, TX | jordan.rivera@example.com | +1 512 555 0147” Needs your OK
+              - button "Confirm Jordan Rivera": Confirm
+              - button "Edit Jordan Rivera in Details": Edit
+              - button "Reject Jordan Rivera": Reject
+            - listitem:
+              - text: BSc, Lakeshore University “BSc Economics, Lakeshore University, 2018” Needs your OK
+              - button "Confirm BSc, Lakeshore University": Confirm
+              - button "Edit BSc, Lakeshore University in Details": Edit
+              - button "Other spellings for BSc, Lakeshore University": Other spellings
+              - button "Reject BSc, Lakeshore University": Reject
+        - group: What does this mean?
+      - paragraph: Claude read this, then code checked it
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Here are some role titles to aim for, from your facts. Pick one, change it, or skip this.
+      - group "Roles your facts point to":
+        - text: Roles that fit
+        - heading "Roles your facts point to" [level=3]
+        - list:
+          - listitem:
+            - text: Senior Product Manager, Monetization
+            - button "Aim for Senior Product Manager, Monetization": Aim for this
+            - button "Edit the title Senior Product Manager, Monetization": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Senior Product Manager, Monetization at Northwind Labs. Needs your OK. Open it in Details."': Northwind Labs · Senior Product Manager… · needs your OK
+          - listitem:
+            - text: Product Manager, Growth
+            - button "Aim for Product Manager, Growth": Aim for this
+            - button "Edit the title Product Manager, Growth": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Product Manager, Growth at Northwind Labs. Needs your OK. Open it in Details."': Northwind Labs · Product Manager, Growth · needs your OK
+          - listitem:
+            - text: Product Manager, Dashboards
+            - button "Aim for Product Manager, Dashboards": Aim for this
+            - button "Edit the title Product Manager, Dashboards": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Product Manager, Dashboards at Acme Analytics. Needs your OK. Open it in Details."': Acme Analytics · Product Manager, Dashb… · needs your OK
+          - listitem:
+            - text: Associate Product Manager
+            - button "Aim for Associate Product Manager": Aim for this
+            - button "Edit the title Associate Product Manager": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Associate Product Manager at Acme Analytics. Needs your OK. Open it in Details."': Acme Analytics · Associate Product Mana… · needs your OK
+        - paragraph: These are titles from your own roles, most recent first. They are suggestions, not a judgment of you.
+        - group: What does this mean?
+        - button "Dismiss these suggestions": Dismiss
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Two questions you can answer now, later or not at all. A fit read uses your answers.
+      - group "What you want next":
+        - text: Questions for you
+        - heading "What you want next" [level=3]
+        - text: What kind of role do you want next?
+        - textbox "What kind of role do you want next?"
+        - text: Anything you won't accept? (pay, location, hours)
+        - textbox "Anything you won't accept? (pay, location, hours)"
+        - text: You don't need to say why.
+        - button "Save answers" [disabled]
+        - button "Not now"
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Got a job you're looking at? Paste the link or the text.
+      - paragraph: Written by CareerOS from your facts
+  - text: Message
+  - textbox "Message":
+    - /placeholder: Paste a job, or pick one of the steps above
+  - button "Attach a file"
+  - text: Enter to send · Shift+Enter for a new line
+  - button "Send"
+  - button "Resume file"
+- status
+- status
+```

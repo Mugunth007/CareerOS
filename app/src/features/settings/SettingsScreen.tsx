@@ -27,7 +27,7 @@ import {
   ABOUT_COACHES,
   APPEARANCE,
   APP,
-  COACHES_ARE_CLAUDE,
+  COACHES_NOT_PEOPLE,
   CONVERSATIONS,
   CONVERSATIONS_KEEP,
   CONVERSATIONS_NOT_DELETED,
@@ -649,7 +649,7 @@ export function SettingsScreen({
       </Section>
 
       <Section title={ABOUT_COACHES}>
-        <p>{COACHES_ARE_CLAUDE}</p>
+        <p>{COACHES_NOT_PEOPLE}</p>
       </Section>
 
       <Section title={APP}>

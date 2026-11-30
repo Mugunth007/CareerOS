@@ -1,0 +1,131 @@
+# 06-sample
+
+The sample: a made-up person, with nothing sent to Claude.
+
+Address: `#/sample`. Viewport 1280px. Screenshot: 06-sample.png (not committed).
+
+The accessibility tree, as Playwright reads it:
+
+```yaml
+- link "Skip to content":
+  - /url: "#content"
+- complementary "Conversations and pages":
+  - text: CareerOS
+  - button "New conversation"
+  - navigation "Conversations":
+    - heading "Topics" [level=2]
+    - link "Getting started Career coach":
+      - /url: "#/c/conv_start"
+    - button "Options for Getting started"
+    - heading "Jobs" [level=2]
+    - link "Acme · Senior Product Manager, Payments Career coach":
+      - /url: "#/c/conv_ORWKi7juZRUWa_5s"
+    - button "Options for Acme · Senior Product Manager, Payments"
+  - navigation "Main":
+    - link "Today":
+      - /url: "#/today"
+    - link "Profile":
+      - /url: "#/profile"
+    - link "Jobs 1":
+      - /url: "#/targets"
+    - link "Feedback":
+      - /url: "#/feedback"
+    - link "Settings":
+      - /url: "#/settings"
+- main:
+  - paragraph: Sample
+  - 'heading "A sample: Jordan Rivera, made up" [level=1]'
+  - group "See someone like me":
+    - button "A product manager" [pressed]
+    - button "A teacher"
+    - button "A store manager"
+    - button "An ICU nurse"
+  - note: This is a sample. Jordan Rivera and both jobs are made up. Nothing here was sent to Claude, and nothing is saved.
+  - paragraph: "Claude's answers on this page were written ahead of time. CareerOS's code checked them the same way it checks every answer Claude gives you: each resume line against the facts it rests on, and each fit read against the profile."
+  - button "Start with your own resume"
+  - region "Harbor Pay · Senior Product Manager, Billing":
+    - group "Harbor Pay · Senior Product Manager, Billing":
+      - text: Fit read
+      - heading "Harbor Pay · Senior Product Manager, Billing" [level=2]
+      - paragraph: Remote (United States)
+      - region "Verdict":
+        - paragraph: Apply
+        - paragraph: You have the product years and the pricing work this job asks for.
+      - heading "What the job asks for" [level=3]
+      - list "What the job asks for":
+        - listitem: 5 or more years in product management Several years in product management roles. You have this
+        - listitem: Experience shipping pricing or billing software You led the migration to usage-based pricing. You have this
+        - listitem: Comfort with SQL and dashboards SQL is on your skills list, and you shipped self-serve dashboards. You have this
+    - region "Tailored resume":
+      - heading "Tailored resume" [level=3]
+      - paragraph: Every line below rests on a fact in the profile. The check kept these lines.
+      - paragraph: Jordan Rivera
+      - paragraph: Austin, TX · jordan.rivera@example.com · +1 512 555 0147
+      - region "Professional Summary":
+        - heading "Professional Summary" [level=4]
+        - list:
+          - listitem: Product manager who moved customers to usage-based pricing and raised self-serve conversion.
+      - region "Work Experience":
+        - heading "Work Experience" [level=4]
+        - paragraph: Senior Product Manager, Monetization · Northwind Labs · Jan 2025 - Present
+        - list:
+          - listitem: Led the migration to usage-based pricing and added $2.4M ARR in two quarters.
+          - listitem: Lead a squad of six engineers, a designer and an analyst, and own a $400,000 budget.
+        - paragraph: Product Manager, Growth · Northwind Labs · Mar 2023 - Dec 2024
+        - list:
+          - listitem: Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign.
+        - paragraph: Product Manager, Dashboards · Acme Analytics · Jan 2022 - Feb 2023
+        - list:
+          - listitem: Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.
+      - region "Skills":
+        - heading "Skills" [level=4]
+        - list:
+          - listitem: SQL
+          - listitem: Pricing and packaging
+          - listitem: Stakeholder management
+      - region "Education":
+        - heading "Education" [level=4]
+        - list:
+          - listitem: Master of Business Administration, Lakeshore University, 2023
+    - region "Left out by the check":
+      - heading "Left out by the check" [level=3]
+      - paragraph: Claude suggested this line. The check left it out, and says why.
+      - list:
+        - listitem:
+          - text: Left out
+          - deletion: Added $3M ARR in one quarter by moving customers to usage-based pricing.
+          - text: "A figure in it isn't in the facts this line rests on. The fact it rests on: Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts"
+  - region "Globex · Group Product Manager, Logistics Platform":
+    - group "Globex · Group Product Manager, Logistics Platform":
+      - text: Fit read
+      - heading "Globex · Group Product Manager, Logistics Platform" [level=2]
+      - paragraph: Remote (United States)
+      - region "Verdict":
+        - paragraph: Skip this one
+        - paragraph: This role leads product managers in logistics software, and nothing in your profile shows leading product managers or logistics work.
+      - heading "What the job asks for" [level=3]
+      - list "What the job asks for":
+        - listitem: 8 or more years in product management, including 3 years leading product managers Several years in product management, but nothing shows leading product managers. Partly
+        - listitem: Experience with marketplaces or logistics software Nothing in your profile shows marketplaces or logistics software. New to you
+        - listitem: Strong written communication Stakeholder management is on your skills list. Nothing shows writing. Partly
+  - region "Jordan's profile":
+    - group "Jordan's profile":
+      - heading "Jordan's profile" [level=2]
+      - paragraph: The facts every line and every read on this page is checked against.
+      - list "Jordan's profile":
+        - listitem: Jordan Rivera Person
+        - listitem: Senior Product Manager, Monetization at Northwind Labs Position
+        - listitem: Product Manager, Growth at Northwind Labs Position
+        - listitem: Product Manager, Dashboards at Acme Analytics Position
+        - listitem: "Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts Achievement"
+        - listitem: Lead a squad of six engineers, a designer and an analyst; own a $400,000 budget Achievement
+        - listitem: Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign Achievement
+        - listitem: Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch Achievement
+        - listitem: SQL Skill
+        - listitem: Pricing and packaging Skill
+        - listitem: Stakeholder management Skill
+        - listitem: Master of Business Administration, Lakeshore University Education
+  - button "Start with your own resume"
+- status
+- status
+```

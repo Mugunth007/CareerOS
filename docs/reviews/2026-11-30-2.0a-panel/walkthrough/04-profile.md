@@ -1,0 +1,169 @@
+# 04-profile
+
+Profile, with the facts read from Jordan Rivera’s resume (none confirmed yet).
+
+Address: `#/profile`. Viewport 1280px. Screenshot: 04-profile.png (not committed).
+
+The accessibility tree, as Playwright reads it:
+
+```yaml
+- link "Skip to content":
+  - /url: "#content"
+- complementary "Conversations and pages":
+  - text: CareerOS
+  - button "New conversation"
+  - navigation "Conversations":
+    - heading "Topics" [level=2]
+    - link "Getting started Career coach":
+      - /url: "#/c/conv_start"
+    - button "Options for Getting started"
+    - heading "Jobs" [level=2]
+    - link "Acme · Senior Product Manager, Payments Career coach":
+      - /url: "#/c/conv_ORWKi7juZRUWa_5s"
+    - button "Options for Acme · Senior Product Manager, Payments"
+  - navigation "Main":
+    - link "Today":
+      - /url: "#/today"
+    - link "Profile":
+      - /url: "#/profile"
+    - link "Jobs 1":
+      - /url: "#/targets"
+    - link "Feedback":
+      - /url: "#/feedback"
+    - link "Settings":
+      - /url: "#/settings"
+- main:
+  - heading "Profile" [level=1]
+  - paragraph: 19 facts · 0 confirmed · 19 need your OK. Coaches can only say what these show.
+  - group "Show facts":
+    - button "All" [pressed]
+    - button "Needs your OK (19)"
+    - button "Confirmed"
+  - region "Person":
+    - group "Person":
+      - heading "Person" [level=2]
+      - button "Jordan Rivera jordan.rivera@example.com +1 512 555 0147 Austin, TX Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Jordan Rivera Austin, TX | jordan.rivera@example.com | +1 512 555 0147
+      - button "Confirm all 1"
+  - region "Experience":
+    - group "Experience":
+      - heading "Experience" [level=2]
+      - button "Senior Product Manager, Monetization Northwind Labs Jan 2025 to present Austin, TX Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Northwind Labs, Austin, TX Senior Product Manager, Monetization | January 2025 - present
+      - button "Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers. Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers.
+      - 'button "Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts. Needs your OK"'
+      - text: The source says · From resume.pdf
+      - blockquote: "Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts."
+      - button "Product Manager, Growth Northwind Labs Mar 2023 to Dec 2024 Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: "Northwind Labs, Austin, TX Senior Product Manager, Monetization | January 2025 - present - Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers. - Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts. - Migrated 4,100 accounts in three waves, working with finance and sales; ran a pricing workshop with the São Paulo sales team. - Lead a squad of six engineers, a designer and an analyst; own a $400,000 budget. - Started the associate PM mentoring programme; both mentees shipped their first independent launch within six months. Product Manager, Growth | March 2023 - December 2024"
+      - button "Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign. Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign.
+      - button "Product Manager, Dashboards Acme Analytics Jan 2022 to Feb 2023 Denver, CO Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Acme Analytics, Denver, CO Product Manager, Dashboards | January 2022 - February 2023
+      - button "Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch. Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.
+      - button "Associate Product Manager Acme Analytics Jun 2020 to Dec 2021 Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Acme Analytics, Denver, CO Product Manager, Dashboards | January 2022 - February 2023 - Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch. Associate Product Manager | June 2020 - December 2021
+      - button "Business Analyst Brightpath Consulting Jul 2018 to May 2020 Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Brightpath Consulting Business Analyst | July 2018 - May 2020
+      - button "Confirm all 9"
+  - region "Education":
+    - group "Education":
+      - heading "Education" [level=2]
+      - button "Lakeshore University Master of Business Administration 2023 Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Master of Business Administration, Lakeshore University, 2023
+      - button "Lakeshore University BSc Economics 2018 Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: BSc Economics, Lakeshore University, 2018
+      - button "Confirm all 2"
+  - region "Credentials":
+    - group "Credentials":
+      - heading "Credentials" [level=2]
+      - button "Certified Product Owner Product Practice Council 2025 Status not set Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Certified Product Owner, Product Practice Council, 2025
+      - button "Confirm all 1"
+  - region "Skills":
+    - group "Skills":
+      - heading "Skills" [level=2]
+      - button "Pricing and packaging Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Pricing and packaging
+      - button "Roadmapping Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Roadmapping
+      - button "SQL Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: SQL
+      - button "Coaching Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Coaching
+      - button "Product strategy Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Product strategy
+      - button "Experimentation Needs your OK"
+      - text: The source says · From resume.pdf
+      - blockquote: Experimentation
+      - button "Confirm all 6"
+  - region "Other spellings":
+    - group "Other spellings":
+      - heading "Other spellings" [level=2]
+      - paragraph: The other ways you write a company, school, credential or skill. Change them on the fact itself.
+      - paragraph: None yet. Open a fact and choose Other spellings to add one.
+  - region "Career breaks":
+    - group "Career breaks":
+      - heading "Career breaks" [level=2]
+      - paragraph: "Dates and a label. A note you add stays here: it never goes into a resume, a draft or what Claude reads unless you put it there yourself."
+      - paragraph: No career breaks added. Add one for time between jobs, if you want it to show.
+      - button "Add a career break"
+  - region "Your answers · deal-breakers":
+    - group "Your answers · deal-breakers":
+      - heading "Your answers · deal-breakers" [level=2]
+      - paragraph: Checked before any verdict, for every job that asks the same. They never go on your resume.
+      - list "Your answers · deal-breakers":
+        - listitem: Work authorisation Not answered yet. The first job that asks will ask you.
+        - listitem: Location and office days Not answered yet. The first job that asks will ask you.
+        - listitem:
+          - text: Lowest pay you’d take Not given yet. Add a figure to what you won’t accept.
+          - 'button "Change your answer: Lowest pay you’d take"': Change your answer
+        - listitem: Years of experience 8 years, counted from the dates of your roles. Counted by code, never asked. A shortfall is a gap, never a Skip. Change a role’s dates to change it.
+  - region "Contacts":
+    - group "Contacts":
+      - heading "Contacts" [level=2]
+      - paragraph: CareerOS saves only contacts you add, and never sends them to Claude.
+      - paragraph: No contacts yet. Tell the Career coach about someone you know at a company, in your own words, and it offers to save them.
+  - region "Sources":
+    - group "Sources":
+      - heading "Sources" [level=2]
+      - paragraph: Add your resume, or a link to your LinkedIn profile or another page of yours. Claude lists what it finds, and you check each fact against the words it came from. Facts you have not confirmed are marked wherever they are used.
+      - list "Sources":
+        - listitem:
+          - text: resume.pdf Resume · 19 facts · 19 to confirm
+          - button "Confirm 19 from this source"
+      - button "Add a resume file"
+      - text: PDF, Word (.docx) or text
+      - button "Resume file"
+      - group: Other ways
+      - button "Add by hand"
+  - region "LinkedIn":
+    - heading "LinkedIn" [level=2]
+    - paragraph: Import your LinkedIn profile first, or paste your current headline and About here.
+    - text: Your current headline
+    - textbox "Your current headline"
+    - text: Your current About
+    - textbox "Your current About"
+    - button "Save your LinkedIn text" [disabled]: Save
+- status
+- status
+```

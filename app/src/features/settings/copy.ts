@@ -6,7 +6,7 @@ import {
   supportLines
 } from '../messages'
 import { DOWNLOAD_PRE_UPDATE as PRE_UPDATE, ENGLISH_PHRASES, KIND_WORDS } from '../messages'
-import { DELETE_KEEPS, KEPT, NEVER_SENT } from '../messages'
+import { COACH_WORDS, DELETE_KEEPS, KEPT, NEVER_SENT } from '../messages'
 import { CAPS } from '../../runtime/limits'
 
 // Every user-facing string the settings screen shows.
@@ -111,8 +111,7 @@ export const supportResources = supportLines
 export const SUPPORT_ENGLISH_ONLY = ENGLISH_PHRASES
 
 export const ABOUT_COACHES = 'About the coaches'
-export const COACHES_ARE_CLAUDE =
-  "The coaches are Claude, following CareerOS's instructions in roles such as Career coach and Skill coach. They aren't people."
+export const COACHES_NOT_PEOPLE = `The coaches aren't people. Their ${COACH_WORDS}`
 
 // Typing and listening (#215)
 export const TYPING = 'Typing and listening'

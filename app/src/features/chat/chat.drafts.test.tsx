@@ -223,7 +223,7 @@ describe('the school note, for a new graduate or someone new to the country (#30
       within(note).getByRole('heading', { name: 'A note to your school, alumni group or career office' })
     ).toBeTruthy()
     expect(note.textContent).toContain(
-      'I’m a recent graduate looking at Senior Product Manager, Payments roles at Acme. Do you know any alumni who work there?'
+      'I’m looking at Senior Product Manager, Payments roles at Acme. Do you know any alumni who work there?'
     )
     expect(rules(note)).toEqual([
       ['ok', 'Names the company and the kind of role'],
@@ -233,7 +233,7 @@ describe('the school note, for a new graduate or someone new to the country (#30
     ])
     fireEvent.click(within(note).getByRole('button', { name: 'Copy' }))
     await within(note).findByRole('status')
-    expect(clip[0]).toMatch(/^Hi,\n\nI’m a recent graduate looking at/)
+    expect(clip[0]).toMatch(/^Hi,\n\nI’m looking at/)
     await waitFor(async () =>
       expect((await repo.drafts.all()).find((d) => d.kind === 'school')).toMatchObject({
         facts: [],
@@ -271,6 +271,16 @@ describe('contacts come only from the person’s own typed words', () => {
       { name: 'Priya Shah', company: 'Acme', role: 'platform engineer', how: 'Introduced by someone' }
     ])
     expect(within(ask).getByRole('heading', { name: 'To Priya Shah at Acme' })).toBeTruthy()
+    // The saved card keeps only the contact's id and is drawn live (#428): no card holds a copy of them.
+    const cards = async () => {
+      const out: unknown[] = []
+      for (const h of await repo.chats.list())
+        for (const m of (await repo.chats.get(h.id))?.messages ?? [])
+          for (const b of m.blocks) if (b.kind === 'card' && b.card.type === 'contact') out.push(b.card)
+      return out
+    }
+    expect(await cards()).toEqual([{ type: 'contact', quote: '', name: '', company: '', contactId: saved[0].id }])
+    expect(within(lastCard('Contact')).getByRole('heading', { name: 'Priya Shah · Acme' })).toBeTruthy()
   })
 
   it('the card can be edited before it is added, and dismissed without saving anything', async () => {

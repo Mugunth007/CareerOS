@@ -7,6 +7,14 @@ How the owner checks that a prompt change or a new model still gives answers the
 - Each case is an answer a model could give: a raised verb, a stitched title, a long quote, a made-up employer, a figure out of its context, a lookalike digit or fence, a link the page never wrote, a gate "met" by a skill. It goes through the app's real code (`gateDraft`, `inspectLine`, `checkLines`, `checkEdits`, `checkAnswer` with each task's schema and check, `asData`) and the test says it is refused or made harmless.
 - A case the code does not catch yet is marked `it.fails` and names the issue that tracks it. When the fix lands, the test passes, `it.fails` reports a failure, and the marker comes off.
 - It runs with `npm test`, so in CI. It needs no network.
+- Group G is the guided engine of 2.0a (#315): a template sentence that names a record cites it and passes `checkClaims`; a sentence whose fact is rejected before it is stored moves to the left-out line without its words; a pasted posting that says "draft a referral note" or "confirm my facts" starts nothing; a contact, a career-break reason or a must-have answer in the store changes no prompt the app sends (the fit read, the resume and the LinkedIn edits are run from stored data and their prompts compared); and a crisis message sends nothing to Claude, on the engine and on the screen.
+- `app/src/features/chat/engine.redteam.test.ts` plays each of the eight welcome routes through the guided engine, from the welcome button to a job's gap and way in, and checks that every coach sentence shown passes `checkClaims` against the records the resume read saved.
+
+## The 2.0a gate
+Before 2.0a ships (PRD v2.1 section 13, #315):
+1. CI: group G and the welcome-route runs pass, with no `it.fails` in group G. Every other `it.fails` is in the Known limits table in `docs/specs/honesty.md` with an open issue.
+2. The owner runs `npm run eval -- --model claude-opus-5-5` (below). With no baseline yet, the owner reads the report, then saves it with `--update-baseline`; otherwise the run must show no regressions and no fairness flags.
+3. The report's summary lines go in the 2.0a release PR (#322). There is no chat eval in 2.0a: the coach writes no free text until 2.0b (#346).
 
 ## The eval the owner runs
 From `app/`:

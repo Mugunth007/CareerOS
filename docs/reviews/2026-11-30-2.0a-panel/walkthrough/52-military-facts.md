@@ -1,0 +1,232 @@
+# 52-military-facts
+
+Leaving the military: after adding the resume: Facts found and the route's next steps.
+
+Address: `#/c/conv_start`. Viewport 1280px. Screenshot: 52-military-facts.png (not committed).
+
+The accessibility tree, as Playwright reads it:
+
+```yaml
+- link "Skip to content":
+  - /url: "#content"
+- complementary "Conversations and pages":
+  - text: CareerOS
+  - button "New conversation"
+  - navigation "Conversations":
+    - heading "Topics" [level=2]
+    - link "Getting started Career coach":
+      - /url: "#/c/conv_start"
+    - button "Options for Getting started"
+  - navigation "Main":
+    - link "Today":
+      - /url: "#/today"
+    - link "Profile":
+      - /url: "#/profile"
+    - link "Jobs":
+      - /url: "#/targets"
+    - link "Feedback":
+      - /url: "#/feedback"
+    - link "Settings":
+      - /url: "#/settings"
+- main:
+  - heading "Getting started" [level=1]
+  - paragraph: Career coach
+  - button "Conversation options"
+  - switch "Show checks"
+  - text: Show checks
+  - log "Conversation":
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: I’m the Career coach. Unlike a general chat, CareerOS shows where each fact came from, checks what it says against them, says plainly when to skip, and keeps your jobs and plans in one place. What you choose here stays in your Claude account. Before anything else, how are things right now?
+      - group "Before anything else, how are things right now?":
+        - button "Laid off or made redundant" [disabled]
+        - button "Still working and looking" [disabled]
+        - button "Changing fields" [disabled]
+        - button "Coming back after a break" [disabled]
+        - button "Leaving the military" [disabled] [pressed]
+        - button "New graduate, or new to the country" [disabled]
+        - button "Something else" [disabled]
+        - button "It’s been hard" [disabled]
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Your service counts. We can put it in words civilian employers use. Where are you searching? I ask once. It sets what I say about work permits, pay and support.
+      - group "Where are you searching? I ask once. It sets what I say about work permits, pay and support.":
+        - button "United States" [disabled] [pressed]
+        - button "United Kingdom" [disabled]
+        - button "Canada" [disabled]
+        - button "India" [disabled]
+        - button "Australia" [disabled]
+        - button "Somewhere else" [disabled]
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: For now I can read only postings in English.
+      - paragraph: If you add an evaluation or a service record, leave out your service number, anything classified and anything you’d not share with an employer. When you are ready, I can read your resume and add what I find to your profile, for you to confirm.
+      - group "When you are ready, I can read your resume and add what I find to your profile, for you to confirm.":
+        - button "Add my resume" [disabled] [pressed]
+        - button "See a sample first" [disabled]
+        - button "Just ask a question" [disabled]
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself.
+      - paragraph: Written by CareerOS from your facts
+    - text: resume.txt 480 B
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Added 8 facts from resume.txt. Look at each one and confirm it. Confirm them now or later. Until you do, a fit read can still use them, and marks them as needing your OK.
+      - group "8 facts, 8 waiting for you":
+        - text: Facts found from resume.txt
+        - heading "8 facts, 8 waiting for you" [level=3]
+        - region "Platoon Sergeant · United States Army":
+          - heading "Platoon Sergeant · United States Army · 4" [level=4]
+          - 'button "Confirm group: Platoon Sergeant · United States Army"': Confirm group
+          - list "Platoon Sergeant · United States Army":
+            - listitem:
+              - text: Platoon Sergeant at United States Army “United States Army, Fort Liberty, NC Platoon Sergeant | June 2016 - May 2026” Needs your OK
+              - button "Confirm Platoon Sergeant at United States Army": Confirm
+              - button "Edit Platoon Sergeant at United States Army in Details": Edit
+              - button "Other spellings for Platoon Sergeant at United States Army": Other spellings
+              - button "Reject Platoon Sergeant at United States Army": Reject
+            - listitem:
+              - text: Kept the property book for $4.2M of equipment with no losses in four inspections. “Kept the property book for $4.2M of equipment with no losses in four inspections.” Needs your OK
+              - button "Confirm Kept the property book for $4.2M of equipment with no losses in four inspections.": Confirm
+              - button "Edit Kept the property book for $4.2M of equipment with no losses in four inspections. in Details": Edit
+              - button "Reject Kept the property book for $4.2M of equipment with no losses in four inspections.": Reject
+            - listitem:
+              - text: Led 32 soldiers on supply missions across three deployments. “Led 32 soldiers on supply missions across three deployments.” Needs your OK
+              - button "Confirm Led 32 soldiers on supply missions across three deployments.": Confirm
+              - button "Edit Led 32 soldiers on supply missions across three deployments. in Details": Edit
+              - button "Reject Led 32 soldiers on supply missions across three deployments.": Reject
+            - listitem:
+              - text: Wrote counseling and evaluations for 12 NCOs each year. “Wrote counseling and evaluations for 12 NCOs each year.” Needs your OK
+              - button "Confirm Wrote counseling and evaluations for 12 NCOs each year.": Confirm
+              - button "Edit Wrote counseling and evaluations for 12 NCOs each year. in Details": Edit
+              - button "Reject Wrote counseling and evaluations for 12 NCOs each year.": Reject
+        - region "More from resume.txt":
+          - heading "More from resume.txt · 4" [level=4]
+          - 'button "Confirm group: More from resume.txt"': Confirm group
+          - list "More from resume.txt":
+            - listitem:
+              - text: Associate of Applied Science, Logistics Management, Longleaf Technical College “Associate of Applied Science, Logistics Management, Longleaf Technical College, 2021” Needs your OK
+              - button "Confirm Associate of Applied Science, Logistics Management, Longleaf Technical College": Confirm
+              - button "Edit Associate of Applied Science, Logistics Management, Longleaf Technical College in Details": Edit
+              - button "Other spellings for Associate of Applied Science, Logistics Management, Longleaf Technical College": Other spellings
+              - button "Reject Associate of Applied Science, Logistics Management, Longleaf Technical College": Reject
+            - listitem:
+              - text: Logistics “Logistics” Needs your OK
+              - button "Confirm Logistics": Confirm
+              - button "Edit Logistics in Details": Edit
+              - button "Reject Logistics": Reject
+            - listitem:
+              - text: Sam Ellery “Sam Ellery Fayetteville, NC | sam.ellery@example.com” Needs your OK
+              - button "Confirm Sam Ellery": Confirm
+              - button "Edit Sam Ellery in Details": Edit
+              - button "Reject Sam Ellery": Reject
+            - listitem:
+              - text: Inventory control “Inventory control” Needs your OK
+              - button "Confirm Inventory control": Confirm
+              - button "Edit Inventory control in Details": Edit
+              - button "Reject Inventory control": Reject
+        - group: What does this mean?
+      - paragraph: Claude read this, then code checked it
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: A new field often uses other words for the same work. You can describe a role the way you’d say it there, and I check it stays true to your facts.
+      - group "Roles you could describe in your own words":
+        - text: Your words
+        - heading "Roles you could describe in your own words" [level=3]
+        - list "Roles to describe in your own words":
+          - listitem:
+            - text: Platoon Sergeant at United States Army
+            - 'button "Fact: Platoon Sergeant at United States Army. Needs your OK. Open it in Details."': United States Army · Platoon Sergeant · needs your OK
+            - button "Say Platoon Sergeant at United States Army in your new field’s words": Say this in your new field’s words?
+        - group: What does this mean?
+        - button "Not now"
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Here are some role titles to aim for, from your facts. Pick one, change it, or skip this.
+      - group "Roles your facts point to":
+        - text: Roles that fit
+        - heading "Roles your facts point to" [level=3]
+        - list:
+          - listitem:
+            - text: Supply chain analyst
+            - button "Aim for Supply chain analyst": Aim for this
+            - button "Edit the title Supply chain analyst": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Kept the property book for $4.2M of equipment with no losses in four inspections.. Needs your OK. Open it in Details."': Kept the property book for $4.2M of equ… · needs your OK
+              - 'button "Fact: Led 32 soldiers on supply missions across three deployments.. Needs your OK. Open it in Details."': Led 32 soldiers on supply missions acro… · needs your OK
+              - 'button "Fact: Inventory control. Needs your OK. Open it in Details."': Inventory control · needs your OK
+          - listitem:
+            - text: Operations manager
+            - button "Aim for Operations manager": Aim for this
+            - button "Edit the title Operations manager": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Platoon Sergeant at United States Army. Needs your OK. Open it in Details."': United States Army · Platoon Sergeant · needs your OK
+          - listitem:
+            - text: Logistics coordinator
+            - button "Aim for Logistics coordinator": Aim for this
+            - button "Edit the title Logistics coordinator": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Logistics. Needs your OK. Open it in Details."': Logistics · needs your OK
+          - listitem:
+            - text: Project manager
+            - button "Aim for Project manager": Aim for this
+            - button "Edit the title Project manager": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Led 32 soldiers on supply missions across three deployments.. Needs your OK. Open it in Details."': Led 32 soldiers on supply missions acro… · needs your OK
+        - paragraph: Code matched these from a fixed word list. They are suggestions, not a judgment of you.
+        - group: What does this mean?
+        - button "Dismiss these suggestions": Dismiss
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: If you hold a security clearance, you can add it as a credential, in your own words, with its status. Only the level, never anything classified.
+      - group "If you hold a security clearance, you can add it as a credential, in your own words, with its status. Only the level, n…":
+        - button "Add a clearance"
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Two questions you can answer now, later or not at all. A fit read uses your answers.
+      - group "What you want next":
+        - text: Questions for you
+        - heading "What you want next" [level=3]
+        - text: What kind of role do you want next?
+        - textbox "What kind of role do you want next?"
+        - text: Anything you won't accept? (pay, location, hours)
+        - textbox "Anything you won't accept? (pay, location, hours)"
+        - text: You don't need to say why.
+        - button "Save answers" [disabled]
+        - button "Not now"
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Got a job you're looking at? Paste the link or the text.
+      - paragraph: Written by CareerOS from your facts
+  - text: Message
+  - textbox "Message":
+    - /placeholder: Paste a job, or pick one of the steps above
+  - button "Attach a file"
+  - text: Enter to send · Shift+Enter for a new line
+  - button "Send"
+  - button "Resume file"
+- status
+- status
+```

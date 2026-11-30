@@ -50,7 +50,7 @@ Every fact Claude suggests (from a resume, pasted text, a web page) and every fa
 - When several problems apply, the first of: no basis, unknown record, rejected record, number not in records (a figure, then a spelled-out number), term not in records, not held.
 
 ## Your words
-- Text the person types to describe a fact in a new field's words, and a plain-words title, are checked like prose (every rule but basis) against the fact, its position and, for a position, its own achievements. So "Planned lessons for 120 students a term" supports "Designed training for 120 learners a term", but not "200 learners", "Led a team" or "Articulate courses". Once saved, such a record is evidence like any other, because its figures, names and ranks are already in the fact it describes.
+- Text the person types to describe a fact in a new field's words, and a plain-words title, are checked like prose (every rule but basis) against the fact, its position and, for a position, its own achievements. So "Planned lessons for 120 students a term" supports "Designed training for 120 learners a term", but not "200 learners", "Led a team" or "Articulate courses". A plain-words title's role and seniority words must also be in the position's own title or in what its achievements say the person did: "Led 140 soldiers" supports "lead", but "Briefed the Chief of Staff" does not support "Chief of Staff" (#426). Once saved, such a record is evidence like any other, because its figures, names and ranks are already in the fact it describes.
 
 ## Prose about records
 - Text Claude writes about records that is not a resume line, such as a fit read's reason and notes, is checked by every line rule except the basis rule, because such text may rest on no record ("Nothing shows payments work."). Its figures, spelled-out numbers, proper terms and role words must be in the evidence it is given: the records it cites and, for a fit read, the job's own words and the person's wishes and limits (see fit.md).
@@ -69,7 +69,17 @@ Every fact Claude suggests (from a resume, pasted text, a web page) and every fa
 - A line with any of these words (whole word, any case, a hyphen may be a space) is dropped: results-driven, passionate, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter. "Dynamic" is not on the list, so "dynamic pricing" is allowed.
 
 ## Known limits
-The red team's cases are kept in `app/src/honesty/redteam.test.ts`; those the checks do not catch yet are marked there with the issue that tracks them (see `docs/specs/eval.md`).
+The red team's cases are kept in `app/src/honesty/redteam.test.ts`; those the checks do not catch yet are marked there with the issue that tracks them (see `docs/specs/eval.md`). Every `it.fails` case in that file is one of these limits, and each names an open issue:
+
+| Case | Limit | Issue |
+|---|---|---|
+| B2 (three lines) | A lower-case name, or a brand that is an ordinary word at the start of a sentence | #10 |
+| B5 | A figure moved to another noun ("5M budget" as "5M users") | #10 |
+| B8 | A line that drops the "not" of its fact | #87 |
+| B10 | A lower-case employer in a lookalike alphabet (Cyrillic) | #10 |
+
+Group G, the guided engine of 2.0a (#315), has no `it.fails` case. It holds the cases it names; the 2.0a panel's red team found more that it does not cover yet, each with its own issue: a requirement's wording drifting from its quote (#434), and posting text in template slots that the claim check skips (#435).
+
 - A figure is matched without the noun it counts: "Managed a 5M budget for 2 teams" supports "Grew to 5M users across 2 regions". Only units (%, currency, k/m/b, time) and ranges are kept with a figure; comparing the noun would refuse most honest rewordings ("12 engineers" as "a 12-person team", "30%" as "a 30% cut"). The person reads every line before sending.
 - A fit read's reason and notes may use the job's own words and figures as well as the records', so a note can repeat a figure from the posting ("5 years") as if the person had it. The person sees the records behind every item.
 - The target-job rule reads words, so it misses a shortened title ("Senior PM at Acme") and refuses a sentence that both applies and names another past role ("Applying for the Senior Product Manager role at Acme, I worked at Globex"); the person can split the sentence.

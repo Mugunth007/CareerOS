@@ -22,6 +22,20 @@ Decision values: `works`, `degrades to <what>`, `blocks`. Account columns: write
 | browser read: Greenhouse | ok inside the Claude desktop app (run 3); `server_not_connected` in the installed window (run 1) | not run | not run | works in a chat in the Claude desktop app; degrades to pasted text in the installed window (owner only) |
 | browser read: Workday | no result: still running when copied (run 3) | not run | not run | not run |
 
+### 2.0a staging pass (#320)
+
+The release candidate on a second account, following [SECOND-ACCOUNT.md](SECOND-ACCOUNT.md), with the plugin built on the release PR (#322). Pending owner run. Any `blocks` holds the release until it is fixed or accepted by the owner in writing on #322.
+
+| Check | Second account, free | Second account, paid | Decision |
+|---|---|---|---|
+| Getting started to a fit read and a draft, desktop app chat | not run | not run | not run |
+| The same, installed CareerOS window | not run | not run | not run |
+| The same, web | not run | not run | not run |
+| Link reading: reads in desktop app chat; "Paste the text instead" in the installed window | not run | not run | not run |
+| Upgrade from 1.x keeps every record and shows the notice once | not run | not run | not run |
+| A shared artifact shows no private data (blueprint V8) | not run | not run | not run |
+| Runtime contract tests (#271) pass against the pinned version | n/a | n/a | not run |
+
 ### Chat, tools, streaming and Stop by surface (#275)
 
 Six runs: each surface on a free account and on a paid account. Write what the "Copy results" text says (granted / null / error code, and the figures asked for). Surfaces: **Desktop chat** is the page opened from a chat in the Claude desktop app; **Installed window** is the page installed as an app and opened in its own window; **Web** is claude.ai in a web browser.
@@ -112,6 +126,16 @@ Read on 2026-11-26. Pages were fetched through a web fetch tool that returns a m
 
 - Nothing on whether a plugin's skill may pass a `capabilities` value (such as `mcp` with `host:claude_browser`) when publishing an artifact. Not verified.
 - No review-time estimate: "Review time isn't fixed" (publish page).
+
+### 2.0a listing check (#321)
+
+Checked on 2026-11-30 against PRD v2.1 section 12.3, on `plugin/careeros/README.md` and `plugin.json`:
+- "AI guidance from Claude, not a certified coach, therapist or lawyer": was missing; added to the README's opening.
+- No persona is named: none is. The one coach is called "Career coach"; "coaches" is not used in the listing.
+- No public "every sentence is checked" claim: none is made.
+- What changed in data practices for 2.0a, for the update notes: [docs/releases/2.0a.md](../releases/2.0a.md), "What changed in how your data is handled". The declared capabilities are unchanged from 1.x.
+
+Owner, still to do: #5 (1.x submitted and listed), re-read the directory policy pages and note any change above, submit 2.0a as an update to the same listing after #322, and record the review outcome and date here.
 
 ## Screen reader in the frame
 
@@ -448,6 +472,20 @@ Reported by the owner; the maker did not watch this run.
 - Plugin 0.1.2 uploaded under Customize > Plugins > Add > Upload plugin: the upload worked and the skill ran, but copying `app.js` and `app.css` from the release artifact returned `not found`, although the artifact was shared with anyone with the link (#116).
 - Plugin 0.1.3 (from the v0.1.3 GitHub release) carries the app files itself (#117). "open CareerOS" published a private CareerOS, the skill confirmed the published files matched the plugin's, and the owner reports that the app and the second-account steps (`SECOND-ACCOUNT.md`) work.
 - So the free plan can add plugins, publish a CareerOS with its capabilities, and run it. Desktop link reads, LinkedIn and a second paid account were not part of this run.
+
+## 2.0a time targets
+
+Timed on the 2.0a release candidate with Claude on a free plan, following [TIMING.md](TIMING.md) (#317). Pending owner run. A missed target gets its own open issue, linked in its row.
+
+| Target | Limit | Desktop app chat (3 runs) | Web (3 runs) | Date | Plugin version | Result |
+|---|---|---|---|---|---|---|
+| Resume to Facts found | under 2 minutes | pending | pending | | | |
+| One job to its fit read | under 30 seconds | pending | pending | | | |
+| App ready, mid-range phone, cached | under 2 s | n/a | pending (phone: ) | | | |
+| A button | under 100 ms | pending | pending | | | |
+| A batch of 10 shows progress | within 5 s | pending | pending | | | |
+
+Code alone, from CI (`app/e2e/timing.spec.ts`, local runtime, no Claude): resume to Facts found about 221 ms, job to fit read about 239 ms, on a Mac on 2026-11-30. The budget is 2 s for each.
 
 ## Phase 0 measurements (#276)
 

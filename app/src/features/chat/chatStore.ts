@@ -1178,7 +1178,11 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           if (asks.length)
             blocks.push(
               say(asks.length > 1 ? MORE_MUSTS : ONE_MORE),
-              card({ type: 'questions', targetId, items: asks.map((r) => ({ check: 'must', key: answerKey(r) })) })
+              card({
+                type: 'questions',
+                targetId,
+                items: asks.map((r) => ({ check: 'must', key: answerKey(r, get().where.searching) }))
+              })
             )
           await coachSays(...blocks)
         } finally {
@@ -1190,7 +1194,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!target || get().busy || get().step) return
         let asked: { asked: string; kind: EligibilityAnswer['kind'] } | undefined
         if (check === 'must') {
-          const req = target.requirements.find((r) => answerKey(r) === key)
+          const req = target.requirements.find((r) => answerKey(r, get().where.searching) === key)
           if (req) asked = { asked: req.text, kind: gateKind(req.text) }
         } else {
           const d = jobVerdict(
@@ -1408,12 +1412,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const at = now()
         // The sentence it came from stays in the conversation, not on the contact; the private note goes only here.
         const contact: Contact = { id: newId('contact'), ...f, addedAt: at, updatedAt: at }
-        const { note: _private, ...shown } = f
-        void _private
         // The save reads the contacts again, this one with its rev.
         if (!(await runSave(ctx, () => repo.contacts.put(contact)))) return null
+        // Once saved, the card keeps only the contact's id and draws the rest live, so removing the contact leaves no
+        // copy of them in the conversation or its backups (#428). The person's own message still holds what they typed.
         await changeCard(messageId, (b) =>
-          b.card.type === 'contact' ? { kind: 'card', card: { ...b.card, ...shown, contactId: contact.id } } : null
+          b.card.type === 'contact'
+            ? { kind: 'card', card: { type: 'contact', quote: '', name: '', company: '', contactId: contact.id } }
+            : null
         )
         // In the job's own conversation, a contact at its company is the first way in: the referral ask follows.
         const topic = get().conv?.topic

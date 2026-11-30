@@ -22,7 +22,7 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 - Always here (PRD 9.6): "You can talk to someone now" and the fixed lines of the conversation's Support card, in the same order: the emergency line first ("In danger right now? Call your local emergency number."), then the line for the country the person is searching in, then the rest (US and Canada 988, UK and Ireland Samaritans 116 123, Australia Lifeline 13 11 14, India Tele-MANAS 14416, findahelpline.com everywhere else). Somewhere else puts findahelpline.com second; with no answer yet the order is as listed. Fixed words (`features/messages.ts`), never Claude's.
 
 ## About the coaches
-- "The coaches are Claude, following CareerOS's instructions in roles such as Career coach and Skill coach. They aren't people."
+- "The coaches aren't people. Their words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it." The same words as the chat's info panel, from one string (`COACH_WORDS`), to match PRIVACY.md (#429).
 
 ## Your data
 - When it opens it reads the records, sources, jobs, fit reads and resumes. Once any of them reaches 80% of the most CareerOS keeps (`CAPS` and `NEAR_FULL` in `runtime/limits.ts`), it says "You're getting close to the most CareerOS can keep. Removing old items you no longer need leaves room for new ones." and lists each count, for example "400 of 500 sources". Below that it shows no counts.
