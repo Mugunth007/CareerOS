@@ -6,7 +6,8 @@ import type { MessageActions } from './actions'
 import { Chip } from './Chip'
 import { planWeeks } from './plans'
 import { coachOf } from './coaches'
-import { hasPhrase, rolesThatFit, suggestionsFor, swapPhrase as swap, type RoleFit } from '../../honesty/wordmap'
+import { hasPhrase, suggestionsFor, swapPhrase as swap } from '../../honesty/wordmap'
+import type { SuggestedRole } from '../../domain/roles'
 import {
   BRIDGE_DISMISSED,
   BRIDGE_GONE,
@@ -82,13 +83,14 @@ import {
   ROLES_KIND,
   ROLES_NONE,
   ROLES_REASSURE,
+  ROLES_REASSURE_OWN,
   ROLES_TITLE,
   ROLE_TITLE_LABEL,
   aimLabel,
   aimingFor,
   editRoleLabel
 } from './copy'
-import { offerRoles } from './facts'
+import { offerRoles, rolesToSuggest } from './facts'
 import { gapsAcross, listOf, type Gap } from './skill'
 
 /** A control inside this card, found again after the screen is drawn. Keys are fixed words. */
@@ -549,7 +551,7 @@ export function PlanCard({
 }
 
 /** One proposed role: its title, the facts behind it, and Aim for this or Edit (the edited title is aimed for). */
-function RoleRow({ role, a, onAim }: { role: RoleFit; a: MessageActions; onAim: (title: string) => void }) {
+function RoleRow({ role, a, onAim }: { role: SuggestedRole; a: MessageActions; onAim: (title: string) => void }) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(role.title)
   return (
@@ -596,8 +598,8 @@ function RoleRow({ role, a, onAim }: { role: RoleFit; a: MessageActions; onAim: 
 }
 
 /**
- * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the fixed word map, each with
- * the facts behind it. Aim for this saves the title, perhaps edited, as the role wanted; Dismiss keeps nothing.
+ * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the fixed word map, else the
+ * person's own recent titles (suggestRoles), each with the facts behind it. Aim for this saves the title, perhaps edited, as the role wanted; Dismiss keeps nothing.
  */
 export function RolesCard({
   msg,
@@ -609,7 +611,7 @@ export function RolesCard({
   a: MessageActions
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const roles = rolesThatFit(a.records)
+  const roles = rolesToSuggest(a.records)
   const body = card.picked ? (
     <p data-focus="picked">{aimingFor(card.picked)}</p>
   ) : card.dismissed ? (
@@ -635,7 +637,7 @@ export function RolesCard({
       <Card
         kind={ROLES_KIND}
         title={ROLES_TITLE}
-        reassure={ROLES_REASSURE}
+        reassure={roles[0]?.from === 'own' ? ROLES_REASSURE_OWN : ROLES_REASSURE}
         actions={
           !card.picked && !card.dismissed && roles.length ? (
             <Button

@@ -364,6 +364,8 @@ export type ReplyId =
   | 'draft-informational'
   | 'draft-follow-up'
   | 'see-flags'
+  /** After "What can you do?": the Roles that fit card, in any conversation (#299). */
+  | 'roles-fit'
   // When a job couldn't be read: read it again, or paste the posting's text instead of the link.
   | 'try-again'
   | 'paste-instead'

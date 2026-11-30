@@ -29,6 +29,8 @@ import {
   PASTE_A_JOB,
   PLAN_INTRO,
   RESUME_OFFER,
+  ROLES_INTRO,
+  ROLES_REASSURE_OWN,
   SAMPLE_WHILE,
   WELLBEING_DISMISSED
 } from './copy'
@@ -275,6 +277,46 @@ describe('Getting started: what follows the first read on each route (#292)', ()
     expect(within(card).getByRole('textbox', { name: 'In your words' })).toBeTruthy()
   })
 
+  // #299: Roles that fit on every route for anyone with no direction yet, just before the questions card.
+  const ROLES = 'Roles your facts point to'
+  const QUESTIONS = 'What you want next'
+  it.each(WELCOME.filter(([, id]) => id !== 'mood-laid-off'))(
+    '"%s": Roles that fit comes before the questions when no direction is saved',
+    async (label, id) => {
+      await firstRead(label, id === 'mood-new' ? 'United Kingdom' : 'United States')
+      const roles = await screen.findByRole('group', { name: ROLES }, { timeout: 3000 })
+      const questions = await screen.findByRole('group', { name: QUESTIONS }, { timeout: 3000 })
+      expect(roles.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(within(roles).getAllByRole('button', { name: /^Aim for / }).length).toBeGreaterThan(0)
+      // After the Bridge offer, where that is offered.
+      const offer = screen.queryByRole('group', { name: OFFER })
+      if (offer) expect(offer.compareDocumentPosition(roles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  )
+
+  it.each([
+    ['saved', { wants: 'Product lead', limits: '', skipped: false }],
+    ['skipped', { wants: '', limits: '', skipped: true }]
+  ] as const)('with a direction already %s, no route offers Roles that fit', async (_, direction) => {
+    await start({ data: { meta: { direction } } })
+    pick('Changing fields')
+    await within(log()).findByText(starts(WHERE_SEARCHING))
+    pick('United States')
+    await within(log()).findByText(starts(RESUME_OFFER))
+    attach()
+    await factsCard()
+    expect(await within(log()).findByText(GOT_A_JOB, {}, { timeout: 3000 })).toBeTruthy()
+    expect(screen.queryByRole('group', { name: ROLES })).toBeNull()
+    expect(within(log()).queryByText(ROLES_INTRO)).toBeNull()
+  })
+
+  it('a product manager’s own titles are offered when the word map has none, each citing its role', async () => {
+    await firstRead('Something else')
+    const roles = await screen.findByRole('group', { name: ROLES }, { timeout: 3000 })
+    expect(within(roles).getByText(ROLES_REASSURE_OWN)).toBeTruthy()
+    expect(within(roles).getByRole('button', { name: 'Aim for Senior Product Manager, Monetization' })).toBeTruthy()
+  })
+
   it('still working and looking: nothing on the route suggests telling the current employer', async () => {
     await firstRead('Still working and looking')
     expect(await within(log()).findByText(GOT_A_JOB, {}, { timeout: 3000 })).toBeTruthy()
@@ -337,6 +379,12 @@ describe('Getting started: the ways to begin', () => {
     // The plan came before the resume, so it isn't shown a second time.
     expect(screen.getAllByRole('list', { name: 'First-week plan' })).toHaveLength(1)
     expect(await within(log()).findByText(GOT_A_JOB)).toBeTruthy()
+    // Roles that fit comes after the plan and before the questions (#299).
+    const roles = await screen.findByRole('group', { name: 'Roles your facts point to' })
+    const plan = screen.getByRole('list', { name: 'First-week plan' })
+    expect(plan.compareDocumentPosition(roles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const questions = screen.getByRole('group', { name: 'What you want next' })
+    expect(roles.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // A layoff gets no Bridge offer (#296).
     expect(screen.queryByRole('group', { name: 'Roles you could describe in your own words' })).toBeNull()
   })

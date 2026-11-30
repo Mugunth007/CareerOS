@@ -102,6 +102,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'draft-informational': 'Draft an informational-interview request',
   'draft-follow-up': 'Draft a follow-up',
   'see-flags': 'What might a reader ask about?',
+  'roles-fit': 'What roles fit my background?',
   'try-again': 'Try again',
   'paste-instead': 'Paste the text instead'
 }
@@ -638,6 +639,9 @@ export const ROLES_KIND = 'Roles that fit'
 export const ROLES_TITLE = 'Roles your facts point to'
 export const ROLES_INTRO = 'Here are some role titles to aim for, from your facts. Pick one, change it, or skip this.'
 export const ROLES_REASSURE = 'Code matched these from a fixed word list. They are suggestions, not a judgment of you.'
+/** When the word list matches nothing, the card offers the person's own recent titles (#299). */
+export const ROLES_REASSURE_OWN =
+  'These are titles from your own roles, most recent first. They are suggestions, not a judgment of you.'
 export const ROLES_NONE =
   'Your facts don’t point to a role title I can suggest. You can name the role you want in the questions below.'
 export const BECAUSE = 'From'

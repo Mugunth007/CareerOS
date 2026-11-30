@@ -308,6 +308,7 @@ const REPLY_IDS = [
   'draft-informational',
   'draft-follow-up',
   'see-flags',
+  'roles-fit',
   'try-again',
   'paste-instead',
   'add-credential',

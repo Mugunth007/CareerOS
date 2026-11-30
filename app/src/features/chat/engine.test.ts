@@ -21,6 +21,7 @@ import {
   MOOD_ACK,
   PLAN_INTRO,
   ROLES_INTRO,
+  ROLES_NONE,
   READ_STOPPED,
   RESUME_OFFER,
   SAW_LINKS,
@@ -233,10 +234,59 @@ describe('Getting started', () => {
     expect(out[2].at(-1)).toEqual({ kind: 'card', card: { type: 'direction' } })
   })
 
+  // #299: Roles that fit for anyone with no direction, when the facts give a title (here, the person's own).
+  const pm = [aRecord('position', { id: 'p1', organization: 'Northwind', title: 'Product manager', start: '2019' })]
+  const read = (mood: Parameters<typeof welcome>[0], o: Partial<Parameters<typeof engine.afterRead>[1]> = {}) =>
+    engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, records: pm, conv: welcome(mood), ...o })
+
   it('after the first read, a career changer gets Roles that fit, then the questions and the ask for a job', () => {
-    const out = engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, conv: welcome('mood-changing') })
+    const out = read('mood-changing')
     expect(out.map(texts)).toEqual([['Found 9 facts.', CONFIRM_LATER], [ROLES_INTRO], [DIRECTION_INTRO], [GOT_A_JOB]])
     expect(out[1].at(-1)).toEqual({ kind: 'card', card: { type: 'roles' } })
+  })
+
+  it('after the first read, every route offers Roles that fit just before the questions; a layoff after its plan', () => {
+    expect(read('mood-laid-off').map(texts)).toEqual([
+      ['Found 9 facts.', CONFIRM_LATER],
+      [PLAN_INTRO],
+      [ROLES_INTRO],
+      [DIRECTION_INTRO]
+    ])
+    for (const mood of ['mood-working', 'mood-other', 'mood-hard', undefined] as const)
+      expect(read(mood).map(texts)).toEqual([
+        ['Found 9 facts.', CONFIRM_LATER],
+        [ROLES_INTRO],
+        [DIRECTION_INTRO],
+        [GOT_A_JOB]
+      ])
+  })
+
+  it('offers no Roles that fit once a direction is saved or skipped, or with no title to suggest', () => {
+    const none = (o: Partial<Parameters<typeof engine.afterRead>[1]>) =>
+      expect(JSON.stringify(read('mood-changing', o))).not.toContain('"roles"')
+    none({ direction: { wants: 'Product lead', limits: '', skipped: false } })
+    none({ direction: { wants: '', limits: '', skipped: true } })
+    none({ records: [] })
+    // An empty, unskipped direction still counts as none.
+    expect(JSON.stringify(read('mood-changing', { direction: { wants: ' ', limits: '', skipped: false } }))).toContain(
+      '"roles"'
+    )
+  })
+
+  it('"What roles fit my background?" shows the card in any conversation; with no title, the questions ask', () => {
+    const what = engine.pick('what-can-you-do', undefined, ctx)
+    expect(what.kind === 'say' && repliesOf(what.blocks)?.kind === 'replies' && repliesOf(what.blocks)).toMatchObject({
+      options: expect.arrayContaining(['roles-fit'])
+    })
+    const turn = engine.pick('roles-fit', undefined, { ...ctx, records: pm })
+    expect(turn.kind === 'say' && turn.blocks).toEqual([
+      expect.objectContaining({ kind: 'sentences' }),
+      { kind: 'card', card: { type: 'roles' } }
+    ])
+    expect(turn.kind === 'say' && texts(turn.blocks)).toEqual([ROLES_INTRO])
+    const empty = engine.pick('roles-fit', undefined, ctx)
+    expect(empty.kind === 'say' && texts(empty.blocks)).toEqual([ROLES_NONE])
+    expect(empty.kind === 'say' && empty.blocks.at(-1)).toEqual({ kind: 'card', card: { type: 'direction' } })
   })
 
   it.each(['mood-searching', 'mood-skip', undefined] as const)(

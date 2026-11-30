@@ -407,7 +407,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       fits: get().fits,
       answers: get().answers,
       contacts: get().contacts,
-      drafts: get().drafts
+      drafts: get().drafts,
+      direction: get().direction
     })
 
     /** New plans and drafts in coach messages not saved yet, by message id: saved just before their message. */
