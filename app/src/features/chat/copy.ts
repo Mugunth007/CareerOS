@@ -24,7 +24,7 @@ export const notAPerson = (name: string) => `The ${name.toLowerCase()} isn't a p
 export const YOU = 'You'
 /** The quiet footer on each coach message: who wrote it. */
 export const BY_CAREEROS = 'Written by CareerOS from your facts'
-export const BY_CLAUDE = 'Claude read this, then code checked it'
+export const BY_CLAUDE = 'Claude wrote this, and CareerOS checked it against your facts'
 export const CAREER_LEADS = [
   'Leads: the first week, jobs and fit, networking, follow-ups, resume and LinkedIn, screen prep and stories.',
   'Also: skills, gaps across your jobs and learning plans.'
@@ -374,7 +374,7 @@ export const checkedAgainst = (n: number, needsOk = 0) =>
   `Checked against ${n} of your facts` + (needsOk ? `, ${needsOk} ${needsOk === 1 ? 'needs' : 'need'} your OK` : '')
 export const CHECKED_TITLE = 'How this was checked'
 export const CHECKS_EXPLAINED =
-  'Every sentence about you is checked against your facts before it shows. A sentence that fails is left out, and you see that it was.'
+  'Every sentence about you is checked against your facts before it shows. A sentence that fails is left out, and you see that it was. The check reads facts and figures, not how big your role was.'
 export const UNCONFIRMED_NOTE =
   'Facts that still need your OK can back what a coach says here, and are marked that way. Confirm them on Profile or from a chip.'
 export const leftOut = (n: number) =>
@@ -570,7 +570,7 @@ export const TOP_GAP = 'Top gap:'
 export const NEXT_LEAD = 'Next:'
 export const openJobIn = (title: string) => `Open ${title}`
 export const BATCH_REASSURE =
-  'Sorted by code from each job’s deal-breakers and latest fit read. It changes as you answer and read.'
+  'Sorted by CareerOS from each job’s deal-breakers and latest fit read. It changes as you answer and read.'
 export const batchTitle = (read: number, total: number) => `${read} of ${total} read as jobs`
 export const batchNotRead = (n: number) =>
   n === 1 ? '1 couldn’t be read; the reason is above.' : `${n} couldn’t be read; the reasons are above.`
@@ -691,7 +691,7 @@ export const SUGGESTION_TAG = 'Suggestion'
 export const SUGGESTED_LABEL = 'Suggested wordings'
 export const SUGGESTED_TAG = 'Suggested'
 export const SUGGESTED_NOTE =
-  'Claude suggested these, and code checked each keeps to your fact. Pick one to edit it, or write your own. Nothing is saved until you save it.'
+  'Claude suggested these, and CareerOS checked each keeps to your fact. Pick one to edit it, or write your own. Nothing is saved until you save it.'
 export const wordingLabel = (w: string) => `Use this wording: ${w}`
 export const SUGGESTIONS_NOTE =
   'Suggestions from a fixed word list, not facts. They change the words, never what you did.'
@@ -819,7 +819,7 @@ export const CONTACT_GONE_DRAFT = 'The contact this draft was for is no longer s
 export const CONFIRM_THIS_FIRST = 'Confirm this first'
 /** Under a draft Claude worded (#344): which sentences are Claude's and which are CareerOS's. */
 export const DRAFT_WORDED =
-  'Claude worded the sentences about your work, and code checked each against your facts. The greeting, the ask, the easy no and the sign-off are CareerOS’s.'
+  'Claude worded the sentences about your work, and CareerOS checked each against your facts. The greeting, the ask, the easy no and the sign-off are CareerOS’s.'
 // ───────── recruiter-screen prep (#338)
 export const PREP_KIND = 'Screen prep'
 export const prepTitle = (role: string, company: string) => `Recruiter screen: ${role} at ${company}`
@@ -1053,7 +1053,7 @@ export const NO_FLAGS_TITLE = 'Nothing in your dates stands out'
 export const NO_FLAGS =
   'No job under a year, no overlapping dates and no gap over six months, from the dates in your facts.'
 export const FLAGS_HOW =
-  'Found by code from the dates and titles in your facts. You don’t have to explain any of them, but a sentence ready in your own words helps in a screen.'
+  'Found by CareerOS from the dates and titles in your facts. You don’t have to explain any of them, but a sentence ready in your own words helps in a screen.'
 export const FLAGS_LABEL = 'Things a reader may ask about'
 export const FLAGS_INTRO =
   'Here is what a recruiter may notice in your dates. Any explanation is yours to write; I never supply the reason.'

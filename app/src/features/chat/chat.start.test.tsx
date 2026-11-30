@@ -62,7 +62,7 @@ const factsCard = async () => {
   const kicker = await screen.findByText('Facts found', {}, { timeout: 3000 })
   // A message that shows what Claude read says so in its footer.
   expect(kicker.closest('.ui-coach-msg')!.querySelector('.ui-msg-source')!.textContent).toBe(
-    'Claude read this, then code checked it'
+    'Claude wrote this, and CareerOS checked it against your facts'
   )
   return kicker.closest('.ui-card') as HTMLElement
 }

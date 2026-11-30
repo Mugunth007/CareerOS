@@ -591,7 +591,7 @@ export const SHORTLIST_GROUPS = {
 } as const
 /** Under the shortlist: how code sorted it. */
 export const SHORTLIST_NOTE =
-  'Sorted by code from the jobs you still have to apply for: tier first, then the newest fit read. It changes as you read and answer.'
+  'Sorted by CareerOS from the jobs you still have to apply for: tier first, then the newest fit read. It changes as you read and answer.'
 /** With nothing read yet: where the shortlist comes from. */
 export const SHORTLIST_EMPTY = 'The shortlist comes from fit reads. Read the fit of a job you want, and it shows here.'
 // What is never sent to Claude (PRIVACY.md, #313): one fixed list. Settings shows it, and settings/privacy.test.ts
