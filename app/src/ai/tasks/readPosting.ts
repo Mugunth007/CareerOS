@@ -5,6 +5,7 @@ import type { Rec, Requirement, Source } from '../../model/types'
 import { AiError } from '../errors'
 import type { Task } from '../task'
 import { dropNulls } from '../json'
+import { tierOf } from '../policy'
 
 export interface PostingRead {
   company: string
@@ -100,7 +101,7 @@ const corresponds = (knockout: string, gate: { text: string; quote: string }) =>
 export const readPosting: Task<{ source: Source }, PostingRead> = {
   name: 'readPosting',
   version: 1,
-  tier: 'default',
+  tier: tierOf('readPosting'),
   prompt: ({ source }) => `${RULES}\n\n${asData('job posting', source.text)}`,
   schema: Answer as unknown as z.ZodType<PostingRead>,
   check(out, { source }) {

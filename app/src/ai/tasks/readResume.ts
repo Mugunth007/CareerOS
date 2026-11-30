@@ -10,6 +10,7 @@ import { AiError } from '../errors'
 import { runTask, stamp, type Task } from '../task'
 import { byteLength, MAX_SOURCE_BYTES } from '../size'
 import { dropNulls } from '../json'
+import { tierOf } from '../policy'
 
 /** `fields` counts single details removed from records that were kept. */
 export interface Digest {
@@ -71,7 +72,7 @@ export type ReadAnswer = { records: DraftRec[]; datesLeftOut?: number[] }
 export const readResume: Task<{ source: Source }, ReadAnswer> = {
   name: 'readResume',
   version: 2,
-  tier: 'default',
+  tier: tierOf('readResume'),
   prompt: ({ source }) => `${RULES}\n\n${asData('resume', source.text)}`,
   schema: AnswerSchema as unknown as z.ZodType<ReadAnswer>,
   check: cleanDrafts

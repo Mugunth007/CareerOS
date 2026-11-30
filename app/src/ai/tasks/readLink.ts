@@ -4,6 +4,7 @@ import { urlWritten } from '../../honesty/draftGate'
 import type { DraftRec, Source } from '../../model/types'
 import type { Task } from '../task'
 import { AnswerSchema, cleanDrafts, type ReadAnswer } from './readResume'
+import { tierOf } from '../policy'
 
 const RULES = [
   'Read the web page below and list what it states about the person who owns it, as records. Extract only what is written; add nothing.',
@@ -25,7 +26,7 @@ const https = (u: unknown) => typeof u === 'string' && /^https:\/\//i.test(u.tri
 export const readLink: Task<{ source: Source }, ReadAnswer> = {
   name: 'readLink',
   version: 2,
-  tier: 'default',
+  tier: tierOf('readLink'),
   prompt: ({ source }) => `${RULES}\n\n${asData('web page', source.text)}`,
   schema: AnswerSchema as unknown as z.ZodType<ReadAnswer>,
   // A page is not a resume: people, positions and education are discarded, as are links that are not https, and links

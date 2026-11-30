@@ -58,6 +58,7 @@ Nothing outside the folder, `router.ts`, `nav.ts` and its Claude task should nee
 Each call to Claude is one file in `ai/tasks/` that exports a `Task<Input, Output>` (see `ai/task.ts`):
 
 - `name` and `tier` (quick, default or complex)
+- `tier`: read from the model policy table, `tierOf('<task>')` in `ai/policy.ts`, which records the evidence for each tier (#324). The diagnostics entry and the eval harness take the task's tier, so both follow the table. The rule for changing a row is in `docs/specs/eval.md`.
 - `version`: raised on any change to the prompt or the schema. `ai/tasks/versions.test.ts` hashes each prompt (for a fixed input) with its schema and fails with "Raise <task>.version" when the hash in `ai/tasks/versions.json` changes but the version does not. The caller stores `stamp(task)` (task, version, tier and time) on what it saves: `prov.gen` on records, `gen` on documents.
 - `prompt(input)`: builds the prompt, with the person's data passed as data (`asData` fences from `honesty/checks.ts`), never as instructions
 - `schema`: a zod schema for the answer, which `runTask` checks (it retries once, then fails with the `failed` code)

@@ -6,6 +6,7 @@ import type { Id, Rec, Target } from '../../model/types'
 import { listRecords } from '../recordList'
 import type { Task } from '../task'
 import { dropNulls } from '../json'
+import { tierOf } from '../policy'
 
 type EditField = 'headline' | 'about' | `position:${Id}`
 export type LinkedInEdit = { field: EditField; proposed: string; restsOn: Id[] }
@@ -140,7 +141,7 @@ function mine(byId: Map<Id, Rec>, positionId: Id, restsOn: Id[]): boolean {
 export const writeLinkedInEdits: Task<LinkedInInput, LinkedInAnswer> = {
   name: 'writeLinkedInEdits',
   version: 1,
-  tier: 'complex',
+  tier: tierOf('writeLinkedInEdits'),
   prompt({ current, targets, records }) {
     const usable = records.filter((r) => r.prov.review !== 'rejected')
     const ids = new Set(usable.map((r) => r.id))

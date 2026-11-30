@@ -1,0 +1,37 @@
+import type { Tier } from '../runtime/types'
+
+// The model policy table (PRD v2.1 sections 11.3 and 12, #324): the tier each Claude call runs at, and the evidence for
+// it. Tasks and tools read their tier from here; no tier is written as a literal anywhere else in ai/. Model ids are
+// never chosen here: the runtime passes tiers only. The rule for moving a row is in docs/specs/eval.md ("Changing a
+// tier").
+
+interface PolicyRow {
+  tier: Tier
+  /** The eval case or baseline that justifies the tier, or "none yet". */
+  evidence: string
+}
+
+export const POLICY = {
+  // Tasks (ai/tasks/)
+  readResume: {
+    tier: 'default',
+    evidence: 'none yet: owner eval of readResume against fixtures/ai (docs/specs/eval.md)'
+  },
+  readLink: { tier: 'default', evidence: 'none yet: shares readResume’s schema and rules' },
+  readPosting: { tier: 'default', evidence: 'none yet: owner eval of readPosting on fixtures/postings' },
+  assessFit: {
+    tier: 'complex',
+    evidence: 'eval: paired personas, docs/specs/eval.md "The eval the owner runs" (#315)'
+  },
+  writeResume: { tier: 'complex', evidence: 'none yet: line rules in honesty.md gate every line' },
+  writeLinkedInEdits: { tier: 'complex', evidence: 'none yet: same line rules as writeResume' },
+  // 2.0b (#327, #329, #333)
+  chatTurn: { tier: 'default', evidence: 'none yet: chat eval set (#346)' },
+  route: { tier: 'quick', evidence: 'none yet: 20 fixed phrasings in the eval harness (#333, #346)' },
+  secondOpinion: { tier: 'quick', evidence: 'none yet: red-team case "Helped with the migration" (#329, #347)' }
+} as const satisfies Record<string, PolicyRow>
+
+export type PolicyName = keyof typeof POLICY
+
+/** The tier a task or tool runs at, from the table. */
+export const tierOf = (name: PolicyName): Tier => POLICY[name].tier
