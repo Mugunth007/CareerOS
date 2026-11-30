@@ -199,7 +199,7 @@ Fixed labels describe the posting or the record, never the person. Gaps and flag
 
 ### What does this mean? (#310)
 
-Every card that uses a term a reader may not know has a "What does this mean?" disclosure, under its reassurance line. The terms live in one list, `GLOSSARY` in `features/messages.ts`, keyed by card type (and by draft kind for a draft's rules): Facts found, Job, Question(s) for you, Work permits, Fit read, Batch summary, Gaps across jobs, Your words, Roles that fit, Learning plan, First-week plan, Draft message, Contact, and Things a reader may ask about. Each line is "Term: what it means", in the words below. A new card type adds its entry there and spreads `explainOf('<type>')` on its card.
+Every card that uses a term a reader may not know has a "What does this mean?" disclosure, under its reassurance line. The terms live in one list, `GLOSSARY` in `features/messages.ts`, keyed by card type (and by draft kind for a draft's rules): Facts found, Job, Question(s) for you, Work permits, Fit read, Batch summary, Gaps across jobs, Skill map, Your words, Roles that fit, Learning plan, First-week plan, Draft message, Contact, Other spellings, Career break, and Things a reader may ask about. Each line is "Term: what it means", in the words below. A new card type adds its entry there and spreads `explainOf('<type>')` on its card.
 
 ### Glossary (PRD 2.1, Appendix E)
 

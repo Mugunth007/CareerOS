@@ -3,6 +3,7 @@ import { Button, Card, Check, Field, Row, Rows, Select, TextArea, focusSoon } fr
 import type { BreakFields } from '../../domain/breaks'
 import { BREAK_LABELS, type CareerBreak, type Id, type Message } from '../../model/types'
 import type { MessageActions } from './actions'
+import { explainOf } from './glossary'
 import {
   ADD_BREAK_KIND,
   BREAK_DISMISSED,
@@ -116,7 +117,7 @@ export function BreakCard({
   if (!card.breakId)
     return (
       <div ref={ref}>
-        <Card kind={ADD_BREAK_KIND}>
+        <Card kind={ADD_BREAK_KIND} {...explainOf('career-break')}>
           <BreakForm
             busy={a.busy}
             start={EMPTY}
@@ -162,6 +163,7 @@ export function BreakCard({
       <Card
         kind={BREAK_KIND}
         title={title}
+        {...explainOf('career-break')}
         actions={
           editing ? undefined : (
             <>

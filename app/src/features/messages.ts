@@ -120,7 +120,14 @@ const TERMS = {
   suggestion:
     'Suggestion: a word the new field often uses, from a fixed word list. It changes the words, never what you did.',
   roles:
-    'Roles that fit: role titles code matched from your facts and a fixed word list. Pick one to aim for, or none.',
+    'Roles that fit: role titles from your facts, matched from a fixed word list or taken from your own roles. Pick one to aim for, or none.',
+  askedFor: 'Your jobs ask for these: a job’s latest fit read met one of its requirements with this skill.',
+  notAsked: 'Not asked for yet: the skill is in your facts, but no fit read has met a requirement with it yet.',
+  spellings:
+    'Other spellings: a short form, a former name or another script for the same name. Each counts as the name when your words are checked.',
+  careerBreak:
+    'Career break: time away from work, with its dates and a label. You choose the label, and you don’t need to say why.',
+  breakNote: 'Private note: for you only. It is never sent to Claude, and never put in a resume or a draft.',
   meanwhile: 'Meanwhile: one step on your search to take that week, so learning never stops the search.',
   firstWeek:
     'First-week plan: a few small steps for this week. None is urgent, and some tick themselves from what you add.',
@@ -156,6 +163,9 @@ export const GLOSSARY: Partial<Record<CardType | `draft:${DraftKind}`, readonly 
   bridge: [TERMS.yourWords, TERMS.suggestion],
   'bridge-offer': [TERMS.yourWords],
   roles: [TERMS.roles],
+  'skill-map': [TERMS.askedFor, TERMS.notAsked, TERMS.weeks],
+  aliases: [TERMS.spellings],
+  'career-break': [TERMS.careerBreak, TERMS.breakNote],
   plan: [TERMS.meanwhile],
   'first-week': [TERMS.firstWeek],
   draft: [TERMS.words, TERMS.confirmedOnly, TERMS.filler, TERMS.edit],
@@ -163,6 +173,7 @@ export const GLOSSARY: Partial<Record<CardType | `draft:${DraftKind}`, readonly 
   'draft:referral': [TERMS.link, TERMS.forward, TERMS.oneAsk],
   'draft:informational': [TERMS.theirWork],
   'draft:follow-up': [TERMS.roleDate, TERMS.newThing],
+  'draft:school': [TERMS.companyRole, TERMS.onlyName],
   contact: [TERMS.how, TERMS.note],
   flags: [TERMS.flagDates, TERMS.flagAsk]
 }
@@ -449,10 +460,10 @@ export function nextStepWords(step: NextStep, t: Pick<Target, 'company' | 'role'
   }
 }
 
-export const confirmFacts = (n: number, company: string) =>
+const confirmFacts = (n: number, company: string) =>
   `Confirm ${n} ${n === 1 ? 'fact' : 'facts'} your resume for ${company} relies on`
 /** A step the person typed, named with its company where it stands alone in a list. */
-export const stepAt = (step: string, company: string) => `${step} · ${company}`
+const stepAt = (step: string, company: string) => `${step} · ${company}`
 
 /** The words for one item on Today's list, or a suggestion above the Jobs table. */
 export function actionWords(a: Action): string {

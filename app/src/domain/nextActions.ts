@@ -5,8 +5,7 @@ import { nextStep, type NextStep } from './nextStep'
 // What to do next across every job (Today, and the suggestions above the Jobs table). Each job's step is its one next
 // step (nextStep), so the lists agree with the table and the job conversation. The words are in features/messages.ts.
 
-export type ActionKind =
-  'review-facts' | 'run-fit' | 'way-in' | 'next-step' | 'follow-up' | 'prepare' | 'decide' | 'after-no'
+type ActionKind = 'review-facts' | 'run-fit' | 'way-in' | 'next-step' | 'follow-up' | 'prepare' | 'decide' | 'after-no'
 
 export type Action =
   | { kind: 'review-facts'; targetId: Id; company: string; count: number }

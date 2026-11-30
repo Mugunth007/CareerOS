@@ -42,13 +42,16 @@ const CARDS: { key: GlossaryKey; kind: RegExp; card: unknown; also?: GlossaryKey
   { key: 'bridge', kind: /^Your words$/, card: { type: 'bridge', recordId: 'rec_ach_pricing', gap: 'Payments' } },
   { key: 'bridge-offer', kind: /^Your words$/, nth: 1, card: { type: 'bridge-offer', sourceId: 'src_resume' } },
   { key: 'roles', kind: /^Roles that fit$/, card: { type: 'roles' } },
+  { key: 'skill-map', kind: /^Skill map$/, card: { type: 'skill-map' } },
+  { key: 'aliases', kind: /^Other spellings$/, card: { type: 'aliases', recordId: 'rec_pos_senior' } },
+  { key: 'career-break', kind: /^Add a career break$/, card: { type: 'career-break' } },
   { key: 'plan', kind: /^Learning plan$/, card: { type: 'plan', planId: 'plan_learn' } },
   { key: 'first-week', kind: /^First-week plan$/, card: { type: 'first-week', planId: 'plan_week' } },
-  ...(['who', 'referral', 'informational', 'follow-up'] as const).map((k) => ({
+  ...(['who', 'referral', 'informational', 'follow-up', 'school'] as const).map((k) => ({
     key: 'draft' as const,
     also: `draft:${k}` as const,
     kind: /^Draft message · /,
-    nth: ['who', 'referral', 'informational', 'follow-up'].indexOf(k),
+    nth: ['who', 'referral', 'informational', 'follow-up', 'school'].indexOf(k),
     card: { type: 'draft', draftId: `draft_${k}` }
   })),
   {
@@ -91,7 +94,7 @@ async function open() {
         aLearningPlan({ id: 'plan_learn', targetIds: [TARGET.id] }),
         aFirstWeek({ id: 'plan_week', madeIn: { id: conv.id, title: conv.title } })
       ],
-      drafts: (['who', 'referral', 'informational', 'follow-up'] as const).map((kind) =>
+      drafts: (['who', 'referral', 'informational', 'follow-up', 'school'] as const).map((kind) =>
         aDraft({ id: `draft_${kind}`, kind, targetId: TARGET.id })
       ),
       conversations: [conv]

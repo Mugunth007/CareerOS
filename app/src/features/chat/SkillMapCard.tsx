@@ -2,6 +2,7 @@ import { Button, Card, Row, Rows } from '../../ui'
 import { skillMap, type MappedSkill } from '../../domain/skillMap'
 import type { MessageActions } from './actions'
 import { Chip } from './Chip'
+import { explainOf } from './glossary'
 import {
   ASKED_LABEL,
   MAKE_PLAN,
@@ -102,6 +103,7 @@ export function SkillMapCard({ a }: { a: MessageActions }) {
       kind={SKILL_MAP_KIND}
       title={title}
       className="chat-gaps chat-map"
+      {...explainOf('skill-map')}
       actions={
         <>
           <Button

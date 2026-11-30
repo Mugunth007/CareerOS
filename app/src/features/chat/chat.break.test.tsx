@@ -102,7 +102,8 @@ describe('Add a career break, in the conversation', () => {
     const card = await waitFor(() => lastCard('Career break'))
     expect(within(card).getByRole('heading', { name: 'Study' })).toBeTruthy()
     expect(card.textContent).toContain('2024-06 to now')
-    expect(card.textContent).not.toContain('Private note')
+    // The break's row has no note (the card's "What does this mean?" still names the private note).
+    expect(within(card).getByRole('list').textContent).not.toContain('Private note')
     const [b] = await repo.careerBreaks.all()
     expect(b).toMatchObject({ start: '2024-06', end: 'present', label: 'study' })
     expect(b.reason).toBeUndefined()
@@ -140,7 +141,7 @@ describe('the Career break card, drawn live from the break', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Save career break' }))
     await waitFor(() => expect(within(lastCard('Career break')).getByRole('heading', { name: 'Health' })).toBeTruthy())
     expect(lastCard('Career break').textContent).toContain('2022-03 to 2023-06')
-    expect(lastCard('Career break').textContent).not.toContain('Private note')
+    expect(within(lastCard('Career break')).getByRole('list').textContent).not.toContain('Private note')
     const b = await repo.careerBreaks.get('brk_1')
     expect(b).toMatchObject({ start: '2022-03', end: '2023-06', label: 'health' })
     expect(b?.reason).toBeUndefined()

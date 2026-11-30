@@ -250,7 +250,7 @@ export function AliasesCard({ recordId, a }: { recordId: Id; a: MessageActions }
   const name = nameOf(rec)
   const aliases = rec.aliases ?? []
   return (
-    <Card kind={ALIASES_KIND} title={name}>
+    <Card kind={ALIASES_KIND} title={name} {...explainOf('aliases')}>
       <Spellings
         title={otherSpellingsLabel(name)}
         items={aliases}
