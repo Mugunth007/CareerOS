@@ -479,4 +479,26 @@ export interface Conversation extends ConversationHead {
  */
 export type KeptPlans = Conversation
 
-export const SCHEMA_VERSION = 1
+/** The version of the data format; a backup file says which it was written in (docs/specs/model.md). */
+export const SCHEMA_VERSION = 2
+
+/**
+ * Meta `schema`: which version the stored data is in and which migration steps have run on it (model/migrate.ts).
+ * A store with data and no such document is schema 1.
+ */
+export interface SchemaDoc {
+  id: 'schema'
+  version: number
+  /** The ids of the steps applied, in order. */
+  steps: string[]
+  history: { step: string; at: string }[]
+}
+
+/** A backup kept in the account (collection `backups`); its JSON is in `pages` documents of `backupPages`. */
+export interface BackupHead {
+  id: Id
+  at: string
+  /** The schema of the data it holds. */
+  schema: number
+  pages: number
+}

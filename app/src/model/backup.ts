@@ -1,14 +1,15 @@
 import type { z } from 'zod'
+import { STEPS, currentSchema, type Step } from './migrations'
 import type { Repo } from './repo'
 import { BackupSchema } from './schemas'
-import { SCHEMA_VERSION } from './types'
+import { SCHEMA_VERSION, type SchemaDoc } from './types'
 
 type Backup = z.infer<typeof BackupSchema>
 
 const SETUP_ID = 'setup'
 
-/** Everything that is stored, as a backup holds it. */
-async function snapshot(repo: Repo): Promise<Backup> {
+/** Everything that is stored, as a backup holds it, labelled with the schema the stored data is in. */
+async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
   const snap = await repo.meta.get<Backup['linkedin']>('linkedin')
   const edits = await repo.meta.get<Backup['linkedinEdits']>('linkedinEdits')
   const setup = await repo.meta.get<{ dismissed?: unknown }>(SETUP_ID)
@@ -24,7 +25,7 @@ async function snapshot(repo: Repo): Promise<Backup> {
   const keptPlans = await repo.keptPlans.all()
   return {
     app: 'careeros',
-    schema: SCHEMA_VERSION,
+    schema,
     exportedAt: new Date().toISOString(),
     sources: await repo.sources.all(),
     records: await repo.records.all(),
@@ -44,8 +45,42 @@ async function snapshot(repo: Repo): Promise<Backup> {
   }
 }
 
-export async function exportBackup(repo: Repo): Promise<string> {
-  return JSON.stringify(await snapshot(repo))
+/** `schema` is the version the stored data is in: older only for the backup taken before a migration (migrate.ts). */
+export async function exportBackup(repo: Repo, schema = SCHEMA_VERSION): Promise<string> {
+  return JSON.stringify(await snapshot(repo, schema))
+}
+
+/** The arrays of a backup file that a step's `doc` runs over, by the collection name it sees. */
+const FILE_COLLECTIONS = [
+  'sources',
+  'records',
+  'targets',
+  'fitReads',
+  'resumes',
+  'contacts',
+  'careerBreaks',
+  'conversations',
+  'keptPlans'
+] as const
+
+/** The steps an older file still needs. */
+const stepsFor = (d: Backup): Step[] => STEPS.filter((s) => s.to > d.schema)
+
+/**
+ * Runs each step's `doc` over each array of an older file, in memory, and checks the result again. It runs
+ * the same steps as the store (migrate.ts); their `after` runs once the file is restored.
+ */
+function migrateFile(d: Backup): Backup | null {
+  let out: Record<string, unknown> = { ...d }
+  for (const step of stepsFor(d)) {
+    if (!step.doc) continue
+    for (const name of FILE_COLLECTIONS) {
+      const docs = out[name] as unknown[] | undefined
+      if (docs) out = { ...out, [name]: docs.map((x) => step.doc?.(name, x) ?? x) }
+    }
+  }
+  const parsed = BackupSchema.safeParse({ ...out, schema: SCHEMA_VERSION })
+  return parsed.success ? parsed.data : null
 }
 
 type Refused = { ok: false; reason: 'not-careeros' | 'newer-schema' | 'bad-json' }
@@ -66,9 +101,18 @@ function parseBackup(json: string): { ok: true; data: ReturnType<typeof BackupSc
   return parsed.success ? { ok: true, data: parsed.data } : { ok: false, reason: 'bad-json' }
 }
 
+/** A file checked and brought to SCHEMA_VERSION, with the steps it still needs `after` for. */
+function readBackup(json: string): { ok: true; data: Backup; steps: Step[] } | Refused {
+  const r = parseBackup(json)
+  if (!r.ok) return r
+  const steps = stepsFor(r.data)
+  const data = steps.length ? migrateFile(r.data) : r.data
+  return data ? { ok: true, data, steps } : { ok: false, reason: 'bad-json' }
+}
+
 /** Whether a file is a backup this version can restore. Reads nothing that is stored. */
 export function checkBackup(json: string): { ok: true } | Refused {
-  const r = parseBackup(json)
+  const r = readBackup(json)
   return r.ok ? { ok: true } : r
 }
 
@@ -82,8 +126,15 @@ export class RestoreError extends Error {
   }
 }
 
-/** A wipe, then every write of `d`. */
-async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, total: number) => void): Promise<void> {
+/**
+ * A wipe that keeps the backups in the account, then every write of `d`, then its schema document (none: leave none).
+ */
+async function replaceWith(
+  repo: Repo,
+  d: Backup,
+  schema: SchemaDoc | null,
+  onProgress?: (done: number, total: number) => void
+): Promise<void> {
   const extra = [d.direction, d.linkedin, d.linkedinEdits, d.eligibility, d.setup, d.prefs].filter(Boolean).length
   const conversations = d.conversations ?? []
   const contacts = d.contacts ?? []
@@ -101,10 +152,13 @@ async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, to
     keptPlans.length +
     extra
   let wiped = 0
-  await repo.wipe((done, total) => {
-    wiped = total
-    onProgress?.(done, total + writes)
-  })
+  await repo.wipe(
+    (done, total) => {
+      wiped = total
+      onProgress?.(done, total + writes)
+    },
+    { keepBackups: true }
+  )
   let written = 0
   const step = async (put: Promise<void>) => {
     await put
@@ -125,31 +179,39 @@ async function replaceWith(repo: Repo, d: Backup, onProgress?: (done: number, to
   for (const c of conversations) await step(repo.chats.save(c))
   for (const k of keptPlans) await step(repo.keptPlans.put(k))
   if (d.prefs) await step(repo.setPrefs(d.prefs))
+  if (schema) await repo.meta.put('schema', schema)
 }
 
 /**
- * Replaces everything with the backup: a wipe, then every write. What is here is read first; if a write fails, it is
- * put back and RestoreError(true) is thrown, so nothing changed. If putting it back fails too, RestoreError(false):
- * what is here is partial, and running it again with the same file ends in exactly the backup's contents.
+ * Replaces everything with the backup: a wipe (which keeps the backups in the account), then every write. An older
+ * file is migrated in memory first, with the same steps as the store, and the store is marked current (meta `schema`).
+ * What is here is read first; if a write fails, it is put back and RestoreError(true) is thrown, so nothing changed.
+ * If putting it back fails too, RestoreError(false): what is here is partial, and running it again with the same file
+ * ends in exactly the backup's contents.
  */
 export async function importBackup(
   repo: Repo,
   json: string,
   onProgress?: (done: number, total: number) => void
 ): Promise<{ ok: true } | Refused> {
-  const r = parseBackup(json)
+  const r = readBackup(json)
   if (!r.ok) return r
   let before: Backup
+  let schemaBefore: SchemaDoc | null
   try {
+    schemaBefore = await repo.meta.get<SchemaDoc>('schema')
     before = await snapshot(repo)
   } catch {
     throw new RestoreError(true)
   }
   try {
-    await replaceWith(repo, r.data, onProgress)
+    await replaceWith(repo, r.data, null, onProgress)
+    for (const step of r.steps) await step.after?.(repo)
+    const at = new Date().toISOString()
+    await repo.meta.put('schema', currentSchema(r.steps.map((s) => ({ step: s.id, at }))))
   } catch {
     try {
-      await replaceWith(repo, before)
+      await replaceWith(repo, before, schemaBefore)
     } catch {
       throw new RestoreError(false)
     }

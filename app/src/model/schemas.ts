@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { CONTACT_LIMITS } from '../runtime/limits'
-import { BREAK_LABELS, FIRST_WEEK_ITEMS, MAX_OWN_WORDS } from './types'
+import { BREAK_LABELS, FIRST_WEEK_ITEMS, MAX_OWN_WORDS, SCHEMA_VERSION } from './types'
 
 const str = z.string()
 const opt = z.string().optional()
@@ -376,7 +376,8 @@ export const ConversationSchema = ConversationHeadSchema.extend({ messages: z.ar
 
 export const BackupSchema = z.object({
   app: z.literal('careeros'),
-  schema: z.literal(1),
+  /** Any version up to this one; an older file is migrated in memory before it is restored. */
+  schema: z.number().int().min(1).max(SCHEMA_VERSION),
   exportedAt: str,
   sources: z.array(SourceSchema),
   records: z.array(RecSchema),

@@ -255,7 +255,7 @@ describe('repo operations', () => {
     expect(await repo.targets.all()).toEqual([])
     const [last] = seen.slice(-1)
     expect(last[0]).toBe(last[1])
-    expect(last[0]).toBe(n + 1 + 7) // every record, the job, and the seven named documents (#218 adds the upgrade backup)
+    expect(last[0]).toBe(n + 1 + 8) // every record, the job, and the eight named documents (#218 the upgrade backup, #280 the schema)
     expect(seen.map(([d]) => d)).toEqual([...seen.map(([d]) => d)].sort((a, b) => a - b))
   })
 
