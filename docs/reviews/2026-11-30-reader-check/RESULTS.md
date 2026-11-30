@@ -83,3 +83,15 @@ Fix 1 is in: the follow-up ends with one specific ask, "Is there an update on ti
 | Follow-up: would you reply? | no | yes | no | no | no | yes | **2/6** |
 
 The bar (4 of 6) is still not met. Every "no" now names the update itself: a short course is not evidence for a role that asks for 5+ years and shipped payments work. That update is the person's own typed words from the fictional fixture, and the app must not write it for them. The open app fixes are the card's prompt for the new thing ("something new that bears on what the job asks"), and the recruiter's point that a knockout answer the person gave (work authorisation, the office days) could be offered as the update. Both are in the follow-up issue. The owner decides whether to rerun with a stronger fixture update or accept the miss (#348).
+
+## Round 4: after the #471 fixes, with a Jordan who meets the core requirements (result of record)
+
+The app fixes from #471 are in: "almost N years" when the dates are within three months of the next year (never rounded up); a follow-up update that bears on what the job asks; the pitch invites the person's own line on why this job; screen prep sets the person's city beside an office in another city; the resume summary prompt names confirmed skills the job asks for. Round 4 runs the resume, the referral ask and the follow-up for a fictional Jordan who meets the posting's core requirements ([round-4/](round-4/README.md)).
+
+| Item | CTO | Recruiter | NHS ward mgr | Retail regional | GCC eng head | Enterprise dir | Round 4 | Bar | Met? |
+|---|---|---|---|---|---|---|---|---|---|
+| Resume: would you call? | yes | no | yes | yes | yes | yes | **5/6** | 4 | **Yes** |
+| Referral ask: would you reply? | yes | yes | yes | yes | yes | yes | **6/6** | 4 | **Yes** |
+| Follow-up: would you reply? | yes | yes | yes | yes | yes | yes | **6/6** | 4 | **Yes** |
+
+Every bar is met. What the readers still ask for, as P1 follow-ups: the referral summary quotes the whole achievement ("under 1% churn") while the resume's line is shorter, so the two should match (5/6); and the person's own relocation and work-authorisation answer could go in the resume header, only if they give it (recruiter, GCC).
