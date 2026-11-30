@@ -195,6 +195,12 @@ The words follow the house style already used in 1.x copy: plain English, short 
 
 Fixed labels describe the posting or the record, never the person. Gaps and flags carry a fixed reassurance line, as Skips do. These words never appear in copy the person sees: "outdated", "failure", "red flag", "record", "canvas". Aim for about grade 8: short sentences, no idioms.
 
+`app/src/features/words.test.ts` enforces this (#310). It reads every string exported from `features/**/copy.ts` and `features/messages.ts`, and what each exported function returns, and fails on "canvas", "unconfirmed", "record", "hand-over", "handover", "way in", "cold", "outdated", "failure", "red flag" and "With sponsorship". Its short allow-list gives a reason for each exception (today only "service record", the military document's name). It also fails a `*_REASSURE` line that says what the person is or lacks.
+
+### What does this mean? (#310)
+
+Every card that uses a term a reader may not know has a "What does this mean?" disclosure, under its reassurance line. The terms live in one list, `GLOSSARY` in `features/messages.ts`, keyed by card type (and by draft kind for a draft's rules): Facts found, Job, Question(s) for you, Work permits, Fit read, Batch summary, Gaps across jobs, Your words, Roles that fit, Learning plan, First-week plan, Draft message, Contact, and Things a reader may ask about. Each line is "Term: what it means", in the words below. A new card type adds its entry there and spreads `explainOf('<type>')` on its card.
+
 ### Glossary (PRD 2.1, Appendix E)
 
 One word for one thing, everywhere on screen. `copy.ts` and `messages.ts` follow it.
@@ -214,7 +220,8 @@ One word for one thing, everywhere on screen. `copy.ts` and `messages.ts` follow
 | Your words | Bridge wording, bridge terms | Wording the person saved for their new field |
 | I kept this to what your facts show | I left out a sentence that wasn't backed by your facts | The line where a failed sentence was |
 | Ways in | way in, cold | How to reach someone at the company |
-| Will you need them to sponsor you? | With sponsorship | The sponsorship question, its own Yes or No (#204) |
+| Will you need them to sponsor you? | With sponsorship | The sponsorship question, its own Yes or No (#204). An older stored "with sponsorship" answer reads "Yes, if they sponsor you" |
+| Switch coach | Hand-over, handover | The card where a coach suggests another (2.1) |
 
 ## 10. Accessibility
 

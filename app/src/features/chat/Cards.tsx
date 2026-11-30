@@ -51,8 +51,6 @@ import {
   undoGroup,
   youWant,
   youWontAccept,
-  FACT_TERMS,
-  WHAT_IT_MEANS,
   ADDED_WORDS,
   CREDENTIALS_GROUP,
   REMOVED_WORDS,
@@ -70,6 +68,7 @@ import {
 } from './copy'
 import { groupFacts } from './facts'
 import { Chip } from './Chip'
+import { explainOf } from './glossary'
 import { firstWeekItems } from './plans'
 
 /**
@@ -171,10 +170,7 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
           </>
         }
         title={factsTitle(live.length, waiting)}
-        explainLabel={WHAT_IT_MEANS}
-        explain={FACT_TERMS.map((t) => (
-          <p key={t}>{t}</p>
-        ))}
+        {...explainOf('facts')}
       >
         {groups.map((g) => {
           const title = g.credentials
@@ -289,7 +285,7 @@ export function FirstWeekCard({ msg, done, a }: { msg: Message; done: FirstWeekI
   })
   const { role } = plan
   return (
-    <Card kind={FIRST_WEEK_KIND} title={FIRST_WEEK_TITLE} className="chat-plan">
+    <Card kind={FIRST_WEEK_KIND} title={FIRST_WEEK_TITLE} className="chat-plan" {...explainOf('first-week')}>
       <Checklist
         label={FIRST_WEEK_LABEL}
         onChange={(id, on) => a.onPlan(msg.id, id as FirstWeekItem, on)}

@@ -152,7 +152,7 @@ describe('one coach in 2.0 (#201)', () => {
     const { repo } = await boot('#/c/new')
     type('What should I learn first?')
     await waitFor(() => lastCard('Gaps across jobs'))
-    expect(cards('Hand-over')).toHaveLength(0)
+    expect(cards('Switch coach')).toHaveLength(0)
     expect(within(log()).queryByText(/Skill coach joined/)).toBeNull()
     const conv = await stored(repo)
     expect(conv?.coach).toBe('career')
@@ -163,7 +163,7 @@ describe('one coach in 2.0 (#201)', () => {
     await boot('#/c/new')
     type('Should I take the Acme offer?')
     expect(await within(log()).findByText(/I can't answer open questions yet/)).toBeTruthy()
-    expect(cards('Hand-over')).toHaveLength(0)
+    expect(cards('Switch coach')).toHaveLength(0)
   })
 
   it('"Plan for a gap" on a Fit read card leads with that job’s own gap, then the way in, from the same coach', async () => {
@@ -172,7 +172,7 @@ describe('one coach in 2.0 (#201)', () => {
     fireEvent.click(within(fit).getByRole('button', { name: 'Plan for a gap' }))
     expect(await within(log()).findByText(/^For this job, the gap to start with is /)).toBeTruthy()
     await waitFor(() => lastCard('Gaps across jobs'))
-    expect(within(log()).getByText(/The next step on this job is still to find a way in\./)).toBeTruthy()
+    expect(within(log()).getByText(/The next step on this job is still to reach someone there\./)).toBeTruthy()
     expect(within(log()).queryByText(/Skill coach joined/)).toBeNull()
     expect(screen.queryByRole('button', { name: /Skill coach/, expanded: false })).toBeNull()
   })

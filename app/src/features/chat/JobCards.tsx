@@ -57,6 +57,7 @@ import {
 } from '../messages'
 import type { MessageActions } from './actions'
 import { Chip, Gutter, numberer } from './Chip'
+import { explainOf } from './glossary'
 import {
   BATCH_KIND,
   CHANGE_ANSWER,
@@ -93,8 +94,6 @@ import {
   talkAbout,
   undoRemove,
   youSaid,
-  FIT_TERMS,
-  WHAT_IT_MEANS,
   GAP_KINDS,
   MAY_NOT_NEED,
   CREDENTIAL_CHECKS,
@@ -192,6 +191,7 @@ export function JobCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
       kind={JOB_KIND}
       title={title}
       className="chat-job"
+      {...explainOf('job')}
       actions={
         <>
           {a.jobId === targetId ? (
@@ -378,7 +378,7 @@ export function QuestionCard({
       </Card>
     )
   return (
-    <Card kind={QUESTION_KIND} title={titleOf(t)}>
+    <Card kind={QUESTION_KIND} title={titleOf(t)} {...explainOf('question')}>
       <QuestionItem msgId={msg.id} t={t} check={card.check} k={card.key} a={a} />
       <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
     </Card>
@@ -402,7 +402,7 @@ export function QuestionsCard({
   const t = a.targets.get(card.targetId)
   if (!t) return <Gone kind={QUESTIONS_KIND} targetId={card.targetId} a={a} />
   return (
-    <Card kind={QUESTIONS_KIND} title={questionsTitle(t.company)}>
+    <Card kind={QUESTIONS_KIND} title={questionsTitle(t.company)} {...explainOf('questions')}>
       <div className="chat-questions">
         {card.items.map((x) => (
           <QuestionItem key={x.key} msgId={msg.id} t={t} check={x.check} k={x.key} a={a} />
@@ -437,7 +437,7 @@ function BatchQuestions({
         : verdictOf(t, a).dealBreakers.some((d) => d.key === key)
     )
   return (
-    <Card kind={BATCH_QUESTIONS_KIND} title={BATCH_QUESTIONS_TITLE}>
+    <Card kind={BATCH_QUESTIONS_KIND} title={BATCH_QUESTIONS_TITLE} {...explainOf('questions')}>
       <div className="chat-questions">
         {card.items.map((x) => {
           const these = asking(x.check, x.key)
@@ -505,7 +505,7 @@ function WorkQuestion({ check, a }: { check: 'work' | 'sponsor'; a: MessageActio
  */
 export function WorkQuestionsCard({ a }: { a: MessageActions }) {
   return (
-    <Card kind={WORK_QUESTIONS_KIND}>
+    <Card kind={WORK_QUESTIONS_KIND} {...explainOf('work-questions')}>
       <div className="chat-questions">
         <WorkQuestion check="work" a={a} />
         <WorkQuestion check="sponsor" a={a} />
@@ -716,10 +716,7 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
       kind={FIT_KIND}
       title={title}
       className="chat-fit"
-      explainLabel={WHAT_IT_MEANS}
-      explain={FIT_TERMS.map((t) => (
-        <p key={t}>{t}</p>
-      ))}
+      {...explainOf('fit')}
       actions={
         <>
           <Button aria-label={openFit(title)} onClick={() => a.onOpenJob(targetId)}>
@@ -917,6 +914,7 @@ export function BatchCard({
       kind={BATCH_KIND}
       title={batchTitle(card.targetIds.length, card.total)}
       reassure={card.targetIds.length ? BATCH_REASSURE : undefined}
+      {...explainOf('batch')}
     >
       {ORDER.map((g) => {
         const these = rows.filter((r) => r.group === g)

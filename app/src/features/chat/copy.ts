@@ -125,7 +125,7 @@ export const UPLOAD_WARNING = 'Leave out patient details, ID numbers and anythin
 export const UPLOAD_WARNING_MILITARY =
   'If you add an evaluation or a service record, leave out your service number, anything classified and anything you’d not share with an employer.'
 export const BREAK_OFFER =
-  'If you want your time away on record, add it as a career break: dates and a label. Any reason you write stays private.'
+  'If you want your time away to show, add it as a career break: dates and a label. Any reason you write stays private.'
 export const CREDENTIAL_OFFER =
   'If you hold a licence, a certification or a degree recognised here, add it in Profile with its status, in your own words.'
 /** Leaving the military, after Roles that fit (PRD 6.2). */
@@ -251,28 +251,9 @@ export const ADDED_WORDS = 'added'
 export const REMOVED_WORDS = 'removed'
 export const CREDENTIALS_GROUP = 'Licences, certifications and clearances'
 export const UNDO = 'Undo'
-// ───────── a card's "What does this mean?" and reassurance lines (glossary: docs/design/SYSTEM.md §9)
-export const WHAT_IT_MEANS = 'What does this mean?'
+// ───────── a card's reassurance lines. Its "What does this mean?" terms are the GLOSSARY in ../messages.ts.
 export const GAP_REASSURE = "A gap is about this posting's wording, not about your worth."
 export const FLAGS_REASSURE = 'Many people have dates like these. You decide what, if anything, to say about them.'
-export const GAP_TERMS = [
-  'Related work: you have nearby experience. Describe it in your own words.',
-  'Learnable in weeks: a course or a short project can close it.',
-  'Usually learned in a role: no course closes it. It comes from doing the job.'
-]
-export const FACT_TERMS = [
-  'Needs your OK: CareerOS read this fact from your resume or a page, and you haven’t confirmed it yet.',
-  'Confirmed: you said it’s right. Only confirmed facts go into anything you send.'
-]
-export const FIT_TERMS = [
-  'Apply: your facts meet what the posting asks for.',
-  'Apply with a referral: worth applying, and a contact at the company makes it likelier to be read.',
-  'Skip: the posting asks for things your facts don’t show yet. It isn’t a verdict on you.'
-]
-export const FLAG_TERMS = [
-  'These come from the dates and titles in your facts: a job under a year, dates that overlap, or a break over six months.',
-  'A recruiter may ask about them. A sentence ready in your own words helps.'
-]
 /** After confirming in the conversation: what was confirmed, and where else it can be changed. */
 export const confirmedInChat = (n: number, label?: string) =>
   (n === 1 && label ? `Confirmed ${label}.` : `Confirmed ${n} facts.`) + ' You can change this later on Profile.'
@@ -523,7 +504,7 @@ export const jobsGone = (n: number) =>
 
 // ───────── the Skill coach: hand-overs, gaps across jobs, your words and learning plans (docs/specs/chat.md)
 // Every sentence here is general or cites the record it names. None names a course, a provider or a link.
-export const HANDOVER_KIND = 'Hand-over'
+export const HANDOVER_KIND = 'Switch coach'
 export const HANDOVER_TITLE = 'The Skill coach is best for this.'
 export const HANDOVER_NOTE = 'It maps skills to your jobs and makes learning plans. It will see this conversation.'
 export const SWITCH = 'Switch'
@@ -533,7 +514,8 @@ export const stayWith = (name: string) => `Stay with the ${name}`
 /** A gap asked about from one job's fit read: that job's gap first, then the way in (#201). */
 export const thisJobGap = (gap: string) =>
   `For this job, the gap to start with is ${gap}. Here it is with the gaps across your jobs.`
-export const THEN_WAY_IN = 'Learning can run alongside the search. The next step on this job is still to find a way in.'
+export const THEN_WAY_IN =
+  'Learning can run alongside the search. The next step on this job is still to reach someone there.'
 export const stayTop = (gap: string) => `Short version: of what your saved jobs ask for, ${gap} comes up most often.`
 export const STAY_NO_GAPS =
   'Short version: none of your fit reads has found a gap yet, so there is nothing to learn for them yet.'
@@ -699,7 +681,7 @@ export const AFTER_THE_NOTE =
 export const TYPE_THE_NAME =
   'Type who it is in your own words: their name, where they work and how you know them. I save a contact only from what you type, never from anything pasted.'
 export const NOBODY_THEN =
-  'That happens. The next way in is an informational chat: a short note to someone who works there, asking about their work, not for a job.'
+  'That happens. Next, try an informational chat: a short note to someone who works there, asking about their work, not for a job.'
 export const INFO_INTRO =
   'Here is a note to someone who works there. It asks about their work, never for a job or a referral.'
 export const INFO_HOW =

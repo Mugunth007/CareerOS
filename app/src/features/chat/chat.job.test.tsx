@@ -153,6 +153,7 @@ describe('reading a job in a conversation', () => {
     const q = await waitFor(() => lastCard('Questions for this job'))
     const groups = within(q)
       .getAllByRole('group')
+      .filter((g) => g.classList.contains('chat-question'))
       .map((g) => g.getAttribute('aria-label'))
     expect(groups).toEqual([
       'Will you need them to sponsor you?',

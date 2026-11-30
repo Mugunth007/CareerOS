@@ -2,7 +2,7 @@ import { MIN_CHARS } from '../ingest/pageText'
 import type { DealBreaker } from '../domain/dealBreakers'
 import type { Action } from '../domain/nextActions'
 import type { Meeting, NextStep } from '../domain/nextStep'
-import type { FitResult, Notice, Searching, Target, Verdict } from '../model/types'
+import type { Block, DraftKind, FitResult, Notice, Searching, Target, Verdict } from '../model/types'
 import { CAPS } from '../runtime/limits'
 
 // Copy that more than one feature shows. Copy used by one feature is in that feature's copy.ts.
@@ -93,6 +93,81 @@ export const LEFT_REASONS = {
   repeat: () => 'It repeated another line.'
 } as const
 
+// ───────── the glossary (docs/design/SYSTEM.md §9, #310): what a card's terms mean, behind "What does this mean?"
+export const WHAT_IT_MEANS = 'What does this mean?'
+/** Each term once, as "Term: what it means". A card lists the ones it uses through GLOSSARY. */
+const TERMS = {
+  needsOk: 'Needs your OK: CareerOS read this fact from your resume or a page, and you haven’t confirmed it yet.',
+  confirmed: 'Confirmed: you said it’s right. Only confirmed facts go into anything you send.',
+  apply: 'Apply: your facts meet what the posting asks for.',
+  referral: 'Apply with a referral: worth applying, and a contact at the company makes it likelier to be read.',
+  skip: 'Skip: the posting asks for things your facts don’t show yet. It isn’t a verdict on you.',
+  mustHave: 'Must-have: the posting says the job needs it. A fit read looks at these first.',
+  niceToHave: 'Nice to have: the posting would like it, but the job doesn’t need it.',
+  dealBreaker:
+    'Deal-breaker: something like the place, the pay or a work permit that settles a job before anything else.',
+  adjustments:
+    'Yes, with adjustments: you can do it with some changes. It counts as yes for this job only, and you don’t need to say what they are.',
+  sponsor:
+    'Sponsorship: the employer supports your visa or work permit. CareerOS asks whether you’ll need it, and shows what the posting says.',
+  related: 'Related work: you have nearby experience. Describe it in your own words.',
+  weeks: 'Learnable in weeks: a course or a short project can close it.',
+  inRole: 'Usually learned in a role: no course closes it. It comes from doing the job.',
+  flagDates:
+    'These come from the dates and titles in your facts: a job under a year, dates that overlap, or a break over six months.',
+  flagAsk: 'A recruiter may ask about them. A sentence ready in your own words helps.',
+  yourWords: 'Your words: how you say a fact for your new field. CareerOS checks it stays true to the fact.',
+  suggestion:
+    'Suggestion: a word the new field often uses, from a fixed word list. It changes the words, never what you did.',
+  roles:
+    'Roles that fit: role titles code matched from your facts and a fixed word list. Pick one to aim for, or none.',
+  meanwhile: 'Meanwhile: one step on your search to take that week, so learning never stops the search.',
+  firstWeek:
+    'First-week plan: a few small steps for this week. None is urgent, and some tick themselves from what you add.',
+  words: 'Word limit: a short note is more likely to be read. Each kind of draft has its own limit.',
+  confirmedOnly: 'Confirmed facts only: a sentence about your work goes in only once you confirm the fact it rests on.',
+  filler: 'No filler phrases: stock phrases that read as written by a machine are left out.',
+  edit: 'Your edit: when you change the words, the checks run again on what you wrote.',
+  companyRole: 'Names the company and the kind of role: so the reader knows what you are asking about.',
+  onlyName: 'Asks only for a name: a small ask is easy to answer.',
+  link: 'Job link or requisition ID: so your contact can find the exact job.',
+  forward: 'Summary to forward: two lines your contact can pass on as they are.',
+  oneAsk: 'One clear ask, and an easy way to say no: so it is easy to reply either way.',
+  theirWork: 'Asks about their work: an informational chat is about their work, never a job or a referral.',
+  roleDate: 'Names the role and when you applied: so they can find your application.',
+  newThing: 'One new, true thing: something since you applied, or something the application didn’t show.',
+  how: 'How you know them: in your own words, such as “we worked together at Acme”.',
+  note: 'Private note: for you only. It is never sent to Claude, and never put in a draft.'
+} as const
+type CardType = Extract<Block, { kind: 'card' }>['card']['type']
+/**
+ * The terms each card type explains (PRD appendix E). A card shows "What does this mean?" when its type, or a variant
+ * such as a draft's kind, has an entry here; a type with no entry shows none. A new card type adds its line here.
+ */
+export const GLOSSARY: Partial<Record<CardType | `draft:${DraftKind}`, readonly string[]>> = {
+  facts: [TERMS.needsOk, TERMS.confirmed],
+  job: [TERMS.mustHave, TERMS.niceToHave],
+  question: [TERMS.dealBreaker, TERMS.adjustments, TERMS.sponsor],
+  questions: [TERMS.dealBreaker, TERMS.adjustments, TERMS.sponsor],
+  'work-questions': [TERMS.dealBreaker, TERMS.sponsor],
+  fit: [TERMS.apply, TERMS.referral, TERMS.skip],
+  batch: [TERMS.apply, TERMS.referral, TERMS.skip],
+  gaps: [TERMS.related, TERMS.weeks, TERMS.inRole],
+  bridge: [TERMS.yourWords, TERMS.suggestion],
+  'bridge-offer': [TERMS.yourWords],
+  roles: [TERMS.roles],
+  plan: [TERMS.meanwhile],
+  'first-week': [TERMS.firstWeek],
+  draft: [TERMS.words, TERMS.confirmedOnly, TERMS.filler, TERMS.edit],
+  'draft:who': [TERMS.companyRole, TERMS.onlyName],
+  'draft:referral': [TERMS.link, TERMS.forward, TERMS.oneAsk],
+  'draft:informational': [TERMS.theirWork],
+  'draft:follow-up': [TERMS.roleDate, TERMS.newThing],
+  contact: [TERMS.how, TERMS.note],
+  flags: [TERMS.flagDates, TERMS.flagAsk]
+}
+export type GlossaryKey = keyof typeof GLOSSARY
+
 // ───────── deal-breakers (PRD 9.9): the same words in the conversation's Fit read card and on the job screen
 export const DEAL_BREAKERS = 'Deal-breakers, checked first'
 export const CHECK_NAMES = {
@@ -122,7 +197,7 @@ const ANSWER_NOTES = {
   yes: 'you said yes',
   no: 'you said no',
   'with-adjustments': 'you said yes, with adjustments, for this job',
-  'with-sponsorship': 'you said with sponsorship',
+  'with-sponsorship': 'you said yes, if they sponsor you',
   'not-sure': 'you said not sure'
 } as const
 const SPONSOR_RULED_OUT = 'the posting rules out sponsorship'
@@ -153,7 +228,7 @@ export const ANSWER_WORDS = {
   yes: 'Yes',
   no: 'No',
   'with-adjustments': 'Yes, with adjustments',
-  'with-sponsorship': 'With sponsorship',
+  'with-sponsorship': 'Yes, if they sponsor you',
   'not-sure': 'Not sure'
 } as const
 /** The answers a deal-breaker or must-have question offers (PRD 9.7); sponsorship is Yes or No. */

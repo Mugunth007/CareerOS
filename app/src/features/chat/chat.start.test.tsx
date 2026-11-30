@@ -212,6 +212,7 @@ describe('Getting started: what follows the first read on each route (#292)', ()
     expect(
       within(card)
         .getAllByRole('group')
+        .filter((g) => g.classList.contains('chat-question'))
         .map((g) => g.getAttribute('aria-label'))
     ).toEqual([work, sponsor])
     fireEvent.click(within(card).getByRole('button', { name: `No: ${work}` }))

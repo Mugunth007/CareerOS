@@ -89,7 +89,7 @@ export const NO_SPELLINGS = 'None yet. Open a fact and choose Other spellings to
 export const BREAKS = 'Career breaks'
 export const BREAKS_HINT =
   'Dates and a label. A note you add stays here: it never goes into a resume, a draft or what Claude reads unless you put it there yourself.'
-export const NO_BREAKS = 'No career breaks added. Add one for time between jobs, if you want it on record.'
+export const NO_BREAKS = 'No career breaks added. Add one for time between jobs, if you want it to show.'
 export const ADD_BREAK = 'Add a career break'
 export const BREAK_LABEL_WORDS = {
   personal: 'Personal reasons',

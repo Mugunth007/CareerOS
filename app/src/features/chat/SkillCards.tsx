@@ -4,6 +4,7 @@ import { labelOf } from '../../domain/labels'
 import type { Id, Message } from '../../model/types'
 import type { MessageActions } from './actions'
 import { Chip } from './Chip'
+import { explainOf } from './glossary'
 import { planWeeks } from './plans'
 import { coachOf } from './coaches'
 import { hasPhrase, suggestionsFor, swapPhrase as swap } from '../../honesty/wordmap'
@@ -69,11 +70,9 @@ import {
   undoPlan,
   unreadJobs,
   GAP_REASSURE,
-  GAP_TERMS,
   SUGGESTIONS_LABEL,
   SUGGESTIONS_NOTE,
   SUGGESTION_TAG,
-  WHAT_IT_MEANS,
   swapWord,
   swapWordLabel,
   AIM,
@@ -217,10 +216,7 @@ export function GapsCard({ a }: { a: MessageActions }) {
       title={gapsTitle(shown.length)}
       className="chat-gaps"
       reassure={GAP_REASSURE}
-      explainLabel={WHAT_IT_MEANS}
-      explain={GAP_TERMS.map((t) => (
-        <p key={t}>{t}</p>
-      ))}
+      {...explainOf('gaps')}
     >
       <Rows label={GAPS_LABEL}>
         {shown.map((g) => (
@@ -275,6 +271,7 @@ export function BridgeCard({
         <Card
           kind={BRIDGE_KIND}
           title={title}
+          {...explainOf('bridge')}
           actions={
             saved ? (
               <Button data-focus="edit" aria-label={editWords(labelOf(saved))} onClick={() => a.onFact(saved.id)}>
@@ -308,6 +305,7 @@ export function BridgeCard({
       <Card
         kind={BRIDGE_KIND}
         title={title}
+        {...explainOf('bridge')}
         actions={
           <>
             <Button
@@ -405,6 +403,7 @@ export function BridgeOfferCard({
       <Card
         kind={BRIDGE_KIND}
         title={BRIDGE_OFFER_TITLE}
+        {...explainOf('bridge-offer')}
         actions={
           roles.length ? (
             <Button
@@ -501,6 +500,7 @@ export function PlanCard({
         kind={PLAN_KIND}
         title={title}
         className="chat-plan"
+        {...explainOf('plan')}
         actions={
           <>
             <Button
@@ -638,6 +638,7 @@ export function RolesCard({
         kind={ROLES_KIND}
         title={ROLES_TITLE}
         reassure={roles[0]?.from === 'own' ? ROLES_REASSURE_OWN : ROLES_REASSURE}
+        {...explainOf('roles')}
         actions={
           !card.picked && !card.dismissed && roles.length ? (
             <Button

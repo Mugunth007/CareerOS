@@ -24,6 +24,7 @@ import { titleOf } from '../../domain/targets'
 import type { DraftKind, Id, Message, Rec, Target } from '../../model/types'
 import type { ContactFields, MessageActions } from './actions'
 import { Chip, needsOk } from './Chip'
+import { explainOf } from './glossary'
 import {
   ADD_BREAK,
   ADD_CONTACT,
@@ -106,9 +107,7 @@ import {
   roleAt,
   undoContact,
   yourWordsOn,
-  FLAGS_REASSURE,
-  FLAG_TERMS,
-  WHAT_IT_MEANS
+  FLAGS_REASSURE
 } from './copy'
 import {
   buildDraft,
@@ -385,6 +384,7 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
         kind={kind}
         title={title}
         className="chat-draft"
+        {...explainOf('draft', `draft:${card.kind}`)}
         actions={
           <>
             <Button
@@ -564,6 +564,7 @@ export function ContactCard({
       <Card
         kind={saved ? CONTACT_SAVED_KIND : CONTACT_KIND}
         title={contactTitle(shown.name, shown.company)}
+        {...explainOf('contact')}
         actions={
           editing ? undefined : saved ? (
             <>
@@ -790,10 +791,7 @@ export function FlagsCard({
       title={flagsTitle(flags.length)}
       className="chat-flags"
       reassure={FLAGS_REASSURE}
-      explainLabel={WHAT_IT_MEANS}
-      explain={FLAG_TERMS.map((t) => (
-        <p key={t}>{t}</p>
-      ))}
+      {...explainOf('flags')}
     >
       <p className="chat-meta">{FLAGS_HOW}</p>
       <Rows label={FLAGS_LABEL}>
