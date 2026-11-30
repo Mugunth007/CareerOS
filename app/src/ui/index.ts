@@ -20,7 +20,7 @@ export { focusSoon, type FocusTarget } from './focus'
 export { applyTheme } from './theme'
 // 2.0: the conversation, its cards and the shell (docs/design/COMPONENTS.md).
 export { Avatar } from './Avatar'
-export { CoachMessage, Bubble, UserMessage, PastedBlock, FileMessage, Divider, Note } from './Message'
+export { CoachMessage, Bubble, UserMessage, PersonMessage, PastedBlock, FileMessage, Divider, Note } from './Message'
 export { Sentence, FactChip, FactNumber, FactStatus, CheckedLine, LeftOutLine, type FactState } from './Checks'
 export { StatusLine } from './StatusLine'
 export { QuickReplies, Suggestions } from './Replies'

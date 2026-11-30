@@ -190,7 +190,8 @@ describe('reading a job in a conversation', () => {
     const sponsor = within(fit).getByRole('list', { name: 'Sponsorship' })
     expect(sponsor.textContent).toContain('Doesn’t sponsor')
     expect(sponsor.textContent).toContain('You said you won’t need sponsorship.')
-    expect(within(fit).getByText('Apply, with a referral')).toBeTruthy()
+    // The verdict is a heading under the card's title (#438).
+    expect(within(fit).getByRole('heading', { level: 4, name: 'Apply, with a referral' })).toBeTruthy()
     expect(within(fit).queryByText(SKIP_LINE)).toBeNull()
     expect(within(fit).getByText(/Ask who you know at Acme for a referral/)).toBeTruthy()
     expect(asked.assessFit).toHaveLength(1)

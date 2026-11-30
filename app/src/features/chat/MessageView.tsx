@@ -10,6 +10,7 @@ import {
   LeftOutLine,
   Note,
   PastedBlock,
+  PersonMessage,
   QuickReplies,
   Sentence,
   UserMessage
@@ -40,6 +41,7 @@ import {
   RULE_WORDS,
   SOURCE_GONE,
   WELLBEING_KIND,
+  YOU,
   aboutCoach,
   checkedAgainst,
   factsRead,
@@ -208,7 +210,7 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
 export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
   if (msg.from === 'person') {
     return (
-      <>
+      <PersonMessage label={YOU}>
         {msg.blocks.map((b, i) => {
           if (b.kind === 'words') return <UserMessage key={i}>{b.text}</UserMessage>
           if (b.kind === 'pasted')
@@ -220,7 +222,7 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
           if (b.kind === 'file') return <FileMessage key={i} name={b.name} size={sizeOf(b.size)} />
           return null
         })}
-      </>
+      </PersonMessage>
     )
   }
   const coach = coachOf(msg.coach)

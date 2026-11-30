@@ -787,6 +787,9 @@ describe('wellbeing', () => {
     fireEvent.change(box(), { target: { value: 'I feel so hopeless about all of this' } })
     fireEvent.keyDown(box(), { key: 'Enter' })
     const group = await within(log()).findByRole('group', { name: 'Support' })
+    // The person's own message is an article named "You", as each coach message is named by its coach (#438).
+    const mine = within(log()).getAllByRole('article', { name: 'You' }).at(-1)!
+    expect(mine.textContent).toBe('I feel so hopeless about all of this')
     expect(within(group).getByRole('button', { name: 'Show the support lines' })).toBeTruthy()
     expect(within(group.closest('article') as HTMLElement).queryByText(BY_CAREEROS)).toBeNull()
   })

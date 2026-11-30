@@ -20,6 +20,8 @@ export const aboutCoach = (name: string) => `About the ${name}`
  * set by CareerOS; Claude only reads the person's resume, links and each job's fit. It is never a person.
  */
 export const notAPerson = (name: string) => `The ${name.toLowerCase()} isn't a person. Its ${COACH_WORDS}`
+/** What the person's own messages are named, as a coach's are named by the coach (#438). */
+export const YOU = 'You'
 /** The quiet footer on each coach message: who wrote it. */
 export const BY_CAREEROS = 'Written by CareerOS from your facts'
 export const BY_CLAUDE = 'Claude read this, then code checked it'

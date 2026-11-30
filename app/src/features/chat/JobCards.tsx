@@ -797,9 +797,10 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
         </section>
       )}
       {verdict && (
-        <p className="chat-verdict">
+        // The verdict is a heading under the card's title, so a screen reader can jump to it (#438).
+        <h4 className="chat-verdict">
           <Verdict tone={verdict === 'skip' ? 'neutral' : 'positive'}>{VERDICT_WORDS[verdict]}</Verdict>
-        </p>
+        </h4>
       )}
       {verdict === 'skip' && <SkipLine employer={employer} first={first} />}
       {failed ? (
