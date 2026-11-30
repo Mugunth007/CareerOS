@@ -1408,12 +1408,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const at = now()
         // The sentence it came from stays in the conversation, not on the contact; the private note goes only here.
         const contact: Contact = { id: newId('contact'), ...f, addedAt: at, updatedAt: at }
-        const { note: _private, ...shown } = f
-        void _private
         // The save reads the contacts again, this one with its rev.
         if (!(await runSave(ctx, () => repo.contacts.put(contact)))) return null
+        // Once saved, the card keeps only the contact's id and draws the rest live, so removing the contact leaves no
+        // copy of them in the conversation or its backups (#428). The person's own message still holds what they typed.
         await changeCard(messageId, (b) =>
-          b.card.type === 'contact' ? { kind: 'card', card: { ...b.card, ...shown, contactId: contact.id } } : null
+          b.card.type === 'contact'
+            ? { kind: 'card', card: { type: 'contact', quote: '', name: '', company: '', contactId: contact.id } }
+            : null
         )
         // In the job's own conversation, a contact at its company is the first way in: the referral ask follows.
         const topic = get().conv?.topic

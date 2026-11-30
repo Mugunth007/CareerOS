@@ -456,7 +456,8 @@ type Card =
   | { type: 'draft'; draftId: Id }
   /**
    * A contact proposed from the person's own typed words, which `quote` holds; the fields are what code read from them,
-   * or what the person changed. `contactId` once added; `dismissed` when the person chose not to.
+   * or what the person changed. Once added, only `contactId` is kept (the other fields are emptied) and the card is
+   * drawn live from the contact (#428). `dismissed` when the person chose not to.
    */
   | {
       type: 'contact'
