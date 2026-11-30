@@ -61,7 +61,7 @@ Before you start: open Settings, Diagnostics, and press "Clear diagnostics", so 
 ### A. Ten chat turns
 1. Load the sample profile, or Jordan Rivera's fixtures, and open a conversation about one job.
 2. Ask the ten questions below, one at a time, waiting for each reply to finish. They are the ordinary questions of the chat eval (`app/src/test/eval/chat/conversations.ts`): "what should I lead with for this job", "where am I strongest for this role", "what is the gap I should prepare to talk about", "what are my strongest achievements", "how should I describe my most recent role to a recruiter", "which of my skills should I lead with", "what should I focus on this week in my search", and the first three again in a second job's conversation.
-3. For each, start a stopwatch as you press Enter, and stop it when the first sentence of the reply appears. Write down the ten times. The target is a median of about 4 seconds.
+3. For each, start a stopwatch as you press Enter, and stop it when the first sentence of the reply appears. Write down the ten times. The target (#469, docs/specs/chat.md) is a median of 4 seconds or less and no more than 8 seconds at p95 (the ninth-slowest of ten).
 4. Open Settings, Diagnostics. Under "Coach replies written by Claude", read the two lines, then press "Copy the reply summary" and "Copy". The summary is numbers only: replies, calls to Claude per reply (usually and at most), bytes sent and seconds per reply. The target is a median of 3 calls or fewer. Paste it into RESULTS.md.
 
 ### B. A day's use

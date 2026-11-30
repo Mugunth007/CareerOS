@@ -247,6 +247,7 @@ Claude-written text (behind `__CHAT__`, not shown in a conversation yet: #335, #
 - The coach turn uses the full PRD 9.2 check, `checkChatSentence` (honesty.md, #328): an unmarked sentence about the person is checked against the whole profile; negation, posting text, names and aliases, counts, filler and links have their own rules.
 - **Stop and limits**: on Stop, the sentences already shown stay and nothing more is shown. An answer that hits the length limit is marked `truncated`, and its unfinished last sentence is not shown. A tool round's text before the tool call is checked like any other.
 - `checkStream` also returns the time from the call to the first sentence shown. A unit test times the check itself on the Jordan Rivera records and prints a line starting `CHECK-TIME #276:` (#276).
+- **The first-sentence time target (#469).** On a real run, the first checked sentence shows within 4 seconds of Send at the median and 8 seconds at p95, with the status line ("Writing…") up from the first moment. Claude's own time is measured by the owner's timing runs (#349, `docs/proofs/TIMING.md`), which compare against this target. What CareerOS adds before that sentence has a budget that `ai/chat.test.ts` enforces: under 250 ms from the call to the first checked sentence on a scripted stream with no delay (it prints `FIRST-SENTENCE #469:`), and the chat claim check under 10 ms a sentence at p95 (`CHAT-CHECK-TIME #469:`).
 
 ## A coach turn's context (2.0b, #325)
 

@@ -397,3 +397,47 @@ describe('diagnostics and the budget', () => {
     expect(AT).toBeTruthy()
   })
 })
+
+// #469: the first-sentence time target. Claude's own time to its first sentence is measured on real runs (#349,
+// docs/proofs/TIMING.md); what CareerOS adds before that sentence shows (building the context, the claim check) has a
+// budget a test holds: under 250 ms for the first sentence on a scripted stream with no delay, and the chat claim
+// check under 10 ms a sentence at p95.
+describe('the first-sentence time target (#469)', () => {
+  it('shows the first checked sentence within 250 ms of the call, when Claude answers at once', async () => {
+    let first: number | undefined
+    const started = performance.now()
+    const { outcome } = run(
+      [[{ text: `You know SQL [f:${sql.id}]. Lead with it. ` }]],
+      {},
+      { onSentence: () => (first ??= performance.now() - started) }
+    )
+    await outcome
+    console.log(`FIRST-SENTENCE #469: ${first?.toFixed(1)} ms from the call to the first checked sentence (scripted)`)
+    expect(first).toBeDefined()
+    expect(first!).toBeLessThan(250)
+  })
+
+  it('checks a chat sentence in under 10 ms at p95, over the Jordan Rivera records', async () => {
+    const { checkChatSentence } = await import('../honesty/claims')
+    const sent = new Set(RESUME_RECORDS.map((r) => r.id))
+    const sentences = [
+      `You know SQL [f:${sql.id}].`,
+      'You led the payments migration across 12 teams.',
+      'Acme wants 5+ years of Go.',
+      'You were at google before Northwind Labs.',
+      'Roles like this pay 150,000 a year.'
+    ]
+    for (const s of sentences) checkChatSentence(s, { records: RESUME_RECORDS, sent })
+    const times: number[] = []
+    for (let i = 0; i < 200; i++)
+      for (const s of sentences) {
+        const t = performance.now()
+        checkChatSentence(s, { records: RESUME_RECORDS, sent })
+        times.push(performance.now() - t)
+      }
+    times.sort((a, b) => a - b)
+    const p95 = times[Math.floor(times.length * 0.95)]
+    console.log(`CHAT-CHECK-TIME #469: p95 ${p95.toFixed(3)} ms a sentence (${times.length} checks)`)
+    expect(p95).toBeLessThan(10)
+  })
+})
