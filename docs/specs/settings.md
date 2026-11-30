@@ -1,6 +1,6 @@
 # Settings
 
-The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, your conversations, where to find support, and your data.", then one card per section, each with its own heading, in this order: Appearance, Conversations, Support, Your data, Delete everything, About the coaches, App, Diagnostics, Privacy. One column at every width; nothing scrolls sideways; buttons, the theme choice and the switch are 44px tall.
+The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, your conversations, where to find support, and your data.", then one card per section, each with its own heading, in this order: Appearance, Conversations, Where you’re searching, Support, Your data, Delete everything, About the coaches, App, Diagnostics, Privacy. One column at every width; nothing scrolls sideways; buttons, the theme choice and the switch are 44px tall.
 
 ## Appearance
 - "Theme": System, Light or Dark (a group of pressed buttons), with "System follows the light or dark setting of your device." It applies at once as `data-theme` on the root (System removes it) and is saved for the person (meta `prefs`), so it comes back on the next visit (shell.md).
@@ -13,8 +13,12 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 - It deletes conversations only, never the facts, jobs, plans or resumes made in them (PRD 6.7): their plans are kept for Today first (model.md). Then "Deleted 3 conversations. Your facts, jobs, plans and resumes are kept.", said to a screen reader too, and focus goes to the section's heading. If one isn't deleted: "Not every conversation was deleted. Check your connection and press Delete all conversations again."
 - One conversation is deleted, with Undo, from its own header or the rail (chat.md).
 
+## Where you’re searching
+- The answer to "Where are you searching?" from Getting started (PRD 6.2, meta `prefs.searching`), as a "Country" list: United States, United Kingdom, Canada, India, Australia or Somewhere else, "Not answered yet" until there is one. "It sets what CareerOS says about work permits, pay, notice periods and support lines. Change it here any time."
+- A change saves at once and applies to every job again (`keepWhere` in `features/fit`): the work authorisation question names the new country, a lowest pay figure with no currency mark takes its currency, and a job's tier, reason and next step move with it when the app set them. If it doesn't save, it goes back and the page says so, as in Appearance.
+
 ## Support
-- Always here (PRD 9.6): "You can talk to someone now" and the fixed lines of the conversation's Support card: "In the US, call or text 988, the Suicide & Crisis Lifeline, at any hour.", "Elsewhere, findahelpline.com lists free, confidential lines by country." and "If you are in danger right now, call your local emergency number." Fixed words (`features/messages.ts`), never Claude's.
+- Always here (PRD 9.6): "You can talk to someone now" and the fixed lines of the conversation's Support card, in the same order: the emergency line first ("In danger right now? Call your local emergency number."), then the line for the country the person is searching in, then the rest (US and Canada 988, UK and Ireland Samaritans 116 123, Australia Lifeline 13 11 14, India Tele-MANAS 14416, findahelpline.com everywhere else). Somewhere else puts findahelpline.com second; with no answer yet the order is as listed. Fixed words (`features/messages.ts`), never Claude's.
 
 ## About the coaches
 - "The coaches are Claude, following CareerOS's instructions in roles such as Career coach and Skill coach. They aren't people."

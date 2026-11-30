@@ -264,6 +264,11 @@ export interface Prefs {
   theme?: Theme
   /** Where the person is searching, asked once in Getting started (PRD 6.2). */
   searching?: Searching
+  /**
+   * The person's notice period, asked the first time a job has a notice must-have and used for every job after
+   * (domain/country.ts). Never sent to Claude.
+   */
+  notice?: Notice
   /** Today's "Done so far" is hidden (#210). */
   hideDone?: boolean
   /** The month the person's money plan runs to, 'YYYY-MM', shown back only to them. */
@@ -284,6 +289,8 @@ export interface Prefs {
   rev?: number
 }
 export type Searching = 'us' | 'uk' | 'canada' | 'india' | 'australia' | 'elsewhere'
+/** How soon the person can start: now, 2 weeks, 1 month, 2 months, or 3 months or more. */
+export type Notice = 'now' | '2-weeks' | '1-month' | '2-months' | '3-months-plus'
 export type Theme = 'system' | 'light' | 'dark'
 
 // ───────── 2.0 conversations (docs/specs/chat.md)

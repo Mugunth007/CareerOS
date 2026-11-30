@@ -3,6 +3,7 @@ import { aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
 import type { Contact, Direction, EligibilityAnswer, FitRead, Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
+import type { Where } from '../../domain/country'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { CHANGED_ELSEWHERE, FULL, READING, SAVE_FAILED, STEP_FAILED } from '../messages'
 import { announceStep } from '../../ui'
@@ -35,6 +36,8 @@ export interface TargetsState extends AsyncSlice<Notice | null> {
   records: Rec[]
   answers: EligibilityAnswer[]
   direction: Direction | null
+  /** Where the person is searching: the pay deal-breaker reads its currency. */
+  where: Where
   contacts: Contact[]
   /** The first read failed: the screen says so and offers to try again. */
   loadError: boolean
@@ -55,13 +58,14 @@ export interface TargetsState extends AsyncSlice<Notice | null> {
 export function createTargetsStore(repo: Repo, rt: Runtime) {
   return createStore<TargetsState>()((set, get) => {
     const refresh = async () => {
-      const [targets, reads, records, answers, direction, contacts] = await Promise.all([
+      const [targets, reads, records, answers, direction, contacts, prefs] = await Promise.all([
         repo.targets.all(),
         repo.fitReads.all(),
         repo.records.all(),
         repo.answers(),
         repo.direction(),
-        repo.contacts.all()
+        repo.contacts.all(),
+        repo.prefs()
       ])
       const fits = new Map<Id, FitRead>()
       for (const f of reads) {
@@ -74,6 +78,7 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
         records,
         answers,
         direction,
+        where: { searching: prefs.searching, notice: prefs.notice },
         contacts,
         loaded: true,
         loadError: false
@@ -120,6 +125,7 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
       records: [],
       answers: [],
       direction: null,
+      where: {},
       contacts: [],
       loadError: false,
       reading: false,

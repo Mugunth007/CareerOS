@@ -9,6 +9,7 @@ import type {
   Target,
   Verdict
 } from '../model/types'
+import { countryOf, noticeDays, noticeMet, type Where } from './country'
 
 // Must-haves the profile cannot show, and what the person says about them. None of this calls Claude.
 
@@ -144,37 +145,62 @@ export const SAID_YES = 'You said you can meet this.'
 const SAID_NO = "You said you can't meet this."
 export const ASK_NOTE = 'Not shown in your profile. Say below whether you can meet it.'
 export const saidNoReason = (req: string) => `You said you can't meet this must-have: ${req}`
+// The same, for a notice must-have read against the notice period the person gave once (domain/country.ts).
+const NOTICE_FITS = 'Your notice period fits this.'
+const NOTICE_LONGER = 'Your notice period is longer than this allows.'
+const ASK_NOTICE_NOTE = 'Not shown in your profile. Say below how soon you could start.'
+const noticeReason = (req: string) => `Your notice period is longer than this must-have allows: ${req}`
+
+/** True when a must-have is a notice period code can read, where the person's country asks it. */
+export const isNoticeAsk = (req: Pick<Requirement, 'text'>, where: Where): boolean =>
+  countryOf(where.searching).asksNotice && gateKind(req.text) === 'notice' && noticeDays(req.text) !== undefined
+
+/**
+ * True when this must-have asks the person's notice period (from the fixed list) instead of Yes or No: the first job
+ * with a notice must-have, before they have given one.
+ */
+export const asksForNotice = (req: Pick<Requirement, 'text'>, where: Where): boolean =>
+  !where.notice && isNoticeAsk(req, where)
 
 type Applied = Pick<FitRead, 'items' | 'verdict' | 'reason' | 'asks' | 'baseVerdict' | 'baseReason'>
 
 /**
  * Applies the person's answers to the must-haves a read could not show (a gate with no record behind it): "yes" meets
  * it, "no" forces "skip", and no answer leaves it to ask about. The verdict and reason otherwise are the read's own, kept
- * in baseVerdict and baseReason, so an answer can be changed or removed later without asking Claude again.
+ * in baseVerdict and baseReason, so an answer can be changed or removed later without asking Claude again. A notice
+ * must-have whose wording code reads is decided by the notice period the person gave once (`where`), and before they
+ * give one it asks for it; wording code can't read is asked Yes or No.
  */
 export function applyAnswers(
   fit: Pick<FitRead, 'items' | 'verdict' | 'reason' | 'baseVerdict' | 'baseReason'> & { targetId?: Id },
   requirements: Requirement[],
-  answers: EligibilityAnswer[]
+  answers: EligibilityAnswer[],
+  where: Where = {}
 ): Applied {
   const baseVerdict: Verdict = fit.baseVerdict ?? fit.verdict
   const baseReason = fit.baseReason ?? fit.reason
   const asks: Id[] = []
-  const failed: Requirement[] = []
+  const failed: string[] = []
   const items = fit.items.map((it) => {
     const req = requirements.find((r) => r.id === it.requirementId)
     // Years and degrees stay gaps (PRD 9.7); a posting phrase that may not be needed is never asked about.
     if (!req || req.tier !== 'gate' || it.recordIds.length > 0 || isSoftAsk(req) || mayNotBeNeeded(req)) return it
+    const byNotice = where.notice && isNoticeAsk(req, where) ? noticeMet(req, where.notice) : undefined
+    if (byNotice === 'met') return { ...it, result: 'met' as const, note: NOTICE_FITS }
+    if (byNotice === 'not-met') {
+      failed.push(noticeReason(req.text))
+      return { ...it, result: 'new' as const, note: NOTICE_LONGER }
+    }
     const a = answerFor(req, answers, fit.targetId)
     if (!a) {
       asks.push(req.id)
-      return { ...it, result: 'new' as const, note: ASK_NOTE }
+      return { ...it, result: 'new' as const, note: asksForNotice(req, where) ? ASK_NOTICE_NOTE : ASK_NOTE }
     }
     if (meets(req, a.answer)) return { ...it, result: 'met' as const, note: SAID_YES }
-    failed.push(req)
+    failed.push(saidNoReason(req.text))
     return { ...it, result: 'new' as const, note: SAID_NO }
   })
   const verdict: Verdict = failed.length > 0 ? 'skip' : baseVerdict
-  const reason = failed.length > 0 ? saidNoReason(failed[0].text) : baseReason
+  const reason = failed.length > 0 ? failed[0] : baseReason
   return { items, verdict, reason, asks, baseVerdict, baseReason }
 }

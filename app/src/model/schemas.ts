@@ -245,6 +245,7 @@ const PrefsSchema = z.object({
   showChecks: z.boolean(),
   theme: z.enum(['system', 'light', 'dark']).optional(),
   searching: z.enum(['us', 'uk', 'canada', 'india', 'australia', 'elsewhere']).optional(),
+  notice: z.enum(['now', '2-weeks', '1-month', '2-months', '3-months-plus']).optional(),
   hideDone: z.boolean().optional(),
   runway: z
     .string()

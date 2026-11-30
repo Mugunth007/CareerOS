@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { Aside, Button, Card, NextStep, Outcome, Row, Rows, Sentence, Tag, Verdict, focusSoon } from '../../ui'
 import { jobVerdict, type DealBreaker } from '../../domain/dealBreakers'
-import { answerIn, answerKey, isSoftAsk, mayNotBeNeeded } from '../../domain/eligibility'
+import { NOTICES, noticeMet } from '../../domain/country'
+import { answerIn, answerKey, asksForNotice, isNoticeAsk, isSoftAsk, mayNotBeNeeded } from '../../domain/eligibility'
 import { titleOf } from '../../domain/targets'
 import type { GateAnswer, Id, Message, Requirement, Target } from '../../model/types'
 import {
@@ -14,6 +15,9 @@ import {
   ANSWER_WORDS,
   CAN_YOU_MEET,
   CHECK_NAMES,
+  HOW_SOON,
+  NOTICE_KEPT,
+  NOTICE_WORDS,
   DEAL_BREAKERS,
   DEAL_BREAKER_KEPT,
   MET,
@@ -100,7 +104,7 @@ const inCard = (root: HTMLElement | null, key: string) => () =>
 
 /** The one verdict for the job, as every screen shows it: deal-breakers first, then the latest read. */
 const verdictOf = (t: Target, a: MessageActions) =>
-  jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today)
+  jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today, a.where)
 
 /** A job removed from a card: it says so, and Undo puts it back while this session holds what was removed. */
 function Gone({ kind, targetId, a }: { kind: string; targetId: Id; a: MessageActions }) {
@@ -235,6 +239,35 @@ function QuestionItem({
   const [changing, setChanging] = useState(false)
   const q = questionOf(t, check, k, a)
   if (!q) return <p>{QUESTION_GONE}</p>
+  const req = check === 'must' ? t.requirements.find((r) => answerKey(r) === k) : undefined
+  // A notice must-have asks the notice period once; after that the period decides it, for every job.
+  if (req && asksForNotice(req, a.where))
+    return (
+      <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
+        <p className="chat-question-title">{q.title}</p>
+        <p>{HOW_SOON}</p>
+        <div className="ui-actions">
+          {NOTICES.map((n) => (
+            <Button
+              key={n}
+              disabled={a.busy}
+              aria-label={answerTo(NOTICE_WORDS[n], q.title)}
+              onClick={() => a.onNotice(n)}
+            >
+              {NOTICE_WORDS[n]}
+            </Button>
+          ))}
+        </div>
+        <p className="chat-meta">{NOTICE_KEPT}</p>
+      </div>
+    )
+  if (req && a.where.notice && isNoticeAsk(req, a.where) && noticeMet(req, a.where.notice))
+    return (
+      <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
+        <p className="chat-question-title">{q.title}</p>
+        <p>{youSaid(NOTICE_WORDS[a.where.notice])}</p>
+      </div>
+    )
   const said = answerIn(a.answers, k, t.id)
   const choices: GateAnswer[] = check === 'sponsor' ? SPONSOR_CHOICES : CHOICES
   return (

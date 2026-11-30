@@ -3,7 +3,8 @@ import { deleteAllConversations } from '../../domain/conversations'
 import { localDay } from '../../domain/days'
 import { RestoreError, checkBackup, exportBackup, importBackup } from '../../model/backup'
 import { SHARDED, type Repo, type Sharded } from '../../model/repo'
-import type { BackupHead, Diagnostic, Prefs, Theme } from '../../model/types'
+import type { BackupHead, Diagnostic, Prefs, Searching, Theme } from '../../model/types'
+import { keepWhere } from '../fit'
 import { CAPS, NEAR_FULL } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
@@ -15,6 +16,7 @@ import {
   KeyboardMap,
   PageHeader,
   Segmented,
+  Select,
   Switch,
   announce,
   applyTheme,
@@ -36,8 +38,13 @@ import {
   SHOW_CHECKS_HINT,
   SUPPORT,
   SUPPORT_LEAD,
-  SUPPORT_RESOURCES,
+  supportResources,
   SUPPORT_ENGLISH_ONLY,
+  SEARCHING_CHOICES,
+  WHERE_HINT,
+  WHERE_LABEL,
+  WHERE_NOT_SET,
+  WHERE_TITLE,
   THEME,
   THEMES,
   THEME_HINT,
@@ -112,6 +119,7 @@ import './settings.css'
 type Work = { kind: 'restore' | 'delete'; done: number; total: number } | null
 
 const THEME_OPTIONS = (['system', 'light', 'dark'] as const).map((id) => ({ id, label: THEMES[id] }))
+const SEARCHING_IDS = Object.keys(SEARCHING_CHOICES) as Searching[]
 
 /** One section of the page: a card whose title is the section's heading. */
 function Section({
@@ -283,7 +291,9 @@ export function SettingsScreen({
     setPrefsShown({ ...prefs, ...next })
     if (next.theme) applyTheme(next.theme)
     try {
-      await repo.setPrefs(next)
+      // Where the person is searching also settles every job again: the work and pay deal-breakers read it.
+      if (next.searching) await keepWhere(repo, { searching: next.searching })
+      else await repo.setPrefs(next)
     } catch {
       if (!alive.current) return
       setPrefsShown(before)
@@ -532,10 +542,28 @@ export function SettingsScreen({
         </Card>
       </section>
 
+      <Section title={WHERE_TITLE}>
+        {prefs && (
+          <div className="stack-tight">
+            <Select
+              label={WHERE_LABEL}
+              placeholder={WHERE_NOT_SET}
+              value={prefs.searching ? SEARCHING_CHOICES[prefs.searching] : ''}
+              options={SEARCHING_IDS.map((id) => SEARCHING_CHOICES[id])}
+              onChange={(label) => {
+                const id = SEARCHING_IDS.find((x) => SEARCHING_CHOICES[x] === label)
+                if (id && id !== prefs.searching) void choose({ searching: id })
+              }}
+            />
+            <p className="hint">{WHERE_HINT}</p>
+          </div>
+        )}
+      </Section>
+
       <Section title={SUPPORT}>
         <p>{SUPPORT_LEAD}</p>
         <ul className="settings-lines">
-          {SUPPORT_RESOURCES.map((l) => (
+          {supportResources(prefs?.searching).map((l) => (
             <li key={l}>{l}</li>
           ))}
         </ul>

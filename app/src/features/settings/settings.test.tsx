@@ -67,6 +67,7 @@ describe('Settings', () => {
     for (const h of [
       'Appearance',
       'Conversations',
+      'Where you’re searching',
       'Support',
       'Your data',
       'Delete everything',
@@ -463,6 +464,26 @@ describe('Settings', () => {
         'Everywhere else: findahelpline.com lists free, confidential lines by country.'
       ])
       expect(support.textContent).toContain('only in English')
+    })
+
+    it('changes where the person is searching, and puts their country line after the emergency line (#293)', async () => {
+      const { repo } = open()
+      const where = await screen.findByRole('region', { name: 'Where you’re searching' })
+      const country = within(where).getByLabelText('Country') as HTMLSelectElement
+      expect(country.value).toBe('')
+      fireEvent.change(country, { target: { value: 'India' } })
+      await waitFor(async () => expect((await repo.prefs()).searching).toBe('india'))
+      const lines = () =>
+        Array.from(screen.getByRole('region', { name: 'Support' }).querySelectorAll('li')).map((l) => l.textContent)
+      expect(lines().slice(0, 3)).toEqual([
+        'In danger right now? Call your local emergency number.',
+        'India: call Tele-MANAS on 14416, free, at any hour.',
+        'US and Canada: call or text 988, at any hour.'
+      ])
+      fireEvent.change(country, { target: { value: 'United Kingdom' } })
+      await waitFor(async () => expect((await repo.prefs()).searching).toBe('uk'))
+      expect(lines()[1]).toBe('UK and Ireland: call Samaritans on 116 123, free, at any hour.')
+      expect(lines()).toHaveLength(6)
     })
 
     it('says the coaches are Claude, not people', () => {

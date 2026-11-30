@@ -145,7 +145,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           ])
         // One verdict for each job, as on every screen (jobVerdict): a failed deal-breaker is a Skip here too.
         const now = today()
-        const verdicts = new Map(targets.map((t) => [t.id, jobVerdict(t, null, recs, answers, direction, now)]))
+        const verdicts = new Map(targets.map((t) => [t.id, jobVerdict(t, null, recs, answers, direction, now, prefs)]))
         const fits = reads.map((f) => (verdicts.get(f.targetId)?.failed ? { ...f, verdict: 'skip' as const } : f))
         const questions = targets
           .filter((t) => !OVER.includes(t.status))

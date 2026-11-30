@@ -76,7 +76,7 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
   const now = today()
   // One verdict for each job, as on every screen: deal-breakers first, then the latest fit read.
   const verdicts = new Map<Id, JobVerdict>(
-    s.targets.map((t) => [t.id, jobVerdict(t, s.fits.get(t.id), s.records, s.answers, s.direction, now)])
+    s.targets.map((t) => [t.id, jobVerdict(t, s.fits.get(t.id), s.records, s.answers, s.direction, now, s.where)])
   )
   const verdictOf = (id: Id) => verdicts.get(id)!
   const count = (k: Filter) => s.targets.filter((t) => kindOf(verdictOf(t.id)) === k).length

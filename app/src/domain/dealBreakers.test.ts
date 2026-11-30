@@ -103,6 +103,48 @@ describe('the deal-breakers, checked by code before any verdict (PRD 9.9)', () =
   })
 })
 
+describe('where the person is searching (PRD 6.2, #293)', () => {
+  const work = aTarget({ requirements: [req('r_auth', 'Must have the right to work without sponsorship')] })
+  it('names the country in the work question, and none somewhere else or before they say', () => {
+    expect(dealBreakers(work, [], [], null, TODAY, { searching: 'uk' })[0]).toMatchObject({
+      check: 'work',
+      country: 'the UK'
+    })
+    expect(dealBreakers(work, [], [], null, TODAY, { searching: 'india' })[0]).toMatchObject({ country: 'India' })
+    expect(dealBreakers(work, [], [], null, TODAY, { searching: 'elsewhere' })[0]).not.toHaveProperty('country')
+    expect(dealBreakers(work, [], [], null, TODAY)[0]).not.toHaveProperty('country')
+  })
+
+  it('gives a figure with no currency mark the country’s currency', () => {
+    const bare = { wants: '', limits: 'nothing under 60k', skipped: false }
+    expect(payFloor(bare, 'uk')?.text).toBe('£60,000')
+    expect(payFloor(bare, 'india')?.text).toBe('₹60,000')
+    expect(payFloor(bare, 'us')?.text).toBe('$60,000')
+    // A mark the person wrote is kept.
+    expect(payFloor({ ...bare, limits: 'nothing under $90k' }, 'uk')?.text).toBe('$90,000')
+    // Somewhere else, no currency is assumed.
+    expect(payFloor(bare, 'elsewhere')?.text).toBe('60,000')
+  })
+
+  it('compares pay in the country’s currency, and asks somewhere else', () => {
+    const floor = { wants: '', limits: 'nothing under 70k', skipped: false }
+    const pounds = aTarget({ pay: '£65,000 - £80,000' })
+    expect(dealBreakers(pounds, [], [], floor, TODAY, { searching: 'uk' })[0]).toMatchObject({
+      state: 'met',
+      floor: '£70,000'
+    })
+    // A UK floor is not compared with dollars.
+    expect(
+      dealBreakers(aTarget({ pay: '$65,000 - $80,000' }), [], [], floor, TODAY, { searching: 'uk' })[0].state
+    ).toBe('unknown')
+    expect(dealBreakers(pounds, [], [], floor, TODAY, { searching: 'elsewhere' })[0].state).toBe('unknown')
+    // A range with no mark either is still compared.
+    expect(
+      dealBreakers(aTarget({ pay: '65,000 - 80,000' }), [], [], floor, TODAY, { searching: 'elsewhere' })[0].state
+    ).toBe('met')
+  })
+})
+
 describe('reading figures', () => {
   it.each([
     ['5 or more years in product management', 5],

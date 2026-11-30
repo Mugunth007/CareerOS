@@ -34,7 +34,7 @@ import {
   WANTS_LABEL,
   WELLBEING_DISMISSED,
   WELLBEING_KIND,
-  WELLBEING_LINES,
+  wellbeingLines,
   WELLBEING_TITLE,
   allFrom,
   confirmGroup,
@@ -260,7 +260,7 @@ export function WellbeingCard({ msg, dismissed, a }: { msg: Message; dismissed?:
   const ref = useRef<HTMLDivElement>(null)
   const lines = (
     <ul className="chat-lines">
-      {WELLBEING_LINES.map((l) => (
+      {wellbeingLines(a.where.searching).map((l) => (
         <li key={l}>{l}</li>
       ))}
     </ul>

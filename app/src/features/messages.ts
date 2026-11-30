@@ -1,6 +1,6 @@
 import { MIN_CHARS } from '../ingest/pageText'
 import type { DealBreaker } from '../domain/dealBreakers'
-import type { FitResult, Verdict } from '../model/types'
+import type { FitResult, Notice, Searching, Verdict } from '../model/types'
 import { CAPS } from '../runtime/limits'
 
 // Copy that more than one feature shows. Copy used by one feature is in that feature's copy.ts.
@@ -10,6 +10,7 @@ import { CAPS } from '../runtime/limits'
 //   domain/profile.ts       no profile yet, job not found
 //   domain/eligibility.ts   the notes on a must-have the person answered or still has to
 //   domain/labels.ts        the name of each kind of record
+//   domain/country.ts       each country's name as it reads in a sentence ("the UK")
 //   export/resumeModel.ts   resume section titles, and why a line can't be sent
 //   ui/                     a few defaults in generic components (Untitled, Not set)
 // The app frame (nav.ts, Shell.tsx, App.tsx) has its own few words too, and the words in
@@ -119,6 +120,16 @@ const belowFloor = (floor: string) => `below your lowest figure of ${floor}`
 export const SKIP_LINE =
   "A skip means this posting asks for things your facts don't show yet. It isn't a verdict on you."
 export const CAN_YOU_MEET = 'Can you meet this?'
+/** The notice period, asked once at the first job with a notice must-have (domain/country.ts), then used for every job. */
+export const HOW_SOON = 'How soon could you start?'
+export const NOTICE_WORDS: Record<Notice, string> = {
+  now: 'Can start now',
+  '2-weeks': '2 weeks',
+  '1-month': '1 month',
+  '2-months': '2 months',
+  '3-months-plus': '3 months or more'
+}
+export const NOTICE_KEPT = 'I ask this once and use it for every job. It is never sent to Claude.'
 export const ANSWER_WORDS = {
   yes: 'Yes',
   no: 'No',
@@ -174,8 +185,11 @@ export function dealBreakerQuestion(
   company: string
 ): { title: string; sub?: string; ask: string; sponsor: boolean } {
   switch (d.check) {
-    case 'work':
-      return { title: d.asked, ask: CAN_YOU_MEET, sponsor: false }
+    case 'work': {
+      // It names the country the person is searching in, and asks about authorisation, never citizenship.
+      const q = `Are you authorised to work in ${d.country ?? 'the country of this job'}?`
+      return { title: q, sub: `${company} asks: ${d.asked}`, ask: q, sponsor: false }
+    }
     case 'sponsor':
       return {
         title: d.asked,
@@ -193,10 +207,19 @@ export function dealBreakerQuestion(
       }
   }
 }
+/** The answers to "Where are you searching?" (PRD 6.2): the Getting started buttons and the Settings choice. */
+export const SEARCHING_WORDS: Record<Searching, string> = {
+  us: 'United States',
+  uk: 'United Kingdom',
+  canada: 'Canada',
+  india: 'India',
+  australia: 'Australia',
+  elsewhere: 'Somewhere else'
+}
 /** The support lines (PRD 9.6): fixed words, never Claude's. On the wellbeing card in a conversation and in Settings. */
 export const SUPPORT_TITLE = 'You can talk to someone now'
 /** Emergency line first, then five countries, then everywhere else (design decision 7). Re-check before each release. */
-export const SUPPORT_LINES = [
+const SUPPORT_LINES = [
   'In danger right now? Call your local emergency number.',
   'US and Canada: call or text 988, at any hour.',
   'UK and Ireland: call Samaritans on 116 123, free, at any hour.',
@@ -204,6 +227,14 @@ export const SUPPORT_LINES = [
   'India: call Tele-MANAS on 14416, free, at any hour.',
   'Everywhere else: findahelpline.com lists free, confidential lines by country.'
 ]
+/** Which of the lines above is the person's country's, from where they said they are searching. */
+const COUNTRY_LINE: Record<Searching, number> = { us: 1, canada: 1, uk: 2, australia: 3, india: 4, elsewhere: 5 }
+/** The support lines in order: the emergency line, then the person's country line, then the rest as above. */
+export function supportLines(searching?: Searching): string[] {
+  if (!searching) return SUPPORT_LINES
+  const mine = COUNTRY_LINE[searching]
+  return [SUPPORT_LINES[0], SUPPORT_LINES[mine], ...SUPPORT_LINES.slice(1).filter((_, i) => i + 1 !== mine)]
+}
 /** The phrase lists that bring up these lines are English only (PRD 9.6). */
 export const ENGLISH_PHRASES =
   'CareerOS notices words of crisis or distress only in English. The lines are here whenever you need them.'

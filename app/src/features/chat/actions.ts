@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ContactFields } from '../../domain/contacts'
+import type { Where } from '../../domain/country'
 import type { DealBreakerCheck } from '../../domain/dealBreakers'
 import type {
   Contact,
@@ -11,6 +12,7 @@ import type {
   GateAnswer,
   Id,
   Message,
+  Notice,
   Plan,
   Rec,
   ReplyId,
@@ -32,6 +34,8 @@ export interface MessageActions {
   sources: Map<Id, string>
   /** What the person said they want and won't accept; null until answered or skipped. */
   direction: Direction | null
+  /** Where the person is searching and their notice period: the work and pay questions, notice must-haves and support lines read it. */
+  where: Where
   onFact(id: Id): void
   onChecks(ids: Id[]): void
   onCoach(coach: Message & { from: 'coach' }): void
@@ -59,6 +63,8 @@ export interface MessageActions {
   undoable: Map<Id, string>
   onReadFit(targetId: Id): void
   onAnswer(messageId: Id, targetId: Id, check: DealBreakerCheck | 'must', key: string, answer: GateAnswer): void
+  /** The person's notice period, asked once at the first job with a notice must-have. */
+  onNotice(notice: Notice): void
   onOpenJob(targetId: Id): void
   onTalk(targetId: Id): void
   onTailor(targetId: Id): void

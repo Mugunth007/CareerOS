@@ -7,6 +7,7 @@ import { App } from '../../App'
 import { TargetsScreen } from '../targets'
 import { aSource } from '../../test/builders'
 import { fresh, readFit, setup } from '../../test/screens/fit'
+import { TARGET } from '../../test/fixtures/fitFixtures'
 import { NOT_FOUND } from '../../domain/profile'
 import { SKIP_LINE } from '../messages'
 
@@ -188,9 +189,9 @@ describe('asking about a must-have (#47)', () => {
     await waitFor(async () => expect((await repo.targets.get('tgt_acme'))!.tier).toBe(4))
     expect(calls).toBe(0)
     // Changing the answer asks again; then the place and office days; then the fit can be read.
-    fireEvent.click(screen.getByRole('button', { name: /^Change your answer: Legally/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Change your answer: Are you authorised/ }))
     const dbs = () => within(screen.getByRole('region', { name: 'Deal-breakers, checked first' }))
-    fireEvent.click(await dbs().findByRole('button', { name: /^Yes: Legally/ }))
+    fireEvent.click(await dbs().findByRole('button', { name: /^Yes: Are you authorised/ }))
     fireEvent.click(await dbs().findByRole('button', { name: /^Yes: Acme lists this/ }))
     await readFit()
     expect(screen.getByRole('heading', { name: 'Apply, with a referral' })).toBeTruthy()
@@ -198,6 +199,32 @@ describe('asking about a must-have (#47)', () => {
     await waitFor(async () =>
       expect((await repo.targets.get('tgt_acme'))!.nextStep).toBe('Find someone at Acme who can refer you')
     )
+  })
+})
+
+describe('the notice period, asked once (#293)', () => {
+  it('asks how soon the person could start at the first notice must-have, then decides it from their answer', async () => {
+    const notice: Requirement = {
+      id: 'req_notice',
+      text: 'Able to join within 30 days',
+      tier: 'gate',
+      quote: 'Able to join within 30 days'
+    }
+    const ai = fresh()
+    ai.items.push({ requirementId: 'req_notice', result: 'new', recordIds: [], note: 'Not shown.' })
+    const { repo, mount } = await setup({
+      ai,
+      target: { requirements: [...TARGET.requirements, notice] }
+    })
+    await repo.setPrefs({ searching: 'uk' })
+    mount()
+    await readFit()
+    const ask = await screen.findByRole('group', { name: 'How soon could you start? Able to join within 30 days' })
+    expect(within(ask).queryByRole('button', { name: /^Yes/ })).toBeNull()
+    fireEvent.click(within(ask).getByRole('button', { name: '2 weeks: Able to join within 30 days' }))
+    await waitFor(async () => expect((await repo.prefs()).notice).toBe('2-weeks'))
+    expect(await screen.findByText('Your notice period fits this.')).toBeTruthy()
+    expect(screen.queryByRole('group', { name: /^How soon could you start/ })).toBeNull()
   })
 })
 

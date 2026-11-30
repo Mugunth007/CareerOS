@@ -1,7 +1,7 @@
 import type { ReplyId } from '../../model/types'
 import type { LineProblem } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
-import { SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
+import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -78,12 +78,12 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'mood-new': 'New graduate, or new to the country',
   'mood-other': 'Something else',
   'mood-hard': 'It’s been hard',
-  'where-us': 'United States',
-  'where-uk': 'United Kingdom',
-  'where-canada': 'Canada',
-  'where-india': 'India',
-  'where-australia': 'Australia',
-  'where-elsewhere': 'Somewhere else',
+  'where-us': SEARCHING_WORDS.us,
+  'where-uk': SEARCHING_WORDS.uk,
+  'where-canada': SEARCHING_WORDS.canada,
+  'where-india': SEARCHING_WORDS.india,
+  'where-australia': SEARCHING_WORDS.australia,
+  'where-elsewhere': SEARCHING_WORDS.elsewhere,
   'add-break': 'Add a career break',
   'show-lines': 'Show the support lines',
   'see-sample': 'See a sample first',
@@ -156,7 +156,8 @@ export const DISTRESS_REPLY =
   'That sounds hard, and it makes sense to feel worn down. Keep today small: one thing is enough, or nothing at all. If it has gone on a while, talking to someone you trust or a professional can help.'
 export const WELLBEING_KIND = 'Support'
 export const WELLBEING_TITLE = SUPPORT_TITLE
-export const WELLBEING_LINES = SUPPORT_LINES
+/** The support lines, with the person's country line second (PRD 9.6). */
+export const wellbeingLines = supportLines
 export const IM_SAFE = 'Close'
 export const WELLBEING_DISMISSED = 'The support lines stay here if you need them.'
 export const SHOW_LINES = 'Show the support lines'

@@ -83,11 +83,11 @@ import './chat.css'
  */
 function firstSkipIn(
   conv: Conversation,
-  s: Pick<MessageActions, 'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today'>
+  s: Pick<MessageActions, 'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today' | 'where'>
 ): string | null {
   const skip = (id: Id) => {
     const t = s.targets.get(id)
-    return !!t && jobVerdict(t, s.fits.get(id), s.records, s.answers, s.direction, s.today).verdict === 'skip'
+    return !!t && jobVerdict(t, s.fits.get(id), s.records, s.answers, s.direction, s.today, s.where).verdict === 'skip'
   }
   for (const m of conv.messages)
     for (const b of m.blocks) {
@@ -267,6 +267,7 @@ export function ChatScreen({
     records: s.records,
     sources: s.sources,
     direction: s.direction,
+    where: s.where,
     busy,
     onFact: (fid) => canvas?.open({ kind: 'fact', id: fid }),
     onChecks: (ids) =>
@@ -311,6 +312,7 @@ export function ChatScreen({
     undoable: s.undoable,
     onReadFit: (tid) => void s.readFit(tid),
     onAnswer: (mid, tid, check, k, ans) => void s.answer(mid, tid, check, k, ans),
+    onNotice: (n) => void s.setNotice(n),
     onOpenJob: (tid) => {
       const t = s.targets.get(tid)
       if (!t) return

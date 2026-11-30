@@ -31,10 +31,10 @@ function Ask({
   const q = dealBreakerQuestion(d, company)
   const choices: GateAnswer[] = d.check === 'sponsor' ? SPONSOR_CHOICES : CHOICES
   return (
-    <div className="fit-ask stack-tight" role="group" aria-label={`${q.ask} ${q.title}`}>
+    <div className="fit-ask stack-tight" role="group" aria-label={q.ask !== q.title ? `${q.ask} ${q.title}` : q.title}>
       <span>{q.title}</span>
       {q.sub && <span className="hint">{q.sub}</span>}
-      <span>{q.ask}</span>
+      {q.ask !== q.title && <span>{q.ask}</span>}
       <div className="row-start">
         {choices.map((c) => (
           <Button
