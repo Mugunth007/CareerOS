@@ -894,6 +894,11 @@ export const PREP_LINES = (searching?: Searching) => ({
   sponsorYes: 'You said you will need them to sponsor you.',
   sponsorNo: 'You said you won’t need sponsorship.',
   sponsorUnknown: 'You haven’t said whether you will need sponsorship.',
+  /** Under "you won't need sponsorship" (#466): the answer covers the whole job, not only today. */
+  sponsorHelp:
+    'Answer for the whole time you’d expect to be in the job, not only today. If you’re not sure whether you’ll need sponsorship later, your school’s international office or an immigration adviser can tell you.',
+  /** When the person needs sponsorship and the posting is silent (#466). */
+  askEarly: 'Ask early in the call whether they sponsor, so neither of you spends time on a role that can’t work.',
   postingSays: (says: string) => (/^the posting/i.test(says) ? `${says}.` : `The posting: ${says}.`),
   placeLabel: 'Location and office',
   place: (where: string) => `The posting says: ${where}.`,
