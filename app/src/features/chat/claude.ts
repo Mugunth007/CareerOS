@@ -56,10 +56,20 @@ const ownWords = (m: Message) =>
     .trim()
 const pastedOf = (m: Message) => m.blocks.flatMap((b) => (b.kind === 'pasted' ? [{ as: b.as, text: b.text }] : []))
 
-/** Everything the person typed or pasted in this conversation, for the link rule: a link shows only if it is here. */
+/**
+ * What the person typed, or pasted as a link, in this conversation, for the link rule: a link shows only if it is here.
+ * A link inside pasted text (a posting, an email) is the text's, not the person's, so it never counts (#347).
+ */
 const personText = (conv: Conversation) =>
   conv.messages.flatMap((m) =>
-    m.from === 'person' ? m.blocks.flatMap((b) => (b.kind === 'words' || b.kind === 'pasted' ? [b.text] : [])) : []
+    m.from === 'person'
+      ? m.blocks.flatMap((b) => (b.kind === 'words' || (b.kind === 'pasted' && b.as === 'link') ? [b.text] : []))
+      : []
+  )
+/** Text the person pasted in this conversation: a pay figure in it may be repeated, never a link (#347). */
+const pastedText = (conv: Conversation) =>
+  conv.messages.flatMap((m) =>
+    m.from === 'person' ? m.blocks.flatMap((b) => (b.kind === 'pasted' && b.as === 'text' ? [b.text] : [])) : []
   )
 
 /** True for a message the wellbeing check flags: it, and the reply to it, are never sent (ai/context.ts). */
@@ -121,6 +131,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
         enabled: hooks.enabled,
         bridgeTerms: input.bridgeTerms,
         personText: personText(conv),
+        pastedText: pastedText(conv),
         ...(input.mode ? { mode: input.mode } : {}),
         ...(hooks.signal ? { signal: hooks.signal } : {}),
         ...(hooks.onSentence ? { onSentence: hooks.onSentence } : {}),

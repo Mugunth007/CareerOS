@@ -33,6 +33,16 @@ const SENIORITY: Record<string, string> = {
   architects: 'architect',
   architected: 'architect',
   headed: 'head',
+  // Ownership verbs that say as much as "led" (#347: "Make this line stronger" turning "Helped" into "drove").
+  drove: 'lead',
+  driven: 'lead',
+  spearhead: 'lead',
+  spearheads: 'lead',
+  spearheaded: 'lead',
+  spearheading: 'lead',
+  championed: 'lead',
+  orchestrated: 'lead',
+  masterminded: 'lead',
   cofounded: 'cofounder',
   founded: 'founder',
   founding: 'founder'

@@ -51,8 +51,10 @@ export interface TurnOptions {
   mode?: ReplyMode
   /** Words the person saved for their roles or accepted from the word map (honesty/claims.ts rule 7). */
   bridgeTerms?: string[]
-  /** What the person typed or pasted in this conversation, for the link rule. */
+  /** What the person typed, or pasted as a link, in this conversation, for the link rule. */
   personText?: string[]
+  /** Text the person pasted (a posting, an email): its pay figures may be repeated, never its links (#347). */
+  pastedText?: string[]
   /** A sentence already shown that the second opinion failed: it moves into the left-out line (#329). */
   onRetract?(s: Claim): void
   /** Starts a batch read as a workflow run (#286), outside this message's limits. */
@@ -131,7 +133,15 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
       ...(opts.bridgeTerms ? { bridgeTerms: opts.bridgeTerms } : {}),
       ...(input.job ? { job: { company: input.job.target.company, role: input.job.target.role } } : {}),
       ...(opts.mode ? { mode: opts.mode } : {}),
-      personText: [...(opts.personText ?? []), input.message.words, ...(input.message.pasted ?? []).map((p) => p.text)]
+      personText: [
+        ...(opts.personText ?? []),
+        input.message.words,
+        ...(input.message.pasted ?? []).flatMap((p) => (p.as === 'link' ? [p.text] : []))
+      ],
+      pastedText: [
+        ...(opts.pastedText ?? []),
+        ...(input.message.pasted ?? []).flatMap((p) => (p.as === 'text' ? [p.text] : []))
+      ]
     }
     const split = sentenceSplitter()
     const take = (sentences: string[]) => {

@@ -101,7 +101,12 @@ function sendable(messages: Message[], flagged?: (text: string) => boolean): Mes
     if (m.from === 'person') {
       const text = m.blocks.flatMap((b) => (b.kind === 'words' ? [b.text] : [])).join(' ')
       const next = messages[i + 1]
-      if ((flagged && flagged(text)) || (next && isSupport(next))) continue
+      if (flagged && flagged(text)) {
+        // The coach's reply to it goes too, with or without the support card (a distress reply has none, #347).
+        if (next && next.from === 'coach') i++
+        continue
+      }
+      if (next && isSupport(next)) continue
     }
     out.push(m)
   }

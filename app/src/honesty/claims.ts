@@ -117,8 +117,10 @@ export interface ChatCheckContext {
   /** The conversation's job: its company may be named; its title at its company is never the person's. */
   job?: { company: string; role: string; posting?: string }
   mode?: ReplyMode
-  /** What the person typed or pasted in this conversation: a link is kept only if its exact URL is in here. */
+  /** What the person typed, or pasted as a link, in this conversation: a link is kept only if its exact URL is in here. */
   personText?: string[]
+  /** Text the person pasted, such as a posting: a pay figure in it may be repeated, a link may not (#347). */
+  pastedText?: string[]
 }
 
 export type ChatChecked = { ok: true; text: string; facts: Id[] } | { ok: false; rule: ChatRule }
@@ -265,6 +267,7 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     [
       ctx.job?.posting ?? '',
       ...(ctx.personText ?? []),
+      ...(ctx.pastedText ?? []),
       ...ctx.records.filter((r) => r.prov.review !== 'rejected').map(recordText)
     ].join('\n')
   )
