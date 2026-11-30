@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { localRuntime } from '../runtime/local'
 import { createRepo, type Repo } from './repo'
 import { RestoreError, checkBackup, exportBackup, importBackup } from './backup'
+import { STEPS } from './migrations'
 import { V1_BACKUP } from '../test/fixtures/backupFixtures'
 import type { Rec } from './types'
 
@@ -254,7 +255,7 @@ describe('backup', () => {
     expect(await b.direction()).toEqual(file.direction)
     expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true })
     expect(await b.chats.list()).toEqual([])
-    expect(await b.meta.get('schema')).toMatchObject({ version: 2, steps: ['2-schema'] })
+    expect(await b.meta.get('schema')).toMatchObject({ version: 2, steps: STEPS.map((s) => s.id) })
     expect(JSON.parse(await exportBackup(b)).schema).toBe(2)
   })
 
@@ -264,7 +265,7 @@ describe('backup', () => {
     const b = createRepo(localRuntime().store)
     expect(await importBackup(b, json)).toEqual({ ok: true })
     expect(await dump(b)).toEqual(await dump(a))
-    expect(await b.meta.get('schema')).toEqual({ id: 'schema', version: 2, steps: ['2-schema'], history: [] })
+    expect(await b.meta.get('schema')).toEqual({ id: 'schema', version: 2, steps: STEPS.map((s) => s.id), history: [] })
     expect(JSON.parse(await exportBackup(b))).toEqual({ ...JSON.parse(json), exportedAt: expect.any(String) })
   })
 

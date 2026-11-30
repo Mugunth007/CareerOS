@@ -1,13 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Shell } from './Shell'
+import { migrateStore, pending } from './model/migrate'
 import { createRepo, type Repo } from './model/repo'
 import { getRuntime, type Runtime } from './runtime'
-import { Announcer, Button, Empty, ToastHost } from './ui'
+import { Announcer, Button, Empty, ToastHost, announce } from './ui'
 import { watchStore } from './watchStore'
+import {
+  TRY_AGAIN,
+  UPDATE_DONE,
+  UPDATE_FAILED,
+  UPDATING,
+  UPDATING_STARTED,
+  updatingProgress
+} from './features/messages'
 
-type Boot = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; rt: Runtime; repo: Repo }
+type Boot =
+  | { status: 'loading' }
+  | { status: 'failed' }
+  | { status: 'updating'; done: number; total: number }
+  | { status: 'update-failed' }
+  | { status: 'ready'; rt: Runtime; repo: Repo }
 
-/** Opens the runtime once for the whole app. If it, or the store behind it, cannot be reached, says so and offers another try. */
+/**
+ * Opens the runtime once for the whole app. If it, or the store behind it, cannot be reached, says so and offers
+ * another try. Before any screen reads data, it brings older stored data up to this version (model/migrate.ts),
+ * showing how far it is; if that does not finish, the app does not open on half-updated data, and Try again resumes.
+ */
 export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
   const [state, setState] = useState<Boot>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -27,6 +45,24 @@ export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
         const rt = watchStore(await boot(), () => listeners.current.forEach((fn) => fn()))
         const repo = createRepo(rt.store)
         await repo.direction() // a first read: if the store cannot be reached, it fails here and not on some screen
+        const todo = await pending(rt.store)
+        if (todo.length === 0) {
+          await migrateStore(repo, rt.store) // marks an empty store current, so data added later is not taken for 1.x
+        } else {
+          // A screen reader hears that it started and how it ended, not every step on the way.
+          announce(UPDATING_STARTED)
+          if (alive) setState({ status: 'updating', done: 0, total: todo.length })
+          try {
+            await migrateStore(repo, rt.store, (done, total) => {
+              if (alive) setState({ status: 'updating', done, total })
+            })
+          } catch {
+            announce(UPDATE_FAILED)
+            if (alive) setState({ status: 'update-failed' })
+            return
+          }
+          announce(UPDATE_DONE)
+        }
         if (alive) setState({ status: 'ready', rt, repo })
       } catch {
         if (alive) setState({ status: 'failed' })
@@ -50,6 +86,30 @@ export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
               </Button>
             }
           />
+        </main>
+      )
+    }
+    if (state.status === 'update-failed') {
+      return (
+        <main className="page boot">
+          <Empty
+            title={UPDATE_FAILED}
+            action={
+              <Button variant="primary" onClick={() => setAttempt((n) => n + 1)}>
+                {TRY_AGAIN}
+              </Button>
+            }
+          />
+        </main>
+      )
+    }
+    if (state.status === 'updating') {
+      return (
+        <main className="page boot">
+          <div className="stack-tight">
+            <p>{UPDATING}</p>
+            <p>{updatingProgress(state.done, state.total)}</p>
+          </div>
         </main>
       )
     }

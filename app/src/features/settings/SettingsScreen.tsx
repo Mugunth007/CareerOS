@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { deleteAllConversations } from '../../domain/conversations'
 import { RestoreError, checkBackup, exportBackup, importBackup } from '../../model/backup'
 import type { Repo } from '../../model/repo'
-import type { Prefs, Theme } from '../../model/types'
+import type { BackupHead, Prefs, Theme } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
 import {
@@ -28,6 +28,7 @@ import {
   CONVERSATIONS_KEEP,
   CONVERSATIONS_NOT_DELETED,
   DELETE_ALL_CONVERSATIONS,
+  DOWNLOAD_PRE_UPDATE,
   LEDE,
   SHOW_CHECKS,
   SHOW_CHECKS_HINT,
@@ -129,6 +130,8 @@ export function SettingsScreen({
   const [convs, setConvs] = useState<number | null>(null)
   const [confirmAll, setConfirmAll] = useState(false)
   const [deletingAll, setDeletingAll] = useState(false)
+  // The latest backup kept in the account before an update (App.tsx), if there is one.
+  const [preUpdate, setPreUpdate] = useState<BackupHead | null>(null)
   const pick = useRef<HTMLInputElement>(null)
   const convCard = useRef<HTMLElement>(null)
   const alive = useRef(true)
@@ -163,6 +166,12 @@ export function SettingsScreen({
       }
     )
     void countConversations()
+    void repo.backups.list().then(
+      ([latest]) => {
+        if (alive.current) setPreUpdate(latest ?? null)
+      },
+      () => {}
+    )
   }, [repo]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const busy = work !== null || deletingAll
@@ -277,6 +286,20 @@ export function SettingsScreen({
     }
   }
 
+  async function downloadPreUpdate() {
+    if (!preUpdate) return
+    setMessage(null)
+    try {
+      const json = await repo.backups.get(preUpdate.id)
+      if (json === null) throw new Error('backup-gone')
+      const name = `careeros-backup-before-update-${preUpdate.at.slice(0, 10)}.json`
+      const ok = await rt.files.save(name, json)
+      setMessage(ok ? { tone: 'info', text: savedAs(name) } : { tone: 'error', text: BACKUP_NOT_SAVED })
+    } catch {
+      setMessage({ tone: 'error', text: SAVE_FAILED })
+    }
+  }
+
   async function chosen(file: File | undefined) {
     if (!file) return
     setMessage(null)
@@ -308,7 +331,10 @@ export function SettingsScreen({
   const wipe = async () => {
     const ok = await run('delete', DELETE_FAILED, (progress) => repo.wipe(progress))
     if (!ok) return
-    if (alive.current) setTyped('')
+    if (alive.current) {
+      setTyped('')
+      setPreUpdate(null)
+    }
     // After the work is released, so the lock on navigation does not turn this back.
     navigate('#/start')
   }
@@ -432,6 +458,11 @@ export function SettingsScreen({
           <Button disabled={busy} onClick={() => pick.current?.click()}>
             {RESTORE_BACKUP}
           </Button>
+          {preUpdate && (
+            <Button disabled={busy} onClick={() => void downloadPreUpdate()}>
+              {DOWNLOAD_PRE_UPDATE}
+            </Button>
+          )}
           <input
             ref={pick}
             type="file"

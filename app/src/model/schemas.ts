@@ -216,7 +216,7 @@ const PrefsSchema = z.object({
   sendKey: z.enum(['enter', 'ctrl-enter']).optional(),
   hear: z.enum(['complete', 'as-it-arrives']).optional(),
   lastSeen: day.optional(),
-  upgradedAt: str.optional()
+  updateSeen: str.optional()
 })
 
 const coach = z.enum(['career', 'skill'])

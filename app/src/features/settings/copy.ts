@@ -1,5 +1,5 @@
 import { BROWSER_UNAVAILABLE, SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
-import { ENGLISH_PHRASES } from '../messages'
+import { DOWNLOAD_PRE_UPDATE as PRE_UPDATE, ENGLISH_PHRASES } from '../messages'
 
 // Every user-facing string the settings screen shows.
 
@@ -31,6 +31,7 @@ export const YOUR_DATA = 'Your data'
 export const BACKUP_HINT = 'A backup is one file with everything you have added. Keep it somewhere safe.'
 export const EXPORT_BACKUP = 'Export backup'
 export const RESTORE_BACKUP = 'Restore backup'
+export const DOWNLOAD_PRE_UPDATE = PRE_UPDATE
 export const BACKUP_FILE = 'Backup file'
 export const RESTORE = 'Restore'
 export const CANCEL = 'Cancel'

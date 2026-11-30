@@ -95,6 +95,30 @@ describe('Settings', () => {
     expect(await screen.findByText("The backup didn't save. Try again.")).toBeTruthy()
   })
 
+  describe('the backup from before the update (#281)', () => {
+    it('downloads the latest one kept in the account, named for its day', async () => {
+      const rt = localRuntime()
+      const repo = createRepo(rt.store)
+      await fill(repo)
+      await repo.backups.save(await exportBackup(repo, 1), '2026-10-01T09:00:00.000Z')
+      const latest = await exportBackup(repo, 1)
+      await repo.backups.save(latest, '2026-11-20T09:00:00.000Z')
+      render(<SettingsScreen repo={repo} rt={rt} />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Download the backup from before the update' }))
+      await waitFor(() => expect(rt.saved).toHaveLength(1))
+      expect(rt.saved[0]).toEqual({ filename: 'careeros-backup-before-update-2026-11-20.json', data: latest })
+      expect(await screen.findByText('Saved careeros-backup-before-update-2026-11-20.json')).toBeTruthy()
+    })
+
+    it('is not offered when no update kept a backup', async () => {
+      const { repo } = open()
+      await fill(repo)
+      await screen.findByRole('button', { name: 'Export backup' })
+      await act(async () => {})
+      expect(screen.queryByRole('button', { name: 'Download the backup from before the update' })).toBeNull()
+    })
+  })
+
   describe('restore', () => {
     it('asks first, and cancel changes nothing', async () => {
       const { repo } = open()
