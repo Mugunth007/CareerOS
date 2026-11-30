@@ -37,6 +37,8 @@ const FIXED: Record<string, Route['name']> = {
   '#/today': 'today',
   '#/profile': 'profile',
   '#/targets': 'targets',
+  // Jobs is called Jobs on screen, so its address may be typed as #/jobs too.
+  '#/jobs': 'targets',
   '#/feedback': 'feedback',
   '#/settings': 'settings',
   '#/start': 'start',

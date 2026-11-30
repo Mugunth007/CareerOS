@@ -9,6 +9,7 @@ describe('parseRoute', () => {
     ['#/today', { name: 'today' }],
     ['#/profile', { name: 'profile' }],
     ['#/targets', { name: 'targets' }],
+    ['#/jobs', { name: 'targets' }],
     ['#/feedback', { name: 'feedback' }],
     ['#/settings', { name: 'settings' }],
     ['#/start', { name: 'start' }],

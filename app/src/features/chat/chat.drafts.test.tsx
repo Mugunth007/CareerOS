@@ -213,7 +213,7 @@ describe('contacts come only from the person’s own typed words', () => {
     const repo = await boot()
     type('Dev is a recruiter at Globex.')
     let card = await waitFor(() => lastCard('Contact, from your words'))
-    fireEvent.click(within(card).getByRole('button', { name: 'Edit' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Edit Dev' }))
     fireEvent.change(within(card).getByRole('textbox', { name: 'Name' }), { target: { value: 'Dev Patel' } })
     fireEvent.click(within(card).getByRole('button', { name: 'Save' }))
     await waitFor(async () =>

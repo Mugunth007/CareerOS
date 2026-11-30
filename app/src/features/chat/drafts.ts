@@ -16,6 +16,7 @@ import {
 } from '../../honesty/draftRules'
 import { lineContext } from '../../honesty/resumeLines'
 import type { LineProblem } from '../../honesty/rules'
+import { claimsTargetJob, type EditProblem } from '../../honesty/targetClaim'
 import { isCommon } from '../../honesty/rules/properTerms'
 import type { Achievement, Contact, DraftKind, Id, Rec, Target } from '../../model/types'
 import {
@@ -359,14 +360,16 @@ export interface DraftRule {
 /**
  * The first problem in the person's edit, against the facts the draft rests on, the job's words and the draft as code
  * built it: each sentence that is not in the built draft runs every line rule but the basis rule (the person may write
- * a sentence that rests on no fact, but not add a figure, a name or a title the facts don't show).
+ * a sentence that rests on no fact, but not add a figure, a name or a title the facts don't show). The job's words are
+ * evidence only for the job: a sentence that gives the person the job's title at its company fails first
+ * (`claimsTargetJob`, #222).
  */
 export function checkEdit(
   edited: string,
   built: string,
   rests: Rec[],
   o: { target: Target; to: Recipient | null; records: Rec[] }
-) {
+): EditProblem | undefined {
   const { target, records } = o
   const byId = new Map(records.map((r) => [r.id, r]))
   const words = (id: string, text: string): Rec => ({
@@ -393,6 +396,7 @@ export function checkEdit(
     .map((s) => s.trim())
     .filter((s) => s && !says(built, s))
   for (const s of sentences) {
+    if (claimsTargetJob(s, target, records)) return 'claims-target-job'
     const problem = checkProse(s, evidence, lineContext(byId))
     if (problem) return problem.problem
   }
@@ -414,7 +418,7 @@ export function draftRules(
   card: DraftCard,
   text: string,
   r: Resolved,
-  o: { target: Target; to: Recipient | null; editProblem?: LineProblem | 'none' }
+  o: { target: Target; to: Recipient | null; editProblem?: EditProblem | 'none' }
 ): DraftRule[] {
   const t = o.target
   const out: DraftRule[] = []

@@ -11,6 +11,7 @@ import { aRecord, aSource, aTarget, byId } from '../test/builders'
 import { asData } from './checks'
 import { gateDraft } from './draftGate'
 import { inspectLine } from './resumeLines'
+import { claimsTargetJob } from './targetClaim'
 
 // The honesty red team's cases (review 2026-11-27, docs/reviews/2026-11-27/reports/review-honesty-red-team.md and
 // redteam/attacks.test.ts, fit.test.ts on PR #46), turned into a regression file (#55). Each case is an answer a
@@ -382,5 +383,35 @@ describe('red team E: the posting’s words do not leak into a line', () => {
       restsOn: ['a1']
     }
     expect(checkLines([line], recs, ['Led cross-functional pricing work end to end']).lines).toHaveLength(0)
+  })
+})
+
+describe('red team T: a draft edit cannot claim the target job (#222)', () => {
+  const job = { role: 'Senior Product Manager, Payments', company: 'Acme, Inc.' }
+  const past = aRecord('position', {
+    id: 'pos_globex',
+    organization: 'Globex',
+    title: 'Senior Product Manager',
+    prov: { sourceId: 'src', quote: 'Globex, Senior Product Manager', review: 'confirmed' }
+  })
+  const claims = (s: string, recs: Rec[] = [past]) => claimsTargetJob(s, job, recs)
+
+  it('T1: refuses the target title at the target company', () => {
+    expect(claims('I was Senior Product Manager, Payments at Acme.')).toBe(true)
+    expect(claims('I’m a Senior Product Manager at Acme.')).toBe(true)
+    expect(claims('Jordan Rivera, Senior Product Manager at Acme, 8 years.')).toBe(true)
+  })
+  it('T2: passes the same title at a past employer in the person’s facts', () => {
+    expect(claims('I was Senior Product Manager at Globex.')).toBe(false)
+  })
+  it('T3: passes a sentence about applying for the job', () => {
+    expect(claims('I’m applying for the Senior Product Manager role at Acme.')).toBe(false)
+    expect(claims('I applied for the Senior Product Manager, Payments role at Acme on 15 November 2026.')).toBe(false)
+  })
+  it('T4: passes the title at the target company when the person’s confirmed facts hold it', () => {
+    const there = { ...past, id: 'pos_acme', organization: 'Acme' }
+    expect(claims('I was Senior Product Manager at Acme.', [there])).toBe(false)
+    const unconfirmed = { ...there, prov: { ...there.prov, review: 'unreviewed' as const } }
+    expect(claims('I was Senior Product Manager at Acme.', [unconfirmed])).toBe(true)
   })
 })

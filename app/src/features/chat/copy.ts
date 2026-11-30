@@ -1,5 +1,6 @@
 import type { ReplyId } from '../../model/types'
 import type { LineProblem } from '../../honesty/claims'
+import type { EditProblem } from '../../honesty/targetClaim'
 import { SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
@@ -729,7 +730,8 @@ export const leftOutDraft = (n: number) =>
   n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
 export const EDIT_HOLDS = 'Your edit adds nothing your facts don’t show'
 /** Why the person's edit doesn't hold against the facts the draft rests on. */
-export const EDIT_FAILS: Partial<Record<LineProblem, string>> = {
+export const EDIT_FAILS: Partial<Record<EditProblem, string>> = {
+  'claims-target-job': 'Your edit gives you the title of the job you’re applying for, at that company',
   'number-not-in-records': 'Your edit has a figure that isn’t in the facts this draft rests on',
   'term-not-in-records': 'Your edit has a name or title that isn’t in the facts this draft rests on'
 }

@@ -602,6 +602,7 @@ export function ContactCard({
               </Button>
               <Button
                 data-focus="edit"
+                aria-label={editContact(shown.name)}
                 onClick={() => {
                   setEditing(true)
                   focusSoon(firstIn(ref.current, 'input'))

@@ -195,6 +195,18 @@ describe('an edit is checked again', () => {
     expect(check(`${r.text}\n\nI also worked at Globex.`)).toBe('term-not-in-records')
     expect(check(`${r.text}\n\nI was the director of payments.`)).toBe('term-not-in-records')
   })
+
+  it('refuses a sentence that gives the person the job’s own title at its company, and says why (#222)', () => {
+    const claim = `${r.text}\n\nI was ${JOB.role} at ${JOB.company}.`
+    expect(check(claim)).toBe('claims-target-job')
+    const rules = draftRules({ ...c, edited: claim }, claim, r, {
+      target: JOB,
+      to: null,
+      editProblem: 'claims-target-job'
+    })
+    expect(failing(rules)).toContain('Your edit gives you the title of the job you’re applying for, at that company')
+    expect(check(`${r.text}\n\nI’m applying for the ${JOB.role} role at ${JOB.company}.`)).toBeUndefined()
+  })
 })
 
 describe('the contact at a job’s company', () => {

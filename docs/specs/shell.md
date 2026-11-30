@@ -22,7 +22,7 @@ The 2.0 frame (PRD §6.1), built on `AppShell` in `ui/`: the rail, the main area
 ## The main area
 
 - Shows the screen for the address.
-- The home address (`#/`, or none) opens the most recent conversation. With no conversation yet, a new person (no sources, records or jobs, and 1.x setup not skipped) goes to Getting started (`#/start`); anyone else gets Today there. `#/today` is always Today. After a write, the home address redirects only once the rail has been read again, so it never opens a conversation that was just deleted.
+- The home address (`#/`, or none) opens the most recent conversation. With no conversation yet, a new person (no sources, records or jobs, and 1.x setup not skipped) goes to Getting started (`#/start`); anyone else gets Today there. `#/today` is always Today. `#/jobs` opens Jobs, the same as `#/targets`; any other address that isn't the app's opens Today. After a write, the home address redirects only once the rail has been read again, so it never opens a conversation that was just deleted.
 - The 1.x screens work in it unchanged and scroll on their own; a conversation fills it and scrolls its log.
 - "Skip to content" is the first thing on the page and moves focus to the screen's heading.
 - A new address moves focus to its heading once the screen has drawn it.
