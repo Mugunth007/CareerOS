@@ -13,7 +13,13 @@ export async function expectAccessible(page: Page, name: string, disable: string
   const report = violations.map((v) =>
     [
       `${v.id} (${v.impact ?? 'unknown impact'}): ${v.help}`,
-      ...v.nodes.map((n) => `  - ${n.target.join(' ')}: ${(n.failureSummary ?? '').trim().replace(/\s*\n\s*/g, '; ')}`),
+      ...v.nodes.map(
+        (n) =>
+          `  - ${n.target.join(' ')}: ${(n.failureSummary ?? '')
+            .trim()
+            .replace(/:\s*\n\s*/g, ': ')
+            .replace(/\s*\n\s*/g, '; ')}`
+      ),
       `  Help: ${v.helpUrl}`
     ].join('\n')
   )
