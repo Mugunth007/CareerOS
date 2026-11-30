@@ -30,6 +30,8 @@ export interface Prov {
   review: Review
   /** True when Claude's wording of the fact is not the quote word for word, so the person should compare them. */
   changed?: boolean
+  /** A role's employer line, when the role is listed under it: the quote then holds only the role's own lines (#433). */
+  anchor?: string
   /** The task that read the record. Missing on records added by hand and on older records ("unknown"). */
   gen?: Generated
   /** When the person last confirmed, rejected or reset the review. Missing until then, and on older records. */
@@ -119,7 +121,7 @@ type Proposed<R> = R extends Rec
       R,
       'id' | 'updatedAt' | 'prov' | 'positionId' | 'bridgeOf' | 'plainTitle' | 'aliases' | 'region' | 'status' | 'type'
     > & {
-      prov: { quote: string; changed?: boolean }
+      prov: { quote: string; changed?: boolean; anchor?: string }
       positionRef?: number
     }
   : never

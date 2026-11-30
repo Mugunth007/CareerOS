@@ -14,7 +14,7 @@ export function reworded(recs: Rec[]): Rec[] {
 
 /** The words of a fact that are not in its quote, in order, each once: what the person should check first. */
 export function wordsNotInQuote(rec: Rec): string[] {
-  const quote = new Set(wordsOf(rec.prov.quote))
+  const quote = new Set(wordsOf(`${rec.prov.anchor ?? ''}\n${rec.prov.quote}`))
   const out: string[] = []
   for (const w of wordsOf(titleOf(rec))) if (!quote.has(w) && !out.includes(w)) out.push(w)
   return out

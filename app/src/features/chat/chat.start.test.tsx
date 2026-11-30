@@ -498,8 +498,18 @@ describe('Facts found', () => {
     const q = within(card).getByText('“SQL”')
     expect(q.getAttribute('aria-hidden')).toBe('true')
     // A role's quote says more than its label, so it is read.
-    const role = within(card).getAllByText(/^“Northwind Labs/)[0]
+    const role = within(card).getByText('“Product Manager, Growth | March 2023 - December 2024”')
     expect(role.getAttribute('aria-hidden')).toBeNull()
+  })
+
+  it('a role listed under its employer quotes only its own lines, with the employer apart (#433)', async () => {
+    const { card } = await read()
+    const growth = within(card).getByText('“Product Manager, Growth | March 2023 - December 2024”')
+    const box = growth.closest('.chat-quote-role') as HTMLElement
+    expect(within(box).getByText('From your resume:')).toBeTruthy()
+    expect(within(box).getByText('Listed under “Northwind Labs, Austin, TX”')).toBeTruthy()
+    // None of the Monetization role's bullets are in it.
+    expect(box.textContent).not.toMatch(/usage-based pricing|Monetization/)
   })
 
   it('on a phone, each group starts folded behind "Show the N facts", a short summary first (#432)', async () => {

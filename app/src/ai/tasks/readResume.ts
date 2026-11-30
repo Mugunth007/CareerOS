@@ -192,6 +192,7 @@ export async function applyDrafts(
         quote: draft.prov.quote.trim(),
         review: 'unreviewed' as const,
         ...(draft.prov.changed ? { changed: true } : {}),
+        ...(draft.prov.anchor ? { anchor: draft.prov.anchor } : {}),
         ...(gen ? { gen } : {})
       }
     } as unknown as Rec

@@ -226,7 +226,38 @@ export function gateDraft(
   }
   // A position's dates must be written by its own title, not elsewhere in a long quote.
   cleanDates(rec, block, removed)
+  if (draft.kind === 'position') {
+    const split = roleLines(draft.title, draft.organization, quote)
+    if (split) rec.prov = { ...(rec.prov as object), ...split }
+  }
   return rec as unknown as DraftRec
+}
+
+/**
+ * A role listed under an employer named above it is quoted from the employer's name through the role's dates, so the
+ * quote can hold an earlier role's bullets. Split it: the role's own lines (its title line and the line after it) as
+ * the quote, and the employer's line as the anchor it sits under (#433). Undefined when there is nothing to split:
+ * the title line names the employer itself, or no line above it does.
+ * @internal test seam
+ */
+export function roleLines(
+  title: string,
+  organization: string,
+  quote: string
+): { quote: string; anchor: string } | undefined {
+  const lines = quote.split('\n')
+  if (lines.length < 2) return undefined
+  const block = titleBlock(title, quote)
+  if (block === undefined || block === quote) return undefined
+  const q = plain(quote).replace(/[^\S\n]+/g, ' ')
+  const at = q.indexOf(block.split('\n')[0])
+  if (at < 0) return undefined
+  const start = q.slice(0, at).split('\n').length - 1
+  const own = lines.slice(start, start + block.split('\n').length)
+  if (own.some((l) => fieldIn(organization, l))) return undefined
+  const anchor = lines.slice(0, start).find((l) => fieldIn(organization, l))
+  if (!anchor) return undefined
+  return { quote: own.join('\n').trim(), anchor: anchor.trim() }
 }
 
 const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase()

@@ -69,6 +69,7 @@ import {
   removeSpellingLabel,
   spellingsFor
 } from './copy'
+import { FROM_YOUR_RESUME, listedUnder } from '../messages'
 import { groupFacts } from './facts'
 import { Chip } from './Chip'
 import { explainOf } from './glossary'
@@ -148,12 +149,28 @@ function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () =>
           <Redline before={r.prov.quote} after={label} addedLabel={ADDED_WORDS} removedLabel={REMOVED_WORDS} />
         </div>
       ) : (
-        // A quote that says just what the label says is read once, as the label (#432).
-        <q className="chat-quote" aria-hidden={sameWords(r.prov.quote, label) || undefined}>
-          {quoted(r.prov.quote)}
-        </q>
+        <RoleQuote r={r} label={label} />
       )}
     </Row>
+  )
+}
+
+/**
+ * A fact's quote. A role listed under an employer shows its own lines, labelled "From your resume:", with the employer
+ * line it sits under apart (#433). A quote that says just what the label says is read once, as the label (#432).
+ */
+function RoleQuote({ r, label }: { r: Rec; label: string }) {
+  const q = (
+    <q className="chat-quote" aria-hidden={sameWords(r.prov.quote, label) || undefined}>
+      {quoted(r.prov.quote)}
+    </q>
+  )
+  if (!r.prov.anchor) return q
+  return (
+    <span className="chat-quote-role">
+      <span className="chat-meta">{FROM_YOUR_RESUME}</span> {q}
+      <span className="chat-meta">{listedUnder(r.prov.anchor)}</span>
+    </span>
   )
 }
 

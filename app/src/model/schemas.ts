@@ -25,6 +25,7 @@ const prov = z.object({
   quote: str,
   review,
   changed: z.boolean().optional(),
+  anchor: opt,
   gen,
   reviewedAt: opt
 })

@@ -246,6 +246,10 @@ export const ANSWER_WORDS = {
   'with-sponsorship': 'Yes, if they sponsor you',
   'not-sure': 'Not sure'
 } as const
+/** Before a role's own lines, when it is listed under an employer (#433). */
+export const FROM_YOUR_RESUME = 'From your resume:'
+/** The employer line a role sits under, kept apart from the role's own lines (#433). */
+export const listedUnder = (line: string) => `Listed under “${line}”`
 /** "authorized" for the US, "authorised" for every other country: one spelling per country (#430). */
 export const authorisedWord = (country?: string) =>
   country && /\bUS\b|\bU\.S\.|United States/i.test(country) ? 'authorized' : 'authorised'

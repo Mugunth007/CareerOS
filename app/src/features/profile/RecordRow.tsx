@@ -6,6 +6,7 @@ import { labelOf, titleOf } from '../../domain/labels'
 import { hasAliases, metaOf, nameOf, valuesOf, type Kind, type Values } from './recordFields'
 import { wordsNotInQuote } from './review'
 import { BridgeEditor } from './BridgeEditor'
+import { listedUnder } from '../messages'
 import {
   CONFIRM,
   EDIT,
@@ -134,6 +135,7 @@ export function RecordRow({
               <span>{SOURCE_SAYS}</span> · <span>{fromSource(source?.name)}</span>
             </div>
             <blockquote>{rec.prov.quote}</blockquote>
+            {rec.prov.anchor && <div className="hint">{listedUnder(rec.prov.anchor)}</div>}
             {extra.length > 0 && <div className="hint">{notInSource(extra.join(', '))}</div>}
           </div>
         ) : undefined
