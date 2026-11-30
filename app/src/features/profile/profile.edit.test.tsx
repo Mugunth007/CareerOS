@@ -4,6 +4,7 @@ import { AiError, aiMessage } from '../../ai/errors'
 import { createRepo } from '../../model/repo'
 import { SAVE_FAILED, fakeRuntime } from '../../test/builders'
 import { N, addPasted, byKind, fixture, open, paste, region, resume, setup } from '../../test/screens/profile'
+import { CHANGED_ELSEWHERE } from '../messages'
 import { ProfileScreen } from './index'
 
 afterEach(cleanup)
@@ -24,6 +25,21 @@ describe('editing by hand', () => {
     expect(src.kind).toBe('typed')
     expect(src.name).toBe('Typed by you')
     expect(src.text).toContain('Product roadmapping')
+  })
+
+  it('says a fact changed in another window, shows that version and keeps it (#282)', async () => {
+    const { repo } = setup()
+    await addPasted()
+    open(/^Roadmapping/, region('Skills'))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Roadmapping' }))
+    // Another window saves the same fact while this one is editing it.
+    const other = (await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'Roadmapping')!
+    await repo.records.put({ ...other, name: 'Roadmaps' } as typeof other)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Product roadmapping' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(CHANGED_ELSEWHERE)).toBeTruthy()
+    await within(region('Skills')).findByText('Roadmaps')
+    expect((await repo.records.get(other.id))!).toMatchObject({ name: 'Roadmaps', rev: 2 })
   })
 
   it('adds a record by hand', async () => {

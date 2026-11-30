@@ -100,7 +100,7 @@ describe('migrateStore', () => {
 
   it('writes only the documents a step changes', async () => {
     const { rt, repo, store } = await v1()
-    await repo.records.put({ ...skill('k2'), name: 'Python' })
+    await repo.records.put({ ...(await repo.records.get('k2'))!, name: 'Python' } as Rec)
     const { step } = renaming('3-rename', 3)
     await migrateStore(repo, store, undefined, [{ id: '2-schema', to: 2 }])
     const puts = countPuts(rt)
@@ -132,7 +132,7 @@ describe('migrateStore', () => {
     await migrateStore(repo, store, undefined, steps)
     expect(first.seen.n).toBe(2)
     expect(last.seen.n).toBe(2)
-    expect(await repo.meta.get('note')).toEqual({ id: 'note' })
+    expect(await repo.meta.get('note')).toEqual({ id: 'note', rev: 1 })
     expect(await schemaOf(store)).toMatchObject({ version: 4, steps: [...SHIPPED, '3-rename', '3-after', '4-again'] })
     // a backup before each run, of the data as it was then
     expect((await repo.backups.list()).map((b) => b.schema).sort()).toEqual([1, 2])

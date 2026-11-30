@@ -145,7 +145,7 @@ describe('repo chats', () => {
     const heads = await repo.chats.list()
     expect(heads.map((h) => h.id).sort()).toEqual(['conv_a', 'conv_b'])
     expect(heads.every((h) => !('messages' in h) && !('pages' in h))).toBe(true)
-    expect(await repo.chats.get('conv_a')).toEqual(full())
+    expect(await repo.chats.get('conv_a')).toEqual({ ...full(), rev: 1 })
     expect(await repo.chats.get('nope')).toBeNull()
     await repo.chats.remove('conv_a')
     expect(await repo.chats.get('conv_a')).toBeNull()
@@ -169,7 +169,7 @@ describe('repo chats', () => {
     for (const p of pages) expect(new TextEncoder().encode(JSON.stringify(p)).length).toBeLessThan(256 * 1024)
     expect((await repo.chats.get('conv_1'))?.messages).toEqual(messages)
 
-    await repo.chats.save(aConversation({ messages: [aPersonMessage('only one', 'm9')] }))
+    await repo.chats.save(aConversation({ messages: [aPersonMessage('only one', 'm9')], rev: 1 }))
     expect(await rt.store.list('messages')).toHaveLength(1)
     expect((await repo.chats.get('conv_1'))?.messages.map((m) => m.id)).toEqual(['m9'])
   })
@@ -217,7 +217,7 @@ describe('repo chats', () => {
     await to.chats.save(aConversation({ id: 'conv_old' }))
     expect(await importBackup(to, json)).toEqual({ ok: true })
     expect((await to.chats.list()).map((h) => h.id)).toEqual(['conv_a'])
-    expect(await to.chats.get('conv_a')).toEqual(full())
+    expect(await to.chats.get('conv_a')).toEqual({ ...full(), rev: 1 })
     expect(await to.prefs()).toEqual({ showChecks: true })
   })
 

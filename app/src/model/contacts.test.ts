@@ -21,7 +21,7 @@ describe('contacts', () => {
   it('are saved, listed and removed through the repo', async () => {
     const repo = createRepo(localRuntime().store)
     await repo.contacts.put(PRIYA)
-    expect(await repo.contacts.all()).toEqual([PRIYA])
+    expect(await repo.contacts.all()).toEqual([{ ...PRIYA, rev: 1 }])
     await repo.contacts.remove(PRIYA.id)
     expect(await repo.contacts.get(PRIYA.id)).toBeNull()
   })
@@ -42,7 +42,7 @@ describe('contacts', () => {
     const to = createRepo(localRuntime().store)
     await to.contacts.put({ ...PRIYA, id: 'contact_old' })
     expect(await importBackup(to, json)).toEqual({ ok: true })
-    expect(await to.contacts.all()).toEqual([PRIYA])
+    expect(await to.contacts.all()).toEqual([{ ...PRIYA, rev: 1 }])
     const empty = await exportBackup(createRepo(localRuntime().store))
     expect(JSON.parse(empty).contacts).toBeUndefined()
     await importBackup(to, empty)

@@ -1,5 +1,6 @@
 import { PAGE_BYTES } from '../runtime/limits'
 import type { Runtime } from '../runtime/types'
+import { ConflictError } from './errors'
 import { newId } from './ids'
 import type {
   BackupHead,
@@ -24,7 +25,8 @@ import type {
 interface Col<T> {
   all(): Promise<T[]>
   get(id: Id): Promise<T | null>
-  put(doc: T): Promise<void>
+  /** A checked save (see `checked`): says the rev it wrote. */
+  put(doc: T): Promise<number>
   remove(id: Id): Promise<void>
 }
 
@@ -33,8 +35,11 @@ interface Chats {
   /** Every conversation's head, without its messages. */
   list(): Promise<ConversationHead[]>
   get(id: Id): Promise<Conversation | null>
-  /** Saves the whole conversation: its pages first, then its head, then it removes pages it no longer needs. */
-  save(conv: Conversation): Promise<void>
+  /**
+   * Saves the whole conversation: its pages first, then its head, then it removes pages it no longer needs. The head's
+   * rev is checked before any page is written (ConflictError). Says the rev it wrote.
+   */
+  save(conv: Conversation): Promise<number>
   /** Removes the head first, so a delete that fails partway never lists a conversation with missing messages. */
   remove(id: Id): Promise<void>
 }
@@ -63,7 +68,7 @@ export interface Repo {
   /** Career breaks the person added (PRD 6.5). */
   careerBreaks: Col<CareerBreak>
   /** Small single documents the app keeps by name (the LinkedIn snapshot and its edits). */
-  meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<void>; remove(id: Id): Promise<void> }
+  meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<number>; remove(id: Id): Promise<void> }
   chats: Chats
   /** Taken before a migration (model/migrate.ts). Delete everything removes them; backup files never hold them. */
   backups: Backups
@@ -71,10 +76,10 @@ export interface Repo {
   keptPlans: Col<KeptPlans>
   /** The person's display choices; the defaults when none are saved. */
   prefs(): Promise<Prefs>
-  /** Changes only the choices given, keeping the rest. */
+  /** Changes only the choices given, keeping the rest, as they are stored now (it never conflicts). */
   setPrefs(p: Partial<Prefs>): Promise<void>
   direction(): Promise<Direction | null>
-  setDirection(d: Direction): Promise<void>
+  setDirection(d: Direction): Promise<number>
   /** What the person said about must-haves (see EligibilityAnswer). */
   answers(): Promise<EligibilityAnswer[]>
   /** Saves an answer, replacing any with the same key. */
@@ -179,11 +184,28 @@ export function paginate(messages: Message[]): Message[][] {
   return pages
 }
 
+/** A document's save count; one saved before saves were counted has none, which counts as 0. */
+const revOf = (doc: unknown): number => (doc as { rev?: number } | null)?.rev ?? 0
+
 export function createRepo(store: Runtime['store']): Repo {
+  /**
+   * Every write goes through here. It reads the stored document first: if there is one and its rev is not the rev
+   * `doc` was read with (a missing rev on either is 0), someone else saved it since, and it throws ConflictError
+   * without writing. Otherwise it writes `doc` with rev one higher (1 for a new document) and says that rev.
+   * The read and the write are two calls, so two saves landing within one write of each other can still both pass
+   * (docs/specs/model.md, Known limits).
+   */
+  const checked = async <T>(name: string, id: Id, doc: T): Promise<number> => {
+    const cur = await store.get(name, id)
+    if (cur && revOf(cur) !== revOf(doc)) throw new ConflictError(name, id)
+    const rev = cur ? revOf(cur) + 1 : 1
+    await store.put(name, id, { ...doc, rev })
+    return rev
+  }
   const col = <T extends { id: Id }>(name: string): Col<T> => ({
     all: () => store.list<T>(name),
     get: (id) => store.get<T>(name, id),
-    put: (doc) => store.put(name, doc.id, doc),
+    put: (doc) => checked(name, doc.id, doc),
     remove: (id) => store.remove(name, id)
   })
   const sources = col<Source>('sources')
@@ -214,6 +236,8 @@ export function createRepo(store: Runtime['store']): Repo {
     async save(conv) {
       const { messages, ...head } = conv
       const before = await store.get<StoredHead>('conversations', conv.id)
+      // Checked before any page is written, so a conflict leaves the newer conversation whole.
+      if (before && revOf(before) !== revOf(conv)) throw new ConflictError('conversations', conv.id)
       const pages = paginate(messages)
       for (const [n, msgs] of pages.entries())
         await store.put<Page>('messages', pageId(conv.id, n), {
@@ -222,8 +246,13 @@ export function createRepo(store: Runtime['store']): Repo {
           page: n,
           messages: msgs
         })
-      await store.put<StoredHead>('conversations', conv.id, { ...head, pages: pages.length })
+      const rev = await checked<StoredHead>('conversations', conv.id, {
+        ...head,
+        rev: revOf(before),
+        pages: pages.length
+      })
       for (let n = pages.length; n < (before?.pages ?? 0); n++) await store.remove('messages', pageId(conv.id, n))
+      return rev
     },
     async remove(id) {
       const head = await store.get<StoredHead>('conversations', id)
@@ -267,13 +296,20 @@ export function createRepo(store: Runtime['store']): Repo {
       return json
     }
   }
-  const answersOf = async () =>
-    (await store.get<{ answers: EligibilityAnswer[] }>('meta', 'eligibility'))?.answers ?? []
+  type Eligibility = { answers: EligibilityAnswer[]; rev?: number }
+  const eligibility = () => store.get<Eligibility>('meta', 'eligibility')
+  const answersOf = async () => (await eligibility())?.answers ?? []
+  /** Read and written in one call, with the rev just read. */
+  const changeAnswers = async (fn: (answers: EligibilityAnswer[]) => EligibilityAnswer[]) => {
+    const cur = await eligibility()
+    await checked<Eligibility>('meta', 'eligibility', { answers: fn(cur?.answers ?? []), rev: cur?.rev })
+  }
 
-  const prefs = async (): Promise<Prefs> => ({
-    ...DEFAULT_PREFS,
-    ...(await store.get<Partial<Prefs>>('meta', 'prefs'))
-  })
+  // Without its rev: setPrefs reads the stored choices again itself.
+  const prefs = async (): Promise<Prefs> => {
+    const { rev: _rev, ...p } = (await store.get<Partial<Prefs>>('meta', 'prefs')) ?? {}
+    return { ...DEFAULT_PREFS, ...p }
+  }
 
   return {
     sources,
@@ -288,23 +324,20 @@ export function createRepo(store: Runtime['store']): Repo {
     keptPlans,
     prefs,
     async setPrefs(p) {
-      await store.put('meta', 'prefs', { ...(await prefs()), ...p })
+      // Read and written in one call with the rev just read, so a choice saved from another window is kept.
+      const cur = await store.get<Partial<Prefs>>('meta', 'prefs')
+      await checked('meta', 'prefs', { ...DEFAULT_PREFS, ...cur, ...p, rev: cur?.rev })
     },
     meta: {
       get: <T>(id: Id) => store.get<T>('meta', id),
-      put: <T>(id: Id, doc: T) => store.put('meta', id, doc),
+      put: <T>(id: Id, doc: T) => checked('meta', id, doc),
       remove: (id: Id) => store.remove('meta', id)
     },
     direction: () => store.get<Direction>('meta', 'direction'),
-    setDirection: (d) => store.put('meta', 'direction', d),
+    setDirection: (d) => checked('meta', 'direction', d),
     answers: answersOf,
-    async setAnswer(a) {
-      const rest = (await answersOf()).filter((x) => x.key !== a.key)
-      await store.put('meta', 'eligibility', { answers: [...rest, a] })
-    },
-    async removeAnswer(key) {
-      await store.put('meta', 'eligibility', { answers: (await answersOf()).filter((x) => x.key !== key) })
-    },
+    setAnswer: (a) => changeAnswers((all) => [...all.filter((x) => x.key !== a.key), a]),
+    removeAnswer: (key) => changeAnswers((all) => all.filter((x) => x.key !== key)),
     async setReview(recordId, review) {
       const rec = await records.get(recordId)
       if (!rec) return

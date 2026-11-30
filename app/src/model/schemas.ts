@@ -7,7 +7,9 @@ const opt = z.string().optional()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const review = z.enum(['unreviewed', 'confirmed', 'rejected'])
 const prov = z.object({ sourceId: str, quote: str, review, changed: z.boolean().optional() })
-const base = { id: str, prov, updatedAt: str }
+/** A document's save count (model/repo.ts); older documents have none. */
+const rev = z.number().int().min(0).optional()
+const base = { id: str, prov, updatedAt: str, rev }
 
 const SourceSchema = z.object({
   id: str,
@@ -15,7 +17,8 @@ const SourceSchema = z.object({
   name: str,
   url: opt,
   text: str,
-  addedAt: str
+  addedAt: str,
+  rev
 })
 
 /** Other spellings of a name, typed by the person (PRD 6.5). */
@@ -94,7 +97,8 @@ const TargetSchema = z.object({
   statusSince: day.optional(),
   dueOn: day.optional(),
   contact: opt,
-  addedAt: str
+  addedAt: str,
+  rev
 })
 
 const FitReadSchema = z.object({
@@ -114,7 +118,8 @@ const FitReadSchema = z.object({
   createdAt: str,
   baseVerdict: z.enum(['apply', 'apply-with-referral', 'skip']).optional(),
   baseReason: str.optional(),
-  asks: z.array(str).optional()
+  asks: z.array(str).optional(),
+  rev
 })
 
 const GATE_KINDS = [
@@ -139,7 +144,8 @@ const EligibilitySchema = z.object({
       answer: z.enum(['yes', 'no', 'with-adjustments', 'with-sponsorship']),
       updatedAt: str
     })
-  )
+  ),
+  rev
 })
 
 const ResumeLineSchema = z.object({
@@ -158,22 +164,25 @@ const ResumeDocSchema = z.object({
   targetId: str,
   lines: z.array(ResumeLineSchema),
   createdAt: str,
-  leaveOut: LeaveOutSchema.optional()
+  leaveOut: LeaveOutSchema.optional(),
+  rev
 })
 
-const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean() })
+const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean(), rev })
 
 const LinkedInSnapshotSchema = z.object({
   headline: str,
   about: str,
   positions: z.array(z.object({ recordId: str.optional(), title: str, organization: str, description: str })),
   takenAt: str,
-  sourceId: str
+  sourceId: str,
+  rev
 })
 const LinkedInEditsSchema = z.object({
   edits: z.array(z.object({ field: str, proposed: str, restsOn: z.array(str) })),
   createdAt: str,
-  takenAt: str
+  takenAt: str,
+  rev
 })
 
 /** A contact's fields, within the limits in runtime/limits.ts. */
@@ -194,14 +203,16 @@ const CareerBreakSchema = z.object({
   label: z.enum(BREAK_LABELS),
   reason: z.string().max(2000).optional(),
   addedAt: str,
-  updatedAt: str
+  updatedAt: str,
+  rev
 })
 const ContactSchema = z.object({
   id: str,
   ...contactFields,
   quote: z.string().max(MAX_OWN_WORDS).optional(),
   addedAt: str,
-  updatedAt: str
+  updatedAt: str,
+  rev
 })
 
 const PrefsSchema = z.object({
@@ -216,7 +227,8 @@ const PrefsSchema = z.object({
   sendKey: z.enum(['enter', 'ctrl-enter']).optional(),
   hear: z.enum(['complete', 'as-it-arrives']).optional(),
   lastSeen: day.optional(),
-  updateSeen: str.optional()
+  updateSeen: str.optional(),
+  rev
 })
 
 const coach = z.enum(['career', 'skill'])
@@ -370,7 +382,8 @@ const ConversationHeadSchema = z.object({
   topic: TopicSchema,
   coach,
   createdAt: str,
-  updatedAt: str
+  updatedAt: str,
+  rev
 })
 export const ConversationSchema = ConversationHeadSchema.extend({ messages: z.array(MessageSchema) })
 
@@ -389,7 +402,7 @@ export const BackupSchema = z.object({
   linkedinEdits: LinkedInEditsSchema.optional(),
   eligibility: EligibilitySchema.optional(),
   /** That first-run setup was skipped. */
-  setup: z.object({ dismissed: z.boolean() }).optional(),
+  setup: z.object({ dismissed: z.boolean(), rev }).optional(),
   /** 2.0 conversations with their messages; a backup without them restores none. */
   conversations: z.array(ConversationSchema).optional(),
   prefs: PrefsSchema.optional(),

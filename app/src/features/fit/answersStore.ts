@@ -2,7 +2,7 @@ import { createStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Direction, EligibilityAnswer, GateAnswer } from '../../model/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { SAVE_FAILED } from '../messages'
+import { CHANGED_ELSEWHERE, SAVE_FAILED } from '../messages'
 import { forgetAnswer, keepAnswer, settleTarget } from './fit'
 
 export interface AnswersState extends AsyncSlice {
@@ -25,7 +25,7 @@ export function createAnswersStore(repo: Repo) {
       const [answers, direction] = await Promise.all([repo.answers(), repo.direction()])
       set({ answers, direction: direction ?? null, loaded: true, loadError: false })
     }
-    const ctx = { set, refresh, saveFailed: SAVE_FAILED }
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE }
     return {
       ...asyncSlice(set),
       loadError: false,
@@ -37,7 +37,7 @@ export function createAnswersStore(repo: Repo) {
       setLimits: (text) =>
         runSave(ctx, async () => {
           const d = await repo.direction()
-          await repo.setDirection({ wants: d?.wants ?? '', limits: text.trim(), skipped: false })
+          await repo.setDirection({ wants: d?.wants ?? '', limits: text.trim(), skipped: false, rev: d?.rev })
           // A new lowest pay can change a job's verdict: settle each job the app placed.
           for (const t of await repo.targets.all()) await settleTarget(repo, t.id)
         })

@@ -157,8 +157,8 @@ describe('backup', () => {
     expect(JSON.parse(json)).toMatchObject({ linkedin: snap, linkedinEdits: edits })
     const b = createRepo(localRuntime().store)
     expect(await importBackup(b, json)).toEqual({ ok: true })
-    expect(await b.meta.get('linkedin')).toEqual(snap)
-    expect(await b.meta.get('linkedinEdits')).toEqual(edits)
+    expect(await b.meta.get('linkedin')).toEqual({ ...snap, rev: 1 })
+    expect(await b.meta.get('linkedinEdits')).toEqual({ ...edits, rev: 1 })
   })
   it('restores an older backup without them, and the wipe clears what was there', async () => {
     const a = await seeded()
@@ -250,10 +250,12 @@ describe('backup', () => {
     })
     expect(await importBackup(b, V1_BACKUP)).toEqual({ ok: true })
     const file = JSON.parse(V1_BACKUP)
-    expect(await b.records.all()).toEqual(file.records)
-    expect(await b.targets.all()).toEqual(file.targets)
-    expect(await b.direction()).toEqual(file.direction)
-    expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true })
+    // A restore writes each document new, so each has rev 1.
+    const saved = (docs: object[]) => docs.map((d) => ({ ...d, rev: 1 }))
+    expect(await b.records.all()).toEqual(saved(file.records))
+    expect(await b.targets.all()).toEqual(saved(file.targets))
+    expect(await b.direction()).toEqual({ ...file.direction, rev: 1 })
+    expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true, rev: 1 })
     expect(await b.chats.list()).toEqual([])
     expect(await b.meta.get('schema')).toMatchObject({ version: 2, steps: STEPS.map((s) => s.id) })
     expect(JSON.parse(await exportBackup(b)).schema).toBe(2)
@@ -265,7 +267,13 @@ describe('backup', () => {
     const b = createRepo(localRuntime().store)
     expect(await importBackup(b, json)).toEqual({ ok: true })
     expect(await dump(b)).toEqual(await dump(a))
-    expect(await b.meta.get('schema')).toEqual({ id: 'schema', version: 2, steps: STEPS.map((s) => s.id), history: [] })
+    expect(await b.meta.get('schema')).toEqual({
+      id: 'schema',
+      version: 2,
+      steps: STEPS.map((s) => s.id),
+      history: [],
+      rev: 1
+    })
     expect(JSON.parse(await exportBackup(b))).toEqual({ ...JSON.parse(json), exportedAt: expect.any(String) })
   })
 
@@ -318,7 +326,7 @@ describe('backup', () => {
     expect(err).toBeInstanceOf(RestoreError)
     expect((err as RestoreError).undone).toBe(true)
     expect(await dump(b)).toEqual(before)
-    expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true })
+    expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true, rev: 1 })
   })
 
   it('says the data is partial when putting it back fails too, and a second import ends in exactly the backup', async () => {
@@ -363,7 +371,7 @@ describe('backup', () => {
     expect(JSON.parse(json).setup).toEqual({ dismissed: true })
     const b = createRepo(localRuntime().store)
     expect(await importBackup(b, json)).toEqual({ ok: true })
-    expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true })
+    expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true, rev: 1 })
     const older = JSON.parse(json)
     delete older.setup
     expect(await importBackup(b, JSON.stringify(older))).toEqual({ ok: true })

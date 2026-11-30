@@ -5,7 +5,7 @@ import type { Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError } from '../../domain/profile'
 import { asyncSlice, runClaude, type AsyncSlice } from '../../state/async'
-import { SAVE_FAILED, STEP_FAILED, WRITING } from '../messages'
+import { CHANGED_ELSEWHERE, SAVE_FAILED, STEP_FAILED, WRITING } from '../messages'
 import { announceStep } from '../../ui'
 import { CHANGED, EDITS_WRITTEN } from './copy'
 import {
@@ -49,7 +49,7 @@ export function createEditsStore(repo: Repo, rt: Runtime) {
       set({ snapshot, edits, targets, records, loaded: true })
     }
 
-    const ctx = { set, refresh, saveFailed: SAVE_FAILED, aiNotice }
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, aiNotice }
     /** Runs a change, then reads everything again. `busy` is always cleared. */
     const run = (fn: () => Promise<void>) => runClaude(ctx, fn, [FitError, EditsError])
 

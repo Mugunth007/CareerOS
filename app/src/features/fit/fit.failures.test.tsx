@@ -101,7 +101,7 @@ describe('a change made while Claude is reading', () => {
     const { repo, rt } = await setup({
       ai: async () => {
         h.repo = repo
-        await repo.targets.put({ ...TARGET, ...edit })
+        await repo.targets.put({ ...TARGET, ...edit, rev: (await repo.targets.get(TARGET.id))?.rev })
         return fresh()
       }
     })
@@ -128,7 +128,13 @@ describe('a change made while Claude is reading', () => {
     const rt = fakeRuntime({
       ai: {
         readPosting: async () => {
-          await repoRef.targets.put({ ...TARGET, requirements: [], status: 'Applied', contact: 'Sam' })
+          await repoRef.targets.put({
+            ...TARGET,
+            requirements: [],
+            status: 'Applied',
+            contact: 'Sam',
+            rev: (await repoRef.targets.get(TARGET.id))?.rev
+          })
           return JSON.parse(JSON.stringify(posting))
         }
       }

@@ -116,6 +116,6 @@ describe('leaving things off one resume', () => {
     await waitFor(async () => expect((await repo.resumes.all()).length).toBe(2))
     expect((await latest(repo)).leaveOut).toEqual({ records: ['rec_pos_dash'], dates: [] })
     expect(prompts[1]).toBe(prompts[0])
-    expect(await repo.records.all()).toEqual(DATED)
+    expect(await repo.records.all()).toEqual(DATED.map((r) => ({ ...r, rev: 1 })))
   })
 })

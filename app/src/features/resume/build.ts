@@ -57,7 +57,7 @@ export async function buildResume(
     createdAt,
     ...(earlier?.leaveOut ? { leaveOut: earlier.leaveOut } : {})
   }
-  await repo.resumes.put(doc)
+  const rev = await repo.resumes.put(doc)
   await repo.pruneVersions(targetId)
-  return { doc, dropped, left }
+  return { doc: { ...doc, rev }, dropped, left }
 }

@@ -7,6 +7,7 @@ import { answerKey, gateKind } from '../../domain/eligibility'
 import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import { titleOf } from '../../domain/targets'
 import { checkClaims } from '../../honesty/claims'
+import { ConflictError } from '../../model/errors'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type {
@@ -32,7 +33,7 @@ import { CONTACT_LIMITS, MAX_CONTACTS, MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PAST
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { jobChatHash } from '../../router'
-import { SAVE_FAILED, failedWhat } from '../messages'
+import { CHANGED_ELSEWHERE, SAVE_FAILED, failedWhat } from '../messages'
 import { keepAnswer, runFit, settleTarget } from '../fit'
 import { createProfileStore } from '../profile'
 import { NeedsDetails, TargetError, addTarget, normalizeUrl, removeTarget } from '../targets'
@@ -277,7 +278,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({ showChecks: prefs.showChecks, sendKey: prefs.sendKey ?? 'enter', direction, contacts })
       await readJobs()
     }
-    const ctx = { set, refresh, saveFailed: SAVE_FAILED }
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE }
     const engineCtx = () => ({
       coach: get().conv?.coach ?? opts.coach,
       records: get().records,
@@ -358,7 +359,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (!changed) return
       // Shown at once, so a ticked box stays ticked while it saves; put back if the save fails.
       set({ conv: { ...conv, messages } })
-      if (!(await commit({ ...conv, messages, updatedAt: now() }))) set({ conv })
+      // A conflict has already shown the stored version: that one stays.
+      if (!(await commit({ ...conv, messages, updatedAt: now() })) && get().conv?.rev === conv.rev) set({ conv })
     }
 
     /** Writes to the records, then reads them again so every chip and card shows what is stored. */
@@ -374,8 +376,17 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (wasSaved && wasDeleted(next.id)) return false
       if (!wasSaved) savedAgain(next.id)
       const ok = await runSave(ctx, async () => {
-        await repo.chats.save(next)
-        set({ conv: next, saved: true, notice: null })
+        try {
+          const rev = await repo.chats.save(next)
+          set({ conv: { ...next, rev }, saved: true, notice: null })
+        } catch (e) {
+          // Saved in another window first: show that version, so the next save starts from it.
+          if (e instanceof ConflictError) {
+            const stored = await repo.chats.get(next.id)
+            if (stored) set({ conv: stored, saved: true })
+          }
+          throw e
+        }
       })
       if (ok && !wasSaved) opts.onCreated?.(next.id)
       return ok
@@ -758,11 +769,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         changeCard(messageId, (b) =>
           b.card.type === 'wellbeing' ? { kind: 'card', card: { type: 'wellbeing', dismissed: true } } : null
         ),
-      async saveDirection(d) {
-        const ok = await runSave(ctx, () => repo.setDirection(d))
-        if (ok) set({ direction: d })
-        return ok
-      },
+      // Saved over the direction this screen shows (its rev); the save reads it again, with its new rev.
+      saveDirection: (d) => runSave(ctx, () => repo.setDirection({ ...d, rev: get().direction?.rev })),
       async readFit(targetId) {
         if (get().busy || get().step) return
         set({ step: CHECKING, stoppable: false })
@@ -970,8 +978,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const contact: Contact = { id: newId('contact'), ...f, addedAt: at, updatedAt: at }
         const { note: _private, ...shown } = f
         void _private
+        // The save reads the contacts again, this one with its rev.
         if (!(await runSave(ctx, () => repo.contacts.put(contact)))) return null
-        set({ contacts: [...get().contacts, contact] })
         await changeCard(messageId, (b) =>
           b.card.type === 'contact' ? { kind: 'card', card: { ...b.card, ...shown, contactId: contact.id } } : null
         )
@@ -992,8 +1000,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const { role: _r, how: _h, note: _n, quote: _q, ...rest } = had
         void [_r, _h, _n, _q]
         const next: Contact = { ...rest, ...f, updatedAt: now() }
-        if (await runSave(ctx, () => repo.contacts.put(next)))
-          set({ contacts: get().contacts.map((c) => (c.id === cid ? next : c)) })
+        await runSave(ctx, () => repo.contacts.put(next))
         return null
       },
       async removeContact(cid) {
@@ -1011,7 +1018,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!(await runSave(ctx, () => repo.contacts.put(had)))) return
         const rest = new Map(get().removedContacts)
         rest.delete(cid)
-        set({ contacts: [...get().contacts, had], removedContacts: rest })
+        set({ removedContacts: rest })
       },
       dismissContact: (messageId) =>
         changeCard(messageId, (b) =>
