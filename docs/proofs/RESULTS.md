@@ -1,6 +1,6 @@
 # CareerOS runtime proofs: results
 
-Status: owner-account runs 1 to 3 done, and a second account on the free plan (run 4, owner-reported) works. A second paid account has not been run. The table is filled from those runs; a cell that has not been run says "not run".
+Status: owner-account runs 1 to 3 and chat run 5 (paid, desktop chat) done, and a second account on the free plan (run 4, owner-reported) works. A second paid account has not been run. The table is filled from those runs; a cell that has not been run says "not run".
 
 The phase 0 report, with the exit gate and a decision per surface, is [PHASE-0.md](PHASE-0.md) (#279).
 
@@ -28,13 +28,13 @@ Six runs: each surface on a free account and on a paid account. Write what the "
 
 | Capability | Desktop chat, paid | Desktop chat, free | Installed window, paid | Installed window, free | Web, paid | Web, free | Decision |
 |---|---|---|---|---|---|---|---|
-| sample messages (three turns, answer uses the first) | not run | not run | not run | not run | not run | not run | not run |
-| sample tools: 16 tools, calls `echo_3`, answers with its result | not run | not run | not run | not run | not run | not run | not run |
-| sample tools: 17 tools | not run | not run | not run | not run | not run | not run | not run |
-| sample streaming: first delta / first sentence (ms) | not run | not run | not run | not run | not run | not run | not run |
-| sample Stop: code, Stop to rejection (ms), text after Stop | not run | not run | not run | not run | not run | not run | not run |
-| `sample.limits()` | not run | not run | not run | not run | not run | not run | not run |
-| browser read (one job posting link) | not run | not run | not run | not run | not run | not run | not run |
+| sample messages (three turns, answer uses the first) | granted: replied "teal", 830 ms (run 5) | not run | not run | not run | not run | not run | not run |
+| sample tools: 16 tools, calls `echo_3`, answers with its result | granted: called `echo_3` once, answered "probe-3", 1,887 ms (run 5) | not run | not run | not run | not run | not run | not run |
+| sample tools: 17 tools | `invalid_request` at once: "at most 16 tools per call (got 17)" (run 5) | not run | not run | not run | not run | not run | not run |
+| sample streaming: first delta / first sentence (ms) | 615 / 815 ms, 9 deltas, default tier (run 5) | not run | not run | not run | not run | not run | not run |
+| sample Stop: code, Stop to rejection (ms), text after Stop | `cancelled`, 0 ms, no text after Stop; partial text kept (708 chars) (run 5) | not run | not run | not run | not run | not run | not run |
+| `sample.limits()` | `maxPromptBytes` 262,144; `tools.maxCount` 16; tiers default, complex, quick, inherit (run 5) | not run | not run | not run | not run | not run | not run |
+| browser read (one job posting link) | not run (a LinkedIn profile read: ok, 4,364 ms navigate, 385 ms read, no login wall) (run 5) | not run | not run | not run | not run | not run | not run |
 
 Gate (from the task brief): if publishing from a skill fails on both Claude Code and Cowork, or `sample` or `db` is missing on a paid individual plan, stop and tell the owner.
 
@@ -226,7 +226,152 @@ For #275, paste the six chat runs under these headings, each in a fenced code bl
 
 ### Run 5: paid account, desktop chat
 
-(not run)
+Owner's account (paid), the probe page opened in the Claude desktop app, 2026-11-30. Published from this session with the probe's capabilities (contract 0.2.99), not through the probe plugin. The browser read used the owner's own LinkedIn profile; its address is left out.
+
+```text
+CareerOS probe results
+taken: 2026-11-30T02:36:45.038Z
+
+== env ==
+outcome: granted
+error code: none
+time: 3 ms
+userAgent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/6.28899.6 Chrome/156.0.8078.100 Electron/45.3.3 Safari/537.36
+window.claude present: true
+viewport: 1351x918
+top-level (not framed): false
+use('sample'): available (353 ms)
+use('db'): available (0 ms)
+use('user'): available (0 ms)
+use('desktop'): available (1 ms)
+use('downloads'): available (0 ms)
+use('mcp'): available (0 ms)
+use('permissions'): available (0 ms)
+permissions.state(): {"db":"granted","desktop":"granted","downloads":"granted","mcp":"prompt","mcp:host:claude_browser":"prompt","sample":"prompt","room":"prompt"}
+
+== sample ==
+outcome: granted
+error code: none
+time: 2802 ms
+sample.limits().maxPromptBytes: 262144
+limits(): {"maxPromptBytes":262144,"tools":{"maxCount":16},"modelTiers":["default","complex","quick","inherit"]}
+reply text: "ok"
+truncated: false, modelTierApplied: quick
+
+== user ==
+outcome: granted
+error code: none
+time: 1 ms
+id(): present, length 24 (value not shown)
+isOwner: true, canEdit: true
+can('data.write'): true
+can('files.write'): true
+
+== db ==
+outcome: granted
+error code: none
+time: 44836 ms
+db max document bytes measured: 261130
+write+read p1: ok 385 ms
+20 KiB doc (20490 B serialized): ok 367 ms
+64 KiB doc (65546 B serialized): ok 370 ms
+128 KiB doc (131082 B serialized): ok 407 ms
+200 KiB doc (204810 B serialized): ok 496 ms
+250 KiB doc (256010 B serialized): ok 520 ms
+255 KiB doc (261130 B serialized): ok 739 ms
+256 KiB doc (262154 B serialized): rejected invalid_argument 9 ms
+512 KiB doc (524298 B serialized): rejected invalid_argument 2 ms
+900 KiB doc (921610 B serialized): rejected invalid_argument 2 ms
+largest document written and read back: 261130 bytes serialized
+100 x 20 KB docs: 100 written in 20285 ms
+collection get(): 107 docs in 342 ms
+cleanup: deleted 107, failed 0, left in collection 0 (20910 ms)
+
+== desktop ==
+outcome: granted
+error code: none
+time: 8 ms
+members: install
+install.state(): available
+
+== downloads ==
+outcome: granted
+error code: none
+time: 1842 ms
+save(): saved
+
+== browser ==
+outcome: granted
+error code: none
+time: 7254 ms
+#1 https://www.linkedin.com/in/<owner's profile>/
+  mcp servers: host:claude_browser[unknown]:navigate|get_page_text|read_page
+  permission mcp:host:claude_browser: prompt
+  navigate: ok 4364 ms
+  get_page_text: ok 385 ms, 28687 chars, 850 lines
+  final url (no query): https://www.linkedin.com/in/<owner's profile>/
+  looks like login wall: false
+
+== messages ==
+outcome: granted
+error code: none
+time: 830 ms
+turns sent: user, assistant, user
+reply: "teal"
+reply uses the earlier turn (says teal): true
+truncated: false, modelTierApplied: quick
+
+== stream ==
+outcome: granted
+error code: none
+time: 1370 ms
+model tier: default (not set)
+time to first delta: 615 ms
+time to first finished sentence: 815 ms
+deltas: 9 (sizes in chars, first 40: 10,34,59,34,18,28,29,42,16)
+sentences found by splitter: 4
+answer length: 270 chars, truncated: false, modelTierApplied: default
+streamed in more than one piece: true
+
+== stop ==
+outcome: granted
+error code: none
+time: 3061 ms
+first delta: 2059 ms
+rejected with: cancelled
+Stop to rejection: 0 ms
+chars on screen at Stop: 708, partial text on error: 708 chars
+onText calls after Stop: 0
+
+== tools ==
+outcome: granted
+error code: none
+time: 1889 ms
+17 tools: invalid_request
+limits().tools: {"maxCount":16}
+16 tools: ok 1887 ms
+  tool calls: echo_3("probe-3") at 1202 ms
+  answer: "probe-3"
+  called echo_3 and answered with its result: true
+17 tools: rejected invalid_request 0 ms - at most 16 tools per call (got 17)
+
+== limits ==
+outcome: granted
+error code: none
+time: 1 ms
+limits(): {
+  "maxPromptBytes": 262144,
+  "tools": {
+    "maxCount": 16
+  },
+  "modelTiers": [
+    "default",
+    "complex",
+    "quick",
+    "inherit"
+  ]
+}
+```
 
 ### Run 6: free account, desktop chat
 
