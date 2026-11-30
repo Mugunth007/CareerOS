@@ -8,6 +8,7 @@ import { coachFrom, coachOf } from './coaches'
 import {
   CAREER_HELLO,
   CONFIRM_LATER,
+  CREDENTIAL_OFFER,
   CRISIS_REPLY,
   DIRECTION_INTRO,
   DISTRESS_REPLY,
@@ -239,9 +240,16 @@ describe('Getting started', () => {
   const read = (mood: Parameters<typeof welcome>[0], o: Partial<Parameters<typeof engine.afterRead>[1]> = {}) =>
     engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, records: pm, conv: welcome(mood), ...o })
 
-  it('after the first read, a career changer gets Roles that fit, then the questions and the ask for a job', () => {
+  it('after the first read, a career changer gets Roles that fit, the credential offer, then the questions and the ask for a job', () => {
     const out = read('mood-changing')
-    expect(out.map(texts)).toEqual([['Found 9 facts.', CONFIRM_LATER], [ROLES_INTRO], [DIRECTION_INTRO], [GOT_A_JOB]])
+    // A licence or certification for the new field counts, so it is offered on this route too (#442).
+    expect(out.map(texts)).toEqual([
+      ['Found 9 facts.', CONFIRM_LATER],
+      [ROLES_INTRO],
+      [CREDENTIAL_OFFER],
+      [DIRECTION_INTRO],
+      [GOT_A_JOB]
+    ])
     expect(out[1].at(-1)).toEqual({ kind: 'card', card: { type: 'roles' } })
   })
 

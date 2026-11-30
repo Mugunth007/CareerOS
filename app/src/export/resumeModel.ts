@@ -1,6 +1,6 @@
 import { inspectLine, type ResumeProblem } from '../honesty/resumeLines'
 import { labelOf } from '../domain/labels'
-import type { Id, LeaveOut, Position, Rec, ResumeDoc, ResumeLine, Section } from '../model/types'
+import type { CredentialStatus, Id, LeaveOut, Position, Rec, ResumeDoc, ResumeLine, Section } from '../model/types'
 
 // The resume as a page: headings come from the profile records, lines from the document.
 // Every line is checked again against the records each time the page is made, so a stale line never reaches a file.
@@ -109,6 +109,12 @@ export interface Arranged {
 }
 
 const byIdOf = (records: Rec[]) => new Map<Id, Rec>(records.map((r) => [r.id, r]))
+/**
+ * A credential's status lets it print on a resume (#412): held or not set prints as is, a degree assessed as equivalent
+ * says so. In progress, lapsed, expired, eligible-only and applied-for stay off: a Certifications line reads as held.
+ */
+const printable = (s: CredentialStatus | undefined) => !s || s === 'active' || s === 'assessed'
+const statusSuffix = (s: CredentialStatus | undefined) => (s === 'assessed' ? ' (assessed as equivalent)' : '')
 const live = <T extends Rec['kind']>(records: Rec[], kind: T) =>
   records.filter((r): r is Extract<Rec, { kind: T }> => r.kind === kind && r.prov.review !== 'rejected')
 
@@ -441,12 +447,13 @@ export function codeLines(records: Rec[], lo: LeaveOut = NOTHING_LEFT_OUT): Chec
   )
   const cred = newest(
     live(records, 'credential')
-      .filter((r) => !lo.records.includes(r.id))
+      // Only a credential the person holds prints as one; one assessed as equivalent says so (#412, #442).
+      .filter((r) => !lo.records.includes(r.id) && printable(r.status))
       .map((r) => ({
         d: r.issued,
         line: {
           section: 'credentials' as const,
-          text: j([r.name, r.issuer, shownYear(r.id, r.issued)]),
+          text: j([r.name, r.issuer, shownYear(r.id, r.issued)]) + statusSuffix(r.status),
           restsOn: [r.id]
         }
       }))

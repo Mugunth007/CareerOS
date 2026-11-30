@@ -198,7 +198,10 @@ export const STATUS_WORD = {
   active: 'Active',
   'in-progress': 'In progress',
   lapsed: 'Lapsed',
-  expired: 'Expired'
+  expired: 'Expired',
+  eligible: 'Eligible, not read in',
+  applied: 'Applied',
+  assessed: 'Assessed as equivalent'
 } as const
 export const STATUS_NOT_SET = 'Status not set'
 export const TYPE_WORD = {

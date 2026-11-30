@@ -76,8 +76,33 @@ export interface Education extends Base {
   aliases?: string[]
 }
 /** Where a licence, certification, clearance or degree recognition stands, as the person says (PRD 6.5). */
-export type CredentialStatus = 'active' | 'in-progress' | 'lapsed' | 'expired'
-export const CREDENTIAL_STATUSES: CredentialStatus[] = ['active', 'in-progress', 'lapsed', 'expired']
+export type CredentialStatus =
+  | 'active'
+  | 'in-progress'
+  | 'lapsed'
+  | 'expired'
+  /** A clearance the person is eligible for but not read in to (#442). */
+  | 'eligible'
+  /** A degree recognition applied for (#442). */
+  | 'applied'
+  /** A degree assessed as equivalent, not yet recognised by a licensing or regulatory body (#442). */
+  | 'assessed'
+export const CREDENTIAL_STATUSES: CredentialStatus[] = [
+  'active',
+  'in-progress',
+  'lapsed',
+  'expired',
+  'eligible',
+  'applied',
+  'assessed'
+]
+/** The statuses that fit a type of credential (#442): only "active" is ever held. */
+export function statusesFor(type: CredentialType | '' | undefined): CredentialStatus[] {
+  if (type === 'clearance') return ['active', 'eligible', 'in-progress', 'lapsed', 'expired']
+  if (type === 'recognition') return ['active', 'applied', 'assessed', 'in-progress', 'expired']
+  if (type === 'licence' || type === 'certification') return ['active', 'in-progress', 'lapsed', 'expired']
+  return CREDENTIAL_STATUSES
+}
 /** What kind of credential it is (PRD 6.5), as the person says. Missing on older records and when not said. */
 export type CredentialType = 'licence' | 'certification' | 'clearance' | 'recognition'
 export const CREDENTIAL_TYPES: CredentialType[] = ['licence', 'certification', 'clearance', 'recognition']

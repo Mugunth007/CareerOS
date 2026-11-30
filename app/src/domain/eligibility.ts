@@ -129,7 +129,10 @@ export function standingOf(recordIds: Id[], records: Rec[]): Standing | undefine
 const STATUS_PHRASE: Record<Exclude<CredentialStatus, 'active'>, string> = {
   'in-progress': 'in progress',
   lapsed: 'lapsed',
-  expired: 'expired'
+  expired: 'expired',
+  eligible: 'eligible, but you are not read in',
+  applied: 'applied for, not yet recognised',
+  assessed: 'assessed as equivalent, not yet recognised'
 }
 /** The note on a licence or clearance must-have met only by credentials that are not active. */
 const notHeldNote = (name: string, status: Exclude<CredentialStatus, 'active'>) =>

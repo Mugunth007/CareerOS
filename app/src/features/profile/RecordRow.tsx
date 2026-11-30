@@ -96,7 +96,11 @@ export function RecordRow({
   const status =
     rec.kind === 'credential' ? (
       rec.status ? (
-        <Tag tone={rec.status === 'active' ? 'new' : rec.status === 'in-progress' ? 'neutral' : 'del'}>
+        <Tag
+          tone={
+            rec.status === 'active' ? 'new' : rec.status === 'lapsed' || rec.status === 'expired' ? 'del' : 'neutral'
+          }
+        >
           {STATUS_WORD[rec.status]}
         </Tag>
       ) : (

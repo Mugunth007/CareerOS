@@ -276,7 +276,8 @@ function routeSteps(conv: Conversation | null | undefined, roles: OutBlock[][]):
     return hasCard(conv, 'first-week')
       ? [...roles, direction, job]
       : [[say(PLAN_INTRO), FIRST_WEEK_PLAN], ...roles, direction]
-  if (mood === 'mood-changing') return [...roles, direction, job]
+  // Changing fields: a licence or certification for the new field counts, in the person's own words (#442).
+  if (mood === 'mood-changing') return [...roles, [say(CREDENTIAL_OFFER), replies(['open-profile'])], direction, job]
   // Leaving the military: then a clearance, as a credential in the person's own words.
   if (mood === 'mood-military') return [...roles, [say(CLEARANCE_OFFER), replies(['add-clearance'])], direction, job]
   if (mood === 'mood-returning') return [[say(BREAK_OFFER), replies(['add-break'])], ...roles, direction, job]

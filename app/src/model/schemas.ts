@@ -67,7 +67,7 @@ export const RecSchema = z.discriminatedUnion('kind', [
     issuer: opt,
     issued: opt,
     region: opt,
-    status: z.enum(['active', 'in-progress', 'lapsed', 'expired']).optional(),
+    status: z.enum(['active', 'in-progress', 'lapsed', 'expired', 'eligible', 'applied', 'assessed']).optional(),
     type: z.enum(['licence', 'certification', 'clearance', 'recognition']).optional(),
     aliases
   }),
