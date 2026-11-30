@@ -7,7 +7,8 @@
 //   release/app.js.sha256   the SHA-256 of app.js and the system it was built on (plugin/check.mjs compares them)
 // It writes the personal page (the artifact host adds the <html>/<head>/<body> skeleton) to
 // plugin/careeros/app/careeros.html, with app.js and app.css beside it (the skill publishes all three)
-// and keeps the capabilities block in SKILL.md equal to src/runtime/capabilities.json.
+// and keeps the capabilities block in SKILL.md equal to src/runtime/capabilities.json, and its contract block equal
+// to src/runtime/contract.json (the runtime contract version every publish pins).
 //
 //   npm run build:artifact                    pdf.js, mammoth, docx, pdf-lib and the fonts are bundled into the app files
 //   npm run build:artifact -- --out <dir>     writes careeros.html, release.html, app.js and app.css to <dir> (no plugin or SKILL.md change)
@@ -152,24 +153,29 @@ writeFileSync(join(target, 'app.js'), appJs)
 writeFileSync(join(target, 'app.css'), appCss)
 console.log(`plugin/careeros/app/app.js  ${kb(appJs)}\nplugin/careeros/app/app.css  ${kb(appCss)}`)
 
-// Keep the capabilities in the skill identical to the ones the app declares.
+// Keep the capabilities and the pinned runtime contract in the skill identical to the app's own files.
 const skillFile = join(repo, 'plugin/careeros/skills/careeros/SKILL.md')
-const caps = JSON.stringify(JSON.parse(readFileSync(join(root, 'src/runtime/capabilities.json'), 'utf8')), null, 2)
-const START = '<!-- capabilities:start -->'
-const END = '<!-- capabilities:end -->'
-const skill = readFileSync(skillFile, 'utf8')
-const count = (m) => skill.split(m).length - 1
-const block = (c) => START + '\n```json\n' + c + '\n```\n' + END
-let next
-if (count(START) === 0 && count(END) === 0) {
-  next = skill.replace(/\n*$/, '\n\n') + block(caps) + '\n' // markers missing: add them at the end
-} else {
-  const s = skill.indexOf(START)
-  const e = skill.indexOf(END)
-  if (count(START) !== 1 || count(END) !== 1 || e < s) {
-    throw new Error('SKILL.md needs exactly one capabilities:start marker followed by one capabilities:end marker')
+const jsonOf = (f) => JSON.stringify(JSON.parse(readFileSync(join(root, f), 'utf8')), null, 2)
+let skill = readFileSync(skillFile, 'utf8')
+const before = skill
+for (const [name, source] of [
+  ['capabilities', 'src/runtime/capabilities.json'],
+  ['contract', 'src/runtime/contract.json']
+]) {
+  const START = `<!-- ${name}:start -->`
+  const END = `<!-- ${name}:end -->`
+  const count = (m) => skill.split(m).length - 1
+  const block = START + '\n```json\n' + jsonOf(source) + '\n```\n' + END
+  if (count(START) === 0 && count(END) === 0) {
+    skill = skill.replace(/\n*$/, '\n\n') + block + '\n' // markers missing: add them at the end
+  } else {
+    const s = skill.indexOf(START)
+    const e = skill.indexOf(END)
+    if (count(START) !== 1 || count(END) !== 1 || e < s) {
+      throw new Error(`SKILL.md needs exactly one ${name}:start marker followed by one ${name}:end marker`)
+    }
+    skill = skill.slice(0, s) + block + skill.slice(e + END.length)
   }
-  next = skill.slice(0, s) + block(caps) + skill.slice(e + END.length)
 }
-if (next !== skill) writeFileSync(skillFile, next)
-console.log('plugin/careeros/skills/careeros/SKILL.md  capabilities block up to date')
+if (skill !== before) writeFileSync(skillFile, skill)
+console.log('plugin/careeros/skills/careeros/SKILL.md  capabilities and contract blocks up to date')

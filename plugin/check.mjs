@@ -129,6 +129,19 @@ test('the capabilities block in SKILL.md equals capabilities.json', () => {
   assert.deepEqual(JSON.parse(block[1]), json(join(repo, 'app/src/runtime/capabilities.json')))
 })
 
+test('the contract block in SKILL.md equals contract.json, and every publish passes it', () => {
+  // contract.json is the only place the runtime contract version lives; the build writes it into this block (#271).
+  const s = read(skillPath)
+  const block = s.match(/<!-- contract:start -->\s*```json\n([\s\S]*?)\n```\s*<!-- contract:end -->/)
+  assert.ok(block, 'contract markers or fenced json block missing')
+  const contract = json(join(repo, 'app/src/runtime/contract.json'))
+  assert.deepEqual(JSON.parse(block[1]), contract, 'the contract block in SKILL.md differs from app/src/runtime/contract.json: rebuild with npm run build:artifact (in a release PR)')
+  assert.match(contract.version, /^\d+\.\d+\.\d+$/, 'contract.json must pin one exact version')
+  // Both publish steps of the page (first time and update) pass the pinned contract.
+  const steps = s.match(/^ {3}- `contract`: the `version` in the contract block above$/gm) ?? []
+  assert.equal(steps.length, 2, 'the first-time and update publish steps must both pass `contract` from the contract block')
+})
+
 test('SKILL.md names a real release artifact', () => {
   const s = read(skillPath)
   const block = s.match(/<!-- release:start -->\n([\s\S]*?)\n<!-- release:end -->/)

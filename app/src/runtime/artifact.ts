@@ -1,7 +1,6 @@
 import { LIST_LIMIT, markListFull } from './limits'
+import type { Capabilities, CapabilityName, Claude, ContentBlock } from './platform'
 import { AiError, type Runtime } from './types'
-
-type Claude = { use(name: string): Promise<any> }
 
 const code = (e: unknown): string | undefined =>
   e && typeof e === 'object' ? (e as { code?: string }).code : undefined
@@ -65,10 +64,11 @@ function mapAiError(e: unknown): AiError {
   }
 }
 
-function textOf(res: any): string {
+function textOf(raw: unknown): string {
+  const res = raw as { content?: ContentBlock[]; payload?: unknown } | null | undefined
   const t = ((res && res.content) || [])
-    .filter((b: any) => b && b.type === 'text')
-    .map((b: any) => b.text)
+    .filter((b) => b && b.type === 'text')
+    .map((b) => b.text)
     .join('\n')
   if (t) return t
   const p = res && res.payload
@@ -76,11 +76,20 @@ function textOf(res: any): string {
 }
 
 export async function artifactRuntime(claude: Claude): Promise<Runtime> {
-  const use = (name: string) => claude.use(name).catch(() => null)
-  const [sample, db, user, desktop, downloads, mcp] = await Promise.all(
-    ['sample', 'db', 'user', 'desktop', 'downloads', 'mcp'].map(use)
-  )
-  const uid: string | null = user ? await Promise.resolve(user.id()).catch(() => null) : null
+  const ask = <K extends CapabilityName>(name: K) =>
+    claude.use(name).then(
+      (c) => (c ?? null) as Capabilities[K] | null,
+      () => null
+    )
+  const [sample, db, user, desktop, downloads, mcp] = await Promise.all([
+    ask('sample'),
+    ask('db'),
+    ask('user'),
+    ask('desktop'),
+    ask('downloads'),
+    ask('mcp')
+  ])
+  const uid: string | null = user ? ((await Promise.resolve(user.id()).catch(() => null)) ?? null) : null
 
   const collection = (col: string) => {
     if (!db || !uid) throw new Error('store-unavailable')
@@ -93,8 +102,9 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
     if (!mcp) return Promise.resolve(false)
     if (typeof mcp.listTools !== 'function') return Promise.resolve(true)
     if (!reachable) {
+      const listTools = mcp.listTools.bind(mcp)
       const p: Promise<boolean> = Promise.resolve()
-        .then(() => mcp.listTools(SERVER))
+        .then(() => listTools(SERVER))
         .then(
           () => true,
           () => false
@@ -167,7 +177,7 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
         const c = collection(col)
         const snap = await (typeof c.limit === 'function' ? c.limit(LIST_LIMIT) : c).get()
         if (snap.docs.length >= LIST_LIMIT) markListFull(col)
-        return snap.docs.map((d: any) => d.data()).filter(Boolean) as T[]
+        return snap.docs.map((d) => d.data()).filter(Boolean) as T[]
       }
     },
     browser: {
