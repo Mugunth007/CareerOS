@@ -127,6 +127,16 @@ Read on 2026-11-26. Pages were fetched through a web fetch tool that returns a m
 - Nothing on whether a plugin's skill may pass a `capabilities` value (such as `mcp` with `host:claude_browser`) when publishing an artifact. Not verified.
 - No review-time estimate: "Review time isn't fixed" (publish page).
 
+### 2.0a listing check (#321)
+
+Checked on 2026-11-30 against PRD v2.1 section 12.3, on `plugin/careeros/README.md` and `plugin.json`:
+- "AI guidance from Claude, not a certified coach, therapist or lawyer": was missing; added to the README's opening.
+- No persona is named: none is. The one coach is called "Career coach"; "coaches" is not used in the listing.
+- No public "every sentence is checked" claim: none is made.
+- What changed in data practices for 2.0a, for the update notes: [docs/releases/2.0a.md](../releases/2.0a.md), "What changed in how your data is handled". The declared capabilities are unchanged from 1.x.
+
+Owner, still to do: #5 (1.x submitted and listed), re-read the directory policy pages and note any change above, submit 2.0a as an update to the same listing after #322, and record the review outcome and date here.
+
 ## Screen reader in the frame
 
 The checklist is `SCREEN-READER.md` (#277). Each cell is `ok`, `twice`, `not heard` or `keys taken`, with a short note and a link to the issue for any failure. A run not done says `not run` and why.
