@@ -682,3 +682,40 @@ export interface ActivityDay {
   entries: Activity[]
   rev?: number
 }
+
+/** How one call to Claude ended (docs/specs/model.md, Diagnostics): `ok`, `schema` (an answer of the wrong shape) or the runtime's error code. */
+export const DIAGNOSTIC_CODES = [
+  'ok',
+  'schema',
+  'unavailable',
+  'declined',
+  'rate-limited',
+  'too-long',
+  'failed',
+  'cancelled'
+] as const
+export type DiagnosticCode = (typeof DIAGNOSTIC_CODES)[number]
+/**
+ * One call to Claude, for the diagnostics log in Settings (decision A8: no telemetry). Numbers, fixed names and codes
+ * only: never prompt text, answer text or anything the person typed. Bytes stand in for tokens.
+ */
+export interface Diagnostic {
+  at: string
+  /** The task's name, a fixed name in code. */
+  task: string
+  version?: number
+  tier: Tier
+  /** 1 for the first try, 2 for the retry after a wrong shape. */
+  attempt: number
+  promptBytes: number
+  /** The answer's size as JSON; 0 when there was none. */
+  answerBytes: number
+  ms: number
+  code: DiagnosticCode
+}
+/** The entries of one day (collection `diagnostics`), id 'YYYY-MM-DD' (the UTC day of `at`). Not in backups. */
+export interface DiagnosticDay {
+  id: Id
+  entries: Diagnostic[]
+  rev?: number
+}

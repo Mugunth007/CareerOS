@@ -1,6 +1,6 @@
 # Settings
 
-The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, your conversations, where to find support, and your data.", then one card per section, each with its own heading, in this order: Appearance, Conversations, Support, Your data, Delete everything, About the coaches, App, Privacy. One column at every width; nothing scrolls sideways; buttons, the theme choice and the switch are 44px tall.
+The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, your conversations, where to find support, and your data.", then one card per section, each with its own heading, in this order: Appearance, Conversations, Support, Your data, Delete everything, About the coaches, App, Diagnostics, Privacy. One column at every width; nothing scrolls sideways; buttons, the theme choice and the switch are 44px tall.
 
 ## Appearance
 - "Theme": System, Light or Dark (a group of pressed buttons), with "System follows the light or dark setting of your device." It applies at once as `data-theme` on the root (System removes it) and is saved for the person (meta `prefs`), so it comes back on the next visit (shell.md).
@@ -37,6 +37,12 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 ## App
 - "Install as an app" is shown only when installing is available. When installed, the line "CareerOS is installed as an app." When it is not available here, "Installing as an app works in the Claude desktop app." After a request, refused or not, the state is read again. The version is shown.
 - Inside the Claude app's artifact view, when Claude's browser is not available: "Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead."
+
+## Diagnostics
+- A content-free log of CareerOS's calls to Claude, kept in the person's own account (decision A8: no telemetry; model.md, Diagnostics). Under the heading: "A log of CareerOS's calls to Claude, kept in your account: when, which task, how big, how long and how each ended. Nothing you or Claude wrote is in it."
+- From the last 7 days (counted back from now): how many calls ("CareerOS asked Claude 12 times in the last 7 days.", or "No calls to Claude in the last 7 days."), each try counted once; then one line per way a call ended other than ok, most first ("2 couldn't finish: rate limited"; the codes read "answer in the wrong shape", "Claude unavailable", "declined", "rate limited", "too long", "failed" and "stopped"); then "Sent the most this week" with the three tasks whose prompts held the most bytes ("readResume: 40 KB"). Bytes stand in for tokens.
+- "Copy diagnostics" shows first, in the page, exactly the JSON it will copy (every entry kept, oldest first), with "This is exactly what will be copied." and "No text from your profile, jobs or conversations is in it.", then "Copy" and "Cancel". Copy puts that text on the clipboard and says "Diagnostics copied."; if it can't, the preview stays and it says "That didn't copy. Select the text above and copy it yourself."
+- "Clear diagnostics" empties the log at once and says "Diagnostics cleared." (or "The diagnostics weren't all cleared. Try again."). Both buttons are off when the log is empty.
 
 ## Privacy
 - "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."

@@ -29,3 +29,18 @@
   min-height: var(--target);
   align-items: center;
 }
+/* Diagnostics: the exact text Copy diagnostics copies, read-only and scrolling within itself. */
+.settings-preview {
+  margin: 0;
+  width: 100%;
+  resize: vertical;
+  overflow: auto;
+  color: var(--text);
+  padding: var(--space-3);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre;
+}

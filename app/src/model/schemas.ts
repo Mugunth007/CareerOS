@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CONTACT_LIMITS } from '../runtime/limits'
 import {
   ACTIVITY_KINDS,
+  DIAGNOSTIC_CODES,
   ALIAS_KINDS,
   BREAK_LABELS,
   FIRST_WEEK_ITEMS,
@@ -497,6 +498,27 @@ export const ActivitySchema = z.object({
   seeded: z.literal(true).optional()
 })
 const ActivityDaySchema = z.object({ id: str, entries: z.array(ActivitySchema), rev })
+
+/** A task's name as code gives it: a fixed name, never words from the person or from Claude. */
+export const TASK_NAME = /^[A-Za-z0-9.-]{1,40}$/
+const count = z.number().int().nonnegative()
+/**
+ * One entry of the diagnostics log (docs/specs/model.md, Diagnostics): numbers, fixed names and codes only. Strict, so
+ * an entry with any other key is refused.
+ */
+export const DiagnosticSchema = z
+  .object({
+    at: z.iso.datetime(),
+    task: z.string().regex(TASK_NAME),
+    version: count.optional(),
+    tier: z.enum(['quick', 'default', 'complex']),
+    attempt: count,
+    promptBytes: count,
+    answerBytes: count,
+    ms: count,
+    code: z.enum(DIAGNOSTIC_CODES)
+  })
+  .strict()
 
 export const BackupSchema = z.object({
   app: z.literal('careeros'),

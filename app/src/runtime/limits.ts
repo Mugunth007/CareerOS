@@ -55,3 +55,8 @@ export const RUNS = { heartbeat: 15_000, stale: 60_000, keepDays: 30, keep: 50 }
 // The activity log (docs/specs/model.md, Activity): one document a day, kept this many days, so one read of every day
 // stays under LIST_LIMIT. A day's document holds at most PAGE_BYTES of entries before the day goes on in another.
 export const ACTIVITY_KEEP_DAYS = 730
+
+// The diagnostics log (docs/specs/model.md, Diagnostics): about this many entries are kept, the oldest days going
+// first, and at most this many days, so one read of every day stays under LIST_LIMIT.
+export const DIAGNOSTICS_KEEP = 2000
+export const DIAGNOSTICS_KEEP_DAYS = 90

@@ -72,6 +72,7 @@ describe('Settings', () => {
       'Delete everything',
       'About the coaches',
       'App',
+      'Diagnostics',
       'Privacy'
     ])
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeTruthy()
