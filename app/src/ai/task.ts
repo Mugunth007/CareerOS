@@ -1,9 +1,12 @@
 import type { z } from 'zod'
 import { AiError } from './errors'
+import type { Generated } from '../model/types'
 import type { Runtime, Tier } from '../runtime/types'
 
 export interface Task<I, O> {
   name: string
+  /** Raise it on any change to the prompt or the schema; `ai/tasks/versions.test.ts` fails if it is not raised. */
+  version: number
   tier: Tier
   prompt(input: I): string
   schema: z.ZodType<O>
@@ -29,4 +32,9 @@ export async function runTask<I, O>(rt: Runtime, task: Task<I, O>, input: I, sig
     if (out !== null) return out
   }
   throw new AiError('failed', `${task.name}: answer did not match the expected shape`)
+}
+
+/** What a caller stores on what this task made: its name, version and tier, and now. */
+export function stamp(task: Pick<Task<unknown, unknown>, 'name' | 'version' | 'tier'>, at = new Date()): Generated {
+  return { task: task.name, version: task.version, tier: task.tier, at: at.toISOString() }
 }

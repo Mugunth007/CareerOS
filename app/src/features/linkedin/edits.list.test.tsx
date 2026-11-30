@@ -135,7 +135,9 @@ describe('the list of edits', () => {
       await screen.findByText(/1 edit Claude suggested was left out because your profile doesn't support it/)
     ).toBeTruthy()
     expect(screen.queryByRole('list', { name: 'LinkedIn edits' })).toBeNull()
-    expect((await repo.meta.get<StoredEdits>('linkedinEdits'))!.edits).toEqual([])
+    const stored = (await repo.meta.get<StoredEdits>('linkedinEdits'))!
+    expect(stored.edits).toEqual([])
+    expect(stored.gen).toMatchObject({ task: 'writeLinkedInEdits', version: 1, tier: 'complex' })
   })
 })
 

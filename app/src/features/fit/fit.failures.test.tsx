@@ -147,5 +147,6 @@ describe('a change made while Claude is reading', () => {
     const t = (await repo.targets.get('tgt_acme'))!
     expect(t).toMatchObject({ status: 'Applied', contact: 'Sam', company: 'Acme' })
     expect(t.requirements.length).toBe(posting.requirements.length)
+    expect(t.gen).toMatchObject({ task: 'readPosting', version: 1 })
   })
 })

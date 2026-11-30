@@ -162,6 +162,7 @@ function pickGaps(requirements: Requirement[], items: Item[]): Id[] {
 
 export const assessFit: Task<FitInput, FitAnswer> = {
   name: 'assessFit',
+  version: 1,
   tier: 'complex',
   prompt({ target, records, direction }) {
     const profile = listRecords(records)

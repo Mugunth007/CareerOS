@@ -40,7 +40,8 @@ describe('what it does to the job', () => {
   })
   it('leaves the next step alone once the job is past To apply', async () => {
     const { repo, rt } = await setup({ target: { status: 'Applied', nextStep: 'Follow up a week after you apply' } })
-    await runFit(repo, rt, 'tgt_acme')
+    const fit = await runFit(repo, rt, 'tgt_acme')
+    expect(fit?.gen).toMatchObject({ task: 'assessFit', version: 1, tier: 'complex' })
     expect(await repo.targets.get('tgt_acme')).toMatchObject({
       tier: 2,
       status: 'Applied',

@@ -1,5 +1,5 @@
 import { checkLines, writeResume, type LeftOut } from '../../ai/tasks/writeResume'
-import { runTask } from '../../ai/task'
+import { runTask, stamp } from '../../ai/task'
 import { assertFits } from '../../ai/size'
 import { versionsFor } from '../../export/resumeModel'
 import { newId } from '../../model/ids'
@@ -37,6 +37,7 @@ export async function buildResume(
   const input = { target, fit, records }
   await assertFits(rt, writeResume.prompt(input))
   const answer = await runTask(rt, writeResume, input)
+  const gen = stamp(writeResume)
 
   // Claude can take a minute. The job may be gone and the records may have changed, so check again against what is stored now.
   if (!(await repo.targets.get(targetId))) throw new FitError('no-target', NOT_FOUND)
@@ -55,6 +56,7 @@ export async function buildResume(
     targetId,
     lines,
     createdAt,
+    gen,
     ...(earlier?.leaveOut ? { leaveOut: earlier.leaveOut } : {})
   }
   const rev = await repo.resumes.put(doc)

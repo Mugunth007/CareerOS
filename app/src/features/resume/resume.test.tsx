@@ -20,6 +20,7 @@ describe('buildResume', () => {
     expect(dropped).toBe(0)
     expect(prompts).toHaveLength(1)
     expect(doc.targetId).toBe(TARGET.id)
+    expect((await repo.resumes.get(doc.id))?.gen).toMatchObject({ task: 'writeResume', version: 1, tier: 'complex' })
     expect(doc.lines.map((l) => l.section)).toEqual([
       'summary',
       'experience',

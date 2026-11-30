@@ -1,0 +1,32 @@
+[
+  {
+    "name": "readResume",
+    "version": 1,
+    "hash": "8282d8383434c8a22a9992948a59764f5483a7f4c68683e29eac23cda28d595f"
+  },
+  {
+    "name": "readLink",
+    "version": 1,
+    "hash": "014c804e95a38f620b317b6a345b702b31f4517bf1a342e83e636d5d42037b88"
+  },
+  {
+    "name": "readPosting",
+    "version": 1,
+    "hash": "b6ab7697e6794f7ba649bde3643ff12e789b5a51fbcfda00dd3166488fe6e7c2"
+  },
+  {
+    "name": "assessFit",
+    "version": 1,
+    "hash": "bc03bb79dddbf0ffb84d5c4b1833e35d9e9871e995d3a5ff207993d0721bd406"
+  },
+  {
+    "name": "writeResume",
+    "version": 1,
+    "hash": "c796d4730a9b2fb85861d27c81285546b56a6f033dddc68ae8af2e51893bb0c2"
+  },
+  {
+    "name": "writeLinkedInEdits",
+    "version": 1,
+    "hash": "a11cc30270449029e5bbeff98e58777aafb28670e2f5eb0b20f1d3bd464ee678"
+  }
+]

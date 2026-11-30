@@ -139,6 +139,7 @@ function mine(byId: Map<Id, Rec>, positionId: Id, restsOn: Id[]): boolean {
 
 export const writeLinkedInEdits: Task<LinkedInInput, LinkedInAnswer> = {
   name: 'writeLinkedInEdits',
+  version: 1,
   tier: 'complex',
   prompt({ current, targets, records }) {
     const usable = records.filter((r) => r.prov.review !== 'rejected')

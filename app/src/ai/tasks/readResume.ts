@@ -4,10 +4,10 @@ import { cleanDates, gateDraft, keyOf } from '../../honesty/draftGate'
 import { newId } from '../../model/ids'
 import { RecSchema } from '../../model/schemas'
 import type { Repo } from '../../model/repo'
-import type { Achievement, DraftRec, Rec, Source } from '../../model/types'
+import type { Achievement, DraftRec, Generated, Rec, Source } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { AiError } from '../errors'
-import { runTask, type Task } from '../task'
+import { runTask, stamp, type Task } from '../task'
 import { byteLength, MAX_SOURCE_BYTES } from '../size'
 import { dropNulls } from '../json'
 
@@ -68,6 +68,7 @@ export type ReadAnswer = { records: DraftRec[]; datesLeftOut?: number[] }
 /** @internal test seam */
 export const readResume: Task<{ source: Source }, ReadAnswer> = {
   name: 'readResume',
+  version: 1,
   tier: 'default',
   prompt: ({ source }) => `${RULES}\n\n${asData('resume', source.text)}`,
   schema: AnswerSchema as unknown as z.ZodType<ReadAnswer>,
@@ -116,20 +117,22 @@ export async function addSourceAndRead(
   if (byteLength(task.prompt({ source })) > limit) throw new AiError('too-long')
   await repo.sources.put(source)
   const out = await runTask(rt, task, { source })
-  return applyDrafts(repo, source, out.records, out.datesLeftOut)
+  return applyDrafts(repo, source, out.records, out.datesLeftOut, stamp(task))
 }
 
 /**
  * Keeps only drafts whose quote is in the source text and whose fields that quote holds (see gateDraft), and adds them
  * as unreviewed, skipping records that are already saved or were rejected. The source must already be saved.
  * Every draft left out is counted in `dropped`; every detail removed from a kept draft is counted in `fields`, with
- * the dates the task check already removed from it (`datesLeftOut`, by draft).
+ * the dates the task check already removed from it (`datesLeftOut`, by draft). `gen` is the task that read them, kept
+ * on each saved record's `prov`; drafts built by code (the LinkedIn import) pass none.
  */
 export async function applyDrafts(
   repo: Repo,
   source: Source,
   drafts: DraftRec[],
-  datesLeftOut: number[] = []
+  datesLeftOut: number[] = [],
+  gen?: Generated
 ): Promise<Digest> {
   const items = drafts.map((draft, index) => ({ draft, index, prov: draft.prov }))
   const sourced = keepSourced(items, source.text)
@@ -186,7 +189,8 @@ export async function applyDrafts(
         sourceId: source.id,
         quote: draft.prov.quote.trim(),
         review: 'unreviewed' as const,
-        ...(draft.prov.changed ? { changed: true } : {})
+        ...(draft.prov.changed ? { changed: true } : {}),
+        ...(gen ? { gen } : {})
       }
     } as unknown as Rec
     if (draft.kind === 'achievement') {
