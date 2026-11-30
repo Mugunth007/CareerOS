@@ -8,6 +8,7 @@ import { jobVerdict, type JobVerdict } from '../../domain/dealBreakers'
 import { localDay } from '../../domain/days'
 import { nextActions } from '../../domain/nextActions'
 import { nextStep } from '../../domain/nextStep'
+import { shortlist } from '../../domain/shortlist'
 import type { Id, Target, Verdict } from '../../model/types'
 import { Button, Empty, PageHeader, Segmented, focusSoon } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
@@ -17,6 +18,7 @@ import { TargetRow } from './TargetRow'
 import { JobsTable, Suggestions } from './JobsTable'
 import { nextStepWords } from '../messages'
 import { PasteMany } from './PasteMany'
+import { Shortlist } from './Shortlist'
 import {
   ADD_A_JOB,
   ADD_JOB,
@@ -105,6 +107,8 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
       }),
       t
     )
+  // This week's shortlist (#303): the jobs still to apply for, in groups with no score.
+  const list = shortlist({ targets: s.targets, fits: s.fits, verdictOf: (t) => verdictOf(t.id) })
   // Today's first items, as a start above the table (PRD 6.1).
   const suggestions = nextActions({
     targets: s.targets,
@@ -162,6 +166,7 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
       )}
 
       {s.loaded && s.targets.length === 0 && <Empty title={NO_JOBS}>{NO_JOBS_HINT}</Empty>}
+      {s.targets.length > 0 && <Shortlist list={list} stepOf={stepOf} />}
       {s.targets.length > 0 && (
         <Segmented<Filter>
           label={FILTER}

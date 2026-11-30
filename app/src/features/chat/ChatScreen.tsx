@@ -94,6 +94,8 @@ function firstSkipIn(
       if (b.kind !== 'card') continue
       if (b.card.type === 'fit' && skip(b.card.targetId)) return `${m.id}:${b.card.targetId}`
       if (b.card.type === 'batch' && b.card.targetIds.some(skip)) return `${m.id}:batch`
+      if (b.card.type === 'shortlist' && [...s.targets.values()].some((t) => t.status === 'To apply' && skip(t.id)))
+        return `${m.id}:shortlist`
     }
   return null
 }

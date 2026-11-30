@@ -372,6 +372,8 @@ export type ReplyId =
   | 'see-flags'
   /** After "What can you do?": the Roles that fit card, in any conversation (#299). */
   | 'roles-fit'
+  /** "Which three should I do this week?": the shortlist card, after a Batch summary or "What can you do?" (#303). */
+  | 'shortlist'
   // When a job couldn't be read: read it again, or paste the posting's text instead of the link.
   | 'try-again'
   | 'paste-instead'
@@ -430,6 +432,8 @@ type Card =
   | { type: 'gaps' }
   /** The Skill map: the person's skills, the facts behind each and the jobs that ask for them, drawn live (skills.md). */
   | { type: 'skill-map' }
+  /** This week's shortlist (#303): the jobs still to apply for, in groups with no score, drawn live (domain/shortlist.ts). */
+  | { type: 'shortlist' }
   /**
    * A fact beside the person's wording of it (PRD decision 2): for a gap, or with no `gap` for a role from the Bridge
    * offer. `savedId` is the "your words" record saved through the profile's own path; `dismissed` when the person chose

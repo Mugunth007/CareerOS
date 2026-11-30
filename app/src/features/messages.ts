@@ -159,6 +159,7 @@ export const GLOSSARY: Partial<Record<CardType | `draft:${DraftKind}`, readonly 
   'work-questions': [TERMS.dealBreaker, TERMS.sponsor],
   fit: [TERMS.apply, TERMS.referral, TERMS.skip],
   batch: [TERMS.apply, TERMS.referral, TERMS.skip],
+  shortlist: [TERMS.apply, TERMS.referral, TERMS.skip, TERMS.dealBreaker],
   gaps: [TERMS.related, TERMS.weeks, TERMS.inRole],
   bridge: [TERMS.yourWords, TERMS.suggestion],
   'bridge-offer': [TERMS.yourWords],
@@ -488,3 +489,17 @@ export const DELETE_KEEPS = [
 const keptWords = `${DELETE_KEEPS.slice(0, -1).join(', ')} and ${DELETE_KEEPS[DELETE_KEEPS.length - 1]}`
 /** "Your facts, jobs, … and career breaks are kept." */
 export const KEPT = `Your ${keptWords} are kept.`
+
+// This week's shortlist (PRD 6.8, #303): the same groups on Jobs and in the conversation's card. No score, no rank.
+export const SHORTLIST = 'This week’s shortlist'
+export const SHORTLIST_GROUPS = {
+  thisWeek: 'This week',
+  afterThat: 'After that',
+  answerFirst: 'Answer first',
+  skip: 'Skip these'
+} as const
+/** Under the shortlist: how code sorted it. */
+export const SHORTLIST_NOTE =
+  'Sorted by code from the jobs you still have to apply for: tier first, then the newest fit read. It changes as you read and answer.'
+/** With nothing read yet: where the shortlist comes from. */
+export const SHORTLIST_EMPTY = 'The shortlist comes from fit reads. Read the fit of a job you want, and it shows here.'

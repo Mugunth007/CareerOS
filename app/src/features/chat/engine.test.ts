@@ -289,6 +289,15 @@ describe('Getting started', () => {
     expect(empty.kind === 'say' && empty.blocks.at(-1)).toEqual({ kind: 'card', card: { type: 'direction' } })
   })
 
+  it('"Which three should I do this week?" is offered from "What can you do?" and shows the shortlist card', () => {
+    const what = engine.pick('what-can-you-do', undefined, ctx)
+    expect(what.kind === 'say' && repliesOf(what.blocks)).toMatchObject({
+      options: expect.arrayContaining(['shortlist'])
+    })
+    const turn = engine.pick('shortlist', undefined, ctx)
+    expect(turn).toEqual({ kind: 'say', blocks: [{ kind: 'card', card: { type: 'shortlist' } }] })
+  })
+
   it.each(['mood-searching', 'mood-skip', undefined] as const)(
     'after the first read, %s gets the questions and the ask for a job',
     (mood) => {

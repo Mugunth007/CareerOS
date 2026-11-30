@@ -312,6 +312,7 @@ const REPLY_IDS = [
   'draft-school',
   'see-flags',
   'roles-fit',
+  'shortlist',
   'try-again',
   'paste-instead',
   'add-credential',
@@ -353,6 +354,7 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('handover'), to: coach, choice: z.enum(['switch', 'stay']).optional() }),
   z.object({ type: z.literal('gaps') }),
   z.object({ type: z.literal('skill-map') }),
+  z.object({ type: z.literal('shortlist') }),
   z.object({
     type: z.literal('bridge'),
     recordId: str,

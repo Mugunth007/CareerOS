@@ -557,7 +557,7 @@ export const guidedEngine: CoachEngine = {
           kind: 'say',
           blocks: [
             say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER),
-            replies(['look-at-job', 'add-resume', 'learn-first', 'skill-map', 'see-flags', 'roles-fit'])
+            replies(['look-at-job', 'add-resume', 'shortlist', 'learn-first', 'skill-map', 'see-flags', 'roles-fit'])
           ]
         }
       case 'read-job':
@@ -611,6 +611,8 @@ export const guidedEngine: CoachEngine = {
         return learnTurn(ctx)
       case 'skill-map':
         return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'skill-map' } }] }
+      case 'shortlist':
+        return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'shortlist' } }] }
       case 'rethink-targets':
         return {
           kind: 'say',

@@ -38,6 +38,7 @@ const CARDS: { key: GlossaryKey; kind: RegExp; card: unknown; also?: GlossaryKey
   { key: 'work-questions', kind: /^Work permits$/, card: { type: 'work-questions' } },
   { key: 'fit', kind: /^Fit read$/, card: { type: 'fit', targetId: TARGET.id } },
   { key: 'batch', kind: /^Batch summary$/, card: { type: 'batch', total: 1, tried: 1, targetIds: [TARGET.id] } },
+  { key: 'shortlist', kind: /^This week’s shortlist$/, card: { type: 'shortlist' } },
   { key: 'gaps', kind: /^Gaps across jobs$/, card: { type: 'gaps' } },
   { key: 'bridge', kind: /^Your words$/, card: { type: 'bridge', recordId: 'rec_ach_pricing', gap: 'Payments' } },
   { key: 'bridge-offer', kind: /^Your words$/, nth: 1, card: { type: 'bridge-offer', sourceId: 'src_resume' } },

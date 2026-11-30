@@ -19,6 +19,7 @@ import type { MessageActions } from './actions'
 import { AliasesCard, DirectionCard, FactsFoundCard, FirstWeekCard, WellbeingCard } from './Cards'
 import { BatchCard, FitCard, JobCard, QuestionCard, QuestionsCard, RunCard, WorkQuestionsCard } from './JobCards'
 import { BridgeCard, BridgeOfferCard, GapsCard, HandoverCard, PlanCard, RolesCard } from './SkillCards'
+import { ShortlistCard } from './ShortlistCard'
 import { SkillMapCard } from './SkillMapCard'
 import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
 import { CredentialCard } from './CredentialCards'
@@ -146,6 +147,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <GapsCard a={a} />
         case 'skill-map':
           return <SkillMapCard a={a} />
+        case 'shortlist':
+          return <ShortlistCard msg={msg} a={a} />
         case 'bridge':
           return <BridgeCard msg={msg} card={card} a={a} />
         case 'bridge-offer':

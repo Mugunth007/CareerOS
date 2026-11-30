@@ -106,6 +106,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'draft-school': 'Draft a note to your school',
   'see-flags': 'What might a reader ask about?',
   'roles-fit': 'What roles fit my background?',
+  shortlist: 'Which three should I do this week?',
   'try-again': 'Try again',
   'paste-instead': 'Paste the text instead'
 }
@@ -565,6 +566,15 @@ export const DESCRIBE_IT = 'Describe it in my own words'
 export const MAKE_PLAN = 'Make a learning plan'
 export const RETHINK = 'Look at other roles'
 export const forGap = (action: string, gap: string) => `${action}: ${gap}`
+
+// The shortlist card (docs/specs/chat.md, #303): its groups and notes are in features/messages.ts
+export const shortlistTitle = (n: number) =>
+  n === 0
+    ? 'Nothing to apply for this week yet'
+    : n === 1
+      ? '1 job to apply for this week'
+      : `${n} jobs to apply for this week`
+export const NOTHING_READ = 'No fit reads yet'
 
 // The Skill map card (docs/specs/skills.md)
 export const SKILL_MAP_KIND = 'Skill map'

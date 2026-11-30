@@ -876,7 +876,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       }
       await coachSays(
         say(stopped ? batchStopped(read.length, total) : batchDone(read.length, total)),
-        card({ type: 'batch', total, tried, targetIds: read, ...(stopped ? { stopped: true } : {}) })
+        card({ type: 'batch', total, tried, targetIds: read, ...(stopped ? { stopped: true } : {}) }),
+        // With jobs read, "Which three should I do this week?" is the next question (#303).
+        ...(read.length ? [{ kind: 'replies', options: ['shortlist'] } as Block] : [])
       )
     }
 
