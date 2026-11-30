@@ -2,7 +2,7 @@ import type { ReplyId, Searching } from '../../model/types'
 import type { LineProblem } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
-import { KEPT } from '../messages'
+import { COACH_WORDS, KEPT } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -19,8 +19,7 @@ export const aboutCoach = (name: string) => `About the ${name}`
  * The info panel: who writes what (design decision 4). Until the coach runtime ships, the coach's words are templates
  * set by CareerOS; Claude only reads the person's resume, links and each job's fit. It is never a person.
  */
-export const notAPerson = (name: string) =>
-  `The ${name.toLowerCase()} isn't a person. Its words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it.`
+export const notAPerson = (name: string) => `The ${name.toLowerCase()} isn't a person. Its ${COACH_WORDS}`
 /** The quiet footer on each coach message: who wrote it. */
 export const BY_CAREEROS = 'Written by CareerOS from your facts'
 export const BY_CLAUDE = 'Claude read this, then code checked it'

@@ -152,7 +152,7 @@ Nothing here is Claude's words: the job is read by the Jobs screen's own reading
 
 - In 2.0 there is one coach, the Career coach. It answers everything, the skills work included (see Skills and gaps). There is no coach picker and no hand-over; both return in 2.1.
 - The registry (`features/chat/coaches.ts`) keeps every coach's role name, initial, colour (through `data-coach`) and scope line. Only the Career coach is enabled. The Skill coach is kept, turned off, for 2.1, and the Interview coach arrives in 2.1.
-- Every coach message shows the coach's name and an info button ("About the Career coach") that opens the canvas: "This is Claude, following CareerOS's instructions in the role of a career coach. It isn't a person.", what it leads and hands over, and that everything it says about the person is checked against their facts first.
+- Every coach message shows the coach's name and an info button ("About the Career coach") that opens the canvas: "The career coach isn't a person. Its words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it.", what it leads and hands over, and that everything it says about the person is checked against their facts first.
 - A conversation saved with the Skill coach before 2.0 still opens: its messages keep the Skill coach's name and colour (`data-coach="skill"`), and the next message is answered by the Career coach. A Hand-over card or a "Switch to the Skill coach" reply stored in it is answered in place by the Career coach, with no switch.
 
 ## Skills and gaps (PRD 6.5, 6.6, 8.2)
