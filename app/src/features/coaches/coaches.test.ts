@@ -2,11 +2,20 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { careerCoach, interviewCoach, section, skillCoach, toolNames } from '../../../scripts/build-coaches.mjs'
+import {
+  INTERVIEWER_FILES,
+  careerCoach,
+  interviewCoach,
+  interviewers,
+  section,
+  skillCoach,
+  toolNames
+} from '../../../scripts/build-coaches.mjs'
 import { TOOLS } from '../../ai/tools'
 import { COACHES_NOT_PEOPLE } from '../settings/copy'
 import { CAREER_COACH } from './career'
 import { INTERVIEW_COACH } from './interview'
+import { INTERVIEWER_CARES } from './interviewers'
 import { SKILL_COACH } from './skill'
 import { DEFINITIONS } from './index'
 
@@ -90,5 +99,24 @@ describe('the Interview coach definition (#353)', () => {
   })
   it('the Career coach no longer has the Interview coach’s tools', () => {
     for (const t of ['buildStory', 'listStories']) expect(CAREER_COACH.tools).not.toContain(t)
+  })
+})
+
+describe('the mock interviewers (#355)', () => {
+  const managers = Object.fromEntries(
+    INTERVIEWER_FILES.map((id) => [
+      id,
+      readFileSync(join(__dirname, '../../../../.claude/agents/hiring-managers', `${id}.md`), 'utf8')
+    ])
+  )
+  it('are a fresh build of each persona’s "What you care about", and nothing else of the file', () => {
+    expect(INTERVIEWER_CARES).toEqual(Object.fromEntries(interviewers(managers).map((x) => [x.id, x.cares])))
+    const text = JSON.stringify(INTERVIEWER_CARES)
+    expect(text).not.toMatch(/blind spot|How you work|You are /i)
+    for (const md of Object.values(managers)) {
+      const who = /^You are ([^,.]+)/m.exec(md)?.[1] ?? ''
+      for (const part of who.split(/\s+/).filter((w) => /^[A-Z][a-z]+$/.test(w) && w.length > 2))
+        expect(text, part).not.toContain(part)
+    }
   })
 })

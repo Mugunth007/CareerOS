@@ -44,10 +44,16 @@ describe('building a story (#354)', () => {
     const s = buildStory('raising conversion', ALL)!
     const invented = { ...s, parts: { ...s.parts, result: { text: 'That added $4M in revenue.', facts: [conv.id] } } }
     expect(checkStory(invented, ALL)).toMatchObject({ part: 'result', problem: 'number-not-in-records' })
-    const promoted = { ...s, parts: { ...s.parts, action: { text: 'I led the whole pricing team.', facts: [conv.id] } } }
+    const promoted = {
+      ...s,
+      parts: { ...s.parts, action: { text: 'I led the whole pricing team.', facts: [conv.id] } }
+    }
     expect(checkStory(promoted, ALL)).toMatchObject({ part: 'action' })
     // The person's own words in a blank are theirs, and not held to the facts.
-    const own = { ...s, parts: { ...s.parts, task: { text: 'My manager asked me to fix churn.', facts: [], blank: true as const } } }
+    const own = {
+      ...s,
+      parts: { ...s.parts, task: { text: 'My manager asked me to fix churn.', facts: [], blank: true as const } }
+    }
     expect(checkStory(own, ALL)).toBeNull()
   })
 })
@@ -66,10 +72,15 @@ describe('matching stories to a job’s requirements (#356)', () => {
   })
   const req = TARGET.requirements.find((q) => q.tier === 'core')!
   it('matches by a record the fit read gives for the requirement, or by the requirement’s main word', () => {
-    const fit = { items: [{ requirementId: req.id, result: 'met', recordIds: [conv.id], note: '' }] } as unknown as FitRead
+    const fit = {
+      items: [{ requirementId: req.id, result: 'met', recordIds: [conv.id], note: '' }]
+    } as unknown as FitRead
     expect(storiesFor(req.id, TARGET, fit, [story({ recordIds: [conv.id] })])).toHaveLength(1)
     expect(storiesFor(req.id, TARGET, null, [story({ recordIds: [conv.id] })])).toHaveLength(0)
-    const main = req.text.toLowerCase().match(/\p{L}{4,}/gu)!.sort((a, b) => b.length - a.length)[0]
+    const main = req.text
+      .toLowerCase()
+      .match(/\p{L}{4,}/gu)!
+      .sort((a, b) => b.length - a.length)[0]
     expect(storiesFor(req.id, TARGET, null, [story({ theme: `my ${main} work` })])).toHaveLength(1)
   })
 })

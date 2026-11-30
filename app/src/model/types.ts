@@ -900,7 +900,8 @@ type StepStatus = (typeof STEP_STATUSES)[number]
  * What a step works on, kept small: a link, or where pasted text is (a message and the place of its block), never the
  * text itself.
  */
-type StepInput = { url: string } | { messageId: Id; block: number }
+/** A step's input: a link to read, a pasted block of a message, or a mock interview's question (#355). */
+type StepInput = { url: string } | { messageId: Id; block: number } | { messageId: Id; turn: number }
 interface RunStep {
   /** The step's idempotency key, unique in its run: what it works on and what it does, e.g. `<hash>:readPosting@1`. */
   key: string

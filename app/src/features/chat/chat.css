@@ -471,6 +471,28 @@
   padding-left: 1em;
 }
 
+/* A mock interview (#355): each question, the person's own answer set off as a quote, and the points on it. */
+.chat-mock {
+  display: grid;
+  gap: var(--space-4, 1rem);
+  padding-left: 1.25em;
+}
+.chat-mock ul {
+  margin-top: var(--space-1, 0.25rem);
+  padding-left: 1em;
+}
+.chat-mock-answer {
+  margin: var(--space-2, 0.5rem) 0;
+  padding-left: var(--space-3, 0.75rem);
+  border-left: 3px solid var(--rule-strong);
+  white-space: pre-wrap;
+}
+/* The coach picker in a new conversation (#352). */
+.chat-coach-pick {
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+}
+
 /* The routes back in (#339). */
 .chat-routes {
   display: grid;

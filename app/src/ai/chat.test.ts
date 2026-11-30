@@ -15,7 +15,14 @@ import { setDiagnosticsSink } from './diagnostics'
 import { TOOLS, toolsFor } from './tools'
 import { AiError } from './errors'
 
-const COACH: CoachDefinition = { id: 'career', role: 'Career coach', voice: 'Plain.', rules: [], tools: Object.keys(TOOLS), hash: 'h' }
+const COACH: CoachDefinition = {
+  id: 'career',
+  role: 'Career coach',
+  voice: 'Plain.',
+  rules: [],
+  tools: Object.keys(TOOLS),
+  hash: 'h'
+}
 const sql = RESUME_RECORDS.find((r) => r.kind === 'skill' && r.name === 'SQL')!
 const OTHER = aTarget({
   id: 'tgt_other',

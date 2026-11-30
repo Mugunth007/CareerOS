@@ -48,6 +48,46 @@ export const removeStory = (title: string) => `Remove the story ${title}`
 export const STORY_INTRO =
   'Here is a story from your confirmed facts. The blanks are yours: say them in your own words when you practise.'
 export const NO_STORY_FACT = 'I need a confirmed fact to build a story on. Confirm one on Profile, then ask again.'
+// ───────── mock interviews (#355, docs/specs/interviews.md)
+export const MOCK_KIND = 'Mock interview'
+/** A question from one of the job's requirements, in the posting's words. */
+export const mockQuestion = (requirement: string) =>
+  `Tell me about a time your work showed this: ${requirement.replace(/[.]+$/, '')}.`
+/** The questions a mock asks when it has no job, or the job gives none. */
+export const MOCK_GENERAL_QUESTIONS = [
+  'Tell me about yourself.',
+  'Tell me about a time you solved a hard problem at work.',
+  'Tell me about a time you disagreed with someone, and what you did.',
+  'Tell me about something you are proud of, and your part in it.',
+  'Why do you want this kind of role?'
+]
+/** The interviewers by role name only, never a persona's name (PRD decision 2). */
+export const INTERVIEWER_ROLES = {
+  'startup-cto': 'Startup CTO',
+  'enterprise-director': 'Enterprise operations director',
+  'gcc-engineering-head': 'Engineering head at a global capability centre',
+  'nhs-ward-manager': 'NHS ward manager',
+  'retail-regional-manager': 'Retail regional manager'
+} as const
+export const mockTitle = (role: string, job?: string) => (job ? `${role}, for ${job}` : role)
+export const MOCK_INTRO =
+  'Answer each question in your own words, as you would out loud. After each answer you get up to three points to work on. Nothing is scored.'
+export const YOUR_ANSWER = 'Your answer'
+export const SEND_ANSWER = 'Send answer'
+export const MOCK_FEEDBACK = 'Points to work on'
+export const MOCK_WAITING = 'Reading your answer…'
+export const MOCK_DONE = 'Done. You can practise again any time.'
+export const MOCK_STOPPED = 'Stopped. Your answers so far are kept.'
+export const STOP_MOCK = 'Stop the mock interview'
+export const questionOf = (i: number, n: number) => `Question ${i} of ${n}`
+/** The fixed general points when Claude can't read the answer (#355). */
+export const MOCK_FIXED = [
+  'Did you say what you did yourself, not only what the team did?',
+  'Did you say how it turned out?',
+  'Could you say it in under two minutes?'
+]
+export const MOCK_FIXED_NOTE = 'Claude couldn’t read this answer, so these are CareerOS’s general points.'
+export const PICK_INTERVIEWER = 'Who should interview you?'
 /** The coach picker in a new, empty conversation (#352). */
 export const TALK_TO = 'Talk to'
 export const INTERVIEW_SCOPE = 'Stories, mock interviews, prep for one job'

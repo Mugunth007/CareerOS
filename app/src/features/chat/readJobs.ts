@@ -124,7 +124,7 @@ export function readJobsWorkflow(repo: Repo, rt: Runtime, hooks: BatchHooks): Wo
       if (isReadStep(step.key)) {
         const reads = run.steps.filter((s) => isReadStep(s.key))
         hooks.status(readingJob(reads.findIndex((s) => s.key === step.key) + 1, reads.length), run)
-        if (!step.input) throw new StepFailed('gone')
+        if (!step.input || 'turn' in step.input) throw new StepFailed('gone')
         return { resultIds: [await hooks.readJob(step.input, run, signal)] }
       }
       if (step.key === CHECK) {

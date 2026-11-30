@@ -29,6 +29,10 @@ export const POLICY = {
   // 2.0b (#327, #329, #333)
   chatTurn: { tier: 'default', evidence: 'none yet: chat eval set (#346)' },
   route: { tier: 'quick', evidence: 'none yet: 20 fixed phrasings in the eval harness (#333, #346)' },
+  mockFeedback: {
+    tier: 'quick',
+    evidence: 'none yet: short points on one answer, each checked; chat.mock.test.tsx (#355)'
+  },
   secondOpinion: { tier: 'quick', evidence: 'none yet: red-team case "Helped with the migration" (#329, #347)' },
   // 2.0b coaching (M7)
   suggestBridge: { tier: 'default', evidence: 'none yet: red-team cases in honesty/redteam.test.ts (#336)' },
@@ -50,6 +54,7 @@ export const POLICY = {
   buildStory: { tier: null, evidence: 'code only: no Claude call' },
   handOver: { tier: null, evidence: 'code only: no Claude call' },
   listStories: { tier: null, evidence: 'code only: no Claude call' },
+  mockInterview: { tier: null, evidence: 'starts a card; its feedback runs mockFeedback (#355)' },
   leaveOut: { tier: null, evidence: 'code only: no Claude call' },
   listContacts: { tier: null, evidence: 'code only: no Claude call' },
   listFacts: { tier: null, evidence: 'code only: no Claude call' },

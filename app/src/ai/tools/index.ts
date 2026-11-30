@@ -17,6 +17,7 @@ import { listContacts } from './listContacts'
 import { listFacts } from './listFacts'
 import { listJobs } from './listJobs'
 import { listStories } from './listStories'
+import { mockInterview } from './mockInterview'
 import { prepSheet } from './prepSheet'
 import { privacyFacts } from './privacyFacts'
 import { profileStatus } from './profileStatus'
@@ -64,6 +65,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   listFacts,
   listJobs,
   listStories,
+  mockInterview,
   prepSheet,
   privacyFacts,
   profileStatus,

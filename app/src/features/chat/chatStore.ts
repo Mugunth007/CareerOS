@@ -16,7 +16,7 @@ import {
 import { answerKey, gateKind, isDegreeAsk, softKey } from '../../domain/eligibility'
 import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import { titleOf } from '../../domain/targets'
-import { checkClaims } from '../../honesty/claims'
+import { checkChatSentence, checkClaims } from '../../honesty/claims'
 import { ConflictError } from '../../model/errors'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
@@ -32,6 +32,8 @@ import type {
   FirstWeekItem,
   FitRead,
   GateAnswer,
+  Interviewer,
+  MockTurn,
   HandoverBrief,
   Id,
   Message,
@@ -119,6 +121,11 @@ import {
   leftOut,
   PREP_INTRO,
   ROUTES_INTRO,
+  MOCK_DONE,
+  MOCK_FEEDBACK,
+  MOCK_FIXED,
+  MOCK_STOPPED,
+  MOCK_WAITING,
   STORY_CHANGED,
   STORY_SAVED,
   storyPartFails
@@ -145,6 +152,11 @@ import {
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { coachFrom } from './coaches'
+import { mockWorkflow } from './mockInterview'
+import { runTask } from '../../ai/task'
+import { rankFacts } from '../../ai/context'
+import { INTERVIEWER_CARES } from '../coaches/interviewers'
+import { mockFeedback } from '../../ai/tasks/mockFeedback'
 import { checkStory } from '../../honesty/stories'
 import { definitionOf } from '../coaches'
 import { notUnderstood, routed } from './router'
@@ -322,6 +334,10 @@ export interface ChatState extends AsyncSlice {
   /** Removes a saved story; Undo puts it back while the conversation is open. */
   removeStory(messageId: Id): Promise<void>
   undoRemoveStory(messageId: Id): Promise<void>
+  /** The person's answer to one question of a mock interview (#355): kept in the card, then feedback is written. */
+  answerMock(messageId: Id, turn: number, text: string): Promise<void>
+  /** Ends a mock interview; its answers and feedback so far are kept. */
+  stopMock(messageId: Id): Promise<void>
   updateBreak(id: Id, f: BreakFields): Promise<string | null>
   dismissBreak(messageId: Id): Promise<void>
   removeBreak(id: Id): Promise<void>
@@ -934,7 +950,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         claudeRun = null
         set({ step: null, stoppable: false })
       }
-      const blocks = card ? cardBlocks([card], { records: get().records }, '') : []
+      const blocks = card ? cardBlocks([card], { records: get().records, targets: get().targets }, '') : []
       if (!blocks.length || ctl.signal.aborted) return void (await playGuided(fallback))
       const intro = name === 'draftPitch' ? PITCH_INTRO : PREP_INTRO
       const note = name === 'draftPitch' && card?.by !== 'claude' ? [say(PITCH_TEMPLATE_NOTE)] : []
@@ -1248,7 +1264,78 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     })
     /** The runs continued from their questions in this session: that step goes on without waiting again. */
     const resumed = new Set<Id>()
-    const runner = createRunner(repo, [readJobsFlow as Workflow<unknown>])
+    /** Mock interviews (#355): the run keeps which question waits; the card keeps the words. */
+    const mockFlow = mockWorkflow({
+      turn(messageId, i) {
+        const b = cardIn(messageId, 'mock')
+        return b?.card.type === 'mock' ? b.card.turns[i] : undefined
+      },
+      async feedback(_run, messageId, i, signal) {
+        const b = cardIn(messageId, 'mock')
+        if (b?.card.type !== 'mock') return
+        const t = b.card.turns[i]
+        const target = b.card.targetId ? get().targets.get(b.card.targetId) : undefined
+        const points = await mockPoints(t, b.card.interviewer, target, signal)
+        await changeCard(messageId, (x) =>
+          x.card.type === 'mock'
+            ? {
+                kind: 'card',
+                card: {
+                  ...x.card,
+                  turns: x.card.turns.map((y, j) =>
+                    j === i ? { ...y, feedback: points.items, ...(points.fixed ? { fixed: true as const } : {}) } : y
+                  )
+                }
+              }
+            : null
+        )
+      }
+    })
+    /**
+     * Up to three points on one answer: Claude's, each checked against the facts it was given (a point about the person
+     * that says more than them is dropped); or CareerOS's fixed general points when Claude can't answer or none passes.
+     */
+    async function mockPoints(
+      t: MockTurn,
+      interviewer: Interviewer,
+      target: Target | undefined,
+      signal: AbortSignal
+    ): Promise<{ items: SentenceItem[]; fixed?: true }> {
+      const fixed = { items: MOCK_FIXED.map((text) => ({ text, facts: [] })), fixed: true as const }
+      const records = get().records
+      const fit = target ? get().fits.get(target.id) : undefined
+      const fromFit = t.requirementId
+        ? (fit?.items.find((x) => x.requirementId === t.requirementId)?.recordIds ?? [])
+        : []
+      // No person record and no dates: the read is the same for paired personas (#355).
+      const usable = records.filter((r) => r.prov.review === 'confirmed' && r.kind !== 'person' && r.kind !== 'link')
+      const given = (fromFit.length ? usable.filter((r) => fromFit.includes(r.id)) : rankFacts(usable, t.question))
+        .slice(0, 5)
+        .map((r) => ({ id: r.id, kind: r.kind, text: r.kind === 'achievement' ? r.text : labelOf(r) }))
+      try {
+        const out = await runTask(
+          rt,
+          mockFeedback,
+          { interviewer: INTERVIEWER_CARES[interviewer], question: t.question, answer: t.answer ?? '', records: given },
+          signal
+        )
+        const sent = new Set(given.map((g) => g.id))
+        const items = out.points.flatMap((p): SentenceItem[] => {
+          const facts = p.facts.filter((f) => sent.has(f))
+          const r = checkChatSentence(`${p.text} ${facts.map((f) => `[f:${f}]`).join(' ')}`.trim(), {
+            records,
+            sent,
+            personText: [t.answer ?? '']
+          })
+          return r.ok && r.text ? [{ text: r.text, facts: r.facts }] : []
+        })
+        return items.length ? { items: items.slice(0, 3) } : fixed
+      } catch (e) {
+        if (signal.aborted) throw e
+        return fixed
+      }
+    }
+    const runner = createRunner(repo, [readJobsFlow as Workflow<unknown>, mockFlow as Workflow<unknown>])
     let running: Id | null = null
     runner.subscribe((run) => {
       if (run.conversationId && run.conversationId === get().conv?.id)
@@ -2062,6 +2149,46 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         removedStories.delete(messageId)
         set({ stories: new Map(get().stories).set(story.id, { ...doc, rev: 1 }) })
         await changeCard(messageId, () => ({ kind: 'card', card: { type: 'story', storyId: story.id } }))
+      },
+      async answerMock(messageId, turn, text) {
+        const words = text.replace(/\r/g, '').trim().slice(0, 4000)
+        const b = cardIn(messageId, 'mock')
+        if (!words || b?.card.type !== 'mock' || b.card.ended || get().busy || get().step) return
+        await changeCard(messageId, (x) =>
+          x.card.type === 'mock'
+            ? {
+                kind: 'card',
+                card: { ...x.card, turns: x.card.turns.map((y, j) => (j === turn ? { ...y, answer: words } : y)) }
+              }
+            : null
+        )
+        set({ step: MOCK_WAITING, busy: true })
+        try {
+          const runId = b.card.runId
+          const out = runId
+            ? await runner.continue(runId)
+            : await runner.start(mockFlow, { messageId, count: b.card.turns.length }, get().conv?.id)
+          const run = 'run' in out ? out.run : null
+          if (!run) return
+          const done = run.status === 'done'
+          await changeCard(messageId, (x) =>
+            x.card.type === 'mock'
+              ? { kind: 'card', card: { ...x.card, runId: run.id, ...(done ? { ended: 'done' as const } : {}) } }
+              : null
+          )
+          announce(done ? MOCK_DONE : MOCK_FEEDBACK)
+        } finally {
+          set({ step: null, busy: false })
+        }
+      },
+      async stopMock(messageId) {
+        const b = cardIn(messageId, 'mock')
+        if (b?.card.type !== 'mock' || b.card.ended) return
+        if (b.card.runId) await runner.leave(b.card.runId)
+        await changeCard(messageId, (x) =>
+          x.card.type === 'mock' ? { kind: 'card', card: { ...x.card, ended: 'stopped' } } : null
+        )
+        announce(MOCK_STOPPED)
       },
       async updateBreak(bid, f) {
         const had = get().breaks.find((b) => b.id === bid)

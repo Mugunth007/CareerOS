@@ -22,7 +22,17 @@ export const INTERVIEW_COACH: CoachDefinition & { cards: string[] } = {
     'Keep answers short: a few sentences, then one next step.',
     'Use plain words, at about grade 8.'
   ],
-  tools: ['profileStatus', 'listFacts', 'listJobs', 'getJob', 'getFitRead', 'buildStory', 'listStories', 'handOver'],
+  tools: [
+    'profileStatus',
+    'listFacts',
+    'listJobs',
+    'getJob',
+    'getFitRead',
+    'buildStory',
+    'listStories',
+    'mockInterview',
+    'handOver'
+  ],
   cards: ['story', 'mock', 'interview-prep', 'handover'],
-  hash: '321b838a9e8fd08c'
+  hash: 'c4e2631e16d682f5'
 }

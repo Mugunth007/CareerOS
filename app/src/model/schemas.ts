@@ -623,7 +623,11 @@ export const RunSchema = z.object({
       key: z.string().min(1).max(200),
       status: z.enum(STEP_STATUSES),
       input: z
-        .union([z.object({ url: z.string().max(2000) }), z.object({ messageId: str, block: z.number().int().min(0) })])
+        .union([
+          z.object({ url: z.string().max(2000) }),
+          z.object({ messageId: str, block: z.number().int().min(0) }),
+          z.object({ messageId: str, turn: z.number().int().min(0).max(9) })
+        ])
         .optional(),
       resultIds: z.array(str),
       // A code such as `rate-limited`, never words.

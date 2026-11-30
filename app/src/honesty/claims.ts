@@ -344,7 +344,8 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   // 11. A link is kept only if its exact URL is in something the person typed or pasted.
   for (const m of [...text.matchAll(URL), ...text.replace(URL, ' ').matchAll(BARE_LINK)]) {
     const url = m[0].replace(/[.,;:!?]+$/, '')
-    if (!(ctx.personText ?? []).some((t) => t.toLowerCase().includes(url.toLowerCase()))) return { ok: false, rule: 'link' }
+    if (!(ctx.personText ?? []).some((t) => t.toLowerCase().includes(url.toLowerCase())))
+      return { ok: false, rule: 'link' }
   }
 
   // 13. A pay figure is kept only if it is in the person's facts, the posting, or something the person typed or pasted:
@@ -375,8 +376,7 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   const trait = TRAIT.exec(plain(text))?.[0]
   // A trait word in the person's own words or their facts ("taught children", "a maternity cover role") is theirs.
   const theirs = [...(ctx.personText ?? []), ...ctx.records.filter((r) => r.prov.review !== 'rejected').map(recordText)]
-  if (trait && !theirs.some((t) => new RegExp(`\\b${trait}`, 'i').test(t)))
-    return { ok: false, rule: 'fairness' }
+  if (trait && !theirs.some((t) => new RegExp(`\\b${trait}`, 'i').test(t))) return { ok: false, rule: 'fairness' }
 
   const live = ctx.records.filter((r) => r.prov.review !== 'rejected')
   // 9. No filler in a draft, a pitch or a LinkedIn edit.

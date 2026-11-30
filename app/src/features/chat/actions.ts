@@ -131,6 +131,8 @@ export interface MessageActions {
   onEditStory(storyId: Id, parts: Story['parts']): Promise<string | null>
   onRemoveStory(messageId: Id): void
   onUndoRemoveStory(messageId: Id): void
+  onMockAnswer(messageId: Id, turn: number, text: string): Promise<void>
+  onMockStop(messageId: Id): void
   onUpdateBreak(id: Id, f: BreakFields): Promise<string | null>
   onDismissBreak(messageId: Id): void
   onRemoveBreak(id: Id): void

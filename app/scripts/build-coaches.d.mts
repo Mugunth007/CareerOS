@@ -11,5 +11,6 @@ export function careerCoach(coachMd: string, recruiterMd: string, tools: string[
 export function skillCoach(md: string, tools: string[]): Def
 export function interviewCoach(coachMd: string, tools: string[]): Def
 export function networkingCoach(agentMd: string, tools: string[]): Def
-export function interviewers(files: Record<string, string>): { id: string; role: string; cares: string }[]
+export const INTERVIEWER_FILES: string[]
+export function interviewers(files: Record<string, string>): { id: string; cares: string }[]
 export function render(def: unknown, name?: string, from?: string): string

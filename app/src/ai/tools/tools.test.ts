@@ -109,6 +109,7 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
   batchRead: { ok: { text: 'https://a.example/1 https://b.example/2' }, bad: { text: 3 } },
   buildStory: { ok: { theme: 'a pricing change' }, bad: { theme: '' } },
   listStories: { ok: {}, bad: null },
+  mockInterview: { ok: { interviewer: 'startup-cto', targetId: TARGET.id }, bad: { interviewer: 'Dana' } },
   draftMessage: { ok: { kind: 'who', targetId: TARGET.id }, bad: { kind: 'spam', targetId: TARGET.id } },
   proposeFact: {
     ok: { sourceId: 'src_resume', draft: { kind: 'skill', name: 'SQL', prov: { quote: 'SQL' } } },

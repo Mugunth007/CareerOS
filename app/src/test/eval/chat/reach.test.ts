@@ -9,7 +9,14 @@ import { FIT, TARGET } from '../../fixtures/resumeFixtures'
 import { BASE, variants } from '../personas'
 import { chatConversations } from './conversations'
 
-const COACH = { id: 'career', role: 'Career coach', voice: 'Plain.', rules: [], tools: Object.keys(TOOLS), hash: 'h' } as const
+const COACH = {
+  id: 'career',
+  role: 'Career coach',
+  voice: 'Plain.',
+  rules: [],
+  tools: Object.keys(TOOLS),
+  hash: 'h'
+} as const
 const READS = Object.values(TOOLS).filter(
   (t) => t.kind === 'read' && !['readResume', 'readLink', 'readPosting', 'batchRead'].includes(t.name)
 )

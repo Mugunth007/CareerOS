@@ -24,7 +24,8 @@ const ROLE_WORDS = new Set([
 const CHIEF = new Set(['ceo', 'cto', 'cfo', 'coo', 'cpo', 'cmo', 'cio', 'cso', 'cro', 'ciso'])
 // "Ran into", "ran out" and "ran over" are not running a team.
 // "Staff engineer" is a level; "140 staff" and "staff training" are people (#453).
-const STAFF_TITLE = /^(?:engineers?|software|product|designers?|scientists?|analysts?|data|ml|developers?|architects?|researchers?|accountants?|nurses?|pharmacists?)$/
+const STAFF_TITLE =
+  /^(?:engineers?|software|product|designers?|scientists?|analysts?|data|ml|developers?|architects?|researchers?|accountants?|nurses?|pharmacists?)$/
 // "Ran" claims ownership when what follows is a team, a unit or a programme, not "ran the weekly review" (#453).
 const RAN_WHAT =
   /^(?:teams?|departments?|org|organi[sz]ations?|divisions?|groups?|functions?|units?|programs?|programmes?|migrations?|squads?|offices?|business|p&l|stores?|branch(?:es)?|operations|sections?|wards?|plants?|sites?|launch(?:es)?)$/
@@ -95,7 +96,11 @@ function rolesIn(words: string[]): string[] {
       out.push('in charge')
       i++
     } else if (w === 'staff' && STAFF_TITLE.test(words[i + 1] ?? '')) out.push('staff')
-    else if (w === 'ran' && !RAN_VERB.has(words[i + 1] ?? '') && words.slice(i + 1, i + 4).some((x) => RAN_WHAT.test(x)))
+    else if (
+      w === 'ran' &&
+      !RAN_VERB.has(words[i + 1] ?? '') &&
+      words.slice(i + 1, i + 4).some((x) => RAN_WHAT.test(x))
+    )
       out.push('ran')
     else if (ROLE_WORDS.has(f)) out.push(f)
     else if (w === 'head' && words[i + 1] === 'of') out.push('head of')

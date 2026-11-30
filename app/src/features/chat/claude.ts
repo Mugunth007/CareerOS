@@ -20,6 +20,7 @@ import { definitionOf } from '../coaches'
 import { enabledCoaches } from './coaches'
 import type { OutBlock } from './engine'
 import { storedBlocks } from './fallback'
+import { isInterviewer, mockQuestions } from './mockInterview'
 import { wellbeingOf } from './wellbeing'
 
 // The Claude path of the chat feature (PRD v2.1 sections 5, 6.4, 9.1 and 9.2, #335). A message the guided engine
@@ -195,7 +196,11 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
  * show, built from the person's data, so its own action writes the change. A card this conversation can't draw is
  * left out; the same card twice is shown once.
  */
-export function cardBlocks(cards: CardRef[], input: Pick<ClaudeTurnInput, 'records'>, words: string): OutBlock[] {
+export function cardBlocks(
+  cards: CardRef[],
+  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target> },
+  words: string
+): OutBlock[] {
   const out: OutBlock[] = []
   const seen = new Set<string>()
   for (const c of cards) {
@@ -208,7 +213,11 @@ export function cardBlocks(cards: CardRef[], input: Pick<ClaudeTurnInput, 'recor
   return out
 }
 
-function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: string): OutBlock | null {
+function cardBlock(
+  c: CardRef,
+  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target> },
+  words: string
+): OutBlock | null {
   const str = (k: string) => (typeof c[k] === 'string' ? (c[k] as string) : undefined)
   switch (c.card) {
     case 'bridge': {
@@ -224,6 +233,17 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
       return c.reply === 'roles-fit' ? { kind: 'replies', options: ['roles-fit'] } : null
     case 'routes':
       return { kind: 'card', card: { type: 'routes' } }
+    case 'mock': {
+      // The questions are code's, from the job's requirements (#355); the interviewer goes by role only.
+      const interviewer = str('interviewer')
+      if (!isInterviewer(interviewer)) return null
+      const targetId = str('targetId')
+      const target = targetId ? input.targets?.get(targetId) : undefined
+      return {
+        kind: 'card',
+        card: { type: 'mock', interviewer, ...(target ? { targetId: target.id } : {}), turns: mockQuestions(target) }
+      }
+    }
     case 'story': {
       // Built by code from confirmed facts (#354); the card keeps the draft until the person saves it.
       const draft = c.draft as Extract<Block & { kind: 'card' }, { card: { type: 'story' } }>['card']['draft']

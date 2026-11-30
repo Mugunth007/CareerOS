@@ -7,6 +7,19 @@ import { Chip } from './Chip'
 import {
   CANCEL,
   EDIT,
+  INTERVIEWER_ROLES,
+  MOCK_DONE,
+  MOCK_FEEDBACK,
+  MOCK_FIXED_NOTE,
+  MOCK_INTRO,
+  MOCK_KIND,
+  MOCK_STOPPED,
+  SEND_ANSWER,
+  STOP,
+  STOP_MOCK,
+  YOUR_ANSWER,
+  mockTitle,
+  questionOf,
   OPEN,
   REMOVE,
   SAVE,
@@ -191,6 +204,95 @@ export function StoryCard({
             {problem}
           </p>
         )}
+      </Card>
+    </div>
+  )
+}
+
+/**
+ * The Mock interview card (#355): the interviewer by role, then each question in turn. An answered question shows the
+ * person's own words and the points on them; the next one has the answer box. Stop ends it, keeping what was said.
+ */
+export function MockCard({
+  msg,
+  card,
+  a
+}: {
+  msg: Message
+  card: Extract<Extract<Message['blocks'][number], { kind: 'card' }>['card'], { type: 'mock' }>
+  a: MessageActions
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [draft, setDraft] = useState('')
+  const job = card.targetId ? a.targets.get(card.targetId) : undefined
+  const role = INTERVIEWER_ROLES[card.interviewer]
+  const next = card.turns.findIndex((t) => !t.answer)
+  const shown = card.ended || next < 0 ? card.turns : card.turns.slice(0, next + 1)
+  const open = !card.ended && next >= 0
+  return (
+    <div ref={ref}>
+      <Card
+        kind={MOCK_KIND}
+        title={mockTitle(role, job ? `${job.role} at ${job.company}` : undefined)}
+        actions={
+          open ? (
+            <Button variant="ghost" aria-label={STOP_MOCK} disabled={a.busy} onClick={() => a.onMockStop(msg.id)}>
+              {STOP}
+            </Button>
+          ) : undefined
+        }
+      >
+        <p className="chat-meta">{MOCK_INTRO}</p>
+        <ol className="chat-mock">
+          {shown.map((t, i) => (
+            <li key={i}>
+              <p>
+                <span className="chat-meta">{questionOf(i + 1, card.turns.length)}</span>
+                <br />
+                <strong>{t.question}</strong>
+              </p>
+              {t.answer ? (
+                <>
+                  <blockquote className="chat-mock-answer">{t.answer}</blockquote>
+                  {t.feedback && (
+                    <div>
+                      <p className="chat-meta">{MOCK_FEEDBACK}</p>
+                      <ul>
+                        {t.feedback.map((p, j) => (
+                          <li key={j}>
+                            {p.text}{' '}
+                            {p.facts.map((id) => (
+                              <Chip key={id} id={id} a={a} />
+                            ))}
+                          </li>
+                        ))}
+                      </ul>
+                      {t.fixed && <p className="chat-meta">{MOCK_FIXED_NOTE}</p>}
+                    </div>
+                  )}
+                </>
+              ) : open && i === next ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault()
+                    if (!draft.trim() || a.busy) return
+                    await a.onMockAnswer(msg.id, i, draft)
+                    setDraft('')
+                    focusSoon(() => ref.current?.querySelector('textarea') ?? ref.current?.querySelector('h3'))
+                  }}
+                >
+                  <TextArea label={YOUR_ANSWER} value={draft} onChange={setDraft} />
+                  <div className="ui-actions">
+                    <Button type="submit" variant="primary" disabled={a.busy || !draft.trim()}>
+                      {SEND_ANSWER}
+                    </Button>
+                  </div>
+                </form>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+        {card.ended && <p>{card.ended === 'done' ? MOCK_DONE : MOCK_STOPPED}</p>}
       </Card>
     </div>
   )

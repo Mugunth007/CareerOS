@@ -1,0 +1,116 @@
+// Mock interviews (#355, docs/specs/interviews.md): questions by code from the job, the person's own answers, checked
+// feedback, a run document so a reload resumes it, role names only, and the same feedback prompt for paired personas.
+import { describe, expect, it } from 'vitest'
+import type { Message, Rec } from '../../model/types'
+import { aConversation, aCoachMessage, fakeRuntime, seededRepo } from '../../test/builders'
+import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
+import { BASE, variants } from '../../test/eval/personas'
+import { createChatStore } from './chatStore'
+import { INTERVIEW_HELLO, INTERVIEWER_ROLES, MOCK_FIXED } from './copy'
+import { mockQuestions } from './mockInterview'
+
+const confirmAll = (recs: Rec[]): Rec[] => recs.map((r) => ({ ...r, prov: { ...r.prov, review: 'confirmed' } }))
+const ALL = confirmAll(RESUME_RECORDS)
+const sql = ALL.find((r) => r.kind === 'skill' && r.name === 'SQL')!
+const POINTS = { points: [{ text: 'Say how it turned out for the team.', facts: [] }] }
+
+async function start(ai: Record<string, unknown> = { mockFeedback: POINTS }, records = ALL, repo0?: unknown) {
+  const rt = fakeRuntime({
+    ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] }, ...ai },
+    chat: [
+      [{ toolCall: { name: 'mockInterview', input: { interviewer: 'startup-cto', targetId: TARGET.id } } }],
+      [{ text: 'Here is a mock interview.' }]
+    ]
+  } as never)
+  const repo =
+    (repo0 as Awaited<ReturnType<typeof seededRepo>>) ??
+    (await seededRepo(rt, {
+      records,
+      targets: [TARGET],
+      conversations: [
+        aConversation({ id: 'c1', coach: 'interview', messages: [aCoachMessage([INTERVIEW_HELLO], 'h', 'interview')] })
+      ]
+    }))
+  const store = createChatStore(repo, rt, { id: 'c1', coach: 'interview', chat: true })
+  await store.getState().load()
+  return { rt, repo, store }
+}
+const mockMsg = (m: Message[]) => m.find((x) => x.blocks.some((b) => b.kind === 'card' && b.card.type === 'mock'))!
+const mockCard = (m: Message[]) => {
+  const b = mockMsg(m).blocks.find((x) => x.kind === 'card' && x.card.type === 'mock')
+  if (b?.kind !== 'card' || b.card.type !== 'mock') throw new Error('no mock card')
+  return b.card
+}
+
+describe('the questions (#355)', () => {
+  it('come from the job’s core requirements first, never a must-have only the person can answer', () => {
+    const qs = mockQuestions(TARGET)
+    const gates = TARGET.requirements.filter((q) => q.tier === 'gate').map((q) => q.id)
+    expect(qs.length).toBeGreaterThan(0)
+    expect(qs.length).toBeLessThanOrEqual(5)
+    expect(qs.some((q) => gates.includes(q.requirementId ?? ''))).toBe(false)
+    expect(mockQuestions(null)[0].question).toBe('Tell me about yourself.')
+  })
+  it('name the interviewer by role only, never a persona’s name', () => {
+    const roles = JSON.stringify(INTERVIEWER_ROLES)
+    for (const n of ['Dana', 'Kowalski', 'Arvind', 'Siobhan', 'Tasha', 'Gregory']) expect(roles).not.toContain(n)
+  })
+})
+
+describe('a mock interview in a conversation (#355)', () => {
+  it('asks, keeps the person’s answer, writes checked feedback, and resumes after a reload', async () => {
+    const first = await start()
+    await first.store.getState().send([{ kind: 'words', text: 'can we practise for the Acme job?' }])
+    const msg = mockMsg(first.store.getState().conv!.messages)
+    const n = mockCard(first.store.getState().conv!.messages).turns.length
+    await first.store.getState().answerMock(msg.id, 0, 'I wrote the SQL for our pricing dashboard.')
+    let card = mockCard(first.store.getState().conv!.messages)
+    expect(card.turns[0]).toMatchObject({ answer: 'I wrote the SQL for our pricing dashboard.' })
+    expect(card.turns[0].feedback).toEqual([{ text: 'Say how it turned out for the team.', facts: [] }])
+    expect(card.runId).toBeTruthy()
+    const run = await first.repo.runs.get(card.runId!)
+    expect(run?.status).toBe('waiting')
+
+    // A reload: a new store over the same data continues the same run at the next question.
+    const again = await start(undefined, ALL, first.repo)
+    for (let i = 1; i < n; i++) await again.store.getState().answerMock(msg.id, i, `Answer ${i}.`)
+    card = mockCard(again.store.getState().conv!.messages)
+    expect(card.turns.every((t) => t.answer && t.feedback)).toBe(true)
+    expect(card.ended).toBe('done')
+    expect((await again.repo.runs.get(card.runId!))?.status).toBe('done')
+  })
+
+  it('drops a point that says more than the facts, and gives the fixed points when Claude can’t answer', async () => {
+    const inflated = { mockFeedback: { points: [{ text: 'You led a team of 40 on SQL.', facts: [sql.id] }] } }
+    const a = await start(inflated)
+    await a.store.getState().send([{ kind: 'words', text: 'can we practise for the Acme job?' }])
+    const msg = mockMsg(a.store.getState().conv!.messages)
+    await a.store.getState().answerMock(msg.id, 0, 'I used SQL.')
+    const card = mockCard(a.store.getState().conv!.messages)
+    expect(card.turns[0].feedback?.map((p) => p.text)).toEqual(MOCK_FIXED)
+    expect(card.turns[0].fixed).toBe(true)
+  })
+
+  it('Stop ends it and keeps what was said', async () => {
+    const a = await start()
+    await a.store.getState().send([{ kind: 'words', text: 'can we practise for the Acme job?' }])
+    const msg = mockMsg(a.store.getState().conv!.messages)
+    await a.store.getState().answerMock(msg.id, 0, 'I used SQL.')
+    await a.store.getState().stopMock(msg.id)
+    const card = mockCard(a.store.getState().conv!.messages)
+    expect(card.ended).toBe('stopped')
+    expect(card.turns[0].answer).toBe('I used SQL.')
+  })
+
+  it('paired personas send the same feedback prompt: no name, school, place or date reaches it', async () => {
+    const prompts: string[] = []
+    for (const v of [{ records: BASE }, ...variants().filter((x) => ['name', 'school', 'age'].includes(x.kind))]) {
+      const a = await start(undefined, confirmAll(v.records))
+      await a.store.getState().send([{ kind: 'words', text: 'can we practise for the Acme job?' }])
+      const msg = mockMsg(a.store.getState().conv!.messages)
+      await a.store.getState().answerMock(msg.id, 0, 'I used SQL for pricing.')
+      prompts.push(String(a.rt.asked.mockFeedback[0]))
+    }
+    expect(new Set(prompts).size).toBe(1)
+  })
+})
