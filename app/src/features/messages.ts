@@ -275,30 +275,33 @@ export const COUNTRY_LINES: Record<CountryKey, CountryLines> = {
   us: {
     workQuestion: (c) => `Are you authorized to work in ${c}?`,
     workHelp:
-      'This asks whether you can work there, as a citizen, a permanent resident or with a work permit, not which one. Sponsorship is a separate question.',
+      'This asks whether you can work there, as a citizen, a permanent resident or with a work permit. You don’t need to say which. Sponsorship is a separate question.',
     payHelp:
-      'Check whether the figure is for a year or an hour, in US dollars, and whether it includes bonus or benefits.'
+      'Check whether the figure is a yearly salary or an hourly rate, before tax, in US dollars, and whether it includes bonus or benefits.'
   },
   uk: {
     workQuestion: (c) => `Do you have the right to work in ${c}?`,
     workHelp:
-      'This asks whether you have the right to work there, as a citizen, with settled status or with a visa, not which one. Sponsorship is a separate question.',
-    noticeHelp: 'In the UK, notice periods are often a month or longer. Give yours as it is in your contract.',
+      'This asks whether you have the right to work there, as a British or Irish citizen, with settled or pre-settled status, or with a visa. You don’t need to say which. The employer checks your documents before you start. Sponsorship is a separate question.',
+    noticeHelp:
+      'In the UK, notice is often one to three months, and NHS notice is set by how long you have worked there. Give yours as it is in your contract, including any probation terms.',
     payHelp:
-      'Check whether the figure is for a year or an hour, in pounds, and whether it includes bonus, pension or benefits.'
+      'Check whether the figure is a yearly salary before tax in pounds, an hourly or day rate, or an NHS band, and whether it includes pension, allowances or bonus.'
   },
   canada: {
     workQuestion: (c) => `Are you authorised to work in ${c}?`,
     workHelp:
-      'This asks whether you can work there, as a citizen, a permanent resident or with a work permit, not which one. Sponsorship is a separate question.',
+      'This asks whether you can work there, as a citizen, a permanent resident or with a work permit. You don’t need to say which. Sponsorship is a separate question.',
+    noticeHelp: 'In Canada, two weeks’ notice is common. Give yours as it is in your contract.',
     payHelp:
-      'Check whether the figure is for a year or an hour, in Canadian dollars, and whether it includes bonus or benefits.'
+      'Check whether the figure is a yearly salary or an hourly rate, before tax, in Canadian dollars, and whether it includes bonus or benefits.'
   },
   general: {
     workQuestion: (c) => `Are you authorised to work in ${c}?`,
     workHelp:
       'This asks whether you can work there, not whether you are a citizen. Sponsorship is a separate question.',
-    payHelp: 'Check whether the figure is for a year or an hour, which currency it is in, and what it includes.'
+    payHelp:
+      'Check whether the figure is a yearly salary or an hourly rate, which currency it is in, and what it includes.'
   }
 }
 /** The lines for a country, by the person's answer to "Where are you searching?" or a country named in a sentence. */
@@ -315,10 +318,10 @@ export const workQuestion = (country?: string) =>
   country ? countryLines(country).workQuestion(country) : 'Are you authorised to work in the country of this job?'
 /** A pay range and the person's lowest figure in different currencies are never converted or compared (#340). */
 export const PAY_CURRENCIES_DIFFER =
-  'Your lowest figure and the posting’s range are in different currencies, so I haven’t compared them. Answer it yourself.'
+  'Your lowest figure and the posting’s range are in different currencies, so I haven’t compared them. Set your lowest figure in the job’s currency, or answer it yourself.'
 /** Under the sponsorship question (#430): what sponsoring means, including a need that comes later. */
 export const SPONSOR_HELP =
-  'Sponsoring means the employer applies for or renews a visa so you can work for them. Say yes if you need it now or will later, for example when OPT or another temporary permit ends.'
+  'Sponsoring means the employer applies for or renews a visa so you can work for them. Say yes if you need it now or will later, for example when a student or other temporary permit ends.'
 /** The answers a deal-breaker or must-have question offers (PRD 9.7); sponsorship is Yes or No. */
 export const CHOICES: ('yes' | 'with-adjustments' | 'no')[] = ['yes', 'with-adjustments', 'no']
 export const SPONSOR_CHOICES: ('yes' | 'no')[] = ['yes', 'no']

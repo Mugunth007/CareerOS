@@ -148,9 +148,12 @@ const NOT_NAMES = new Set([
 ])
 // In a distress reply: a push to apply more, and a promise of how it will turn out (#342).
 const PUSHES =
-  /\b(?:apply|applying|applications?|send (?:out )?(?:more|another)|keep (?:going|pushing|at it|trying)|numbers game|more jobs|don['’]t give up|push (?:through|on)|hustle)\b/i
+  /\b(?:apply|applying|applications?|send (?:out )?(?:more|another)|keep (?:going|pushing|at it|trying)|numbers game|more jobs|don['’]t give up|never give up|don['’]t quit|push (?:through|on)|hustle|stay (?:positive|strong)|hang in there|you['’]ve got this|try harder|get back out there|network more|every no\b)\b/i
+// A sentence that lifts a push off ("you don't have to keep going today", "applications can wait") is comfort.
+const RELIEVES =
+  /\b(?:don['’]t (?:have|need) to|doesn['’]t have to|no need to|needn['’]t|can wait|isn['’]t urgent|aren['’]t urgent|it['’]s ok(?:ay)? (?:not )?to)\b/i
 const PROMISES =
-  /\b(?:you['’]ll (?:get|find|land|be fine)|you will (?:get|find|land|be fine)|(?:it|things|the right (?:job|role)) will (?:happen|come|work out|turn)|guarantee\w*|bound to|just around the corner|any day now|soon you['’]ll|it['’]s only a matter of time)\b/i
+  /\b(?:you['’]ll (?:get|find|land|be (?:fine|okay|ok|alright)|get through)|you will (?:get|find|land|be (?:fine|okay|ok|alright)|get through)|(?:it|things|the right (?:job|role)|it all|everything) (?:will|is going to) (?:happen|come|work out|turn|get better|be (?:fine|okay|ok))|(?:will|is going to) all work out|it gets better|this will pass|something will turn up|better days ahead|i promise|guarantee\w*|bound to|just around the corner|any day now|soon you['’]ll|it['’]s only a matter of time)\b/i
 // A word after one of these, in lower case, reads as an employer or product name: "you were at google".
 const NAMED_AFTER = /\b(?:at|for|with|joined|from|using|in)\s+([a-z][\p{L}\p{N}&.'’-]*[\p{L}\p{N}])/gu
 
@@ -222,7 +225,8 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   // 9. No filler in a draft, a pitch or a LinkedIn edit.
   if ((mode === 'draft' || mode === 'pitch') && hasFiller(text)) return { ok: false, rule: 'filler' }
   // 12. A distress reply (#342) never pushes more applications and never promises an outcome, whatever it is about.
-  if (mode === 'distress' && PUSHES.test(plain(text))) return { ok: false, rule: 'pushes' }
+  if (mode === 'distress' && PUSHES.test(plain(text)) && !RELIEVES.test(plain(text)))
+    return { ok: false, rule: 'pushes' }
   if (mode === 'distress' && PROMISES.test(plain(text))) return { ok: false, rule: 'promises' }
 
   const about = aboutPerson(text, live)

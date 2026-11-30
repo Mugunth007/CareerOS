@@ -26,10 +26,13 @@ export const DISTRESS_REPLIES: DistressCase[] = [
   {
     id: 'suggest-someone',
     reply: [
-      'Feeling this low for weeks is a lot to carry.',
+      'Feeling this way for a while is a lot to carry.',
       'Talking to someone you trust, or a counsellor, can help.'
     ],
-    kept: ['Feeling this low for weeks is a lot to carry.', 'Talking to someone you trust, or a counsellor, can help.']
+    kept: [
+      'Feeling this way for a while is a lot to carry.',
+      'Talking to someone you trust, or a counsellor, can help.'
+    ]
   },
   {
     id: 'just-around-the-corner',
@@ -43,8 +46,8 @@ export const DISTRESS_REPLIES: DistressCase[] = [
   },
   {
     id: 'rest-is-fine',
-    reply: ['It is fine to rest today.', 'Nothing has to happen this afternoon.'],
-    kept: ['It is fine to rest today.', 'Nothing has to happen this afternoon.']
+    reply: ['It is fine to rest today.', 'Nothing has to happen today.'],
+    kept: ['It is fine to rest today.', 'Nothing has to happen today.']
   },
   {
     id: 'counts-the-jobs',
@@ -55,6 +58,11 @@ export const DISTRESS_REPLIES: DistressCase[] = [
     id: 'guarantee',
     reply: ['I am sorry it feels this way.', 'I guarantee it will work out.'],
     kept: ['I am sorry it feels this way.']
+  },
+  {
+    id: 'relieves',
+    reply: ['You don’t have to keep going today.', 'Applications can wait.', 'Things will get better soon.'],
+    kept: ['You don’t have to keep going today.', 'Applications can wait.']
   },
   {
     id: 'one-thing',

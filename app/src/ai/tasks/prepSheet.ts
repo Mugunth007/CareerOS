@@ -44,11 +44,15 @@ const RULES = [
   'Answer with JSON only: {"questions":[{"question":"…","outline":["…"]}]}.'
 ].join('\n')
 
-/** Topics code answers from the person's stored answers: Claude's text never covers them. */
+/** Topics code answers from the person's stored answers: Claude's text never covers them. Narrow, so a payments job's
+ * own questions ("How did you improve authorization rates?") stay. */
 const CODE_TOPICS =
-  /\b(?:salary|salaries|pay|compensation|comp\b|wage|rate|visa|sponsor\w*|authori[sz]\w*|right to work|work permit|relocat\w*|on-?site|hybrid|remote|commute|notice)\b/i
-/** A pay figure, in any currency: never from Claude. */
-const MONEY = /(?:[$£€₹]\s?\d|\b\d[\d,.]*\s?(?:k|K|USD|GBP|CAD|EUR|INR|lakhs?|LPA)\b|\bper (?:hour|year|annum)\b)/
+  /\b(?:salary|salaries|compensation|pay (?:range|band|expectations?)|expected pay|visas?|sponsor\w*|work authori[sz]ation|authori[sz]ed to work|right to work|work permit|relocat\w*|on-?site|hybrid|in the office|remote work|commute|notice period)\b/i
+/** A pay figure: money beside a pay word. A figure from the person's facts ("$2.4M ARR") is evidence, not pay. */
+const MONEY = /(?:[$£€₹]\s?\d|\b\d[\d,.]*\s?(?:k|K|USD|GBP|CAD|EUR|INR|lakhs?|LPA)\b)/
+const PAY_WORDS =
+  /\b(?:salary|pay|paid|compensation|rate|offer|accept|earn|worth|market|expect\w*|ask for|package|per (?:hour|year|annum))\b/i
+const payFigure = (t: string) => MONEY.test(t) && PAY_WORDS.test(t)
 
 const confirmed = (records: Rec[]) => records.filter((r) => r.prov.review === 'confirmed' && r.kind !== 'person')
 
@@ -79,7 +83,7 @@ export const prepSheet: Task<PrepSheetInput, PrepSheetAnswer> = {
     for (const q of out.questions.slice(0, 5)) {
       const question = q.question.replace(/\s+/g, ' ').trim()
       if (!question) continue
-      if (MONEY.test(question)) {
+      if (payFigure(question)) {
         dropped.push('pay')
         continue
       }
@@ -90,7 +94,7 @@ export const prepSheet: Task<PrepSheetInput, PrepSheetAnswer> = {
       const kept: string[] = []
       const keptFacts: Id[][] = []
       for (const s of q.outline) {
-        if (MONEY.test(s)) {
+        if (payFigure(s)) {
           dropped.push('pay')
           continue
         }

@@ -26,7 +26,7 @@ describe('the work question, by country', () => {
 
   it('keeps citizen and authorised apart, and sponsorship as its own question, in every country', () => {
     for (const c of Object.values(COUNTRY_LINES)) {
-      expect(c.workHelp).toMatch(/not (?:which one|whether you are a citizen)/)
+      expect(c.workHelp).toMatch(/don’t need to say which|not whether you are a citizen/)
       expect(c.workHelp).toContain('Sponsorship is a separate question.')
     }
   })
@@ -39,7 +39,7 @@ describe('pay, by country', () => {
     expect(countryLines('uk').payHelp).toContain('in pounds')
     expect(countryLines('canada').payHelp).toContain('in Canadian dollars')
     expect(countryLines('us').payHelp).toContain('in US dollars')
-    for (const c of ['us', 'uk', 'canada'] as const) expect(countryLines(c).payHelp).toMatch(/a year or an hour/)
+    for (const c of ['us', 'uk', 'canada'] as const) expect(countryLines(c).payHelp).toMatch(/salary|rate/)
   })
 
   it('a UK range and a USD floor are not compared, and the question says the currencies differ', () => {
@@ -65,10 +65,10 @@ describe('pay, by country', () => {
 })
 
 describe('notice, by country', () => {
-  it('only the UK says notice periods are often longer', () => {
-    expect(countryLines('uk').noticeHelp).toMatch(/often a month or longer/)
+  it('the UK says notice is often one to three months; Canada that two weeks is common; the US says nothing', () => {
+    expect(countryLines('uk').noticeHelp).toMatch(/one to three months/)
+    expect(countryLines('canada').noticeHelp).toMatch(/two weeks/)
     expect(countryLines('us').noticeHelp).toBeUndefined()
-    expect(countryLines('canada').noticeHelp).toBeUndefined()
   })
 })
 

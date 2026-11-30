@@ -71,10 +71,10 @@ const flagged = (text: string) => wellbeingOf(text) !== null
  */
 export const DISTRESS_RULES = [
   'The person said something that sounds hard. Code has already acknowledged it. Add two or three short, warm sentences.',
-  'Acknowledge how they feel first. Then offer one smaller step for today, or none at all.',
+  'Don’t repeat the acknowledgement or the long-search line: go straight to one smaller step for today, or none at all.',
   'Never push more applications or more effort. Never promise how things will turn out.',
   'If it sounds like it has gone on a while, suggest talking to someone they trust or a professional.',
-  'Say nothing about their facts, jobs or numbers.'
+  'Say nothing about their facts, jobs or numbers. Don’t label how they feel, compare them with others, or tell them what they should do.'
 ]
 /** Quieter mode and Take a break, as rules for the coach (#343). The honesty, wellbeing and fairness rules stay. */
 export const QUIET_RULES = [

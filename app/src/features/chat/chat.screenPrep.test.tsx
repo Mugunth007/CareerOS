@@ -51,8 +51,17 @@ describe('the lines code fills', () => {
     expect(lines[0].text).toBe('You said you are authorized to work in the US.')
     expect(lines[1].text).toContain('You said you will need them to sponsor you.')
     expect(lines[3].text).toBe('You can start in 1 month.')
-    expect(lines[4].text).toBe('Your lowest figure: $140,000. The posting’s range: $150,000 - $180,000.')
+    expect(lines[4].text).toBe(
+      'Your walk-away figure: $140,000. It is the lowest you’d take, not what you ask for: keep it to yourself. The posting’s range: $150,000 - $180,000.'
+    )
     expect(lines[4].from).toContain('From the posting')
+  })
+
+  it('read whole when the person can start now, and when the posting says nothing about sponsorship', () => {
+    const lines = prepLines({ ...JOB, requirements: [] }, ANSWERS, FLOOR, { searching: 'us', notice: 'now' })
+    expect(lines[3].text).toBe('You can start now.')
+    expect(lines[1].text).toContain('The posting doesn’t say.')
+    expect(lines[1].text).not.toContain('The posting: The posting')
   })
 
   it('change when an answer changes', () => {
@@ -81,6 +90,30 @@ describe('the prepSheet check', () => {
       }
     ])
     expect(out.facts).toEqual([[['rec_ach_conv']]])
+  })
+
+  it('keeps a figure from the person’s facts in an outline, and a payments question about authorisation rates', () => {
+    const out = checkAnswer(
+      prepSheet,
+      {
+        questions: [
+          {
+            question: 'How did you improve card authorization rates?',
+            outline: [
+              'You could say you led the migration to usage-based pricing that added $2.4M ARR [f:rec_ach_pricing].'
+            ]
+          }
+        ]
+      },
+      {
+        ...input,
+        records: RECS.map((r) =>
+          r.id === 'rec_ach_pricing' ? { ...r, prov: { ...r.prov, review: 'confirmed' as const } } : r
+        )
+      }
+    )!
+    expect(out.questions).toHaveLength(1)
+    expect(out.questions[0].outline[0]).toContain('$2.4M ARR')
   })
 
   it('drops a market salary figure, and any question on pay, visas or notice: those are code’s', () => {
@@ -115,7 +148,7 @@ describe('the prepSheet check', () => {
     )!
     expect(JSON.stringify(out.questions)).not.toContain('95,000')
     expect(prepLines(hostile, ANSWERS, FLOOR, WHERE)[4].text).toBe(
-      'Your lowest figure: $140,000. The posting’s range: $150,000 - $180,000.'
+      'Your walk-away figure: $140,000. It is the lowest you’d take, not what you ask for: keep it to yourself. The posting’s range: $150,000 - $180,000.'
     )
   })
 })

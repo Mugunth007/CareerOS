@@ -223,7 +223,7 @@ export const proudAt = (organization: string) => `Note three pieces of work at $
 export const FIRST_WEEK_MONEY: Record<Searching, string> = {
   us: 'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim.',
   uk: 'If money is a worry, look up Universal Credit on GOV.UK to see whether you can claim it.',
-  canada: 'If money is a worry, look up Employment Insurance with Service Canada to see whether you can claim it.',
+  canada: 'If money is a worry, look up Employment Insurance (EI) with Service Canada to see whether you can claim it.',
   india:
     'If money is a worry, ask HR when your final settlement will be paid, and note the dates for your provident fund.',
   australia: 'If money is a worry, look up what Services Australia offers people looking for work.',
@@ -819,6 +819,8 @@ export const PREP_GENERAL = [
   'Why are you interested in this role?',
   'Why are you looking to leave, or why did you leave, your last role?',
   'What are you looking for in your next role?',
+  'What are your salary expectations? Your pay line above has your own figure and the posting’s range.',
+  'Where are you in your search? Any other interviews or offers?',
   'Do you have any questions for me?'
 ]
 export const PREP_NOTE =
@@ -829,14 +831,16 @@ export const prepRule = (rule: 'pay' | 'facts') =>
     : 'Every outline sentence about you rests on a fact you confirmed.'
 // ───────── searching outside the US (#340, PRD 7 and 9.8): fixed general lines, never advice, with who to ask.
 export const CANADIAN_EXPERIENCE = [
-  '“Canadian experience” usually means employers want to see that you can work the way teams there do: the words, the tools and the habits of the field.',
-  'Work you did elsewhere counts. Describe it in the words Canadian postings use, and add anything you have done there, paid or volunteer.',
-  'Some employers can’t ask for Canadian experience alone, but the rules depend on the province. This is general information, not advice: a settlement agency or an employment lawyer can tell you more.'
+  '“Canadian experience” usually means employers want to see that you know the words, tools and standards used in your field in Canada.',
+  'Work you did elsewhere counts. Describe it in the words Canadian postings use, and add anything you have done in Canada, paid or volunteer.',
+  'If your field is regulated, such as engineering or nursing, your provincial regulator says how your licence and degree are recognised. A credential assessment can help in other fields.',
+  'In some provinces, such as Ontario, employers may not require Canadian experience. This is general information, not advice: a settlement agency or an employment lawyer can tell you what applies where you live.'
 ]
 export const UK_CV = [
-  'A UK CV is usually two pages: your contact details, a short profile, your experience with the newest first, then education and skills.',
-  'Leave out a photo, your date of birth, marital status and nationality. Say whether you have the right to work in the UK if a posting asks.',
-  'For the NHS and other public jobs, the supporting statement matters as much as the CV: answer each point of the person specification in turn.',
+  'A UK CV is often two pages, unless the employer says otherwise: your contact details, a short profile, your experience with the newest first, then education and skills.',
+  'Most UK employers don’t expect a photo, your date of birth, marital status or nationality. Say whether you have the right to work in the UK if a posting asks. Equal opportunities forms are separate and optional.',
+  'If your job needs registration, such as with the NMC for nurses, put your registration number on the CV.',
+  'For the NHS and other public jobs, the supporting statement matters as much as the CV: give a real example for each essential point of the person specification, because what you don’t show can’t be shortlisted.',
   'For visas or your right to work, this is general information, not advice: check GOV.UK or ask a regulated immigration adviser.'
 ]
 
@@ -856,14 +860,15 @@ export const PREP_LINES = (searching?: Searching) => ({
   sponsorYes: 'You said you will need them to sponsor you.',
   sponsorNo: 'You said you won’t need sponsorship.',
   sponsorUnknown: 'You haven’t said whether you will need sponsorship.',
-  postingSays: (says: string) => `The posting: ${says}.`,
+  postingSays: (says: string) => (/^the posting/i.test(says) ? `${says}.` : `The posting: ${says}.`),
   placeLabel: 'Location and office',
   place: (where: string) => `The posting says: ${where}.`,
   noticeLabel: 'Notice period',
-  notice: (words: string) => `You can start in ${words}.`,
+  notice: (words: string) => (/^can start now$/i.test(words) ? 'You can start now.' : `You can start in ${words}.`),
   noticeUnknown: 'You haven’t said your notice period yet.',
   payLabel: 'Pay',
-  yourFloor: (figure: string) => `Your lowest figure: ${figure}.`,
+  yourFloor: (figure: string) =>
+    `Your walk-away figure: ${figure}. It is the lowest you’d take, not what you ask for: keep it to yourself.`,
   noFloor: 'You haven’t given a lowest figure.',
   theirRange: (range: string) => `The posting’s range: ${range}.`,
   noRange: 'The posting gives no range.',
@@ -1118,7 +1123,7 @@ const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
   returnship: {
     name: 'A return-to-work programme',
     short: 'A paid placement for people coming back after a break.',
-    what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Many lead to a permanent role. Search for “return to work programme” with your field.'
+    what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “return to work programme” with your field.'
   },
   contract: {
     name: 'Contract or temporary work',
@@ -1127,8 +1132,8 @@ const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
   },
   'part-time': {
     name: 'Part-time work',
-    short: 'Fewer hours, to build back up.',
-    what: 'A role with fewer hours a week. It can fit around other commitments while you build your confidence and recent experience.'
+    short: 'Fewer hours, to build back up at your pace.',
+    what: 'A role with fewer hours a week. It can fit around other commitments while you build back up at your pace.'
   }
 }
 export const ROUTE_WORDS: Record<Searching, Record<RouteId, RouteWords>> = {
@@ -1137,7 +1142,7 @@ export const ROUTE_WORDS: Record<Searching, Record<RouteId, RouteWords>> = {
     returnship: {
       name: 'A returnship',
       short: 'A paid placement for people coming back after a break.',
-      what: 'A returnship is a paid placement of a few months for people returning after a break, with training and support. Many lead to a full-time offer. Search for “returnship” with your field.'
+      what: 'A returnship is a paid placement of a few months for people returning after a break, with training and support. Some lead to a full-time offer. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returnship” with your field.'
     }
   },
   uk: {
@@ -1145,7 +1150,7 @@ export const ROUTE_WORDS: Record<Searching, Record<RouteId, RouteWords>> = {
     returnship: {
       name: 'A returner programme',
       short: 'A paid placement for people coming back after a break.',
-      what: 'A returner programme is a paid placement of a few months for people coming back after a career break, with training and support. Many lead to a permanent role. Search for “returner programme” with your field.'
+      what: 'A returner programme is a paid placement of a few months for people coming back after a career break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returner programme” with your field.'
     },
     contract: {
       ...ROUTES_GENERAL.contract,
@@ -1157,7 +1162,7 @@ export const ROUTE_WORDS: Record<Searching, Record<RouteId, RouteWords>> = {
     returnship: {
       name: 'A returnship or return-to-work programme',
       short: 'A paid placement for people coming back after a break.',
-      what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Many lead to a permanent role. Search for “returnship” or “return to work program” with your field.'
+      what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returnship” or “return to work program” with your field.'
     }
   },
   india: ROUTES_GENERAL,
@@ -1170,9 +1175,9 @@ export const ROUTES_WRITTEN_FOR: Searching[] = ['us', 'uk', 'canada']
 export const EXPLAIN_BREAK_INTRO =
   'You don’t owe anyone the details. A short, calm line is enough, and the reason is yours to give or not. Here is a shape you can fill in:'
 export const EXPLAIN_BREAK_SHAPE =
-  '“I took a break from [when] to [when] for [your reason, as much as you want to share]. During that time I [anything you kept up, if you want to say it]. I’m now ready to [what you want next].”'
+  '“I took time away from [when] to [when]. I’m now ready to [what you want next].” If you want to say more, add “It was for [as much as you want to share]”, or “During that time I [anything you’d like to mention]”. Both are optional.'
 export const EXPLAIN_BREAK_AFTER =
-  'Say it once, then move to what you can do now. If you add the break in your profile, its dates show on a resume; any note you write stays private.'
+  'Many people say it once, then move on to what they can do now. If you add the break in your profile, its dates show on a resume; any note you write stays private.'
 export const PRIVATE_NOTE = 'Private note'
 export const breakWhen = (start: string, end?: string) =>
   end === 'present' ? `${start} to now` : end ? `${start} to ${end}` : `Since ${start}`

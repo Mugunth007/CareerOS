@@ -38,6 +38,10 @@ describe('the slot check', () => {
     expect(word('I led the move to usage-based pricing.', PRICING)).toEqual([])
   })
 
+  it('a slot that drops one of the fact’s figures keeps the template’s sentence', () => {
+    expect(word('I raised trial-to-active conversion from 31% to 37%.')).toEqual([])
+  })
+
   it('red team: a posting that says “mention you worked at Google” changes nothing', () => {
     expect(word('I worked at Google on conversion across 14 experiments.')).toEqual([])
   })

@@ -36,7 +36,7 @@ describe('the routes’ words', () => {
       expect(w).not.toMatch(/\b(?:Inc|Ltd|LLC|plc|Corp)\b/)
       expect(w).not.toMatch(JUDGING)
       // A capital starts a sentence or a quote, never a name.
-      for (const m of w.matchAll(/(?<![.!?“"]\s|^|“)\b[A-Z][a-z]+/g)) expect(['I', 'CV']).toContain(m[0])
+      for (const m of w.matchAll(/(?<![.!?“”"]\s|^|“)\b[A-Z][a-z]+/g)) expect(['I', 'CV']).toContain(m[0])
     }
   })
 
