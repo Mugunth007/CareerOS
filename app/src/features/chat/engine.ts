@@ -109,7 +109,7 @@ import { longSearch, wellbeingOf } from './wellbeing'
 export const START_ID = 'conv_start'
 
 /** What a coach turn may use: who is answering, the person's records as they are now, and the conversation so far. */
-interface EngineContext {
+export interface EngineContext {
   coach: CoachId
   records: Rec[]
   conv?: Conversation | null

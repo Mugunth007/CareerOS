@@ -131,6 +131,7 @@ import {
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { coachFrom } from './coaches'
+import { notUnderstood, routed } from './router'
 import { gapsAcross } from './skill'
 import { READ_JOBS, jobsOf, readJobsWorkflow, readOneJob as readOne, type JobInput } from './readJobs'
 
@@ -324,6 +325,8 @@ export interface ChatOptions {
   referralOnOpen?: boolean
   /** Today, for counting years from dates. */
   today?: () => Date
+  /** The chat flag (#272): with it on, words the engine can't understand go to the quick-tier router (#333). */
+  chat?: boolean
 }
 
 const now = () => new Date().toISOString()
@@ -1023,7 +1026,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         }
         const msg = fromPerson(blocks)
         if (!(await append(msg))) return false
-        await play(engine.answer(msg, engineCtx()))
+        const turn = engine.answer(msg, engineCtx())
+        await play((opts.chat ?? __CHAT__) && notUnderstood(turn) ? await routed(rt, msg, turn, engineCtx()) : turn)
         return true
       },
       async ask(id) {

@@ -13,6 +13,7 @@ import { readResume } from './readResume'
 import { writeLinkedInEdits } from './writeLinkedInEdits'
 import { writeResume } from './writeResume'
 import { secondOpinion } from './secondOpinion'
+import { route } from './route'
 
 // The guard on task versions: a task's prompt (for one fixed input) and its schema are hashed together, and the hash is
 // kept in versions.json beside the version. A change to either without raising `version` fails here.
@@ -34,6 +35,7 @@ const cases: [Task<never, unknown>, unknown][] = [
       ]
     }
   ],
+  [route, { words: 'can you read this job for me', offered: [{ id: 'look-at-job', words: 'Look at a job' }] }],
   [assessFit, { target: TARGET, records: RESUME_RECORDS, direction: null, answers: [] }],
   [writeResume, { target: TARGET, fit: FIT, records: RESUME_RECORDS }],
   [

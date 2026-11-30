@@ -43,6 +43,8 @@ export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
 export const NOT_YET = "I can't answer open questions yet. Try one of these instead."
+/** Before the button for a step the router found that reads or asks Claude (#333): the person presses it to start. */
+export const ROUTE_OFFER = 'Here is the step for that.'
 export const ADD_RESUME_HOW =
   "Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself."
 /** After a link couldn't be read: the way round it, which the reply below it does. */
@@ -114,7 +116,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
 
 // ───────── The narrower-question fallback (PRD v2.1 sections 6.4 and 9.2 item 8, #330)
 /** Replaces a Claude-written message that was cut off, or whose sentences mostly failed the check. */
-export const FALLBACK = 'I couldn’t answer that fully from your records'
+export const FALLBACK = 'I couldn’t answer that fully from your facts'
 /** The narrower questions offered under it, by conversation type: each an existing reply the guided engine answers. */
 export const NARROWER: Record<'topic' | 'job', ReplyId[]> = {
   topic: ['look-at-job', 'skill-map', 'shortlist'],

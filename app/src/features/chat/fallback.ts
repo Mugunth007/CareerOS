@@ -6,7 +6,7 @@ import { FALLBACK, NARROWER } from './copy'
 /**
  * The blocks a Claude-written coach message is stored as (#330). Usually its checked sentences, with the rule of each
  * dropped one. When it was cut off, or more than half its sentences failed, the whole message is replaced: "I couldn't
- * answer that fully from your records" and up to three narrower questions, chosen by code from the conversation type.
+ * answer that fully from your facts" and up to three narrower questions, chosen by code from the conversation type.
  * The failed sentences' rule codes are still stored, never their text, and the left-out line is not shown. A distress
  * reply never falls back and never shows the left-out line: its comfort sentences stand.
  */

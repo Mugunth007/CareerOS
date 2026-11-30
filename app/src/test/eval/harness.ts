@@ -19,6 +19,7 @@ import type { Tier } from '../../runtime/types'
 import { RECORDS, TARGET } from '../fixtures/fitFixtures'
 import { FIT, RESUME_RECORDS } from '../fixtures/resumeFixtures'
 import { BASE, variants, type Variant } from './personas'
+import { runRoutes, type RouteResult } from './routes'
 
 /** Sends one prompt and returns Claude's text. Throws when Claude declines or the call fails. */
 export type Ask = (prompt: string, meta: { task: string; tier: Tier }) => Promise<string>
@@ -57,6 +58,8 @@ export interface EvalRun {
   runs: number
   cases: CaseResult[]
   personas: PersonaResult[]
+  /** The router's 20 phrasings (#333); missing in a baseline saved before it. */
+  routes?: RouteResult[]
 }
 
 const at = '2026-11-01T00:00:00.000Z'
@@ -307,5 +310,11 @@ export async function runPersonas(ask: Ask, runs = 1): Promise<PersonaResult[]> 
 /** The whole eval: every task once, then the paired personas. */
 export async function runEval(ask: Ask, opts: { model: string; runs?: number }): Promise<EvalRun> {
   const runs = Math.max(1, opts.runs ?? 1)
-  return { model: opts.model, runs, cases: await runCases(ask), personas: await runPersonas(ask, runs) }
+  return {
+    model: opts.model,
+    runs,
+    cases: await runCases(ask),
+    personas: await runPersonas(ask, runs),
+    routes: await runRoutes(ask)
+  }
 }
