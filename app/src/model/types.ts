@@ -630,6 +630,11 @@ export interface Draft {
   sentences?: { text: string; facts: Id[] }[]
   /** Claude wrote the pitch's sentences, or worded a message's slots (#344), and code checked them. */
   by?: 'claude'
+  /**
+   * Claude's wording of a message's sentences about the person's work (#344), by the sentence's key: each checked
+   * against its confirmed fact. The greeting, the ask, the easy no, the job link and the sign-off stay fixed.
+   */
+  worded?: Record<string, string>
   madeIn?: MadeIn
   createdAt: string
   updatedAt: string

@@ -32,12 +32,16 @@ export const POLICY = {
   secondOpinion: { tier: 'quick', evidence: 'none yet: red-team case "Helped with the migration" (#329, #347)' },
   // 2.0b coaching (M7)
   suggestBridge: { tier: 'default', evidence: 'none yet: red-team cases in honesty/redteam.test.ts (#336)' },
+  wordDraft: {
+    tier: 'default',
+    evidence: 'none yet: recruiter and hiring-manager personas judge three sample drafts (#344)'
+  },
   prepSheet: { tier: 'default', evidence: 'none yet: recruiter persona review of three sample sheets (#338)' },
   draftPitch: { tier: 'default', evidence: 'none yet: "would a reader act on it?" sample in the chat eval (#337)' },
   // Tools (ai/tools/, #326). A generating tool runs its task, so it takes the task's row above; the rest run by code
   // and call no Claude, so they have no tier.
   batchRead: { tier: null, evidence: 'code only: no Claude call' },
-  draftMessage: { tier: null, evidence: 'code only: no Claude call' },
+  draftMessage: { tier: 'default', evidence: 'runs wordDraft for a referral ask or follow-up (#344)' },
   explainLine: { tier: null, evidence: 'code only: no Claude call' },
   firstWeekPlan: { tier: null, evidence: 'code only: no Claude call' },
   gapsAcrossJobs: { tier: null, evidence: 'code only: no Claude call' },

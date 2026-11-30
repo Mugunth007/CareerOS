@@ -144,6 +144,7 @@ import { BREAK_RULES, DISTRESS_RULES, LONG_SEARCH_RULE, QUIET_RULES, cardBlocks,
 import { onBreak } from '../../domain/pace'
 import { longSearch, wellbeingOf } from './wellbeing'
 import { TOOLS, type CardRef } from '../../ai/tools'
+import { wordingFor } from '../../ai/tools/draftMessage'
 import type { Claim } from '../../honesty/claims'
 import { gapsAcross } from './skill'
 import { READ_JOBS, jobsOf, readJobsWorkflow, readOneJob as readOne, type JobInput } from './readJobs'
@@ -727,7 +728,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       // With chat on, Claude writes what the guided engine would make from a template: the pitch, screen prep.
       const writes = get().mode === 'chat' ? claudeWrites(turn) : null
       if (writes) return writeWithClaude(writes, turn)
-      return playGuided(turn)
+      return playGuided(get().mode === 'chat' ? await withWording(turn) : turn)
     }
 
     async function playGuided(turn: Turn): Promise<void> {
@@ -794,6 +795,54 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       return null
     }
 
+    /** What a tool reads: the person's data as it is now, the runtime and Stop. */
+    const toolCtx = async (signal: AbortSignal) => ({
+      ...(await toolData()),
+      records: get().records,
+      targets: [...get().targets.values()],
+      fits: get().fits,
+      answers: get().answers,
+      direction: get().direction,
+      contacts: get().contacts,
+      plans: [...get().plans.values()],
+      today: today(),
+      where: get().where,
+      rt,
+      signal
+    })
+
+    /**
+     * With chat on, a referral ask or follow-up the guided engine drafts gets Claude's wording of its sentences about the
+     * person's work (#344), each checked; a slot that fails keeps the template's sentence.
+     */
+    async function withWording(turn: Turn): Promise<Turn> {
+      if (turn.kind !== 'say') return turn
+      const wordable = (b: OutBlock) =>
+        b.kind === 'new-draft' && (b.draft.kind === 'referral' || b.draft.kind === 'follow-up')
+      if (!turn.blocks.some(wordable)) return turn
+      const ctl = new AbortController()
+      claudeRun = ctl
+      set({ step: WRITING, stoppable: true })
+      try {
+        const ctx = await toolCtx(ctl.signal)
+        const blocks: OutBlock[] = []
+        for (const b of turn.blocks) {
+          if (b.kind !== 'new-draft' || !wordable(b)) {
+            blocks.push(b)
+            continue
+          }
+          const worded = await wordingFor(ctx, b.draft)
+          blocks.push(Object.keys(worded).length ? { ...b, draft: { ...b.draft, worded, by: 'claude' as const } } : b)
+        }
+        return { ...turn, blocks }
+      } catch {
+        return turn
+      } finally {
+        claudeRun = null
+        set({ step: null, stoppable: false })
+      }
+    }
+
     /**
      * A card Claude writes through its tool, checked by the tool: the pitch or screen prep. If Claude can't write it,
      * the tool falls back to code (the pitch's template), or the card shows only what code fills (screen prep); if the
@@ -807,20 +856,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       const jobId = conv?.topic.kind === 'job' ? conv.topic.targetId : undefined
       let card: CardRef | null = null
       try {
-        const ctx = {
-          ...(await toolData()),
-          records: get().records,
-          targets: [...get().targets.values()],
-          fits: get().fits,
-          answers: get().answers,
-          direction: get().direction,
-          contacts: get().contacts,
-          plans: [...get().plans.values()],
-          today: today(),
-          where: get().where,
-          rt,
-          signal: ctl.signal
-        }
+        const ctx = await toolCtx(ctl.signal)
         card = (await (name === 'draftPitch'
           ? TOOLS.draftPitch.run(ctx, jobId ? { targetId: jobId } : {})
           : TOOLS.prepSheet.run(ctx, { targetId: jobId ?? '' }))) as CardRef

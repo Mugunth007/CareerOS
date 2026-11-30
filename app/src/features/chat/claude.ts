@@ -203,7 +203,9 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
           targetId,
           ...(contactId ? { contactId } : {}),
           facts,
-          leftOut: []
+          leftOut: [],
+          ...(c.worded && typeof c.worded === 'object' ? { worded: c.worded as Record<string, string> } : {}),
+          ...(c.by === 'claude' ? { by: 'claude' as const } : {})
         }
       }
     }

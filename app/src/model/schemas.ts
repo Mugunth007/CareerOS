@@ -428,7 +428,8 @@ const draftFields = {
     .array(z.object({ text: z.string().min(1), facts: z.array(str) }))
     .max(20)
     .optional(),
-  by: z.literal('claude').optional()
+  by: z.literal('claude').optional(),
+  worded: z.record(z.string(), z.string().min(1).max(400)).optional()
 }
 /**
  * Plan and draft cards from before migration steps `2-plans` and `2-drafts`, which held the plan or draft itself. A

@@ -286,7 +286,13 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
         onInfo={() => a.onCoach(msg)}
         infoLabel={aboutCoach(coach.name)}
         // A wellbeing reply is fixed support, not something written from facts: it has no source line (#437).
-        source={inner.some(isSupport) ? undefined : inner.some(readByClaude) ? BY_CLAUDE : BY_CAREEROS}
+        source={
+          inner.some(isSupport)
+            ? undefined
+            : inner.some((b) => readByClaude(b) || wordedByClaude(b, a))
+              ? BY_CLAUDE
+              : BY_CAREEROS
+        }
       >
         {inner.map((b, i) => (
           <Fragment key={i}>
@@ -324,6 +330,12 @@ function questionOf(msg: Message): string | undefined {
 const readByClaude = (b: Block) =>
   (b.kind === 'sentences' && b.by === 'claude') ||
   (b.kind === 'card' && ['facts', 'source', 'job', 'fit', 'batch'].includes(b.card.type))
+
+/** A draft or pitch whose sentences Claude wrote or worded, and code checked (#337, #344). */
+const wordedByClaude = (b: Block, a: MessageActions) =>
+  b.kind === 'card' &&
+  (b.card.type === 'draft' || b.card.type === 'pitch') &&
+  a.drafts?.get(b.card.draftId)?.by === 'claude'
 
 /** True for the blocks of a wellbeing reply: the support card, or the button that shows it. */
 const isSupport = (b: Block) =>

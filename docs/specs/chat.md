@@ -340,6 +340,14 @@ Every line that depends on where the person is searching (`prefs.searching`) has
 
 Set in Settings (Pace) or from the conversation's options menu (PRD 9.6). **Quieter mode**: each coach answer shows its first card, and the rest behind "More" ("Show the rest of this answer"); a sentence that counts the person's things ("3 of your 5 jobs") is left out of view; the Wellbeing card always shows. **Take a break**: the composer's starter suggestions are gone while it lasts. With chat on, both reach the coach as rules (`QUIET_RULES`, `BREAK_RULES` in `features/chat/claude.ts`): shorter answers with one step and no counts; nothing more to do. The honesty, wellbeing and fairness rules stay as they are.
 
+## Drafts with Claude's wording (2.0b, #344)
+
+Drafts stay templates (PRD v2.1 sections 5 principle 8, 9.2 item 9, 9.10 and D4, decision C). **The slots Claude may word**: in a referral ask, each achievement sentence in the summary; in a follow-up, the "one new thing" sentence. The greeting, the ask, the easy no, the job link, the role line and the sign-off stay fixed, since the draft rules check them; the who-do-you-know note, the informational-interview request and the school note have no slots.
+
+- With chat on, the `draftMessage` tool (now kind generate) and the guided engine's referral asks and follow-ups run the `wordDraft` task (`ai/tasks/wordDraft.ts`, default tier) with only the confirmed achievements the draft rests on and the job's role and company. A contact is never named to Claude, and their private note is never sent: code puts the name in the finished draft.
+- Each slot must rest on its confirmed fact and pass the pitch's rules (the line rules, the filler list, what the person did themselves, no total years, never the job's title), stay one sentence, and be no longer than the template's sentence, so the draft keeps to its word limit. A slot that fails keeps the template's sentence. The draft stores the checked wording by its sentence key (`worded`) and `by: 'claude'`; the card is still drawn live, so a fact rejected or unconfirmed later still drops or waits.
+- **Who wrote it.** Under a Claude-worded draft: "Claude worded the sentences about your work, and code checked each against your facts. The greeting, the ask, the easy no and the sign-off are CareerOS’s." The message's footer reads "Claude read this, then code checked it".
+
 ## Tools (2.0b, #326)
 
 In 2.0b Claude calls page functions as tools (PRD v2.1 section 10). Each tool is one file in `app/src/ai/tools/` that wraps one capability from `workflows/capabilities.ts` and holds no logic of its own. It has a name, a kind, a description, a Claude-facing input schema (the person's data comes from the turn's context, never from Claude), an output schema, the checks its output has been through, and `run(ctx, input)`.

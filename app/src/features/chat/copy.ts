@@ -799,6 +799,9 @@ export const EDIT_HINT = 'Edit the words, then press Done. The checks run again 
 export const DRAFT_GONE = 'This job is no longer in your list, so its draft is gone.'
 export const CONTACT_GONE_DRAFT = 'The contact this draft was for is no longer saved.'
 export const CONFIRM_THIS_FIRST = 'Confirm this first'
+/** Under a draft Claude worded (#344): which sentences are Claude's and which are CareerOS's. */
+export const DRAFT_WORDED =
+  'Claude worded the sentences about your work, and code checked each against your facts. The greeting, the ask, the easy no and the sign-off are CareerOS’s.'
 // ───────── recruiter-screen prep (#338)
 export const PREP_KIND = 'Screen prep'
 export const prepTitle = (role: string, company: string) => `Recruiter screen: ${role} at ${company}`

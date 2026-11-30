@@ -70,7 +70,7 @@ import {
 } from './copy'
 
 // Draft messages (PRD 9.10, docs/specs/chat.md). Every word is a fixed template from copy.ts, filled by code from the
-// job, the contact and the records the card names. Nothing here is Claude's. A sentence about the person rests on its
+// job, the contact and the records the card names; with chat on, Claude may word the sentences about the person's work (#344). A sentence about the person rests on its
 // records and passes the line rules (checkLine) before it can be shown; one resting on an unconfirmed fact waits for the
 // person ("Confirm this first"), because a draft leaves the app.
 
@@ -99,6 +99,8 @@ export type Para = { kind: 'para'; parts: Part[] } | { kind: 'summary'; parts: F
 /** What a draft card holds that the draft is built from. */
 export interface DraftCard {
   kind: MessageKind
+  /** Claude's checked wording of the sentences about the person's work, by key (#344). */
+  worded?: Record<string, string>
   targetId: Id
   contactId?: Id
   facts: Id[]
@@ -206,7 +208,8 @@ export function buildDraft(
         )
       }
       for (const a of mine)
-        if (a.kind === 'achievement') summary.push(factOf([a.id], sentence(a.text), a.positionId ? [a.positionId] : []))
+        if (a.kind === 'achievement')
+          summary.push(factOf([a.id], card.worded?.[a.id] ?? sentence(a.text), a.positionId ? [a.positionId] : []))
       return [
         para(...greet(o.to?.name)),
         para(
@@ -226,7 +229,7 @@ export function buildDraft(
         a?.kind === 'achievement'
           ? [
               { kind: 'text', text: FOLLOW_MORE },
-              factOf([a.id], afterColon(sentence(a.text)), a.positionId ? [a.positionId] : [])
+              factOf([a.id], card.worded?.[a.id] ?? afterColon(sentence(a.text)), a.positionId ? [a.positionId] : [])
             ]
           : card.newThing
             ? [

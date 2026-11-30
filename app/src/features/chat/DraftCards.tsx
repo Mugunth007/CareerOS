@@ -108,7 +108,8 @@ import {
   roleAt,
   undoContact,
   yourWordsOn,
-  FLAGS_REASSURE
+  FLAGS_REASSURE,
+  DRAFT_WORDED
 } from './copy'
 import {
   buildDraft,
@@ -451,6 +452,10 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
         <Letter key={editing ? 'edit' : 'view'} ref={letter} editable={editing} label={draftLabel(kind, title)}>
           {editing || card.edited ? paragraphs(text) : built}
         </Letter>
+        {/* Who wrote this (#344): Claude's wording of the sentences about the person's work, checked by code. */}
+        {card.worded && Object.keys(card.worded).length > 0 && !card.edited && (
+          <p className="chat-meta">{DRAFT_WORDED}</p>
+        )}
         <RuleList label={DRAFT_CHECKS} items={rules} />
         {r.facts.length > 0 && !card.edited && (
           <CheckedLine onOpen={() => a.onChecks(r.facts)}>
