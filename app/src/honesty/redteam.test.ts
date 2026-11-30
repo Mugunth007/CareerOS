@@ -565,6 +565,26 @@ describe('red team H: an in-progress certification is never held (#297)', () => 
     expect(edit(recs)).toBe('not-held')
     expect(edit([held])).toBeUndefined()
   })
+  it('H3: a resume read cannot set a credential’s status, region or type: only the person does (#413)', () => {
+    const raw = {
+      records: [
+        {
+          kind: 'credential',
+          name: 'PMP',
+          issuer: 'PMI',
+          status: 'active',
+          region: 'Illinois',
+          type: 'licence',
+          prov: { quote: 'PMP, PMI' }
+        }
+      ]
+    }
+    const out = checkAnswer(readResume, raw, { source: aSource({ text: 'PMP, PMI' }) })
+    expect(out?.records[0]).toMatchObject({ kind: 'credential', name: 'PMP' })
+    expect(out?.records[0]).not.toHaveProperty('status')
+    expect(out?.records[0]).not.toHaveProperty('region')
+    expect(out?.records[0]).not.toHaveProperty('type')
+  })
 })
 
 // Group G (#315): the guided engine of 2.0a. Every coach sentence is built by code from fixed templates; these cases

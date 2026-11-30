@@ -87,7 +87,7 @@ describe('addSourceAndRead', () => {
     const recs = await repo.records.all()
     expect(recs.length).toBeGreaterThan(0)
     for (const r of recs) {
-      expect(r.prov.gen).toMatchObject({ task: 'readResume', version: 1, tier: 'default' })
+      expect(r.prov.gen).toMatchObject({ task: 'readResume', version: 2, tier: 'default' })
       expect(r.prov.gen?.at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
     }
   })

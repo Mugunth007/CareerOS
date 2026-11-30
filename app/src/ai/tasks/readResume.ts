@@ -36,8 +36,8 @@ function draftWords(d: DraftRec): string {
 const draftOptions = RecSchema.options.map((option) => {
   const o = option as unknown as z.ZodObject<z.ZodRawShape>
   const quoted = o.omit({ id: true, updatedAt: true }).extend({ prov: z.object({ quote: z.string() }) })
-  // A credential's type is the person's to set (PRD 6.5), so a read never gives one.
-  if (option.shape.kind.value === 'credential') return quoted.omit({ type: true })
+  // A credential's type, status and region are the person's to set (PRD 6.5), so a read never gives them (#413).
+  if (option.shape.kind.value === 'credential') return quoted.omit({ type: true, status: true, region: true })
   return option.shape.kind.value === 'achievement'
     ? quoted.omit({ positionId: true }).extend({ positionRef: z.number().int().min(0).optional() })
     : quoted
@@ -70,7 +70,7 @@ export type ReadAnswer = { records: DraftRec[]; datesLeftOut?: number[] }
 /** @internal test seam */
 export const readResume: Task<{ source: Source }, ReadAnswer> = {
   name: 'readResume',
-  version: 1,
+  version: 2,
   tier: 'default',
   prompt: ({ source }) => `${RULES}\n\n${asData('resume', source.text)}`,
   schema: AnswerSchema as unknown as z.ZodType<ReadAnswer>,
