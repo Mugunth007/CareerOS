@@ -22,7 +22,9 @@ export function prepLines(
   target: Target,
   answers: EligibilityAnswer[],
   direction: Direction | null,
-  where: Where
+  where: Where,
+  /** Where the person lives, from their profile: set beside an office the job asks them to come to (#471). */
+  home?: string
 ): PrepLine[] {
   const words = PREP_LINES(where.searching)
   const country = countryOf(where.searching).name
@@ -40,8 +42,17 @@ export function prepLines(
     text: `${sponsor === 'yes' ? words.sponsorYes : sponsor === 'no' ? words.sponsorNo : words.sponsorUnknown} ${words.postingSays(SPONSOR_SAYS[says])}`,
     from: sponsor ? words.fromYourAnswer : words.notAnswered
   })
-  if (target.location?.trim())
-    out.push({ label: words.placeLabel, text: words.place(target.location.trim()), from: words.fromPosting })
+  if (target.location?.trim()) {
+    const place = target.location.trim()
+    const city = (s: string) => s.split(',')[0].trim().toLowerCase()
+    // A hybrid or on-site job in another city: the recruiter will ask, and the answer is the person's to give.
+    const away = !!home?.trim() && !/\bremote\b/i.test(place) && city(home) !== city(place)
+    out.push({
+      label: words.placeLabel,
+      text: away ? `${words.place(place)} ${words.youLive(home!.trim())}` : words.place(place),
+      from: away ? words.fromPostingAndProfile : words.fromPosting
+    })
+  }
   out.push({
     label: words.noticeLabel,
     text: where.notice ? words.notice(NOTICE_WORDS[where.notice]) : words.noticeUnknown,

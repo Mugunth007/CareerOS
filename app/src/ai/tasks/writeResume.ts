@@ -39,7 +39,7 @@ const RULES = [
   'Do not use summary adjectives or stock phrases: results-driven, passionate, dynamic, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter.',
   'Keep it to what fits on two pages: at most 2 summary lines, 6 lines for each position and 12 skills. Each line is at most 300 characters. Vary how the lines begin.',
   'Answer with lines for the sections summary, experience and skills only. Education and credentials are added by the app from the records; do not write them.',
-  '- summary: one or two plain sentences that rest on achievements or positions.',
+  '- summary: one or two plain sentences that rest on achievements or positions. Where the person has a confirmed skill or achievement that a core requirement of the job names (a tool, a method, a kind of work), say it in the summary, in the record\'s own words, resting on that record.',
   '- experience: a line about one position. Give "positionId", the id of that position record. The line rests on that position or on achievements that belong to it (the list below says which do), and on nothing else. Name a tool only when that position or those achievements name it; the skills list does not say where a skill was used.',
   '- In a summary, name an employer only with what was done there: every achievement the line rests on must belong to a position at an employer the line names.',
   '- skills: one skill per line, written exactly as a skill record names it, resting on that record.',

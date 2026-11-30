@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Rec, Target } from '../../model/types'
 import { RECORDS, TARGET } from '../../test/fixtures/fitFixtures'
+import { withYears } from './copy'
 import {
   buildDraft,
   checkEdit,
@@ -102,7 +103,7 @@ describe('the referral ask', () => {
     expect(r.text).toContain('Hi Priya,')
     expect(r.text).toContain('https://boards.acme.example/jobs/4012. Would you be willing to refer me for it?')
     expect(r.text).toContain(
-      'A summary you can forward: “I’m a Senior Product Manager, Monetization at Northwind Labs, with 4 years of experience. Raised trial-to-active conversion by 18%. Led the migration to usage-based pricing.”'
+      'A summary you can forward: “I’m a Senior Product Manager, Monetization at Northwind Labs, with almost 5 years of experience. Raised trial-to-active conversion by 18%. Led the migration to usage-based pricing.”'
     )
     expect(r.text).toContain('I can send my resume, and the posting is linked above.')
     expect(r.text).toContain('If now isn’t a good time, that’s completely fine.')
@@ -133,6 +134,13 @@ describe('the referral ask', () => {
     // An unconfirmed skill is never the fit line.
     const unconfirmed = { ...sql, prov: { ...sql.prov, review: 'unreviewed' } } as Rec
     expect(draft(c, [...ALL_OK, unconfirmed], job).r.text).not.toContain('The role asks for')
+  })
+
+  it('says "almost" within three months of the next year, and never rounds up (#471)', () => {
+    expect(withYears(4, 59)).toBe(', with almost 5 years of experience.')
+    expect(withYears(4, 56)).toBe(', with 4 years of experience.')
+    expect(withYears(1, 12)).toBe(', with 1 year of experience.')
+    expect(withYears(20, 249)).toBe(', with more than 15 years of experience.')
   })
 
   it('caps the years at "more than 15": a 30-year career never prints 30 (#436)', () => {

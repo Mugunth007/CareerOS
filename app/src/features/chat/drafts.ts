@@ -205,13 +205,13 @@ export function buildDraft(
       const summary: FactPart[] = []
       const role = mine.find((r) => r.kind === 'position')
       if (role?.kind === 'position') {
-        const years = countYears(records, o.today).years
+        const { years, months } = countYears(records, o.today)
         summary.push(
           factOf(
             [role.id],
             `${SUMMARY_ROLE}${article(role.title)} at ${role.organization}`,
             [],
-            years > 0 ? withYears(years) : '.'
+            years > 0 ? withYears(years, months) : '.'
           )
         )
       }

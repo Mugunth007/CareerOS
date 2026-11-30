@@ -96,7 +96,7 @@ export function countYears(
   records: Rec[],
   today: Date,
   only?: Id[]
-): { years: number; recordIds: Id[]; undated: number } {
+): { years: number; months: number; recordIds: Id[]; undated: number } {
   const spans: [number, number, Id][] = []
   let undated = 0
   for (const r of records) {
@@ -118,7 +118,7 @@ export function countYears(
     if (b > from) months += b - from
     reach = Math.max(reach, b)
   }
-  return { years: Math.floor(months / 12), recordIds: spans.map((s) => s[2]), undated }
+  return { years: Math.floor(months / 12), months, recordIds: spans.map((s) => s[2]), undated }
 }
 
 interface Money {

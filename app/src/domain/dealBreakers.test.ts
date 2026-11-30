@@ -217,7 +217,7 @@ describe('reading figures', () => {
       [role('p1', '2020-01', '2021-12'), role('p2', '2010-01', '2019-12', 'rejected'), role('p3')],
       TODAY
     )
-    expect(c).toEqual({ years: 2, recordIds: ['p1'], undated: 1 })
+    expect(c).toMatchObject({ years: 2, recordIds: ['p1'], undated: 1 })
   })
 
   it('reads the floor only from what the person won’t accept, and not when they skipped', () => {
@@ -231,7 +231,7 @@ describe('#295: years from the roles picked, and a batch’s questions asked onc
   it('countYears counts only the roles picked', () => {
     const roles = [role('p1', '2015-01', '2018-12'), role('p2', '2019-01', '2020-12'), role('p3', '2021-01', '2023-12')]
     expect(countYears(roles, TODAY).years).toBe(9)
-    expect(countYears(roles, TODAY, ['p1', 'p3'])).toEqual({ years: 7, recordIds: ['p1', 'p3'], undated: 0 })
+    expect(countYears(roles, TODAY, ['p1', 'p3'])).toMatchObject({ years: 7, recordIds: ['p1', 'p3'], undated: 0 })
     expect(countYears(roles, TODAY, []).years).toBe(0)
   })
   it('merges unknown deal-breakers across jobs by answer key: work and sponsorship once, sponsorship first', () => {

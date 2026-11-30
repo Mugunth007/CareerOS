@@ -879,6 +879,9 @@ export const PREP_LINES = (searching?: Searching) => ({
   postingSays: (says: string) => (/^the posting/i.test(says) ? `${says}.` : `The posting: ${says}.`),
   placeLabel: 'Location and office',
   place: (where: string) => `The posting says: ${where}.`,
+  youLive: (home: string) =>
+    `Your profile says you live in ${home}: be ready to say whether you would move or commute. That answer is yours to give.`,
+  fromPostingAndProfile: 'From the posting and your profile',
   noticeLabel: 'Notice period',
   notice: (words: string) => (/^can start now$/i.test(words) ? 'You can start now.' : `You can start in ${words}.`),
   noticeUnknown: 'You haven’t said your notice period yet.',
@@ -915,7 +918,7 @@ const PITCH_EDIT_WORDS: Record<string, string> = {
 }
 /** The words the guided engine and Claude say before a pitch. */
 export const PITCH_INTRO =
-  'Here is a short answer to “Tell me about yourself”, from the facts you confirmed. Say it out loud once or twice, then make it yours.'
+  'Here is a short answer to “Tell me about yourself”, from the facts you confirmed. Add one line of your own on why this job, then say it out loud once or twice and make it yours.'
 export const PITCH_TEMPLATE_NOTE = 'CareerOS wrote this from your confirmed facts.'
 export const PITCH_NONE =
   'A pitch rests on facts you confirmed, and none is confirmed yet. Confirm a few in Profile, then ask me again.'
@@ -929,7 +932,8 @@ export const ASK_APPLIED = 'When did you apply?'
 export const APPLIED_LABEL = 'The day you applied'
 export const USE_THIS_DAY = 'Use this day'
 export const ASK_NEW_THING = 'One new, true thing to add'
-export const NEW_THING_HINT = 'Your own words: something since you applied, or something the application didn’t show.'
+export const NEW_THING_HINT =
+  'Your own words: something since you applied that bears on what the job asks, such as a result, or your answer to one of its must-haves.'
 export const NEW_THING_LABEL = 'The new thing, in your words'
 export const ADD_IT = 'Add it'
 
@@ -954,8 +958,19 @@ export const SUMMARY_ROLE = 'I’m '
 export const fitLine = (skill: string) => `The role asks for ${skill}, which I have.`
 /** Years of experience, counted by code, are capped at "more than 15", which is true and keeps an age signal out (#436). */
 export const YEARS_CAP = 15
-export const withYears = (n: number) =>
-  `, with ${n > YEARS_CAP ? `more than ${YEARS_CAP} years` : n === 1 ? '1 year' : `${n} years`} of experience.`
+export const withYears = (n: number, months = n * 12) => {
+  // Within three months of the next whole year, "almost" is truer than the year below it (#471: "4 years" for
+  // 4 years 11 months read as under a 5-year bar). Never rounded up.
+  const almost = n < YEARS_CAP && months % 12 >= 9
+  const years = almost
+    ? `almost ${n + 1} years`
+    : n > YEARS_CAP
+      ? `more than ${YEARS_CAP} years`
+      : n === 1
+        ? '1 year'
+        : `${n} years`
+  return `, with ${years} of experience.`
+}
 export const REFERRAL_NO = 'If now isn’t a good time, that’s completely fine.'
 export const infoWhy = (role: string, company: string) =>
   `I’m looking at ${role} roles and would like to understand the work better from someone at ${company}.`
