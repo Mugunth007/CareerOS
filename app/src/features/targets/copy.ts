@@ -81,9 +81,10 @@ export const FOLLOW_UP_DUE = 'Due now'
 export const DETAILS_HEAD = 'Each job, to change its status, dates and tier'
 // Paste many (PRD 6.8)
 export const PASTE_MANY = 'Paste several job links'
-export const PASTE_MANY_HINT = 'One per line, up to 10. Each is read on its own, and you can stop between them.'
+export const PASTE_MANY_HINT = 'One per line, up to 10. Each job is read, then its fit, and you can stop between them.'
 export const READ_ALL = 'Read all (up to 10)'
-export const readingN = (i: number, n: number) => `Reading ${i} of ${n}…`
+export const MANY_BUSY =
+  'Another set of jobs is being read, here or in another tab. Wait for it to finish, then try again.'
 export const readDone = (ok: number, n: number) => `Read ${ok} of ${n}. Any that couldn't be read say why above.`
 export const STOP = 'Stop'
 export const NO_LINKS = 'No links found. Paste one link per line.'

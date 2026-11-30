@@ -239,6 +239,10 @@ describe('reading a job in a conversation', () => {
     send(`${ACME_URL}\n${GLOBEX_URL}\nhttps://nowhere.example.test/1`)
     expect(await within(log()).findByText("Those are 3 links. I won't open any of them until you say so.")).toBeTruthy()
     fireEvent.click(within(log()).getByRole('button', { name: 'Read all (up to 10)' }))
+    // The batch asks its questions once; Continue goes on without them, reading only the fits that don't need them.
+    const run = await waitFor(() => lastCard('Jobs to read'))
+    expect(card('Questions for these jobs')).toHaveLength(1)
+    fireEvent.click(within(run).getByRole('button', { name: 'Continue' }))
     const batch = await waitFor(() => lastCard('Batch summary'))
     expect(within(batch).getByRole('heading', { name: '2 of 3 read as jobs' })).toBeTruthy()
     expect(within(batch).getByText('1 couldn’t be read; the reason is above.')).toBeTruthy()

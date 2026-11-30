@@ -17,6 +17,9 @@ import { CAPS } from '../runtime/limits'
 //   ui/                     a few defaults in generic components (Untitled, Not set)
 // The app frame (nav.ts, Shell.tsx, App.tsx) has its own few words too, and the words in
 // scripts/build-artifact.mjs are shown only if app.js never runs.
+/** Said before a batch starts (#302): one posting read and one fit read per job, each a Claude call at most. */
+export const batchReads = (n: number) =>
+  n === 1 ? 'This reads 1 job and its fit: 2 reads.' : `This reads ${n} jobs and their fit: ${n * 2} reads.`
 export const SAVE_FAILED = "That didn't save. Check your connection and try again."
 /** A save found that another window or device had changed the same thing first (model/errors.ts). */
 export const CHANGED_ELSEWHERE = 'This changed in another window, so it was reloaded. Make your change again.'

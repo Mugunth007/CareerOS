@@ -373,6 +373,9 @@ export const REVIEW_IN_PROFILE = 'Review in Profile'
 // ───────── the job conversation (one per job) and its cards
 export const SAW_LINKS = (n: number) => `Those are ${n} links. I won't open any of them until you say so.`
 export const readingJob = (n: number, total: number) => `Reading job ${n} of ${total}…`
+export const readingFitFor = (company: string) => `Reading your fit for ${company || 'this job'}…`
+export const BATCH_ASK =
+  'Before I read the fits, a few questions only you can answer. Once you answer them, I read the rest.'
 export const READING_JOB_LINK = 'Reading the job page…'
 export const READING_POSTING = 'Reading the posting…'
 export const CHECKING = 'Looking at your deal-breakers…'
@@ -421,6 +424,7 @@ export const runGoing = (done: number, total: number) =>
   `Reading these jobs. ${done} of ${total} ${done === 1 ? 'is' : 'are'} done.`
 export const runFinished = (done: number, total: number) => `Finished. ${done} of ${total} read.`
 export const runLeft = (done: number, total: number) => `Left as it was. ${done} of ${total} read.`
+export const RUN_WAITING = 'Waiting on your answers above. Continue reads the fits that don’t need them.'
 export const RUN_OUTDATED = 'CareerOS was updated since, so the rest starts again. What was read is kept.'
 export const CONTINUE = 'Continue'
 export const START_AGAIN = 'Start again'

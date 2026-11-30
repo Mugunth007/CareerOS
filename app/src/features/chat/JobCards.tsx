@@ -115,6 +115,7 @@ import {
   LEAVE_IT,
   RUN_KIND,
   RUN_OUTDATED,
+  RUN_WAITING,
   START_AGAIN,
   runFinished,
   runGoing,
@@ -133,7 +134,7 @@ import {
   forJobs
 } from './copy'
 import { listOf } from './skill'
-import { READ_JOBS } from './readJobs'
+import { READ_JOBS, jobsOf } from './readJobs'
 import { nextStepOf, readRestsOn } from './job'
 
 /** A control inside this card, found again after the screen is drawn. Keys are made from ids and fixed words. */
@@ -141,8 +142,10 @@ const inCard = (root: HTMLElement | null, key: string) => () =>
   [...(root?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find((el) => el.dataset.focus === key)
 
 /** The one verdict for the job, as every screen shows it: deal-breakers first, then the latest read. */
-const verdictOf = (t: Target, a: MessageActions) =>
-  jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today, a.where)
+const verdictOf = (
+  t: Target,
+  a: Pick<MessageActions, 'fits' | 'records' | 'answers' | 'direction' | 'today' | 'where'>
+) => jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today, a.where)
 
 /** A job removed from a card: it says so, and Undo puts it back while this session holds what was removed. */
 function Gone({ kind, targetId, a }: { kind: string; targetId: Id; a: MessageActions }) {
@@ -870,6 +873,17 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
 }
 
 type Group = keyof typeof BATCH_GROUPS
+type BatchCardData = { total: number; tried: number; targetIds: Id[]; stopped?: boolean }
+/** What the Batch summary draws from: the jobs, their reads and what the verdict and next step read. */
+export type BatchView = Pick<
+  MessageActions,
+  'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today' | 'where' | 'contacts' | 'firstSkip' | 'onTalk'
+>
+
+/** The Batch summary under Jobs' Paste many (#302): the same card, with no conversation around it. */
+export function BatchSummary({ card, view }: { card: BatchCardData; view: Omit<BatchView, 'firstSkip'> }) {
+  return <BatchCard msg={{ id: 'jobs' }} card={card} a={{ ...view, firstSkip: 'jobs:batch' }} />
+}
 const ORDER: Group[] = ['apply', 'apply-with-referral', 'skip', 'questions', 'unread']
 
 /**
@@ -877,15 +891,7 @@ const ORDER: Group[] = ['apply', 'apply-with-referral', 'skip', 'questions', 'un
  * a question or a fit read, each with its verdict, top gap and next step, drawn live. The skip line shows once, by the
  * Skips. Shown after every batch, a stopped one too, with what was not read.
  */
-export function BatchCard({
-  msg,
-  card,
-  a
-}: {
-  msg: Message
-  card: { total: number; tried: number; targetIds: Id[]; stopped?: boolean }
-  a: MessageActions
-}) {
+export function BatchCard({ msg, card, a }: { msg: Pick<Message, 'id'>; card: BatchCardData; a: BatchView }) {
   const notRead = card.tried - card.targetIds.length
   const left = card.total - card.tried
   const rows = card.targetIds.map((id) => {
@@ -971,14 +977,18 @@ export function RunCard({ runId, a }: { runId: Id; a: MessageActions }) {
   if (!run) return null
   const open = run.status === 'paused' || run.status === 'waiting'
   const outdated = run.version !== READ_JOBS.version
+  // Counted in jobs read, not steps.
+  const { done, total } = jobsOf(run)
   const line =
     run.status === 'done'
-      ? runFinished(run.done, run.total)
+      ? runFinished(done, total)
       : run.status === 'stopped' || run.status === 'failed'
-        ? runLeft(run.done, run.total)
-        : open
-          ? runPaused(run.done, run.total)
-          : runGoing(run.done, run.total)
+        ? runLeft(done, total)
+        : run.status === 'waiting'
+          ? RUN_WAITING
+          : open
+            ? runPaused(done, total)
+            : runGoing(done, total)
   return (
     <Card
       kind={RUN_KIND}

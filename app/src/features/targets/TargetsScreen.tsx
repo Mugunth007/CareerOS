@@ -19,6 +19,8 @@ import { JobsTable, Suggestions } from './JobsTable'
 import { nextStepWords } from '../messages'
 import { PasteMany } from './PasteMany'
 import { Shortlist } from './Shortlist'
+import { BatchSummary } from '../chat'
+import { jobChatHash, navigate } from '../../router'
 import {
   ADD_A_JOB,
   ADD_JOB,
@@ -192,7 +194,29 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
       )}
       {s.targets.length > 0 && (
         <section className="paste-many-section" aria-label={PASTE_MANY}>
-          <PasteMany busy={s.busy || s.reading} onLink={(u) => s.addLink(u)} />
+          <PasteMany
+            busy={s.busy || s.reading}
+            running={s.many.running}
+            step={s.many.step}
+            onRead={(urls) => s.readMany(urls)}
+            onStop={() => s.stopMany()}
+          />
+          {s.many.summary && (
+            <BatchSummary
+              card={s.many.summary}
+              view={{
+                targets: new Map(s.targets.map((t) => [t.id, t])),
+                fits: s.fits,
+                records: s.records,
+                answers: s.answers,
+                direction: s.direction,
+                today: now,
+                where: s.where,
+                contacts: s.contacts,
+                onTalk: (id) => navigate(jobChatHash(id))
+              }}
+            />
+          )}
         </section>
       )}
       {shown.length > 0 && <h2 className="jobs-details-head">{DETAILS_HEAD}</h2>}

@@ -7,6 +7,7 @@ import {
   SPONSOR_ASKED,
   SPONSOR_KEY,
   WORK_KEY,
+  batchQuestions,
   jobVerdict,
   openQuestions,
   type DealBreakerCheck
@@ -49,22 +50,21 @@ import { createRunner, type Outcome } from '../../workflows/runner'
 import { StepFailed, type Workflow } from '../../workflows/workflow'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { jobChatHash } from '../../router'
-import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, failedWhat } from '../messages'
+import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, batchReads, failedWhat } from '../messages'
 import { keepAnswer, keepWhere, runFit, settleTarget } from '../fit'
 import { createProfileStore, hasAliases, nameOf } from '../profile'
-import { NeedsDetails, TargetError, addTarget, normalizeUrl, removeTarget } from '../targets'
+import { removeTarget } from '../targets'
 import {
   ALREADY_HAVE,
+  BATCH_ASK,
   BEFORE_FIT,
   CHECKING,
   GETTING_STARTED,
   JOB_GONE,
   JOB_HERE,
-  LINK_NOT_READ,
   NO_REQUIREMENTS_HERE,
   ONE_MORE,
   MORE_MUSTS,
-  POSTING_NOT_READ,
   READING_JOB_LINK,
   READING_POSTING,
   READ_FAILED_HOW,
@@ -74,7 +74,6 @@ import {
   batchStopped,
   checkingThen,
   jobRead,
-  readingJob,
   stoppedAt,
   NEW_CONVERSATION,
   PASTE_TOO_LONG,
@@ -132,7 +131,7 @@ import {
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { coachFrom } from './coaches'
 import { gapsAcross } from './skill'
-import { READ_JOBS, readJobsWorkflow, type JobInput } from './readJobs'
+import { READ_JOBS, jobsOf, readJobsWorkflow, readOneJob as readOne, type JobInput } from './readJobs'
 
 export interface ChatState extends AsyncSlice {
   /** The conversation shown. A new one is a draft that is saved with the first thing the person does. */
@@ -716,41 +715,19 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     /** What was removed with a job, kept in memory so Undo can put it all back. */
     const removed = new Map<Id, { target: Target; source: Source | null; fits: FitRead[]; resumes: ResumeDoc[] }>()
 
-    type JobOutcome =
-      { target: Target; existed: boolean } | { stopped: true } | { text: string; byHand: boolean; code: string }
-
-    /** Reads one job exactly as the Jobs screen does. A link to a job already saved is that job. */
-    async function readOneJob(job: JobRequest, signal: AbortSignal): Promise<JobOutcome> {
-      if ('url' in job) {
-        const want = normalizeUrl(job.url)
-        const have = (await repo.targets.all()).find((t) => t.url && normalizeUrl(t.url) === want)
-        if (have) return { target: have, existed: true }
-      }
-      try {
-        return { target: await addTarget(repo, rt, job, signal), existed: false }
-      } catch (e) {
-        if (e instanceof TargetError) return { text: e.message, byHand: false, code: 'not-read' }
-        if (e instanceof NeedsDetails) {
-          if (e.code === 'cancelled') return { stopped: true }
-          return {
-            text: aiNotice(e.code) ?? ('url' in job ? LINK_NOT_READ : POSTING_NOT_READ),
-            byHand: true,
-            code: e.code
-          }
-        }
-        return { text: SAVE_FAILED, byHand: false, code: 'save-failed' }
-      }
-    }
+    const readOneJob = (job: JobRequest, signal: AbortSignal) => readOne(repo, rt, job, signal)
 
     /**
      * Reads pasted jobs. One job gets a Job card here, then its own conversation opens and reads the fit there.
-     * Several are a run of readJobs@1 (see runBatch).
+     * Several are a run of readJobs@2 (see runBatch), said first with how many reads it makes.
      */
     async function readJobsFrom(jobs: JobRequest[]): Promise<void> {
       if (jobs.length > 1) {
         const inputs = jobs.map(inputOf)
-        if (inputs.every((j): j is JobInput => j !== null))
+        if (inputs.every((j): j is JobInput => j !== null)) {
+          await coachSays(say(batchReads(inputs.length)))
           return runBatch(() => runner.start(readJobsFlow, inputs, get().conv?.id))
+        }
       }
       const job = jobs[0]
       if (!job) return
@@ -821,26 +798,43 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     }
 
     /**
-     * readJobs@1: each step reads one job ("Reading job 2 of 4…"), and each finished one is its own Job card at once;
-     * a job that can't be read says why. The run keeps each step's outcome, so Stop keeps what was read and a reload
-     * can continue it.
+     * readJobs@2: each posting is read in turn ("Reading job 2 of 4…"), each its own Job card at once, and a job that
+     * can't be read says why. Then the batch's open questions are asked once, here, and the run waits on them; then
+     * each fit is read. The run keeps each step's outcome, so Stop keeps what was read and a reload can continue it.
      */
-    const readJobsFlow = readJobsWorkflow(async (step, ctx, signal) => {
-      running = ctx.run.id
-      const i = ctx.run.steps.findIndex((x) => x.key === step.key)
-      set({ step: readingJob(i + 1, ctx.run.total), stoppable: true })
-      const job = step.input ? jobOf(step.input) : null
-      if (!job) throw new StepFailed('gone')
-      const r = await readOneJob(job, signal)
-      if ('stopped' in r) throw new StepFailed('cancelled')
-      if ('text' in r) {
-        await coachSays(say(r.text))
-        throw new StepFailed(r.code)
-      }
-      await get().reloadRecords()
-      await coachSays(card({ type: 'job', targetId: r.target.id }))
-      return { resultIds: [r.target.id] }
+    const readJobsFlow = readJobsWorkflow(repo, rt, {
+      status(text, run) {
+        running = run.id
+        set({ step: text, stoppable: true })
+      },
+      async readJob(input, _run, signal) {
+        const job = jobOf(input)
+        if (!job) throw new StepFailed('gone')
+        const r = await readOneJob(job, signal)
+        if ('stopped' in r) throw new StepFailed('cancelled')
+        if ('text' in r) {
+          await coachSays(say(r.text))
+          throw new StepFailed(r.code)
+        }
+        await get().reloadRecords()
+        await coachSays(card({ type: 'job', targetId: r.target.id }))
+        return r.target.id
+      },
+      async ask(qs, run) {
+        if (resumed.has(run.id) || run.conversationId !== get().conv?.id) return false
+        const items = qs.map((q) => ({ check: q.check, key: q.key }))
+        const ids = [...new Set(qs.flatMap((q) => q.targetIds))]
+        await get().reloadRecords()
+        return coachSays(
+          say(BATCH_ASK),
+          card({ type: 'questions', targetId: ids[0], targetIds: ids, items }),
+          card({ type: 'run', runId: run.id })
+        )
+      },
+      today
     })
+    /** The runs continued from their questions in this session: that step goes on without waiting again. */
+    const resumed = new Set<Id>()
     const runner = createRunner(repo, [readJobsFlow as Workflow<unknown>])
     let running: Id | null = null
     runner.subscribe((run) => {
@@ -863,9 +857,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       }
       if (out.kind !== 'ended') return
       const run = out.run
-      const total = run.total
-      const read = run.steps.flatMap((x) => (x.status === 'done' ? x.resultIds : []))
-      const tried = run.steps.filter((x) => x.status === 'done' || x.status === 'failed').length
+      const { total, tried, read } = jobsOf(run)
+      await readJobs()
       const stopped = run.status === 'stopped'
       // A conversation titled for what was pasted takes the jobs' own names, company and role (#219).
       const here = get().conv
@@ -882,6 +875,17 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       )
     }
 
+    /** A batch waiting on its questions goes on once none of them is left to answer. */
+    async function continueAnswered(): Promise<void> {
+      const run = [...get().runs.values()].find((r) => r.status === 'waiting' && r.workflow === READ_JOBS.id)
+      if (!run) return
+      const jobs = jobsOf(run)
+        .read.map((id) => get().targets.get(id))
+        .filter((t): t is Target => t !== undefined)
+      const open = batchQuestions(jobs, usable(get().records), get().answers, get().direction, get().where, today())
+      if (!open.length) await get().continueRun(run.id)
+    }
+
     /** This conversation's runs, and a Continue card for each that stopped partway and has none yet. */
     async function readRuns(): Promise<void> {
       const conv = get().conv
@@ -894,7 +898,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             m.blocks.flatMap((b) => (b.kind === 'card' && b.card.type === 'run' ? [b.card.runId] : []))
           )
         )
-        const paused = runs.filter((r) => r.status === 'paused' && r.workflow === READ_JOBS.id && !shown.has(r.id))
+        const paused = runs.filter(
+          (r) => (r.status === 'paused' || r.status === 'waiting') && r.workflow === READ_JOBS.id && !shown.has(r.id)
+        )
         const coach = speaker()
         if (paused.length) await append(...paused.map((r) => fromCoach(coach, [card({ type: 'run', runId: r.id })])))
       } catch {
@@ -1203,9 +1209,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         // Deal-breakers asked before the fit read: once the last one is answered, the read goes on.
         const conv = get().conv
         const msg = conv?.messages.find((m) => m.id === messageId)
-        // A batch's questions (several jobs) only keep the answer: reading those jobs is the batch's own step.
+        // A batch's questions (several jobs): the last answer lets the waiting batch go on to read the fits.
         const batch = msg?.blocks.some((b) => b.kind === 'card' && b.card.type === 'questions' && b.card.targetIds)
-        if (check === 'must' || batch || conv?.messages[conv.messages.length - 1]?.id !== messageId) return
+        if (batch) return continueAnswered()
+        if (check === 'must' || conv?.messages[conv.messages.length - 1]?.id !== messageId) return
         await refresh()
         const now = jobVerdict(
           target,
@@ -1622,6 +1629,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async continueRun(runId) {
         const run = get().runs.get(runId)
         if (!run || get().stoppable) return
+        // Continued while waiting on its questions: it goes on with the fits it can read, and asks nothing again.
+        if (run.status === 'waiting') resumed.add(runId)
         await runBatch(async () => {
           const out = await runner.continue(runId)
           if (out.kind !== 'outdated') return out
