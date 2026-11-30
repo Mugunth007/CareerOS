@@ -4,6 +4,7 @@ import { WHY_CAREEROS } from '../messages'
 import { describe, expect, it } from 'vitest'
 import type { Message, ReplyId } from '../../model/types'
 import { aConversation, aPersonMessage, aRecord, AT } from '../../test/builders'
+import { coachFrom, coachOf } from './coaches'
 import {
   CAREER_HELLO,
   CONFIRM_LATER,
@@ -54,7 +55,6 @@ describe('guided engine', () => {
     const blocks = engine.welcome(ctx)
     expect(texts(blocks)).toEqual([CAREER_HELLO, FOR_NOW])
     expect(blocks.every((b) => b.kind !== 'sentences' || b.items.every((i) => i.facts.length === 0))).toBe(true)
-    expect(texts(engine.welcome({ ...ctx, coach: 'skill' }))[0]).toBe(SKILL_HELLO)
   })
 
   it('names the current role from the records, citing that record', () => {
@@ -134,7 +134,14 @@ describe('guided engine', () => {
     expect(engine.pick('open-profile', undefined, ctx)).toEqual({ kind: 'go', hash: '#/profile' })
   })
 
-  it('adds a divider when a coach joins, then the coach says hello', () => {
+  it('starts every conversation with the Career coach in 2.0; the Skill coach is kept, turned off, for 2.1 (#304)', () => {
+    expect(coachFrom('skill')).toBe('career')
+    expect(coachFrom('interview')).toBe('career')
+    expect(coachFrom(undefined)).toBe('career')
+    expect(coachOf('skill')).toMatchObject({ id: 'skill', hello: SKILL_HELLO, enabled: false })
+  })
+
+  it('keeps the divider for a coach joining, for hand-overs in 2.1: the divider, then that coach says hello', () => {
     const blocks = engine.joined('skill', { ...ctx, coach: 'skill' })
     expect(blocks[0]).toEqual({ kind: 'divider', coach: 'skill' })
     expect(texts(blocks)).toEqual([SKILL_HELLO])

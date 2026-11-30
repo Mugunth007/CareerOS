@@ -252,7 +252,7 @@ function nextSteps(conv?: Conversation | null): OutBlock[][] {
 }
 
 /**
- * The Skill coach's answer to "what should I learn?": the Gaps across jobs card, then sentences built by code. The one
+ * The answer to "what should I learn?": the Gaps across jobs card, then sentences built by code. The one
  * about the person cites the record it names, so the claim check runs on it; the rest are general. With no saved jobs,
  * an honest note that it needs them.
  */
@@ -411,16 +411,12 @@ export const guidedEngine: CoachEngine = {
     if (isStart(conv)) return [say(START_HELLO, WHY_CAREEROS, PRIVACY_LINE, HOW_ARE_YOU), replies([...MOODS])]
     const role = currentRole(records)
     const mine = role ? [{ text: yourRole(role.title, role.organization), facts: [role.id] }] : []
-    // The Skill coach opens with the gaps across the saved jobs, or says plainly that it needs saved jobs.
-    if (coach === 'skill') return [say(coachOf(coach).hello, ...mine), ...gapsAnswer(ctx)]
     return [say(coachOf(coach).hello, ...mine, FOR_NOW)]
   },
 
-  suggestions({ records, coach }) {
-    const first: ReplyId = coach === 'skill' ? 'learn-first' : 'look-at-job'
-    const rest: ReplyId[] = coach === 'skill' ? ['look-at-job', 'what-can-you-do'] : ['what-can-you-do']
-    const add: ReplyId[] = ['add-resume', first, ...rest]
-    return hasProfile(records) ? [first, ...rest] : add.slice(0, 3)
+  suggestions({ records }) {
+    const add: ReplyId[] = ['add-resume', 'look-at-job', 'what-can-you-do']
+    return hasProfile(records) ? add.slice(1) : add
   },
 
   answer(message, ctx) {

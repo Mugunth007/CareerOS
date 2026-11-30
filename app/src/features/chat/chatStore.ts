@@ -118,6 +118,7 @@ import {
   type Turn
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
+import { coachFrom } from './coaches'
 import { gapsAcross } from './skill'
 import { READ_JOBS, readJobsWorkflow, type JobInput } from './readJobs'
 
@@ -350,8 +351,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       await readJobs()
     }
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
+    /** The coach who answers next. A stored Skill coach conversation is answered by the Career coach in 2.0 (#304). */
+    const speaker = (): CoachId => coachFrom(get().conv?.coach ?? opts.coach)
     const engineCtx = () => ({
-      coach: get().conv?.coach ?? opts.coach,
+      coach: speaker(),
       records: get().records,
       conv: get().conv,
       targets: get().targets,
@@ -433,7 +436,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (!conv) return false
       if (!saved && !(await roomForOne())) return false
       // Getting started holds its welcome already, so its replies can be picked before it is saved.
-      const head = saved || conv.messages.length ? [] : [fromCoach(conv.coach, engine.welcome(engineCtx()))]
+      const head = saved || conv.messages.length ? [] : [fromCoach(speaker(), engine.welcome(engineCtx()))]
       const messages = [...conv.messages, ...head, ...msgs]
       if (messages.length > MAX_MESSAGES) {
         set({ notice: TOO_MANY_MESSAGES })
@@ -610,12 +613,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     /** After a read: the records are read again, then the coach says what came of it, in one save. */
     async function finishRead(result: ReadResult): Promise<void> {
       await get().reloadRecords()
-      const coach = get().conv?.coach ?? opts.coach
+      const coach = speaker()
       await append(...engine.afterRead(result, engineCtx()).map((blocks) => fromCoach(coach, blocks)))
     }
 
     async function play(turn: Turn): Promise<void> {
-      const coach = get().conv?.coach ?? opts.coach
+      const coach = speaker()
       if (turn.kind === 'go') {
         opts.go?.(turn.hash)
         return
@@ -651,7 +654,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       checkedAgainst: []
     })
     const card = (c: (Block & { kind: 'card' })['card']): Block => ({ kind: 'card', card: c })
-    const coachSays = (...blocks: OutBlock[]) => append(fromCoach(get().conv?.coach ?? opts.coach, blocks))
+    const coachSays = (...blocks: OutBlock[]) => append(fromCoach(speaker(), blocks))
     const today = () => opts.today?.() ?? new Date()
 
     let jobRun: AbortController | null = null
@@ -835,7 +838,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           )
         )
         const paused = runs.filter((r) => r.status === 'paused' && r.workflow === READ_JOBS.id && !shown.has(r.id))
-        const coach = conv.coach
+        const coach = speaker()
         if (paused.length) await append(...paused.map((r) => fromCoach(coach, [card({ type: 'run', runId: r.id })])))
       } catch {
         /* a run that can't be read shows no card; the jobs it read are saved */
@@ -1476,7 +1479,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       },
       welcome() {
         const conv = get().conv
-        return conv ? fromCoach(conv.coach, engine.welcome(engineCtx())).blocks : []
+        return conv ? fromCoach(speaker(), engine.welcome(engineCtx())).blocks : []
       },
       suggestions: () => (get().saved || get().conv?.messages.length ? [] : engine.suggestions(engineCtx()).slice(0, 3))
     }

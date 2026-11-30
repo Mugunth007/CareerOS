@@ -1,10 +1,11 @@
-// The hand-over and the Skill coach (docs/specs/chat.md, #164), through the whole app: routes, rail and canvas.
+// The Skill coach's work, folded into the Career coach in 2.0 (docs/specs/chat.md, #164, #201, #304), through the whole
+// app: routes, rail and canvas.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { App } from '../../App'
 import type { Repo } from '../../model/repo'
 import type { Direction, EligibilityAnswer, FitRead, Rec, Requirement, Target } from '../../model/types'
-import { AT, fakeRuntime, seededRepo, type StoreData } from '../../test/builders'
+import { AT, aCoachMessage, aConversation, fakeRuntime, seededRepo, type StoreData } from '../../test/builders'
 import { RECORDS, REQUIREMENTS, TARGET } from '../../test/fixtures/fitFixtures'
 
 // Jordan's roles with fixed dates, so the years counted from them don't change as time passes.
@@ -130,6 +131,12 @@ const type = (text: string) => {
   fireEvent.change(box, { target: { value: text } })
   fireEvent.keyDown(box, { key: 'Enter' })
 }
+/** A new conversation, asked what to learn first: the Career coach answers with the gaps across jobs. */
+async function askGaps(data?: StoreData): Promise<{ repo: Repo }> {
+  const booted = await boot('#/c/new', data)
+  type('What should I learn first?')
+  return booted
+}
 const stored = async (repo: Repo) => {
   const head = (await repo.chats.list()).find((c) => c.topic.kind === 'topic')
   return head ? repo.chats.get(head.id) : null
@@ -171,9 +178,41 @@ describe('one coach in 2.0 (#201)', () => {
   })
 })
 
+describe('the Skill coach folded into the Career coach (#304)', () => {
+  it('#/c/new?coach=skill starts a Career coach conversation', async () => {
+    const { repo } = await boot('#/c/new?coach=skill')
+    expect(document.querySelector('.chat')?.getAttribute('data-coach')).toBe('career')
+    expect(cards('Gaps across jobs')).toHaveLength(0)
+    type('What should I learn first?')
+    await waitFor(() => lastCard('Gaps across jobs'))
+    const conv = await stored(repo)
+    expect(conv?.coach).toBe('career')
+    expect(
+      conv?.messages.filter((m) => m.from === 'coach').every((m) => m.from === 'coach' && m.coach === 'career')
+    ).toBe(true)
+  })
+
+  it('a stored Skill coach conversation opens in its colour, and its next reply comes from the Career coach', async () => {
+    const old = aConversation({
+      id: 'conv_skill',
+      title: 'Learning',
+      coach: 'skill',
+      messages: [aCoachMessage(['Earlier words from the Skill coach.'], 'm1', 'skill')]
+    })
+    const { repo } = await boot('#/c/conv_skill', { ...JOBS, conversations: [old] })
+    expect(await within(log()).findByText('Earlier words from the Skill coach.')).toBeTruthy()
+    expect(document.querySelector('.chat')?.getAttribute('data-coach')).toBe('skill')
+    type('What should I learn first?')
+    await waitFor(() => lastCard('Gaps across jobs'))
+    const conv = await repo.chats.get('conv_skill')
+    expect(conv?.messages[0]).toMatchObject({ from: 'coach', coach: 'skill' })
+    expect(conv?.messages.at(-1)).toMatchObject({ from: 'coach', coach: 'career' })
+  })
+})
+
 describe('gaps across jobs', () => {
   it('counts each gap across the jobs read, must-haves first, with its kind and the action that kind allows', async () => {
-    await boot('#/c/new?coach=skill')
+    await askGaps()
     const card = await waitFor(() => lastCard('Gaps across jobs'))
     expect(within(card).getByText('· 3 saved jobs')).toBeTruthy()
     expect(gapRows(card)).toEqual([
@@ -194,7 +233,7 @@ describe('gaps across jobs', () => {
   })
 
   it('Look at other roles points at the target roles: the questions a fit read uses, and Jobs', async () => {
-    await boot('#/c/new?coach=skill')
+    await askGaps()
     const card = await waitFor(() => lastCard('Gaps across jobs'))
     fireEvent.click(within(card).getByRole('button', { name: `Look at other roles: ${LEAD}` }))
     await waitFor(() => lastCard('Questions for you'))
@@ -202,15 +241,14 @@ describe('gaps across jobs', () => {
     expect(within(log()).getByRole('button', { name: 'Open Jobs' })).toBeTruthy()
   })
 
-  it('a new conversation with the Skill coach and no saved jobs says plainly that it needs them', async () => {
-    await boot('#/c/new?coach=skill', {})
+  it('with no saved jobs, the coach says plainly that it needs them', async () => {
+    await askGaps({})
     expect(await within(log()).findByText(/I work from your saved jobs, and there are none yet/)).toBeTruthy()
     expect(cards('Gaps across jobs')).toHaveLength(0)
-    expect(screen.getByRole('button', { name: 'What should I learn first?' })).toBeTruthy()
   })
 
   it('with saved jobs but no fit reads, the card says the gaps come from fit reads', async () => {
-    await boot('#/c/new?coach=skill', { targets: [acme] })
+    await askGaps({ targets: [acme] })
     const card = await waitFor(() => lastCard('Gaps across jobs'))
     expect(within(card).getByText('No fit reads yet')).toBeTruthy()
     expect(within(card).getByRole('button', { name: 'Open Jobs' })).toBeTruthy()
@@ -219,7 +257,7 @@ describe('gaps across jobs', () => {
 
 describe('your words for related work', () => {
   it('saves the person’s words through the profile’s own path and checks, beside the fact they describe', async () => {
-    const { repo } = await boot('#/c/new?coach=skill')
+    const { repo } = await askGaps()
     const gaps = await waitFor(() => lastCard('Gaps across jobs'))
     fireEvent.click(within(gaps).getByRole('button', { name: `Describe it in my own words: ${PAYMENTS}` }))
     const card = await waitFor(() => lastCard('Your words'))
@@ -252,7 +290,7 @@ describe('your words for related work', () => {
   })
 
   it('Dismiss leaves the fact as it is and saves nothing', async () => {
-    const { repo } = await boot('#/c/new?coach=skill')
+    const { repo } = await askGaps()
     const gaps = await waitFor(() => lastCard('Gaps across jobs'))
     fireEvent.click(within(gaps).getByRole('button', { name: `Describe it in my own words: ${PAYMENTS}` }))
     const card = await waitFor(() => lastCard('Your words'))
@@ -264,7 +302,7 @@ describe('your words for related work', () => {
 
 describe('a learning plan', () => {
   it('ties each week to the gap and its jobs, keeps a search step from the person’s own jobs, and no course', async () => {
-    const { repo } = await boot('#/c/new?coach=skill')
+    const { repo } = await askGaps()
     const gaps = await waitFor(() => lastCard('Gaps across jobs'))
     fireEvent.click(within(gaps).getByRole('button', { name: `Make a learning plan: ${K8S}` }))
     const card = await waitFor(() => lastCard('Learning plan'))
@@ -298,7 +336,7 @@ describe('a learning plan', () => {
   })
 
   it('Open shows the plan in Details; Remove takes it away and Undo brings it back', async () => {
-    await boot('#/c/new?coach=skill')
+    await askGaps()
     const gaps = await waitFor(() => lastCard('Gaps across jobs'))
     fireEvent.click(within(gaps).getByRole('button', { name: `Make a learning plan: ${SQL}` }))
     const card = await waitFor(() => lastCard('Learning plan'))
