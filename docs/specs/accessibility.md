@@ -12,13 +12,14 @@ What a screen reader hears, and when. PRD 2.1 §12.1 and D7: no phase ships with
 
 - **The log.** The conversation is `role="log"` with `aria-live="polite"`, named "Conversation". A new message is announced once, when it is added whole. A large card is announced by its heading, not its body: the Facts found card's groups and facts sit in an `aria-live="off"` part, so its arrival reads the coach's sentence and "N facts, N waiting for you", and the facts are read as the person moves through them (#423). To confirm with VoiceOver and NVDA in the real screen-reader pass (#318).
 - **Messages.** Each coach message is an `article` named by its coach ("Career coach"), and each of the person's messages is an `article` named "You", so a screen reader can move from message to message and hear who spoke (#438). A fit read's verdict is a heading (level 4) under the card's title.
-- **The status line.** It is `role="status"`. It is announced politely, and only when its step changes ("Reading your resume…", "Reading job 2 of 4…"). The pulsing dot isn't announced.
+- **The status line.** It is drawn in the log but is not a live region itself: its words are said by the app's one announcer (a permanent, initially empty `role="status"` outside the log), politely, and only when its step changes ("Reading your resume…", "Reading job 2 of 4…"). The pulsing dot isn't announced. A draft's "Copied" line is said the same way (#439).
+- **Copy waits with `aria-disabled`.** A draft's Copy stays in the tab order while it waits, with its reason readable through `aria-describedby` (#439).
 - **Cards** arrive inside a message and are reached by their heading. Every card has one.
 - **Reply groups** are named after the question they answer, which is the last sentence the coach said before them. A screen reader hears "How are things right now?", not "Replies". A picked group stays readable and is marked `aria-pressed`.
 - **The Show checks gutter** is hidden (`display: none`) when off. When on, each fact number is a button named for its fact and state. The word "general" is `aria-hidden`.
 - **Redlines** say their changes in words: "[added: the]", "[removed: a]". `<ins>` and `<del>` styling isn't read aloud.
 - **Scrolling.** The log follows the newest message only while the person is at the bottom. Once they scroll up to read, it stays where they are, until they send a message.
-- **No double announcement.** A finished read is said by the status line and the log, never by the shared announcer too. `chat.start.test.tsx` checks it.
+- **No double announcement.** A step is said once, by the announcer; a finished read is said once, by the log. `chat.start.test.tsx` checks it.
 
 ## Downloads (#217)
 

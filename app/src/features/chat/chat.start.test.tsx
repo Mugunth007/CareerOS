@@ -448,7 +448,7 @@ describe('Getting started: the ways to begin', () => {
     expect(screen.queryByText('Facts found')).toBeNull()
   })
 
-  it('says a finished read once: the status line and the log, never the shared announcer too', async () => {
+  it('says each step once, through the shared announcer outside the log, and a finished read once, in the log (#439)', async () => {
     await start()
     pick('Something else')
     await within(log()).findByText(WHERE_SEARCHING)
@@ -456,9 +456,11 @@ describe('Getting started: the ways to begin', () => {
     await within(log()).findByText(RESUME_OFFER)
     attach()
     expect(await within(log()).findByText('Reading resume.txt…')).toBeTruthy()
-    expect(announcer().textContent).toBe('')
+    // The step is said by the announcer; the line in the log is not a live region of its own.
+    expect(announcer().textContent).toBe('Reading resume.txt…')
+    expect(within(log()).queryAllByRole('status')).toHaveLength(0)
     await factsCard()
-    expect(announcer().textContent).toBe('')
+    expect(announcer().textContent).not.toContain(CONFIRM_LATER)
     // The log says what was found, once.
     expect(within(log()).getAllByText(CONFIRM_LATER)).toHaveLength(1)
   })

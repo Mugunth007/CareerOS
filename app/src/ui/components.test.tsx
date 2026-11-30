@@ -4,6 +4,7 @@ import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-l
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  Announcer,
   AppShell,
   Canvas,
   CoachPicker,
@@ -178,10 +179,25 @@ describe('FactNumber', () => {
 describe('StatusLine', () => {
   it('is a status and offers Stop', () => {
     const onStop = vi.fn()
-    render(
-      <StatusLine onStop={onStop} stopLabel="Stop">
-        Reading the Acme posting…
-      </StatusLine>
+    const { rerender } = render(
+      <>
+        <Announcer />
+        <StatusLine onStop={onStop} stopLabel="Stop">
+          Reading the Acme posting…
+        </StatusLine>
+      </>
+    )
+    // Its words are said once by the app's announcer, which sits outside the log; the line itself is not a live
+    // region, so a log around it can't read it a second time (#439).
+    expect(screen.getByRole('status').textContent).toBe('Reading the Acme posting…')
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    rerender(
+      <>
+        <Announcer />
+        <StatusLine onStop={onStop} stopLabel="Stop">
+          Reading the Acme posting…
+        </StatusLine>
+      </>
     )
     expect(screen.getByRole('status').textContent).toBe('Reading the Acme posting…')
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))

@@ -14,6 +14,7 @@ import {
   Select,
   Tag,
   TextArea,
+  announce,
   focusSoon
 } from '../../ui'
 import { HOW_KNOWN } from '../../domain/contacts'
@@ -356,6 +357,7 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
       if (!navigator.clipboard) throw new Error('no clipboard')
       await navigator.clipboard.writeText(text)
       setStatus(COPIED)
+      announce(COPIED)
       a.onDraftCopied(msg.id)
     } catch {
       // No clipboard here (or it was refused): the text is selected, so the person can copy it themselves.
@@ -368,6 +370,7 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
         sel.addRange(range)
       }
       setStatus(SELECTED)
+      announce(SELECTED)
     }
   }
   const done = () => {
@@ -387,12 +390,15 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
         {...explainOf('draft', `draft:${card.kind}`)}
         actions={
           <>
+            {/* aria-disabled, not disabled: the button stays in the tab order with its reason readable (#439). */}
             <Button
               variant="primary"
               data-focus="copy"
-              disabled={waiting || editing}
-              aria-describedby={waiting ? `${msg.id}-waits` : undefined}
-              onClick={() => void copy()}
+              aria-disabled={waiting || editing}
+              aria-describedby={waiting ? `${msg.id}-waits` : editing ? `${msg.id}-editing` : undefined}
+              onClick={() => {
+                if (!waiting && !editing) void copy()
+              }}
             >
               <Copy size={16} aria-hidden />
               {COPY}
@@ -436,7 +442,11 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
             <Tag tone="outline">{YOUR_EDIT}</Tag>
           </p>
         )}
-        {editing && <p className="chat-meta">{EDIT_HINT}</p>}
+        {editing && (
+          <p className="chat-meta" id={`${msg.id}-editing`}>
+            {EDIT_HINT}
+          </p>
+        )}
         {/* A new letter for each mode: the person's typing changes the DOM under it, so React never reconciles that. */}
         <Letter key={editing ? 'edit' : 'view'} ref={letter} editable={editing} label={draftLabel(kind, title)}>
           {editing || card.edited ? paragraphs(text) : built}
@@ -447,8 +457,9 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
             {checkedAgainst(r.facts.length, needsOk(r.facts, a))}
           </CheckedLine>
         )}
+        {/* Said once by the app's announcer, outside the log; shown here, where the person looks (#439). */}
         {status && (
-          <p className="chat-meta" role="status">
+          <p className="chat-meta" aria-hidden>
             {status}
           </p>
         )}

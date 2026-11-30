@@ -521,7 +521,7 @@ describe('stopping a read', () => {
     await screen.findByRole('log', { name: 'Conversation' })
     send(POSTING)
     fireEvent.click(await within(log()).findByRole('button', { name: 'Read this as a job' }))
-    expect(await screen.findByText('Reading the posting…')).toBeTruthy()
+    expect(await screen.findByText('Reading the posting…', { selector: '.ui-status-text' })).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: 'Stop' })[0])
     finish()
     expect(await within(log()).findByText('Stopped. Nothing more was read.')).toBeTruthy()
