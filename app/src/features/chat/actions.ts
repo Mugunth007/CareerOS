@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
+import type { BreakFields } from '../../domain/breaks'
 import type { ContactFields } from '../../domain/contacts'
+import type { Where } from '../../domain/country'
 import type { DealBreakerCheck } from '../../domain/dealBreakers'
 import type {
+  CareerBreak,
   Contact,
   Direction,
   Draft,
@@ -11,10 +14,13 @@ import type {
   GateAnswer,
   Id,
   Message,
+  Notice,
   Plan,
   Rec,
   ReplyId,
+  Review,
   Run,
+  Source,
   Target
 } from '../../model/types'
 
@@ -29,9 +35,15 @@ export interface MessageActions {
   /** The newest message with replies: older groups can't be picked any more (#219). */
   latestReplies: Id | null
   records: Rec[]
+  /** The career breaks the person recorded, for Things a reader may ask about. */
+  breaks: CareerBreak[]
   sources: Map<Id, string>
+  /** The kind of each source, for the First-week plan. */
+  sourceKinds: Source['kind'][]
   /** What the person said they want and won't accept; null until answered or skipped. */
   direction: Direction | null
+  /** Where the person is searching and their notice period: the work and pay questions, notice must-haves and support lines read it. */
+  where: Where
   onFact(id: Id): void
   onChecks(ids: Id[]): void
   onCoach(coach: Message & { from: 'coach' }): void
@@ -59,6 +71,12 @@ export interface MessageActions {
   undoable: Map<Id, string>
   onReadFit(targetId: Id): void
   onAnswer(messageId: Id, targetId: Id, check: DealBreakerCheck | 'must', key: string, answer: GateAnswer): void
+  /** The person's notice period, asked once at the first job with a notice must-have. */
+  onNotice(notice: Notice): void
+  /** Getting started's work permit questions, kept for every job. */
+  onWorkAnswer(check: 'work' | 'sponsor', answer: 'yes' | 'no'): void
+  /** A gap's question on the Fit read card: a degree's Yes, No or Not sure, or the roles that count toward years. */
+  onGapAnswer(targetId: Id, requirementId: Id, answer: GateAnswer, roles?: Id[]): void
   onOpenJob(targetId: Id): void
   onTalk(targetId: Id): void
   onTailor(targetId: Id): void
@@ -73,6 +91,9 @@ export interface MessageActions {
   onGap(action: 'describe' | 'plan', key: string): void
   onSaveBridge(messageId: Id, text: string): Promise<string | null>
   onDismissBridge(messageId: Id): void
+  /** The Bridge offer: a role's "Say this in <field> words?", and Not now. */
+  onBridgeRole(messageId: Id, recordId: Id): void
+  onDismissBridgeOffer(messageId: Id): void
   onAimFor(messageId: Id, title: string): Promise<boolean>
   onDismissRoles(messageId: Id): void
   onPlanStep(messageId: Id, step: number, done: boolean): void
@@ -85,6 +106,22 @@ export interface MessageActions {
   onRemoveContact(id: Id): void
   onUndoContact(id: Id): void
   onDismissContact(messageId: Id): void
+  /** The Credential card: save its form (null when saved, else why not), close it, remove and undo (PRD 6.5). */
+  removedFacts: Map<Id, Review>
+  onAddCredential(messageId: Id, values: Record<string, string>): Promise<string | null>
+  onDismissCredential(messageId: Id): void
+  onRemoveCredential(id: Id): void
+  onUndoCredential(id: Id): void
+  /** Name aliases: "Other spellings" on a fact in Facts found, and the card's saved list (null when saved, else why not). */
+  onOfferAliases(recordId: Id): void
+  onAliases(recordId: Id, aliases: string[]): Promise<string | null>
+  /** The Career break card: save its form or a change (null when saved, else why not), close it, remove and undo. */
+  removedBreaks: Map<Id, CareerBreak>
+  onAddBreak(messageId: Id, f: BreakFields): Promise<string | null>
+  onUpdateBreak(id: Id, f: BreakFields): Promise<string | null>
+  onDismissBreak(messageId: Id): void
+  onRemoveBreak(id: Id): void
+  onUndoBreak(id: Id): void
   /** A draft: leave out a sentence, the person's edit (null undoes it), and what only the person can say. */
   onLeaveOut(messageId: Id, key: string): void
   onEditDraft(messageId: Id, text: string | null): void

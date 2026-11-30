@@ -1,11 +1,21 @@
-import { BROWSER_UNAVAILABLE, SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
+import {
+  BROWSER_UNAVAILABLE,
+  SEARCHING_WORDS,
+  SHOW_CHECKS as CHECKS_NAME,
+  SUPPORT_TITLE,
+  supportLines
+} from '../messages'
 import { DOWNLOAD_PRE_UPDATE as PRE_UPDATE, ENGLISH_PHRASES, KIND_WORDS } from '../messages'
+import { DELETE_KEEPS, KEPT, NEVER_SENT } from '../messages'
 import { CAPS } from '../../runtime/limits'
 
 // Every user-facing string the settings screen shows.
 
 export const PRIVACY =
-  "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."
+  "Your data is kept in your own Claude account. When you ask CareerOS to read or write something, the text that task needs is sent to Claude, under Claude's own privacy terms."
+/** The fixed "never sent" list (features/messages.ts), the same words as PRIVACY.md. */
+export const NEVER_SENT_LEAD = 'These are never sent to Claude:'
+export const NEVER_SENT_LIST = NEVER_SENT
 export const RESTORE_WARNING = 'Restoring replaces everything here with the backup.'
 export const KEEP_OPEN = 'Keep this window open until it finishes.'
 export const DELETE_FAILED = 'Not everything was deleted. Check your connection and press Delete everything again.'
@@ -72,20 +82,32 @@ export const SHOW_CHECKS_HINT =
 export const CONVERSATIONS = 'Conversations'
 export const conversationCount = (n: number) =>
   n === 0 ? 'You have no conversations.' : n === 1 ? 'You have 1 conversation.' : `You have ${n} conversations.`
+// What a delete keeps (#311): the same list as the delete toasts, from features/messages.ts.
+export const WHAT_A_DELETE_KEEPS = 'What a delete keeps'
 export const CONVERSATIONS_KEEP =
-  'Deleting a conversation removes its messages only. The facts, jobs, plans and resumes made in it stay.'
+  'Deleting a message, a conversation or all your conversations removes only the messages. These stay:'
+export const DELETE_KEEPS_LIST = DELETE_KEEPS.map((k) => k[0].toUpperCase() + k.slice(1))
+export const EVERYTHING_REMOVES = 'Delete everything, further down, removes all of them, your conversations too.'
 export const DELETE_ALL_CONVERSATIONS = 'Delete all conversations'
 export const deleteAllWarning = (n: number) =>
-  `This deletes ${n === 1 ? 'your 1 conversation' : `all ${n} conversations`} and can't be undone. Your facts, jobs, plans and resumes stay.`
+  `This deletes ${n === 1 ? 'your 1 conversation' : `all ${n} conversations`} and can't be undone. ${KEPT}`
 export const deleteConversations = (n: number) => (n === 1 ? 'Delete 1 conversation' : `Delete ${n} conversations`)
 export const conversationsDeleted = (n: number) =>
-  `Deleted ${n === 1 ? '1 conversation' : `${n} conversations`}. Your facts, jobs, plans and resumes are kept.`
+  `Deleted ${n === 1 ? '1 conversation' : `${n} conversations`}. ${KEPT}`
 export const CONVERSATIONS_NOT_DELETED =
   'Not every conversation was deleted. Check your connection and press Delete all conversations again.'
 
+export const WHERE_TITLE = 'Where you’re searching'
+export const WHERE_LABEL = 'Country'
+export const WHERE_HINT =
+  'It sets what CareerOS says about work permits, pay, notice periods and support lines. Change it here any time.'
+export const WHERE_NOT_SET = 'Not answered yet'
+export const SEARCHING_CHOICES = SEARCHING_WORDS
+
 export const SUPPORT = 'Support'
 export const SUPPORT_LEAD = SUPPORT_TITLE
-export const SUPPORT_RESOURCES = SUPPORT_LINES
+/** The support lines, with the person's country line second. */
+export const supportResources = supportLines
 export const SUPPORT_ENGLISH_ONLY = ENGLISH_PHRASES
 
 export const ABOUT_COACHES = 'About the coaches'

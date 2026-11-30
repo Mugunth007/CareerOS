@@ -65,7 +65,9 @@ describe('deleting a conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Conversation options' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete conversation' }))
     expect(
-      await within(toast()).findByText('Deleted “My plan”. Your facts, jobs, plans and resumes are kept.')
+      await within(toast()).findByText(
+        'Deleted “My plan”. Your facts, jobs, fit reads, resumes, plans, drafts, contacts, credentials, other spellings and career breaks are kept.'
+      )
     ).toBeTruthy()
     // Home opens Jobs, the daily surface, once there is a job (#209).
     await waitFor(() => expect(location.hash).toBe('#/targets'))
@@ -112,8 +114,8 @@ describe('deleting a conversation', () => {
     expect(within(plans).getByText('From the conversation My plan, which you deleted')).toBeTruthy()
     expect(within(plans).queryByRole('link', { name: /Open the conversation/ })).toBeNull()
     expect(within(plans).getByRole('checkbox', { name: /Tell two or three people/ })).toHaveProperty('checked', true)
-    fireEvent.click(within(plans).getByRole('checkbox', { name: /Look at one job/ }))
-    await waitFor(async () => expect((await repo.plans.get('plan_week'))?.done).toEqual(['tell', 'job']))
+    fireEvent.click(within(plans).getByRole('checkbox', { name: /Write down your last day/ }))
+    await waitFor(async () => expect((await repo.plans.get('plan_week'))?.done).toEqual(['tell', 'dates']))
   })
 })
 

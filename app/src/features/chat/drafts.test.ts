@@ -195,15 +195,27 @@ describe('an edit is checked again', () => {
     expect(check(`${r.text}\n\nI also worked at Globex.`)).toBe('term-not-in-records')
     expect(check(`${r.text}\n\nI was the director of payments.`)).toBe('term-not-in-records')
   })
+
+  it('refuses a sentence that gives the person the job’s own title at its company, and says why (#222)', () => {
+    const claim = `${r.text}\n\nI was ${JOB.role} at ${JOB.company}.`
+    expect(check(claim)).toBe('claims-target-job')
+    const rules = draftRules({ ...c, edited: claim }, claim, r, {
+      target: JOB,
+      to: null,
+      editProblem: 'claims-target-job'
+    })
+    expect(failing(rules)).toContain('Your edit gives you the title of the job you’re applying for, at that company')
+    expect(check(`${r.text}\n\nI’m applying for the ${JOB.role} role at ${JOB.company}.`)).toBeUndefined()
+  })
 })
 
 describe('the contact at a job’s company', () => {
   it('matches company names ignoring case, punctuation and “Inc”, and falls back to the name the person put on the job', () => {
-    expect(sameCompany('Acme, Inc.', 'acme')).toBe(true)
-    expect(sameCompany('Acme Analytics', 'Acme')).toBe(false)
+    expect(sameCompany('Acme, Inc.', 'acme', [])).toBe(true)
+    expect(sameCompany('Acme Analytics', 'Acme', [])).toBe(false)
     const priya = { id: 'c1', name: 'Priya Shah', company: 'ACME Inc', quote: 'q', addedAt: '', updatedAt: '' }
-    expect(contactAt(JOB, [priya])?.contact?.id).toBe('c1')
-    expect(contactAt({ ...JOB, contact: 'Sam Lee' }, [])).toEqual({ to: { name: 'Sam Lee' } })
-    expect(contactAt(JOB, [])).toBeNull()
+    expect(contactAt(JOB, [priya], [])?.contact?.id).toBe('c1')
+    expect(contactAt({ ...JOB, contact: 'Sam Lee' }, [], [])).toEqual({ to: { name: 'Sam Lee' } })
+    expect(contactAt(JOB, [], [])).toBeNull()
   })
 })

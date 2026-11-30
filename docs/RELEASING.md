@@ -60,3 +60,5 @@ Between releases the committed files are the last released build, so `npm run e2
 ## Bundle size budget
 
 `app/size-budget.json` sets a byte limit for `app.js` and `app.css`. CI runs `npm run size` in `app` right after the build, on every branch: it prints each file's raw and gzip size and fails if either is over its limit. A file with no limit fails too. If a change makes the bundle too big, load the new code only when it is needed. If the growth is worth it, raise the limit in `app/size-budget.json` in the same PR and say why in the PR description. Never raise it without a reason.
+
+The document libraries are part of `app.js`, not separate files, so a release still has only `app.js` and `app.css` to pin and publish. They run only when first used, and the pdf.js worker is carried as a string that becomes a Web Worker (see "Builds and outputs" in [ARCHITECTURE.md](ARCHITECTURE.md), #314).

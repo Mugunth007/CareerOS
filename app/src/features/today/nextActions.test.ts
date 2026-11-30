@@ -1,6 +1,15 @@
+// Today's list (domain/nextActions.ts), in the words Today shows (features/messages.ts actionWords).
 import { describe, expect, it } from 'vitest'
 import type { FitRead, Rec, ResumeDoc, Target } from '../../model/types'
-import { nextActions } from './nextActions'
+import { nextActions as actions } from '../../domain/nextActions'
+import { actionWords } from '../messages'
+
+const nextActions = (targets: Target[], records: Rec[], resumes: ResumeDoc[], today: string, fits: FitRead[] = []) =>
+  actions({ targets, records, resumes, today, fits }).map((a) => ({
+    kind: a.kind,
+    targetId: a.targetId,
+    text: actionWords(a)
+  }))
 
 const T = '2026-11-01T00:00:00.000Z'
 const TODAY = '2026-11-26'
@@ -58,25 +67,33 @@ describe('nextActions', () => {
     const referral = nextActions([target('a', { requirements: req })], [], [], TODAY, [fit('a', 'apply-with-referral')])
     expect(referral[0].text).toBe('Ask who you know at Coa for a referral')
     const named = nextActions([target('a', { requirements: req, contact: 'Priya' })], [], [], TODAY, [fit('a')])
-    expect(named[0].text).toBe('Ask Priya about the role at Coa')
+    expect(named[0].text).toBe('Apply to Coa, and tell Priya, the contact you added, so they can pass your name on')
   })
 
-  it('offers no resume when the fit says skip', () => {
-    const out = nextActions([target('a', { requirements: req, tier: 2 })], [], [], TODAY, [fit('a', 'skip')])
-    expect(out.map((a) => a.kind)).toEqual(['next-step'])
+  it('gives nothing to do when the fit says skip', () => {
+    expect(nextActions([target('a', { requirements: req, tier: 2 })], [], [], TODAY, [fit('a', 'skip')])).toEqual([])
   })
 
-  it("gives the target's own next step with the company once a resume exists", () => {
+  it('keeps the way in once a resume exists (#301)', () => {
     const out = nextActions([target('a', { requirements: req })], [], [resume('a', [])], TODAY, [fit('a')])
-    expect(out).toEqual([{ kind: 'next-step', targetId: 'a', text: 'Send the note · Coa' }])
+    expect(out).toEqual([{ kind: 'way-in', targetId: 'a', text: 'Ask who you know at Coa, then apply' }])
   })
 
-  it('without fit reads, infers them from the default next step and the tier', () => {
-    const unread = target('a', { tier: 3, requirements: req, nextStep: 'Read the fit' })
-    const skipped = target('b', { tier: 4, requirements: req, nextStep: 'Nothing to do' })
+  it("gives the step the person typed, with the company, over the app's (#301)", () => {
+    const own = target('a', { requirements: req, nextStepBy: 'person' })
+    expect(nextActions([own], [], [], TODAY, [fit('a')])).toEqual([
+      { kind: 'next-step', targetId: 'a', text: 'Send the note · Coa' }
+    ])
+    const applied = target('b', { status: 'Applied', statusSince: '2026-11-01', nextStepBy: 'person' })
+    expect(nextActions([applied], [], [], TODAY)[0]).toMatchObject({ kind: 'next-step', text: 'Send the note · Cob' })
+  })
+
+  it('without fit reads, asks for a read of each job with requirements, and nothing in tier 4', () => {
+    const unread = target('a', { tier: 3, requirements: req })
+    const skipped = target('b', { tier: 4, requirements: req })
     const out = nextActions([unread, skipped, target('c', { tier: 1, requirements: req })], [], [], TODAY)
     expect(out.map((a) => [a.kind, a.targetId])).toEqual([
-      ['way-in', 'c'],
+      ['run-fit', 'c'],
       ['run-fit', 'a']
     ])
   })
@@ -94,7 +111,7 @@ describe('nextActions', () => {
       targetId: 'a',
       text: 'Confirm 2 facts your resume for Coa relies on'
     })
-    expect(out[1].kind).toBe('next-step')
+    expect(out[1].kind).toBe('way-in')
   })
 
   it('says "fact" for one', () => {
@@ -105,7 +122,7 @@ describe('nextActions', () => {
   it('uses only the newest resume of a job', () => {
     const old = { ...resume('a', ['k1']), id: 'old', createdAt: '2026-10-01T00:00:00.000Z' }
     const out = nextActions([target('a')], [skill('k1', 'unreviewed')], [old, resume('a', [])], TODAY, [fit('a')])
-    expect(out.map((a) => a.kind)).toEqual(['next-step'])
+    expect(out.map((a) => a.kind)).toEqual(['way-in'])
   })
 
   it('orders tier 1 before tier 2 before tier 3 and drops tier 4', () => {
@@ -132,7 +149,15 @@ describe('nextActions', () => {
 
   it('keeps at most seven', () => {
     const ts = Array.from({ length: 12 }, (_, i) => target(`n${i}`))
-    expect(nextActions(ts, [], [], TODAY)).toHaveLength(7)
+    expect(
+      nextActions(
+        ts,
+        [],
+        [],
+        TODAY,
+        ts.map((t) => fit(t.id))
+      )
+    ).toHaveLength(7)
   })
 
   it('has nothing for a job with no next step and nothing to read', () => {
@@ -244,7 +269,7 @@ describe('nextActions by status and date', () => {
 
     it('comes before steps for jobs still to apply for, even from a lower tier', () => {
       const ts = [target('apply', { tier: 1 }), target('offer', { tier: 2, status: 'Offer' })]
-      expect(nextActions(ts, [], [], TODAY, []).map((a) => a.kind)).toEqual(['decide', 'next-step'])
+      expect(nextActions(ts, [], [], TODAY, [fit('apply')]).map((a) => a.kind)).toEqual(['decide', 'way-in'])
     })
   })
 

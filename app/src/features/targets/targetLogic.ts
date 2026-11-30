@@ -183,20 +183,29 @@ export type TargetEdit = Partial<Pick<Target, 'tier' | 'status' | 'reason' | 'ne
 const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/
 
 /**
- * One write. Choosing a tier marks it as set by the person. A new status records today as the day it changed, clears
- * the date that belonged to the old status, and, past "To apply", sets the next step that status starts with. An empty
- * date clears it; anything that is not a 'YYYY-MM-DD' day is not saved.
+ * One write. Choosing a tier marks it as set by the person, and so does typing a next step. A new status records today
+ * as the day it changed, clears the date that belonged to the old status, and, past "To apply", sets the next step that
+ * status starts with. An empty date clears it; anything that is not a 'YYYY-MM-DD' day is not saved.
  */
 export async function editTarget(repo: Repo, id: string, edit: TargetEdit): Promise<void> {
   const t = await repo.targets.get(id)
   if (!t) return
   const next: Target = { ...t, ...edit }
   if (edit.tier !== undefined) next.tierSetBy = 'person'
+  // A step the person typed is theirs, and wins on every screen (domain/nextStep.ts); emptying it gives it back.
+  if (edit.nextStep !== undefined && edit.nextStep.trim() !== t.nextStep.trim()) {
+    if (edit.nextStep.trim() === '') delete next.nextStepBy
+    else next.nextStepBy = 'person'
+  }
   if (edit.status !== undefined && edit.status !== t.status) {
     next.statusSince = localDay(new Date())
     if (edit.dueOn === undefined) delete next.dueOn
     const step = STATUS_STEP[edit.status]
-    if (step !== undefined && edit.nextStep === undefined) next.nextStep = step
+    // A new status starts from its own step, so a step typed for the old one no longer wins.
+    if (step !== undefined && edit.nextStep === undefined) {
+      next.nextStep = step
+      delete next.nextStepBy
+    }
   }
   if (next.contact === '') delete next.contact
   if (next.dueOn !== undefined && !DAY_SHAPE.test(next.dueOn)) {

@@ -1,7 +1,20 @@
 // Test builders: records, targets, sources and a runtime with a store, built the same way in every test.
 // Only tests import this file. Each builder takes the fields a test cares about and fills in the rest.
 import { baseOf, createRepo, type Repo } from '../model/repo'
-import type { Conversation, Draft, FitRead, Id, Message, Plan, Prov, Rec, Review, Source, Target } from '../model/types'
+import type {
+  CareerBreak,
+  Conversation,
+  Draft,
+  FitRead,
+  Id,
+  Message,
+  Plan,
+  Prov,
+  Rec,
+  Review,
+  Source,
+  Target
+} from '../model/types'
 import { localRuntime, type LocalRuntime, type LocalSeed } from '../runtime/local'
 import { AiError, type Runtime } from '../runtime/types'
 
@@ -180,6 +193,7 @@ export interface StoreData {
   conversations?: Conversation[]
   plans?: Plan[]
   drafts?: Draft[]
+  careerBreaks?: CareerBreak[]
   meta?: Record<string, unknown>
 }
 
@@ -192,6 +206,7 @@ export async function seededRepo(rt: Runtime, data: StoreData = {}): Promise<Rep
   for (const f of data.fitReads ?? []) await repo.fitReads.put(f)
   for (const p of data.plans ?? []) await repo.plans.put(p)
   for (const d of data.drafts ?? []) await repo.drafts.put(d)
+  for (const b of data.careerBreaks ?? []) await repo.careerBreaks.put(b)
   for (const c of data.conversations ?? []) await repo.chats.save(c)
   for (const [id, doc] of Object.entries(data.meta ?? {})) await repo.meta.put(id, doc)
   return repo

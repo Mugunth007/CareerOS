@@ -2,7 +2,40 @@
 
 Ten reviewers looked at the 2.0 Coaching room design. They used the approved prototype, [SYSTEM.md](../../design/SYSTEM.md), [COMPONENTS.md](../../design/COMPONENTS.md) and the pages built in PRs #159 to #178. This is their feedback merged into one list of 30 improvements. The reviewer who raised each item is in brackets. The reports are in [reports/](reports). The owner's answers to the open questions are in [DECISIONS.md](DECISIONS.md).
 
-Nothing here is built yet.
+Where each item stands:
+
+| Item | Covered by |
+|---|---|
+| 1 | #222, in #291 (the target-job rule in `app/src/honesty/targetClaim.ts`) |
+| 2 | #223, open as #309 |
+| 3 | #194, PR #229 |
+| 4 | #192, PR #227 |
+| 5 | #198, PR #233 |
+| 6 | #192, PR #227; the rule against "confirmed", "verified" and "checked" in coach text is #328 |
+| 7 | #198, PR #233 |
+| 8 | #207, PR #246 |
+| 9 | #197, PR #232 |
+| 10 | #208, PR #247 |
+| 11 | #194, PR #229 |
+| 12 | #192, PR #227 |
+| 13 | #189, PR #224 |
+| 14 | #190, PR #225 |
+| 15 | #196, PR #231; unique action names tested in #291 (`app/src/features/chat/chat.names.test.tsx`); the screen-reader pass is #318 |
+| 16 | #211, PR #250 |
+| 17 | #201, PR #236 |
+| 18 | #214, PR #253 |
+| 19 | #210, PR #249 |
+| 20 | #209, PR #248; #212, PR #251 |
+| 21 | #195, PR #230 |
+| 22 | #209, PR #248 |
+| 23 | #193, PR #228 |
+| 24, 25 | #207, PR #246 |
+| 26 | #191, PR #226 |
+| 27 | #200, PR #235 |
+| 28 | #205, PR #241 |
+| 29 | #204, PR #240 |
+| 30 | #204, #210, #216 and #219 (PRs #240, #249, #255, #258) |
+| To check | #291: `#/jobs` opens Jobs |
 
 ## P0: breaks a promise or a safety need
 

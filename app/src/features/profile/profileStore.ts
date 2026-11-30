@@ -3,8 +3,10 @@ import { AiError, aiNotice } from '../../ai/errors'
 import { addSourceAndRead, applyDrafts } from '../../ai/tasks/readResume'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
-import type { Achievement, BreakLabel, CareerBreak, Contact, Id, Rec, Review, Source } from '../../model/types'
+import type { Achievement, CareerBreak, Contact, Id, Rec, Review, Source, Target } from '../../model/types'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
+import type { BreakFields } from '../../domain/breaks'
+import { CAPABILITIES } from '../../workflows/capabilities'
 import type { Runtime } from '../../runtime/types'
 import { eachLogged, factDone, logActivity } from '../../state/activity'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
@@ -14,6 +16,7 @@ import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { MAX_ALIASES, fieldsOf, hasAliases, lineOf, nameOf, type Kind, type Values } from './recordFields'
 import { checkBridge, checkPlainTitle } from '../../honesty/bridge'
+import { foldName } from '../../honesty/text'
 import { PROBLEM_WORDS, wordsFor } from '../../export/resumeModel'
 import {
   LINKEDIN_NEEDS_APP,
@@ -94,9 +97,16 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   /** Puts records back to the review they had (undo, or bringing back a rejected record). */
   restore(prev: { id: Id; review: Review }[]): Promise<boolean>
   save(kind: Kind, values: Values, id?: Id): Promise<boolean>
+  /**
+   * Adds a credential the person typed (the Credential card's form): its quote is the name, in their exact words.
+   * The new record's id when saved, or null.
+   */
+  addCredential(values: Values): Promise<Id | null>
   setHandOpen(open: boolean): void
-  /** The contacts the person added in a conversation (docs/specs/chat.md). */
+  /** The contacts the person added in a conversation (docs/specs/networking.md). */
   contacts: Contact[]
+  /** The saved jobs, so a contact can offer Draft a note about a job at their company. */
+  targets: Target[]
   /** Saves a contact's changed fields: null when saved, else why not. */
   updateContact(id: Id, fields: ContactFields): Promise<string | null>
   /** Removes a contact; the removed contact, for Undo, or null when nothing was removed. */
@@ -113,13 +123,7 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
 }
 
 /** A career break as the form holds it. */
-export interface BreakFields {
-  start: string
-  end: string
-  label: BreakLabel
-  reason: string
-}
-const BREAK_DATE = /^\d{4}(-(0[1-9]|1[0-2]))?$/
+export type { BreakFields }
 
 /**
  * `quiet`: the read says nothing to screen readers itself, for a screen that already says the step and what was
@@ -133,13 +137,14 @@ export function createProfileStore(
   let running: AbortController | null = null
   return createStore<ProfileState>()((set, get) => {
     const refresh = async () => {
-      const [records, sources, contacts, breaks] = await Promise.all([
+      const [records, sources, contacts, breaks, targets] = await Promise.all([
         repo.records.all(),
         repo.sources.all(),
         repo.contacts.all(),
-        repo.careerBreaks.all()
+        repo.careerBreaks.all(),
+        repo.targets.all()
       ])
-      set({ records, sources, contacts, breaks, loaded: true, loadError: false })
+      set({ records, sources, contacts, breaks, targets, loaded: true, loadError: false })
     }
 
     async function typedSource(line: string): Promise<Source> {
@@ -416,8 +421,9 @@ export function createProfileStore(
         for (const a of aliases) {
           const t = a.replace(/\s+/g, ' ').trim()
           if (!t) continue
-          if (t.toLowerCase() === nameOf(rec).toLowerCase()) return SPELLING_SAME
-          if (kept.some((k) => k.toLowerCase() === t.toLowerCase())) return SPELLING_TWICE
+          // Compared as the name check compares names: "Nestle" is already how "Nestlé" is written.
+          if (foldName(t) === foldName(nameOf(rec))) return SPELLING_SAME
+          if (kept.some((k) => foldName(k) === foldName(t))) return SPELLING_TWICE
           kept.push(t)
         }
         if (kept.length > MAX_ALIASES) return SPELLING_FULL
@@ -471,23 +477,37 @@ export function createProfileStore(
           await logActivity(repo, factDone(id ? 'fact-edited' : 'fact-confirmed', rec.id))
           set({ handOpen: false })
         }),
+      async addCredential(values) {
+        const fields = fieldsOf('credential', values)
+        const name = fields.name
+        if (!name) return null
+        const id = newId('rec')
+        const ok = await write(async () => {
+          const src = await typedSource(name)
+          const rec = {
+            ...fields,
+            kind: 'credential',
+            id,
+            updatedAt: new Date().toISOString(),
+            prov: { sourceId: src.id, quote: name, review: 'confirmed' as const }
+          } as unknown as Rec
+          await repo.records.put(rec)
+          await logActivity(repo, factDone('fact-confirmed', id))
+        })
+        return ok ? id : null
+      },
       setHandOpen: (handOpen) => set({ handOpen }),
       contacts: [],
+      targets: [],
       breaks: [],
       async saveBreak(f, bid) {
-        const start = f.start.trim()
-        const end = f.end.trim().toLowerCase() === 'present' ? 'present' : f.end.trim()
-        if (!BREAK_DATE.test(start)) return BREAK_START_BAD
-        if (end && end !== 'present' && (!BREAK_DATE.test(end) || end < start)) return BREAK_END_BAD
+        const checked = CAPABILITIES.proposeCareerBreak.run(f)
+        if (!checked.ok) return checked.bad === 'start' ? BREAK_START_BAD : BREAK_END_BAD
         const at = new Date().toISOString()
         const had = bid ? get().breaks.find((b) => b.id === bid) : undefined
-        const reason = f.reason.replace(/\s+/g, ' ').trim()
         const b: CareerBreak = {
           id: had?.id ?? newId('brk'),
-          start,
-          ...(end ? { end } : {}),
-          label: f.label,
-          ...(reason ? { reason } : {}),
+          ...checked.fields,
           addedAt: had?.addedAt ?? at,
           updatedAt: at,
           ...(had?.rev !== undefined ? { rev: had.rev } : {})

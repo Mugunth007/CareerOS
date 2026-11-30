@@ -1,13 +1,39 @@
 import { useState } from 'react'
-import type { EligibilityAnswer, FitRead, FitResult, GateAnswer, Rec, Requirement, Target } from '../../model/types'
-import type { JobVerdict } from '../../domain/dealBreakers'
-import { answerFor, answerKey, isSoftAsk, mayNotBeNeeded } from '../../domain/eligibility'
+import type {
+  EligibilityAnswer,
+  FitRead,
+  FitResult,
+  GateAnswer,
+  Notice,
+  Rec,
+  Requirement,
+  Target
+} from '../../model/types'
+import { NOTICES, type Where } from '../../domain/country'
+import { countYears, type JobVerdict } from '../../domain/dealBreakers'
+import {
+  acceptedInstead,
+  answerFor,
+  answerKey,
+  asksForNotice,
+  isCredentialAsk,
+  isSoftAsk,
+  mayNotBeNeeded,
+  rolesPicked,
+  standingOf
+} from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
 import { relatedFact } from '../../domain/related'
 import {
   READING,
   CHOICES,
+  MET,
+  NOT_MET,
+  STATUS_NOT_SET,
+  HOW_SOON,
+  NOTICE_KEPT,
+  NOTICE_WORDS,
   EMPLOYER_SKIP,
   RESULT_LABELS,
   REVIEW_TONE,
@@ -15,7 +41,9 @@ import {
   REVIEW_WORDS,
   SKIP_LINE,
   VERDICT_WORDS,
-  dealBreakerReason
+  DEGREE_ACCEPTED,
+  dealBreakerReason,
+  yearsFromPicked
 } from '../messages'
 import { groupRequirements } from './fit'
 import {
@@ -110,6 +138,28 @@ function Ask({ req, busy, onAnswer }: { req: Requirement; busy: boolean; onAnswe
   )
 }
 
+/** The notice period, asked once at the first job with a notice must-have code can read, then used for every job. */
+function NoticeAsk({ req, busy, onNotice }: { req: Requirement; busy: boolean; onNotice: (n: Notice) => void }) {
+  return (
+    <div className="fit-ask stack-tight" role="group" aria-label={`${HOW_SOON} ${req.text}`}>
+      <span>{HOW_SOON}</span>
+      <div className="row-start">
+        {NOTICES.map((n) => (
+          <Button
+            key={n}
+            disabled={busy}
+            aria-label={answerLabel(NOTICE_WORDS[n], req.text)}
+            onClick={() => onNotice(n)}
+          >
+            {NOTICE_WORDS[n]}
+          </Button>
+        ))}
+      </div>
+      <span className="hint">{NOTICE_KEPT}</span>
+    </div>
+  )
+}
+
 function Line({
   req,
   item,
@@ -117,7 +167,9 @@ function Line({
   asked,
   answered,
   busy,
+  where,
   onAnswer,
+  onNotice,
   onForget
 }: {
   req: Requirement
@@ -126,7 +178,9 @@ function Line({
   asked: boolean
   answered: EligibilityAnswer | undefined
   busy: boolean
+  where: Where
   onAnswer: (a: GateAnswer) => void
+  onNotice: (n: Notice) => void
   onForget: () => void
 }) {
   return (
@@ -135,8 +189,14 @@ function Line({
         <span>{req.text}</span>
         {mayNotBeNeeded(req) ? (
           <Tag>{MAY_NOT_NEED_TAG}</Tag>
+        ) : item && isCredentialAsk(req) ? (
+          // A licence or clearance is held or not: Met or Not met, read against the credential's status.
+          <Tag tone={resultTone(item.result)}>{item.result === 'met' ? MET : NOT_MET}</Tag>
         ) : (
           item && <Tag tone={resultTone(item.result)}>{RESULT_LABELS[item.result]}</Tag>
+        )}
+        {item && isCredentialAsk(req) && standingOf(item.recordIds, records)?.state === 'unset' && (
+          <Tag tone="outline">{STATUS_NOT_SET}</Tag>
         )}
         {isSoftAsk(req) && item && item.result !== 'met' && <Tag>{ROLE_GAP}</Tag>}
       </div>
@@ -150,7 +210,12 @@ function Line({
           {IN_YOUR_WORDS}
         </a>
       )}
-      {asked && <Ask req={req} busy={busy} onAnswer={onAnswer} />}
+      {asked &&
+        (asksForNotice(req, where) ? (
+          <NoticeAsk req={req} busy={busy} onNotice={onNotice} />
+        ) : (
+          <Ask req={req} busy={busy} onAnswer={onAnswer} />
+        ))}
       {!asked && answered && (
         <Button variant="ghost" disabled={busy} aria-label={changeAnswerLabel(req.text)} onClick={onForget}>
           {CHANGE_ANSWER}
@@ -173,9 +238,11 @@ export function FitPanel({
   busy,
   reading,
   answers = [],
+  where = {},
   v,
   onAgain,
   onAnswer = () => undefined,
+  onNotice = () => undefined,
   onForget = () => undefined
 }: {
   target: Target
@@ -186,13 +253,18 @@ export function FitPanel({
   /** Claude is reading the fit again (not just an answer being saved). */
   reading: boolean
   answers?: EligibilityAnswer[]
+  /** Where the person is searching and their notice period: a notice must-have asks the period once. */
+  where?: Where
   /** The one verdict for the job (`jobVerdict`), as the conversation shows it: deal-breakers first. */
   v: JobVerdict
   onAgain: () => void
   onAnswer?: (requirementId: string, answer: GateAnswer) => void
+  onNotice?: (notice: Notice) => void
   onForget?: (key: string) => void
 }) {
   const [showStandard, setShowStandard] = useState(false)
+  // Years from the roles the person picked are counted to the day the screen opened.
+  const [today] = useState(() => new Date())
   const { groups, boilerplate } = groupRequirements(target.requirements)
   // A must-have that is a deal-breaker is asked above, with the deal-breakers, not again on its line.
   const askedAbove = new Set(
@@ -202,6 +274,8 @@ export function FitPanel({
   const gaps = fit.gaps
     .map((id) => target.requirements.find((r) => r.id === id))
     .filter((r): r is Requirement => !!r && r.tier !== 'boilerplate' && !mayNotBeNeeded(r))
+    // A degree the person said their experience is accepted in place of is never the top gap (PRD 9.7).
+    .sort((x, y) => Number(acceptedInstead(x, answers, target.id)) - Number(acceptedInstead(y, answers, target.id)))
 
   return (
     <div className="stack fit-panel">
@@ -232,10 +306,13 @@ export function FitPanel({
           <ul className="plain-list">
             {gaps.map((g) => {
               const it = item(g.id)
+              const picked = rolesPicked(g, answers, target.id)
               return (
                 <li key={g.id}>
                   <span>{g.text}</span> {it && <Tag tone={resultTone(it.result)}>{RESULT_LABELS[it.result]}</Tag>}
                   {it?.note && <p className="hint">{it.note}</p>}
+                  {acceptedInstead(g, answers, target.id) && <p className="hint">{DEGREE_ACCEPTED}</p>}
+                  {picked && <p className="hint">{yearsFromPicked(countYears(records, today, picked).years)}</p>}
                 </li>
               )
             })}
@@ -260,7 +337,9 @@ export function FitPanel({
                     : undefined
                 }
                 busy={busy}
+                where={where}
                 onAnswer={(a) => onAnswer(r.id, a)}
+                onNotice={onNotice}
                 onForget={() => onForget(answerKey(r))}
               />
             ))}

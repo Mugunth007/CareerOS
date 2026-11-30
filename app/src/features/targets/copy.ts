@@ -70,18 +70,21 @@ export const JOBS_TABLE = 'Your jobs at a glance'
 export const COLUMNS = ['Job', 'Tier', 'Verdict', 'Top gap', 'Next step', 'Applied', 'Replied', 'Follow-up'] as const
 export const tierShort = (tier: Target['tier']) => TIER_HEADINGS[tier]
 export const NO_VERDICT = 'Not read yet'
-export const NEEDS_OK = 'Needs your OK'
-export const checkFacts = (title: string) =>
-  `${NEEDS_OK}: the read for ${title} rests on facts you haven't confirmed. Check them in Profile.`
+export const needsOk = (n: number) => (n === 1 ? '1 fact needs your OK' : `${n} facts need your OK`)
+export const checkFacts = (title: string, n: number) =>
+  `${needsOk(n)}: the read for ${title} rests on ${n === 1 ? 'a fact' : 'facts'} you haven't confirmed. Check ${n === 1 ? 'it' : 'the first'} in Details.`
+/** The links above the Jobs table: the first of Today's items (PRD 6.1). */
+export const SUGGESTIONS = 'Suggestions from Today'
 export const REPLIED_YES = 'Yes'
 export const NOT_YET = 'Not yet'
 export const FOLLOW_UP_DUE = 'Due now'
 export const DETAILS_HEAD = 'Each job, to change its status, dates and tier'
 // Paste many (PRD 6.8)
 export const PASTE_MANY = 'Paste several job links'
-export const PASTE_MANY_HINT = 'One per line, up to 10. Each is read on its own, and you can stop between them.'
+export const PASTE_MANY_HINT = 'One per line, up to 10. Each job is read, then its fit, and you can stop between them.'
 export const READ_ALL = 'Read all (up to 10)'
-export const readingN = (i: number, n: number) => `Reading ${i} of ${n}…`
+export const MANY_BUSY =
+  'Another set of jobs is being read, here or in another tab. Wait for it to finish, then try again.'
 export const readDone = (ok: number, n: number) => `Read ${ok} of ${n}. Any that couldn't be read say why above.`
 export const STOP = 'Stop'
 export const NO_LINKS = 'No links found. Paste one link per line.'
@@ -126,6 +129,7 @@ export const TIER = 'Tier'
 export const STATUS = 'Status'
 export const REASON = 'Reason'
 export const NEXT_STEP = 'Next step'
+export const NEXT_STEP_HINT = 'Your own step, if you have one. Leave it empty and CareerOS suggests one.'
 export const CONTACT = 'Contact'
 export const CONTACT_HINT = 'Someone you know there, or the recruiter.'
 export const posted = (on: string) => `Posted ${on}`

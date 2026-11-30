@@ -1,4 +1,5 @@
 import type {
+  CredentialStatus,
   EligibilityAnswer,
   FitRead,
   GateAnswer,
@@ -9,6 +10,7 @@ import type {
   Target,
   Verdict
 } from '../model/types'
+import { countryOf, noticeDays, noticeMet, type Where } from './country'
 
 // Must-haves the profile cannot show, and what the person says about them. None of this calls Claude.
 
@@ -68,6 +70,63 @@ export function canShow(kind: GateKind, rec: Rec): boolean {
   }
 }
 
+/** True for a must-have only a credential can show, whose status code reads (PRD 6.5, 9.9): a licence or a clearance. */
+export const isCredentialAsk = (req: Pick<Requirement, 'text' | 'tier'>): boolean =>
+  req.tier === 'gate' && (gateKind(req.text) === 'licence' || gateKind(req.text) === 'clearance')
+
+type Cred = Extract<Rec, { kind: 'credential' }>
+/**
+ * How the credentials an item rests on stand, by the status only the person sets: held when one is active; unset when
+ * none is active and one has no status; otherwise not held, with the first one's status. Undefined when no credential
+ * that is not rejected is behind it. "In progress" is never held.
+ */
+export type Standing =
+  | { state: 'held'; id: Id }
+  | { state: 'unset'; id: Id }
+  | { state: 'not-held'; id: Id; name: string; status: Exclude<CredentialStatus, 'active'> }
+export function standingOf(recordIds: Id[], records: Rec[]): Standing | undefined {
+  const creds = recordIds
+    .map((id) => records.find((r) => r.id === id))
+    .filter((r): r is Cred => r?.kind === 'credential' && r.prov.review !== 'rejected')
+  if (creds.length === 0) return undefined
+  const active = creds.find((c) => c.status === 'active')
+  if (active) return { state: 'held', id: active.id }
+  const unset = creds.find((c) => !c.status)
+  if (unset) return { state: 'unset', id: unset.id }
+  const c = creds[0]
+  return { state: 'not-held', id: c.id, name: c.name, status: c.status as Exclude<CredentialStatus, 'active'> }
+}
+
+const STATUS_PHRASE: Record<Exclude<CredentialStatus, 'active'>, string> = {
+  'in-progress': 'in progress',
+  lapsed: 'lapsed',
+  expired: 'expired'
+}
+/** The note on a licence or clearance must-have met only by credentials that are not active. */
+const notHeldNote = (name: string, status: Exclude<CredentialStatus, 'active'>) =>
+  `Your ${name} is ${STATUS_PHRASE[status]}.`
+
+/**
+ * Reads the status of the credentials behind each licence or clearance must-have, after the fit read's own check: one
+ * met only by credentials that are not active becomes "new" (Not met), with "Your <name> is <status>." as its note. Its
+ * records stay, so the card can show the credential. A credential with no status set leaves the item as it was; the
+ * screens say "Status not set" beside it. Returns the items and the requirements it lowered.
+ */
+export function applyCredentialStatus<
+  I extends Pick<FitRead['items'][number], 'requirementId' | 'result' | 'recordIds' | 'note'>
+>(items: I[], requirements: Requirement[], records: Rec[]): { items: I[]; lowered: Requirement[] } {
+  const lowered: Requirement[] = []
+  const out = items.map((it) => {
+    const req = requirements.find((r) => r.id === it.requirementId)
+    if (!req || !isCredentialAsk(req) || it.result === 'new') return it
+    const s = standingOf(it.recordIds, records)
+    if (s?.state !== 'not-held') return it
+    lowered.push(req)
+    return { ...it, result: 'new' as const, note: notHeldNote(s.name, s.status) }
+  })
+  return { items: out, lowered }
+}
+
 const NO_SPONSOR =
   /without (?:visa )?sponsorship|no (?:visa )?sponsorship|(?:not|unable to) (?:able to )?sponsor|cannot sponsor/i
 
@@ -105,6 +164,49 @@ const DEGREE_ASK =
   /\b(?:bachelor'?s?|master'?s?|degree|b\.?sc?\b|b\.?a\.?\b|b\.?tech|m\.?sc?\b|mba|ph\.?d|doctorate|diploma|graduate of)\b/i
 /** True when a requirement asks for years of experience or a degree: read as a gap, never as a Skip. */
 export const isSoftAsk = (req: Pick<Requirement, 'text'>) => YEARS_ASK.test(req.text) || DEGREE_ASK.test(req.text)
+/** True when a requirement asks for a degree. */
+export const isDegreeAsk = (req: Pick<Requirement, 'text'>) => DEGREE_ASK.test(req.text)
+
+// "5+ years in instructional design", "3 years of experience with Python", "8 years of product management". Plain
+// "5+ years of experience" names no field.
+const QUALIFIERS = '(?:(?:relevant|professional|industry|hands-on|practical|related|direct|progressive|work)\\s+)*'
+const YEARS_IN = new RegExp(
+  `\\byears?\\s+(?:of\\s+)?${QUALIFIERS}(?:experience\\s+)?(?:in|with|as|doing|leading|managing|building|running)\\s+(\\S.*)$`,
+  'i'
+)
+const YEARS_OF = new RegExp(`\\byears?\\s+of\\s+(?!${QUALIFIERS}experience\\b)(\\S.*)$`, 'i')
+/** The field a years requirement names ("instructional design"), or undefined when it names none or asks no years. */
+export function yearsField(req: Pick<Requirement, 'text'>): string | undefined {
+  if (!YEARS_ASK.test(req.text)) return undefined
+  const m = YEARS_IN.exec(req.text) ?? YEARS_OF.exec(req.text)
+  const field = m?.[1].replace(/[.;,:!]+$/, '').trim()
+  return field || undefined
+}
+
+/**
+ * The key a degree or years answer is kept under: its kind, the requirement's words and the job, so it is for that job
+ * only. These answers are the person's: never sent to Claude, never printed, and they never change a verdict.
+ */
+export const softKey = (kind: 'degree' | 'years', req: Pick<Requirement, 'text'>, targetId: Id) =>
+  jobKey(`${kind}:${plainWords(req.text)}`, targetId)
+
+/** The person's answer about a degree requirement of this job: is their experience usually accepted in its place? */
+export const degreeAnswer = (req: Pick<Requirement, 'text'>, answers: EligibilityAnswer[], targetId: Id) =>
+  isDegreeAsk(req) ? answers.find((a) => a.key === softKey('degree', req, targetId)) : undefined
+
+/** True when the person said their experience is accepted in place of this degree: no longer a top gap. */
+export const acceptedInstead = (req: Pick<Requirement, 'text'>, answers: EligibilityAnswer[], targetId: Id) =>
+  degreeAnswer(req, answers, targetId)?.answer === 'yes'
+
+/** The roles the person picked as counting toward a years requirement in a field, for this job; undefined before. */
+export const rolesPicked = (
+  req: Pick<Requirement, 'text'>,
+  answers: EligibilityAnswer[],
+  targetId: Id
+): Id[] | undefined =>
+  yearsField(req) && !isDegreeAsk(req)
+    ? answers.find((a) => a.key === softKey('years', req, targetId))?.roles
+    : undefined
 
 /**
  * Posting phrases that may not be needed for the job (PRD 9.7): shown as such on the fit read, never as the person's
@@ -144,37 +246,62 @@ export const SAID_YES = 'You said you can meet this.'
 const SAID_NO = "You said you can't meet this."
 export const ASK_NOTE = 'Not shown in your profile. Say below whether you can meet it.'
 export const saidNoReason = (req: string) => `You said you can't meet this must-have: ${req}`
+// The same, for a notice must-have read against the notice period the person gave once (domain/country.ts).
+const NOTICE_FITS = 'Your notice period fits this.'
+const NOTICE_LONGER = 'Your notice period is longer than this allows.'
+const ASK_NOTICE_NOTE = 'Not shown in your profile. Say below how soon you could start.'
+const noticeReason = (req: string) => `Your notice period is longer than this must-have allows: ${req}`
+
+/** True when a must-have is a notice period code can read, where the person's country asks it. */
+export const isNoticeAsk = (req: Pick<Requirement, 'text'>, where: Where): boolean =>
+  countryOf(where.searching).asksNotice && gateKind(req.text) === 'notice' && noticeDays(req.text) !== undefined
+
+/**
+ * True when this must-have asks the person's notice period (from the fixed list) instead of Yes or No: the first job
+ * with a notice must-have, before they have given one.
+ */
+export const asksForNotice = (req: Pick<Requirement, 'text'>, where: Where): boolean =>
+  !where.notice && isNoticeAsk(req, where)
 
 type Applied = Pick<FitRead, 'items' | 'verdict' | 'reason' | 'asks' | 'baseVerdict' | 'baseReason'>
 
 /**
  * Applies the person's answers to the must-haves a read could not show (a gate with no record behind it): "yes" meets
  * it, "no" forces "skip", and no answer leaves it to ask about. The verdict and reason otherwise are the read's own, kept
- * in baseVerdict and baseReason, so an answer can be changed or removed later without asking Claude again.
+ * in baseVerdict and baseReason, so an answer can be changed or removed later without asking Claude again. A notice
+ * must-have whose wording code reads is decided by the notice period the person gave once (`where`), and before they
+ * give one it asks for it; wording code can't read is asked Yes or No.
  */
 export function applyAnswers(
   fit: Pick<FitRead, 'items' | 'verdict' | 'reason' | 'baseVerdict' | 'baseReason'> & { targetId?: Id },
   requirements: Requirement[],
-  answers: EligibilityAnswer[]
+  answers: EligibilityAnswer[],
+  where: Where = {}
 ): Applied {
   const baseVerdict: Verdict = fit.baseVerdict ?? fit.verdict
   const baseReason = fit.baseReason ?? fit.reason
   const asks: Id[] = []
-  const failed: Requirement[] = []
+  const failed: string[] = []
   const items = fit.items.map((it) => {
     const req = requirements.find((r) => r.id === it.requirementId)
     // Years and degrees stay gaps (PRD 9.7); a posting phrase that may not be needed is never asked about.
     if (!req || req.tier !== 'gate' || it.recordIds.length > 0 || isSoftAsk(req) || mayNotBeNeeded(req)) return it
+    const byNotice = where.notice && isNoticeAsk(req, where) ? noticeMet(req, where.notice) : undefined
+    if (byNotice === 'met') return { ...it, result: 'met' as const, note: NOTICE_FITS }
+    if (byNotice === 'not-met') {
+      failed.push(noticeReason(req.text))
+      return { ...it, result: 'new' as const, note: NOTICE_LONGER }
+    }
     const a = answerFor(req, answers, fit.targetId)
     if (!a) {
       asks.push(req.id)
-      return { ...it, result: 'new' as const, note: ASK_NOTE }
+      return { ...it, result: 'new' as const, note: asksForNotice(req, where) ? ASK_NOTICE_NOTE : ASK_NOTE }
     }
     if (meets(req, a.answer)) return { ...it, result: 'met' as const, note: SAID_YES }
-    failed.push(req)
+    failed.push(saidNoReason(req.text))
     return { ...it, result: 'new' as const, note: SAID_NO }
   })
   const verdict: Verdict = failed.length > 0 ? 'skip' : baseVerdict
-  const reason = failed.length > 0 ? saidNoReason(failed[0].text) : baseReason
+  const reason = failed.length > 0 ? failed[0] : baseReason
   return { items, verdict, reason, asks, baseVerdict, baseReason }
 }

@@ -32,7 +32,7 @@ const prov = z.object({
 const rev = z.number().int().min(0).optional()
 const base = { id: str, prov, updatedAt: str, rev }
 
-const SourceSchema = z.object({
+export const SourceSchema = z.object({
   id: str,
   kind: z.enum(['resume', 'linkedin', 'link', 'typed', 'posting']),
   name: str,
@@ -67,6 +67,7 @@ export const RecSchema = z.discriminatedUnion('kind', [
     issued: opt,
     region: opt,
     status: z.enum(['active', 'in-progress', 'lapsed', 'expired']).optional(),
+    type: z.enum(['licence', 'certification', 'clearance', 'recognition']).optional(),
     aliases
   }),
   z.object({ ...base, kind: z.literal('skill'), name: str, aliases }),
@@ -100,7 +101,7 @@ const status = z.enum([
   'Withdrawn',
   'Skipped'
 ])
-const TargetSchema = z.object({
+export const TargetSchema = z.object({
   id: str,
   sourceId: str,
   url: opt,
@@ -115,6 +116,7 @@ const TargetSchema = z.object({
   tierSetBy: z.enum(['app', 'person']),
   reason: str,
   nextStep: str,
+  nextStepBy: z.enum(['app', 'person']).optional(),
   status,
   statusSince: day.optional(),
   dueOn: day.optional(),
@@ -124,7 +126,7 @@ const TargetSchema = z.object({
   rev
 })
 
-const FitReadSchema = z.object({
+export const FitReadSchema = z.object({
   id: str,
   targetId: str,
   items: z.array(
@@ -157,15 +159,18 @@ const GATE_KINDS = [
   'language',
   'notice',
   'sponsorship',
+  'degree',
+  'years',
   'other'
 ] as const
-const EligibilitySchema = z.object({
+export const EligibilitySchema = z.object({
   answers: z.array(
     z.object({
       key: str,
       kind: z.enum(GATE_KINDS),
       asked: str,
-      answer: z.enum(['yes', 'no', 'with-adjustments', 'with-sponsorship']),
+      answer: z.enum(['yes', 'no', 'with-adjustments', 'with-sponsorship', 'not-sure']),
+      roles: z.array(str).optional(),
       updatedAt: str
     })
   ),
@@ -181,7 +186,7 @@ const ResumeLineSchema = z.object({
   needsConfirm: z.boolean()
 })
 
-const LeaveOutSchema = z.object({ records: z.array(str), dates: z.array(str), foldFrom: opt })
+export const LeaveOutSchema = z.object({ records: z.array(str), dates: z.array(str), foldFrom: opt })
 
 const ResumeDocSchema = z.object({
   id: str,
@@ -193,7 +198,7 @@ const ResumeDocSchema = z.object({
   rev
 })
 
-const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean(), rev })
+export const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean(), rev })
 
 const LinkedInSnapshotSchema = z.object({
   headline: str,
@@ -219,7 +224,7 @@ const contactFields = {
   how: z.string().max(CONTACT_LIMITS.how).optional(),
   note: z.string().max(CONTACT_LIMITS.note).optional()
 }
-const CareerBreakSchema = z.object({
+export const CareerBreakSchema = z.object({
   id: str,
   start: z.string().regex(/^\d{4}(-(0[1-9]|1[0-2]))?$/),
   end: z
@@ -232,7 +237,7 @@ const CareerBreakSchema = z.object({
   updatedAt: str,
   rev
 })
-const ContactSchema = z.object({
+export const ContactSchema = z.object({
   id: str,
   ...contactFields,
   quote: z.string().max(MAX_OWN_WORDS).optional(),
@@ -245,6 +250,7 @@ const PrefsSchema = z.object({
   showChecks: z.boolean(),
   theme: z.enum(['system', 'light', 'dark']).optional(),
   searching: z.enum(['us', 'uk', 'canada', 'india', 'australia', 'elsewhere']).optional(),
+  notice: z.enum(['now', '2-weeks', '1-month', '2-months', '3-months-plus']).optional(),
   hideDone: z.boolean().optional(),
   runway: z
     .string()
@@ -295,6 +301,7 @@ const REPLY_IDS = [
   'draft-note',
   'ask-skill-gap',
   'learn-first',
+  'skill-map',
   'to-skill',
   'rethink-targets',
   'draft-referral',
@@ -302,9 +309,14 @@ const REPLY_IDS = [
   'nobody-yet',
   'draft-informational',
   'draft-follow-up',
+  'draft-school',
   'see-flags',
+  'roles-fit',
+  'shortlist',
   'try-again',
-  'paste-instead'
+  'paste-instead',
+  'add-credential',
+  'add-clearance'
 ] as const
 const reply = z.enum(REPLY_IDS)
 const TopicSchema = z.discriminatedUnion('kind', [
@@ -327,6 +339,7 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('questions'),
     targetId: str,
+    targetIds: z.array(str).min(1).optional(),
     items: z.array(z.object({ check: z.enum(['work', 'place', 'pay', 'sponsor', 'must']), key: str })).min(1)
   }),
   z.object({ type: z.literal('fit'), targetId: str }),
@@ -340,13 +353,16 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('run'), runId: str }),
   z.object({ type: z.literal('handover'), to: coach, choice: z.enum(['switch', 'stay']).optional() }),
   z.object({ type: z.literal('gaps') }),
+  z.object({ type: z.literal('skill-map') }),
+  z.object({ type: z.literal('shortlist') }),
   z.object({
     type: z.literal('bridge'),
     recordId: str,
-    gap: str,
+    gap: opt,
     savedId: opt,
     dismissed: z.boolean().optional()
   }),
+  z.object({ type: z.literal('bridge-offer'), sourceId: str, dismissed: z.boolean().optional() }),
   z.object({ type: z.literal('roles'), picked: opt, dismissed: z.boolean().optional() }),
   z.object({ type: z.literal('plan'), planId: str }),
   z.object({ type: z.literal('draft'), draftId: str }),
@@ -360,11 +376,20 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('flags'),
     notes: z.array(z.object({ key: str, text: z.string().max(CONTACT_LIMITS.note) }))
-  })
+  }),
+  z.object({
+    type: z.literal('credential'),
+    recordId: opt,
+    dismissed: z.boolean().optional(),
+    credType: z.enum(['licence', 'certification', 'clearance', 'recognition']).optional()
+  }),
+  z.object({ type: z.literal('aliases'), recordId: str }),
+  z.object({ type: z.literal('work-questions') }),
+  z.object({ type: z.literal('career-break'), breakId: opt, dismissed: z.boolean().optional() })
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {
-  kind: z.enum(['who', 'referral', 'informational', 'follow-up']),
+  kind: z.enum(['who', 'referral', 'informational', 'follow-up', 'school']),
   targetId: str,
   contactId: opt,
   facts: z.array(str),

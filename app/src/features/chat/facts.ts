@@ -1,4 +1,6 @@
-import type { Id, Rec } from '../../model/types'
+import type { Id, Position, Rec } from '../../model/types'
+import { CAPABILITIES } from '../../workflows/capabilities'
+import type { SuggestedRole } from '../../domain/roles'
 
 /** One group of the Facts found card: a role with what was done in it, or everything else from the source. */
 export interface FactGroup {
@@ -42,3 +44,31 @@ export function groupFacts(recs: Rec[]): FactGroup[] {
   if (rest.length) groups.push({ key: 'rest', role: null, recs: rewordedFirst(rest) })
   return groups
 }
+
+/** The most roles the Bridge offer lists. */
+const OFFER_MAX = 3
+
+/**
+ * The roles the Bridge offer lists for one source (PRD 6.2 step 5): up to three, newest first as Facts found orders
+ * them, leaving out a rejected role and one that already has a plain-words title or saved "your words".
+ */
+export function offerRoles(records: Rec[], sourceId: Id): Position[] {
+  const worded = new Set(
+    records.flatMap((r) => (r.kind === 'achievement' && r.bridgeOf && r.prov.review !== 'rejected' ? [r.bridgeOf] : []))
+  )
+  return records
+    .flatMap((r) =>
+      r.kind === 'position' &&
+      r.prov.sourceId === sourceId &&
+      r.prov.review !== 'rejected' &&
+      !r.plainTitle?.trim() &&
+      !worded.has(r.id)
+        ? [r]
+        : []
+    )
+    .sort((a, b) => (b.start ?? '').localeCompare(a.start ?? ''))
+    .slice(0, OFFER_MAX)
+}
+
+/** The titles the Roles that fit card offers (PRD 6.2 step 6): the word map's, else the person's own (suggestRoles). */
+export const rolesToSuggest = (records: Rec[]): SuggestedRole[] => CAPABILITIES.suggestRoles.run({ records })

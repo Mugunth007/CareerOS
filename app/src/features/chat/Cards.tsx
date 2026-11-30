@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Card, Checklist, FactStatus, Field, Redline, Row, Rows, Tag, focusSoon } from '../../ui'
+import { Button, Card, Checklist, FactStatus, Field, Redline, Row, Rows, Spellings, Tag, focusSoon } from '../../ui'
 import { labelOf } from '../../domain/labels'
-import { FIRST_WEEK_ITEMS, type FirstWeekItem, type Id, type Message, type Rec } from '../../model/types'
-import { bulkConfirmable, reworded } from '../profile'
+import { firstWeekPlan } from '../../domain/firstWeek'
+import type { FirstWeekItem, Id, Message, Rec } from '../../model/types'
+import { bulkConfirmable, hasAliases, nameOf, reworded } from '../profile'
 import type { MessageActions } from './actions'
 import {
   ALL_CONFIRMED,
@@ -15,7 +16,6 @@ import {
   DIRECTION_TITLE,
   EDIT,
   FACTS_KIND,
-  FIRST_WEEK,
   FIRST_WEEK_KIND,
   FIRST_WEEK_LABEL,
   FIRST_WEEK_TITLE,
@@ -34,7 +34,7 @@ import {
   WANTS_LABEL,
   WELLBEING_DISMISSED,
   WELLBEING_KIND,
-  WELLBEING_LINES,
+  wellbeingLines,
   WELLBEING_TITLE,
   allFrom,
   confirmGroup,
@@ -44,7 +44,6 @@ import {
   fromSource,
   groupCount,
   moreFrom,
-  proudAt,
   quoted,
   rejectOne,
   rejectedCount,
@@ -52,17 +51,25 @@ import {
   undoGroup,
   youWant,
   youWontAccept,
-  FACT_TERMS,
-  WHAT_IT_MEANS,
   ADDED_WORDS,
   CREDENTIALS_GROUP,
   REMOVED_WORDS,
   REWORDED,
-  REWORDED_DIFF
+  REWORDED_DIFF,
+  ADD_SPELLING,
+  ALIASES_GONE,
+  ALIASES_KIND,
+  OTHER_SPELLINGS,
+  SPELLINGS_HINT,
+  SPELLING_LABEL,
+  otherSpellingsLabel,
+  removeSpellingLabel,
+  spellingsFor
 } from './copy'
-import { currentRole } from '../../domain/profile'
 import { groupFacts } from './facts'
 import { Chip } from './Chip'
+import { explainOf } from './glossary'
+import { firstWeekItems } from './plans'
 
 /**
  * A control inside this card, found again after the screen is drawn: focus moves there when the pressed one goes.
@@ -70,6 +77,9 @@ import { Chip } from './Chip'
  */
 const inCard = (root: HTMLElement | null, key: string) => () =>
   [...(root?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find((el) => el.dataset.focus === key)
+
+/** The facts whose name can have other spellings offered from Facts found: a role, a school and a credential (PRD 6.5). */
+const SPELLED: Rec['kind'][] = ['position', 'education', 'credential']
 
 function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () => HTMLElement | null; group: Id }) {
   const label = labelOf(r)
@@ -100,6 +110,11 @@ function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () =>
           <Button size="sm" data-focus={`edit:${r.id}`} aria-label={editOne(label)} onClick={() => a.onFact(r.id)}>
             {EDIT}
           </Button>
+          {SPELLED.includes(r.kind) && (
+            <Button size="sm" disabled={a.busy} aria-label={spellingsFor(label)} onClick={() => a.onOfferAliases(r.id)}>
+              {OTHER_SPELLINGS}
+            </Button>
+          )}
           {!confirmed && (
             <Button
               size="sm"
@@ -155,10 +170,7 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
           </>
         }
         title={factsTitle(live.length, waiting)}
-        explainLabel={WHAT_IT_MEANS}
-        explain={FACT_TERMS.map((t) => (
-          <p key={t}>{t}</p>
-        ))}
+        {...explainOf('facts')}
       >
         {groups.map((g) => {
           const title = g.credentials
@@ -223,22 +235,68 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
 }
 
 /**
- * The First-week plan: a fixed checklist. Only "work you're proud of" is adapted, and only from a record: it names
- * the person's most recent employer, with that record's chip. Ticks are saved with the conversation.
+ * Name aliases (PRD 6.5): the other spellings of one role's organisation, school or credential, drawn live from its
+ * record. Add and Remove save through the profile store, so its rules hold here: no repeats, not the name itself, at
+ * most 10. Each refusal shows under the box.
+ */
+export function AliasesCard({ recordId, a }: { recordId: Id; a: MessageActions }) {
+  const rec = a.byId.get(recordId)
+  if (!rec || rec.prov.review === 'rejected' || !hasAliases(rec))
+    return (
+      <Card kind={ALIASES_KIND}>
+        <p>{ALIASES_GONE}</p>
+      </Card>
+    )
+  const name = nameOf(rec)
+  const aliases = rec.aliases ?? []
+  return (
+    <Card kind={ALIASES_KIND} title={name} {...explainOf('aliases')}>
+      <Spellings
+        title={otherSpellingsLabel(name)}
+        items={aliases}
+        hint={SPELLINGS_HINT}
+        fieldLabel={SPELLING_LABEL}
+        addLabel={ADD_SPELLING}
+        removeLabel={removeSpellingLabel}
+        onAdd={(x) => a.onAliases(rec.id, [...aliases, x])}
+        onRemove={(x) =>
+          void a.onAliases(
+            rec.id,
+            aliases.filter((y) => y !== x)
+          )
+        }
+      />
+    </Card>
+  )
+}
+
+/**
+ * The First-week plan: a fixed checklist (firstWeekPlan). "Work you're proud of" names the person's most recent
+ * employer, with that record's chip, and the money item follows the country. An item the person's data shows done is
+ * ticked with why, and can't be unticked; the person's own ticks are saved with the plan.
  */
 export function FirstWeekCard({ msg, done, a }: { msg: Message; done: FirstWeekItem[]; a: MessageActions }) {
-  const role = currentRole(a.records)
+  const plan = firstWeekPlan({
+    records: a.records,
+    sources: a.sourceKinds.map((kind) => ({ kind })),
+    targets: [...a.targets.values()],
+    searching: a.where.searching,
+    done
+  })
+  const { role } = plan
   return (
-    <Card kind={FIRST_WEEK_KIND} title={FIRST_WEEK_TITLE} className="chat-plan">
+    <Card kind={FIRST_WEEK_KIND} title={FIRST_WEEK_TITLE} className="chat-plan" {...explainOf('first-week')}>
       <Checklist
         label={FIRST_WEEK_LABEL}
         onChange={(id, on) => a.onPlan(msg.id, id as FirstWeekItem, on)}
-        items={FIRST_WEEK_ITEMS.map((id) => ({
+        items={firstWeekItems(plan).map(({ id, done, label, why }) => ({
           id,
-          checked: done.includes(id),
-          label: id === 'proud' && role ? proudAt(role.organization) : FIRST_WEEK[id],
+          checked: done,
+          disabled: why !== undefined,
+          label,
+          meanwhile: why,
           action:
-            id === 'resume' ? (
+            id === 'resume' && !why ? (
               <Button size="sm" variant="primary" disabled={a.busy} onClick={() => a.onAsk('add-resume')}>
                 {ADD_MY_RESUME}
               </Button>
@@ -260,7 +318,7 @@ export function WellbeingCard({ msg, dismissed, a }: { msg: Message; dismissed?:
   const ref = useRef<HTMLDivElement>(null)
   const lines = (
     <ul className="chat-lines">
-      {WELLBEING_LINES.map((l) => (
+      {wellbeingLines(a.where.searching).map((l) => (
         <li key={l}>{l}</li>
       ))}
     </ul>

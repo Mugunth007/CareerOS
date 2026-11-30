@@ -10,6 +10,7 @@ import type {
   Target,
   Verdict
 } from '../model/types'
+import { countryOf, type Where } from './country'
 import { answerFor, answerIn, answerKey, gateKind, meets, sponsorshipOf, type SponsorshipSays } from './eligibility'
 
 // The three deal-breakers a recruiter checks before anything else (PRD 9.9), checked by code in this order, before any
@@ -35,7 +36,13 @@ interface Base {
 
 /** One deal-breaker: what the job asks, what code found, and how. */
 export type DealBreaker =
-  | (Base & { check: 'work' | 'place'; requirementId?: Id })
+  | (Base & {
+      check: 'work'
+      requirementId?: Id
+      /** The country the person is searching in, as it reads in a sentence; none for somewhere else. */
+      country?: string
+    })
+  | (Base & { check: 'place'; requirementId?: Id })
   /** "Will you need them to sponsor you?", and what the posting says about it, in its own words. */
   | (Base & { check: 'sponsor'; says: SponsorshipSays; quote?: string })
   | (Base & {
@@ -71,14 +78,19 @@ function month(d: string | undefined, today: Date, end: boolean): number | undef
 
 /**
  * Whole years of work counted from the dates of the person's roles that are not rejected, with overlaps counted once.
- * A role with a start and no end counts to today only when it says "present"; one with no start is not counted.
- * @internal test seam
+ * A role with a start and no end counts to today only when it says "present"; one with no start is not counted. With
+ * `only`, just the roles the person picked count (a years requirement in a field).
  */
-export function countYears(records: Rec[], today: Date): { years: number; recordIds: Id[]; undated: number } {
+export function countYears(
+  records: Rec[],
+  today: Date,
+  only?: Id[]
+): { years: number; recordIds: Id[]; undated: number } {
   const spans: [number, number, Id][] = []
   let undated = 0
   for (const r of records) {
     if (r.kind !== 'position' || r.prov.review === 'rejected') continue
+    if (only && !only.includes(r.id)) continue
     const a = month(r.start, today, false)
     const b = month(r.end, today, true)
     if (a === undefined || b === undefined || b < a) {
@@ -133,13 +145,18 @@ function money(text: string): Money | undefined {
 
 /**
  * The lowest pay figure the person gave in what they won't accept ("nothing under $120k"), as they wrote it. Only
- * their own words are read; the posting never sets it (PRD 9.5).
+ * their own words are read; the posting never sets it (PRD 9.5). A figure with no currency mark takes the currency of
+ * the country they are searching in; somewhere else, none is assumed.
  * @internal test seam
  */
-export function payFloor(direction: Direction | null): { text: string; money: Money } | undefined {
+export function payFloor(
+  direction: Direction | null,
+  searching?: Where['searching']
+): { text: string; money: Money } | undefined {
   const limits = direction && !direction.skipped ? direction.limits : ''
-  const m = limits ? money(limits) : undefined
-  if (!m) return undefined
+  const found = limits ? money(limits) : undefined
+  if (!found) return undefined
+  const m = found.currency ? found : { ...found, currency: countryOf(searching).currency }
   const shown = new Intl.NumberFormat('en-US').format(m.low)
   return { text: `${m.currency}${shown}`, money: m }
 }
@@ -161,21 +178,25 @@ const fromAnswer = (asked: Pick<Requirement, 'text'>, a: EligibilityAnswer | und
   !a ? 'unknown' : meets(asked, a.answer) ? 'met' : 'not-met'
 
 /** The key the sponsorship answer is kept under: one answer for every job. */
-const SPONSOR_KEY = 'sponsorship'
-const SPONSOR_ASKED = 'Will you need them to sponsor you?'
+export const SPONSOR_KEY = 'sponsorship'
+export const SPONSOR_ASKED = 'Will you need them to sponsor you?'
+/** The key the work authorisation answer is kept under: one answer for every job (`answerKey` of such a must-have). */
+export const WORK_KEY = 'work-authorization'
 
 /**
  * The deal-breakers this job raises, in PRD 9.9 order: work authorisation (with the sponsorship question), place and
  * office policy, pay. A check the job does not raise is left out. Work and place are things only the person can say,
  * so their answer decides them; someone who needs sponsorship is decided by what the posting says about it. Pay is
- * compared with the lowest figure the person gave, and asked when they gave none.
+ * compared with the lowest figure the person gave, and asked when they gave none or it can't be compared. The work
+ * question names the country the person is searching in (`where`).
  */
 export function dealBreakers(
   target: Target,
   records: Rec[],
   answers: EligibilityAnswer[],
   direction: Direction | null,
-  _today: Date
+  _today: Date,
+  where: Where = {}
 ): DealBreaker[] {
   const out: DealBreaker[] = []
   const said = (key: string) => answerIn(answers, key, target.id)
@@ -191,6 +212,7 @@ export function dealBreakers(
   const sponsor = asked?.answer ?? implied
   const needs = sponsor === 'yes'
   if (work) {
+    const country = countryOf(where.searching).name
     // Someone who needs sponsorship is not asked whether they are authorised: the posting's own words decide it.
     const state: DealBreakerState = needs ? (posting.says === 'no-sponsor' ? 'not-met' : 'met') : fromAnswer(work, a)
     out.push({
@@ -199,6 +221,7 @@ export function dealBreakers(
       key: answerKey(work),
       kind: 'work-authorization',
       asked: work.text,
+      ...(country ? { country } : {}),
       state,
       ...(a && !needs ? { answer: a.answer } : {})
     })
@@ -229,14 +252,15 @@ export function dealBreakers(
   const pay = target.pay?.trim()
   const range = pay ? money(pay) : undefined
   if (pay) {
-    const floor = payFloor(direction)
+    const floor = payFloor(direction, where.searching)
     const key = `pay:${plain(pay)}`
     const a = said(key)
     const comparable =
       floor &&
       range &&
       floor.money.hourly === range.hourly &&
-      (!floor.money.currency || !range.currency || floor.money.currency === range.currency)
+      // A floor with no currency (somewhere else) is compared only with a range that has none either.
+      (!range.currency || floor.money.currency === range.currency)
     const state: DealBreakerState = comparable
       ? range.high >= floor.money.low
         ? 'met'
@@ -275,14 +299,16 @@ export function jobVerdict(
   records: Rec[],
   answers: EligibilityAnswer[],
   direction: Direction | null,
-  today: Date
+  today: Date,
+  where: Where = {}
 ): JobVerdict {
   const dbs = dealBreakers(
     target,
     records.filter((r) => r.prov.review !== 'rejected'),
     answers,
     direction,
-    today
+    today,
+    where
   )
   const failed = dbs.find((d) => d.state === 'not-met')
   const unknown = failed ? undefined : dbs.find((d) => d.state === 'unknown')
@@ -297,3 +323,39 @@ export function jobVerdict(
 /** The deal-breakers still to answer for a job: none once one has failed, since the job is a Skip whatever they say. */
 export const openQuestions = (v: JobVerdict): DealBreaker[] =>
   v.failed ? [] : v.dealBreakers.filter((d) => d.state === 'unknown')
+
+/** One question across several jobs: a deal-breaker unknown for each of them, kept under one answer key. */
+export interface BatchQuestion {
+  check: DealBreakerCheck
+  key: string
+  /** The jobs that ask it, in the order given. */
+  targetIds: Id[]
+  /** The deal-breaker as the first of those jobs asks it. */
+  first: DealBreaker
+}
+
+/**
+ * The unknown deal-breakers across several jobs (a batch, PRD 9.9), merged by the key their answer is kept under, so
+ * each is asked once and its answer applies to every job that asks it: work authorisation and sponsorship are one
+ * question for all of them. A job that already fails a deal-breaker asks nothing. Sponsorship first, then work, place
+ * and pay. Code only: nothing here calls Claude.
+ */
+export function batchQuestions(
+  targets: Target[],
+  records: Rec[],
+  answers: EligibilityAnswer[],
+  direction: Direction | null,
+  where: Where = {},
+  today: Date = new Date()
+): BatchQuestion[] {
+  const found = new Map<string, BatchQuestion>()
+  for (const t of targets)
+    for (const d of openQuestions(jobVerdict(t, null, records, answers, direction, today, where))) {
+      const q = found.get(d.key)
+      if (q) {
+        if (!q.targetIds.includes(t.id)) q.targetIds.push(t.id)
+      } else found.set(d.key, { check: d.check, key: d.key, targetIds: [t.id], first: d })
+    }
+  const ORDER: DealBreakerCheck[] = ['sponsor', 'work', 'place', 'pay']
+  return [...found.values()].sort((a, b) => ORDER.indexOf(a.check) - ORDER.indexOf(b.check))
+}

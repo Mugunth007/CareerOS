@@ -6,6 +6,12 @@ import type { Rec } from '../model/types'
 export const plain = (s: string): string => s.normalize('NFKC').replace(/\p{Cf}/gu, '')
 
 /**
+ * A name as the name checks compare it: accents and other combining marks removed, lower case, so "Nestlé" and
+ * "Nestle" are one name (PRD 9.2 item 5). Only for names: figures, role words and dates are compared as written.
+ */
+export const foldName = (s: string): string => plain(s).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+
+/**
  * The text without any of `chars` at its end. A loop, because a regex such as /\/+$/ takes quadratic time on a long
  * run of those characters that is not at the end (seconds on page text with a few hundred thousand slashes).
  */

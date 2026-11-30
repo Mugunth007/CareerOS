@@ -3,6 +3,7 @@ import type {
   CoachId,
   Contact,
   Conversation,
+  Direction,
   Draft,
   DraftKind,
   EligibilityAnswer,
@@ -24,6 +25,7 @@ import {
   CRISIS_REPLY,
   DIRECTION_INTRO,
   DISTRESS_REPLY,
+  LONG_SEARCH_LINE,
   FOR_NOW,
   GOT_A_JOB,
   HOW_ARE_YOU,
@@ -31,6 +33,7 @@ import {
   MOOD_ACK,
   PLAN_INTRO,
   ROLES_INTRO,
+  ROLES_NONE,
   START_HELLO,
   PRIVACY_LINE,
   WHERE_SEARCHING,
@@ -39,8 +42,13 @@ import {
   UPLOAD_WARNING,
   UPLOAD_WARNING_MILITARY,
   BREAK_OFFER,
+  BRIDGE_OFFER_INTRO,
   CREDENTIAL_OFFER,
-  OPENING_BREAK,
+  ADD_BREAK_HOW,
+  ADD_CREDENTIAL_HOW,
+  ADD_CLEARANCE_HOW,
+  CLEARANCE_OFFER,
+  WORK_QUESTIONS_INTRO,
   RESUME_OFFER,
   SAMPLE_WHILE,
   KEPT_AS_MATERIAL,
@@ -54,6 +62,7 @@ import {
   AFTER_THE_NOTE,
   FLAGS_INTRO,
   FOLLOW_INTRO,
+  SCHOOL_INTRO,
   INFO_HOW,
   INFO_INTRO,
   NOBODY_THEN,
@@ -88,11 +97,13 @@ import {
   yourRole
 } from './copy'
 import { WHY_CAREEROS } from '../messages'
-import { proposeContact } from './contacts'
-import { contactAt, draftFacts, firstName, sameCompany } from './drafts'
-import { MAX_LINKS, classifyPaste, linksIn } from './paste'
-import { asksAboutLearning, gapsAcross, rethinkTargets } from './skill'
-import { wellbeingOf } from './wellbeing'
+import { CAPABILITIES } from '../../workflows/capabilities'
+import { contactAt, firstName, sameCompany, spellingsOf } from './drafts'
+import { classifyPaste, linksIn } from './paste'
+import { offerRoles, rolesToSuggest } from './facts'
+import { rethinkTargets } from '../../domain/gaps'
+import { asksAboutLearning, gapsAcross } from './skill'
+import { longSearch, wellbeingOf } from './wellbeing'
 
 /** The Getting started conversation, the first run (docs/specs/chat.md). There is only ever one. */
 export const START_ID = 'conv_start'
@@ -110,6 +121,10 @@ interface EngineContext {
   contacts?: Contact[]
   /** The drafts the conversation's cards point at. */
   drafts?: Map<Id, Draft>
+  /** The role the person wants and what they won't accept, once saved or skipped. Among gaps asked for equally, those from jobs like it lead. */
+  direction?: Direction | null
+  /** The person's welcome answer in Getting started (welcomeOf), read in every conversation. */
+  welcome?: ReplyId | null
 }
 
 /** A new plan or draft, as a turn makes it: the screen saves it as its own document, and the card points at it. */
@@ -216,37 +231,76 @@ function moodOf(conv?: Conversation | null): Mood | null {
     for (const b of m.blocks) if (b.kind === 'replies' && b.picked && isMood(b.picked)) return b.picked
   return null
 }
+/** The welcome answer the person picked in Getting started, for the store to pass to other conversations. */
+export const welcomeOf = (conv?: Conversation | null): ReplyId | null => moodOf(conv)
 /** A new First-week plan, nothing ticked. */
 const FIRST_WEEK_PLAN: NewDoc = { kind: 'new-plan', plan: { kind: 'first-week', targetIds: [], done: [] } }
 const hasCard = (conv: Conversation | null | undefined, type: string) =>
   !!conv?.messages.some((m) => m.blocks.some((b) => b.kind === 'card' && b.card.type === type))
 
-/** What comes after the first resume read in Getting started: the plan for a layoff, the questions, the next job. */
-function nextSteps(conv?: Conversation | null): OutBlock[][] {
+/** The routes that get the Bridge offer after Facts found (PRD 6.2 step 5). */
+const BRIDGE_MOODS: (Mood | null)[] = ['mood-changing', 'mood-military', 'mood-returning']
+
+/** True when the person has neither saved a role they want nor skipped the questions. */
+const noDirection = (d?: Direction | null) => !d || (!d.wants.trim() && !d.skipped)
+
+/** Roles that fit (PRD 6.2 step 6): the titles to aim for, from the person's facts. */
+const rolesStep = (): OutBlock[] => [say(ROLES_INTRO), { kind: 'card', card: { type: 'roles' } }]
+
+/**
+ * What comes after the first resume read in Getting started: the plan for a layoff, the questions, the next job. For
+ * changing fields, leaving the military and coming back after a break, the Bridge offer comes first, when the source
+ * has a role to offer; the rest of the route follows it.
+ */
+function nextSteps(ctx: EngineContext, sourceId: Id): OutBlock[][] {
+  const { conv, records } = ctx
   if (!isStart(conv) || hasCard(conv, 'direction')) return []
+  // Roles that fit, for anyone with no direction yet whose facts give a title (#299); with none, the questions ask.
+  const roles = noDirection(ctx.direction) && rolesToSuggest(records).length ? [rolesStep()] : []
+  const rest = routeSteps(conv, roles)
+  if (!BRIDGE_MOODS.includes(moodOf(conv)) || !offerRoles(records, sourceId).length) return rest
+  return [[say(BRIDGE_OFFER_INTRO), { kind: 'card', card: { type: 'bridge-offer', sourceId } }], ...rest]
+}
+
+/**
+ * The steps of the person's route after the first read, in order. `roles` is the Roles that fit step, or nothing: it
+ * comes just before the questions card, after the First-week plan for a layoff and before the clearance offer when
+ * leaving the military.
+ */
+function routeSteps(conv: Conversation | null | undefined, roles: OutBlock[][]): OutBlock[][] {
   const direction = [say(DIRECTION_INTRO), { kind: 'card', card: { type: 'direction' } } as Block]
   const mood = moodOf(conv)
   const job = [say(GOT_A_JOB)]
   // A layoff gets the First-week plan before the resume in 2.1; an older conversation gets it here.
   if (mood === 'mood-laid-off')
-    return hasCard(conv, 'first-week') ? [direction, job] : [[say(PLAN_INTRO), FIRST_WEEK_PLAN], direction]
-  // Changing fields and leaving the military: role titles from the facts come before the role wanted (PRD 6.2).
-  if (mood === 'mood-changing' || mood === 'mood-military')
-    return [[say(ROLES_INTRO), { kind: 'card', card: { type: 'roles' } }], direction, job]
-  if (mood === 'mood-returning') return [[say(BREAK_OFFER), replies(['add-break'])], direction, job]
-  if (mood === 'mood-new') return [[say(CREDENTIAL_OFFER), replies(['open-profile'])], direction, job]
-  return [direction, job]
+    return hasCard(conv, 'first-week')
+      ? [...roles, direction, job]
+      : [[say(PLAN_INTRO), FIRST_WEEK_PLAN], ...roles, direction]
+  if (mood === 'mood-changing') return [...roles, direction, job]
+  // Leaving the military: then a clearance, as a credential in the person's own words.
+  if (mood === 'mood-military') return [...roles, [say(CLEARANCE_OFFER), replies(['add-clearance'])], direction, job]
+  if (mood === 'mood-returning') return [[say(BREAK_OFFER), replies(['add-break'])], ...roles, direction, job]
+  // New graduate or new to the country: then work authorisation and sponsorship, asked once for every job (PRD 9.9).
+  if (mood === 'mood-new')
+    return [
+      [say(CREDENTIAL_OFFER), replies(['open-profile'])],
+      [say(WORK_QUESTIONS_INTRO), { kind: 'card', card: { type: 'work-questions' } }],
+      ...roles,
+      direction,
+      job
+    ]
+  return [...roles, direction, job]
 }
 
 /**
- * The Skill coach's answer to "what should I learn?": the Gaps across jobs card, then sentences built by code. The one
+ * The answer to "what should I learn?": the Gaps across jobs card, then sentences built by code. The one
  * about the person cites the record it names, so the claim check runs on it; the rest are general. With no saved jobs,
  * an honest note that it needs them.
  */
 function gapsAnswer(ctx: EngineContext): Block[] {
   const targets = [...(ctx.targets?.values() ?? [])]
   if (!targets.length) return [say(NEEDS_JOBS)]
-  const view = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [])
+  const view = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [], ctx.direction)
   const out: Block[] = [{ kind: 'card', card: { type: 'gaps' } }]
   if (!view.gaps.length) return out
   const items: (string | SentenceItem)[] = []
@@ -317,10 +371,13 @@ function draftCard(kind: DraftKind, target: Target, ctx: EngineContext, contactI
   return {
     kind: 'new-draft',
     draft: {
-      kind,
-      targetId: target.id,
-      ...(contactId ? { contactId } : {}),
-      facts: draftFacts(kind, ctx.records, usedByDrafts(ctx)),
+      ...CAPABILITIES.draftMessage.run({
+        kind,
+        targetId: target.id,
+        contactId,
+        records: ctx.records,
+        used: usedByDrafts(ctx)
+      }),
       leftOut: []
     }
   }
@@ -333,27 +390,30 @@ function draftCard(kind: DraftKind, target: Target, ctx: EngineContext, contactI
 function wayIn(ctx: EngineContext, referral = false): Turn {
   const t = jobOf(ctx)
   if (!t) return { kind: 'say', blocks: [say(NO_JOB_FOR_DRAFT)] }
-  const at = contactAt(t, ctx.contacts ?? [])
+  const at = contactAt(t, ctx.contacts ?? [], spellingsOf(ctx.records))
   if (at)
     return {
       kind: 'say',
       blocks: [say(referralFor(firstName(at.to.name))), draftCard('referral', t, ctx, at.contact?.id)]
     }
+  // A new graduate or someone new to the country is offered the school note beside it (PRD principle 7, #308).
+  const isNew = (moodOf(ctx.conv) ?? ctx.welcome) === 'mood-new'
   return {
     kind: 'say',
     blocks: [
       say(...(referral ? [NO_CONTACT_FOR_REFERRAL] : []), WHO_INTRO),
       draftCard('who', t, ctx),
       say(ONE_AT_A_TIME, AFTER_THE_NOTE),
-      replies(['got-a-name', 'nobody-yet'])
+      replies(['got-a-name', 'nobody-yet', ...(isNew ? (['draft-school'] as const) : [])])
     ]
   }
 }
 
 /** A draft of one kind for this conversation's job, with the coach's fixed words around it. */
-function draftTurn(kind: 'informational' | 'follow-up', ctx: EngineContext): Turn {
+function draftTurn(kind: 'informational' | 'follow-up' | 'school', ctx: EngineContext): Turn {
   const t = jobOf(ctx)
   if (!t) return { kind: 'say', blocks: [say(NO_JOB_FOR_DRAFT)] }
+  if (kind === 'school') return { kind: 'say', blocks: [say(SCHOOL_INTRO), draftCard(kind, t, ctx)] }
   if (kind === 'informational')
     return { kind: 'say', blocks: [say(INFO_INTRO), draftCard(kind, t, ctx), say(INFO_HOW)] }
   return { kind: 'say', blocks: [say(FOLLOW_INTRO), draftCard(kind, t, ctx)] }
@@ -361,14 +421,15 @@ function draftTurn(kind: 'informational' | 'follow-up', ctx: EngineContext): Tur
 
 /** The person named someone in their own words: a Contact card to save them, unless they are saved already. */
 function contactTurn(words: string, ctx: EngineContext): Turn | null {
-  const named = proposeContact(words)
+  const named = CAPABILITIES.proposeContact.run({ words })
   if (!named) return null
+  const spellings = spellingsOf(ctx.records)
   const known = (ctx.contacts ?? []).find(
-    (c) => c.name.toLowerCase() === named.name.toLowerCase() && sameCompany(c.company, named.company)
+    (c) => c.name.toLowerCase() === named.name.toLowerCase() && sameCompany(c.company, named.company, spellings)
   )
   if (known) {
     const t = jobOf(ctx)
-    const here = t && sameCompany(t.company, known.company)
+    const here = t && sameCompany(t.company, known.company, spellings)
     return {
       kind: 'say',
       blocks: [say(contactKnown(known.name, known.company)), ...(here ? [replies(['draft-referral'])] : [])]
@@ -398,24 +459,23 @@ export const guidedEngine: CoachEngine = {
     if (isStart(conv)) return [say(START_HELLO, WHY_CAREEROS, PRIVACY_LINE, HOW_ARE_YOU), replies([...MOODS])]
     const role = currentRole(records)
     const mine = role ? [{ text: yourRole(role.title, role.organization), facts: [role.id] }] : []
-    // The Skill coach opens with the gaps across the saved jobs, or says plainly that it needs saved jobs.
-    if (coach === 'skill') return [say(coachOf(coach).hello, ...mine), ...gapsAnswer(ctx)]
     return [say(coachOf(coach).hello, ...mine, FOR_NOW)]
   },
 
-  suggestions({ records, coach }) {
-    const first: ReplyId = coach === 'skill' ? 'learn-first' : 'look-at-job'
-    const rest: ReplyId[] = coach === 'skill' ? ['look-at-job', 'what-can-you-do'] : ['what-can-you-do']
-    const add: ReplyId[] = ['add-resume', first, ...rest]
-    return hasProfile(records) ? [first, ...rest] : add.slice(0, 3)
+  suggestions({ records }) {
+    const add: ReplyId[] = ['add-resume', 'look-at-job', 'what-can-you-do']
+    return hasProfile(records) ? add.slice(1) : add
   },
 
   answer(message, ctx) {
-    // Wellbeing comes before anything else (PRD 9.6). A crisis gets the support lines and no job task in that reply.
+    // Wellbeing comes before anything else (PRD 9.6). A crisis gets the support lines and no job task in that reply,
+    // every time, even when the card has already been shown in this conversation.
     const feeling = wellbeingOf(ownWords(message))
     if (feeling === 'crisis')
       return { kind: 'say', blocks: [say(CRISIS_REPLY), { kind: 'card', card: { type: 'wellbeing' } }] }
-    const first = feeling === 'distress' ? [say(DISTRESS_REPLY)] : []
+    // A long search gets its own first line before the acknowledgement.
+    const long = longSearch(ownWords(message)) ? [LONG_SEARCH_LINE] : []
+    const first = feeling === 'distress' ? [say(...long, DISTRESS_REPLY)] : []
     const paste = message.blocks.find((b) => b.kind === 'pasted')
     // After "Look at a job": text that isn't a link is the job, read now. A link still waits for its button.
     if (askedForAJob(message, ctx.conv)) {
@@ -474,8 +534,15 @@ export const guidedEngine: CoachEngine = {
     switch (reply) {
       case 'show-lines':
         return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'wellbeing' } }] }
+      case 'add-credential':
+        return { kind: 'say', blocks: [say(ADD_CREDENTIAL_HOW), { kind: 'card', card: { type: 'credential' } }] }
+      case 'add-clearance':
+        return {
+          kind: 'say',
+          blocks: [say(ADD_CLEARANCE_HOW), { kind: 'card', card: { type: 'credential', credType: 'clearance' } }]
+        }
       case 'add-break':
-        return { kind: 'say', blocks: [say(OPENING_BREAK)], after: { go: '#/profile?break' } }
+        return { kind: 'say', blocks: [say(ADD_BREAK_HOW), { kind: 'card', card: { type: 'career-break' } }] }
       case 'see-sample':
         return {
           kind: 'say',
@@ -493,7 +560,7 @@ export const guidedEngine: CoachEngine = {
           kind: 'say',
           blocks: [
             say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER),
-            replies(['look-at-job', 'add-resume', 'learn-first', 'see-flags'])
+            replies(['look-at-job', 'add-resume', 'shortlist', 'learn-first', 'skill-map', 'see-flags', 'roles-fit'])
           ]
         }
       case 'read-job':
@@ -501,10 +568,8 @@ export const guidedEngine: CoachEngine = {
           ? { kind: 'job', jobs: [{ url: pasted.text }] }
           : { kind: 'say', blocks: [say(NO_LINK)] }
       case 'read-jobs': {
-        const urls = pasted?.kind === 'pasted' ? linksIn(pasted.text).slice(0, MAX_LINKS) : []
-        return urls.length
-          ? { kind: 'job', jobs: urls.map((url) => ({ url })) }
-          : { kind: 'say', blocks: [say(NO_LINK)] }
+        const jobs = pasted?.kind === 'pasted' ? CAPABILITIES.batchRead.run({ text: pasted.text }).jobs : []
+        return jobs.length ? { kind: 'job', jobs } : { kind: 'say', blocks: [say(NO_LINK)] }
       }
       case 'try-again':
         // The same read again, from the message the person pasted.
@@ -531,13 +596,24 @@ export const guidedEngine: CoachEngine = {
         return draftTurn('informational', ctx)
       case 'draft-follow-up':
         return draftTurn('follow-up', ctx)
+      case 'draft-school':
+        return draftTurn('school', ctx)
       case 'see-flags':
         return flagsTurn()
+      case 'roles-fit':
+        // With no title to suggest, the questions card asks for the role instead.
+        return rolesToSuggest(ctx.records).length
+          ? { kind: 'say', blocks: rolesStep() }
+          : { kind: 'say', blocks: [say(ROLES_NONE), { kind: 'card', card: { type: 'direction' } }] }
       case 'ask-skill-gap':
       case 'to-skill':
         return toSkill(ctx)
       case 'learn-first':
         return learnTurn(ctx)
+      case 'skill-map':
+        return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'skill-map' } }] }
+      case 'shortlist':
+        return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'shortlist' } }] }
       case 'rethink-targets':
         return {
           kind: 'say',
@@ -573,14 +649,15 @@ export const guidedEngine: CoachEngine = {
     if (choice === 'switch') return toSkill(ctx)
     // Stay: a short answer in the Career coach's own words, so the person never hits a dead end.
     const targets = [...(ctx.targets?.values() ?? [])]
-    const top = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? []).gaps[0]
+    const top = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [], ctx.direction).gaps[0]
     return {
       kind: 'say',
       blocks: [say(top ? stayTop(top.text) : STAY_NO_GAPS, SKILL_ANYTIME), replies(['to-skill'])]
     }
   },
 
-  afterRead(result, { conv }) {
+  afterRead(result, ctx) {
+    const { conv } = ctx
     if (result.stopped) return [[say(READ_STOPPED)]]
     if (!result.sourceId) {
       // Nothing was saved: the profile's own words say why, and in Getting started Profile is where to add by hand.
@@ -591,6 +668,6 @@ export const guidedEngine: CoachEngine = {
       ...(result.text ? [say(result.text, CONFIRM_LATER)] : [say(CONFIRM_LATER)]),
       { kind: 'card', card: { type: 'facts', sourceId: result.sourceId } }
     ]
-    return [found, ...nextSteps(conv)]
+    return [found, ...nextSteps(ctx, result.sourceId)]
   }
 }

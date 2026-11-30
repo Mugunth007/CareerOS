@@ -54,7 +54,7 @@ async function readAcme(page: Page) {
   const asks = log(page).getByRole('group', { name: 'What Acme asks first' })
   await asks.getByRole('button', { name: 'No: Will you need them to sponsor you?' }).click()
   for (const ask of [
-    'Legally authorized to work in the United States without sponsorship',
+    'Are you authorised to work in the US?',
     'Acme lists this: Chicago, IL (hybrid, 2 days in office)',
     'Acme pays $150,000 - $180,000 plus bonus'
   ])

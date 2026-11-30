@@ -1,29 +1,10 @@
 import { MAX_OWN_WORDS, type Block } from '../../model/types'
+import { isLink, linksIn } from '../../domain/batch'
+
+export { isLink, linksIn } from '../../domain/batch'
 
 /** What pasted material looks like, judged by code alone (PRD 6.3). Nothing is read until the person picks. */
 export type PasteKind = 'link' | 'links' | 'posting' | 'resume' | 'other'
-
-const LINK = /^(?:https?:\/\/|www\.)[^\s<>"]+$/i
-
-/** True when the text is one link and nothing else. */
-export const isLink = (text: string): boolean => LINK.test(text.trim())
-
-/** The most links read as jobs from one message. */
-export const MAX_LINKS = 10
-
-/** A LinkedIn profile: read only through the profile import, which checks it is the person's own, never in a batch. */
-const isLinkedInProfile = (url: string) => /(?:^|\/\/|\.)linkedin\.com\/in\//i.test(url)
-
-/**
- * The links in text that is several links and nothing else (one per line or space apart), or [] when it isn't.
- * LinkedIn profile links are left out: a batch reads jobs.
- */
-export function linksIn(text: string): string[] {
-  const parts = text.trim().split(/\s+/).filter(Boolean)
-  return parts.length > 1 && parts.every((p) => LINK.test(p))
-    ? [...new Set(parts)].filter((p) => !isLinkedInProfile(p))
-    : []
-}
 
 // Words that head the sections of a job posting.
 const POSTING_WORDS = [

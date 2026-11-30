@@ -26,3 +26,28 @@ export function checkBridge(text: string, original: Rec, byId: Map<Id, Rec>): Li
 export function checkPlainTitle(text: string, position: Position, byId: Map<Id, Rec>): LineFailure | undefined {
   return checkProse(text, evidenceFor(position, byId), lineContext(byId))
 }
+
+/**
+ * Bridge wording for one fact (PRD 10 proposeBridge): the words on one line when they describe the fact without adding
+ * to it, else the first problem. A fact that is missing or rejected has no wording to propose.
+ */
+export function proposeBridge({
+  records,
+  recordId,
+  text
+}: {
+  records: Rec[]
+  recordId: Id
+  text: string
+}): { ok: true; recordId: Id; text: string } | { ok: false; problem: string; term?: string } {
+  const byId = new Map(records.map((r) => [r.id, r]))
+  const original = byId.get(recordId)
+  if (!original) return { ok: false, problem: 'unknown-record' }
+  if (original.prov.review === 'rejected') return { ok: false, problem: 'rejected-record' }
+  const t = text.replace(/\s+/g, ' ').trim()
+  if (!t) return { ok: false, problem: 'empty' }
+  const bad = checkBridge(t, original, byId)
+  return bad
+    ? { ok: false, problem: bad.problem, ...(bad.term ? { term: bad.term } : {}) }
+    : { ok: true, recordId, text: t }
+}

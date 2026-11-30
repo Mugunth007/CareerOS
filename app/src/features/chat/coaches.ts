@@ -27,7 +27,7 @@ export interface CoachDef {
   enabled: boolean
 }
 
-/** Every coach, in the order the picker lists them. Career is the default; Interview arrives in 2.1. */
+/** Every coach, in the order the picker lists them. Only Career is enabled in 2.0; Skill and Interview return in 2.1. */
 const COACHES: readonly CoachDef[] = [
   {
     id: 'career',
@@ -38,7 +38,16 @@ const COACHES: readonly CoachDef[] = [
     hello: CAREER_HELLO,
     enabled: true
   },
-  { id: 'skill', name: SKILL, initial: 'S', scope: SKILL_SCOPE, leads: SKILL_LEADS, hello: SKILL_HELLO, enabled: true },
+  // Folded into the Career coach in 2.0 (#304); kept for hand-overs in 2.1. A stored Skill coach conversation still opens.
+  {
+    id: 'skill',
+    name: SKILL,
+    initial: 'S',
+    scope: SKILL_SCOPE,
+    leads: SKILL_LEADS,
+    hello: SKILL_HELLO,
+    enabled: false
+  },
   { id: 'interview', name: INTERVIEW, initial: 'I', scope: INTERVIEW_NOTE, leads: [], hello: '', enabled: false }
 ]
 

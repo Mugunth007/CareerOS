@@ -10,13 +10,13 @@ export interface Step {
 }
 
 /** What a step has while it runs: the run as last saved, and the conversation it was started from. */
-export interface StepContext {
+interface StepContext {
   run: Run
   conversationId?: Id
 }
 
 /** A step either made these documents, or waits on the person (a question card, say). */
-export type StepResult = { resultIds: Id[] } | { waiting: true }
+type StepResult = { resultIds: Id[] } | { waiting: true }
 
 export interface Workflow<I> {
   /** Saved as the run's `workflow`. */

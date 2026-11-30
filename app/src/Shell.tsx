@@ -200,6 +200,7 @@ export function Shell({
             readFit={shown.fit}
             draftFollowUp={shown.followUp}
             showFlags={shown.flags}
+            draftReferral={shown.referral}
             onWrite={onWrite}
           />
         )

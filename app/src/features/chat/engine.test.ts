@@ -4,12 +4,14 @@ import { WHY_CAREEROS } from '../messages'
 import { describe, expect, it } from 'vitest'
 import type { Message, ReplyId } from '../../model/types'
 import { aConversation, aPersonMessage, aRecord, AT } from '../../test/builders'
+import { coachFrom, coachOf } from './coaches'
 import {
   CAREER_HELLO,
   CONFIRM_LATER,
   CRISIS_REPLY,
   DIRECTION_INTRO,
   DISTRESS_REPLY,
+  LONG_SEARCH_LINE,
   FOR_NOW,
   GOT_A_JOB,
   HOW_ARE_YOU,
@@ -19,6 +21,7 @@ import {
   MOOD_ACK,
   PLAN_INTRO,
   ROLES_INTRO,
+  ROLES_NONE,
   READ_STOPPED,
   RESUME_OFFER,
   SAW_LINKS,
@@ -54,7 +57,6 @@ describe('guided engine', () => {
     const blocks = engine.welcome(ctx)
     expect(texts(blocks)).toEqual([CAREER_HELLO, FOR_NOW])
     expect(blocks.every((b) => b.kind !== 'sentences' || b.items.every((i) => i.facts.length === 0))).toBe(true)
-    expect(texts(engine.welcome({ ...ctx, coach: 'skill' }))[0]).toBe(SKILL_HELLO)
   })
 
   it('names the current role from the records, citing that record', () => {
@@ -134,7 +136,14 @@ describe('guided engine', () => {
     expect(engine.pick('open-profile', undefined, ctx)).toEqual({ kind: 'go', hash: '#/profile' })
   })
 
-  it('adds a divider when a coach joins, then the coach says hello', () => {
+  it('starts every conversation with the Career coach in 2.0; the Skill coach is kept, turned off, for 2.1 (#304)', () => {
+    expect(coachFrom('skill')).toBe('career')
+    expect(coachFrom('interview')).toBe('career')
+    expect(coachFrom(undefined)).toBe('career')
+    expect(coachOf('skill')).toMatchObject({ id: 'skill', hello: SKILL_HELLO, enabled: false })
+  })
+
+  it('keeps the divider for a coach joining, for hand-overs in 2.1: the divider, then that coach says hello', () => {
     const blocks = engine.joined('skill', { ...ctx, coach: 'skill' })
     expect(blocks[0]).toEqual({ kind: 'divider', coach: 'skill' })
     expect(texts(blocks)).toEqual([SKILL_HELLO])
@@ -225,10 +234,68 @@ describe('Getting started', () => {
     expect(out[2].at(-1)).toEqual({ kind: 'card', card: { type: 'direction' } })
   })
 
+  // #299: Roles that fit for anyone with no direction, when the facts give a title (here, the person's own).
+  const pm = [aRecord('position', { id: 'p1', organization: 'Northwind', title: 'Product manager', start: '2019' })]
+  const read = (mood: Parameters<typeof welcome>[0], o: Partial<Parameters<typeof engine.afterRead>[1]> = {}) =>
+    engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, records: pm, conv: welcome(mood), ...o })
+
   it('after the first read, a career changer gets Roles that fit, then the questions and the ask for a job', () => {
-    const out = engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, conv: welcome('mood-changing') })
+    const out = read('mood-changing')
     expect(out.map(texts)).toEqual([['Found 9 facts.', CONFIRM_LATER], [ROLES_INTRO], [DIRECTION_INTRO], [GOT_A_JOB]])
     expect(out[1].at(-1)).toEqual({ kind: 'card', card: { type: 'roles' } })
+  })
+
+  it('after the first read, every route offers Roles that fit just before the questions; a layoff after its plan', () => {
+    expect(read('mood-laid-off').map(texts)).toEqual([
+      ['Found 9 facts.', CONFIRM_LATER],
+      [PLAN_INTRO],
+      [ROLES_INTRO],
+      [DIRECTION_INTRO]
+    ])
+    for (const mood of ['mood-working', 'mood-other', 'mood-hard', undefined] as const)
+      expect(read(mood).map(texts)).toEqual([
+        ['Found 9 facts.', CONFIRM_LATER],
+        [ROLES_INTRO],
+        [DIRECTION_INTRO],
+        [GOT_A_JOB]
+      ])
+  })
+
+  it('offers no Roles that fit once a direction is saved or skipped, or with no title to suggest', () => {
+    const none = (o: Partial<Parameters<typeof engine.afterRead>[1]>) =>
+      expect(JSON.stringify(read('mood-changing', o))).not.toContain('"roles"')
+    none({ direction: { wants: 'Product lead', limits: '', skipped: false } })
+    none({ direction: { wants: '', limits: '', skipped: true } })
+    none({ records: [] })
+    // An empty, unskipped direction still counts as none.
+    expect(JSON.stringify(read('mood-changing', { direction: { wants: ' ', limits: '', skipped: false } }))).toContain(
+      '"roles"'
+    )
+  })
+
+  it('"What roles fit my background?" shows the card in any conversation; with no title, the questions ask', () => {
+    const what = engine.pick('what-can-you-do', undefined, ctx)
+    expect(what.kind === 'say' && repliesOf(what.blocks)?.kind === 'replies' && repliesOf(what.blocks)).toMatchObject({
+      options: expect.arrayContaining(['roles-fit'])
+    })
+    const turn = engine.pick('roles-fit', undefined, { ...ctx, records: pm })
+    expect(turn.kind === 'say' && turn.blocks).toEqual([
+      expect.objectContaining({ kind: 'sentences' }),
+      { kind: 'card', card: { type: 'roles' } }
+    ])
+    expect(turn.kind === 'say' && texts(turn.blocks)).toEqual([ROLES_INTRO])
+    const empty = engine.pick('roles-fit', undefined, ctx)
+    expect(empty.kind === 'say' && texts(empty.blocks)).toEqual([ROLES_NONE])
+    expect(empty.kind === 'say' && empty.blocks.at(-1)).toEqual({ kind: 'card', card: { type: 'direction' } })
+  })
+
+  it('"Which three should I do this week?" is offered from "What can you do?" and shows the shortlist card', () => {
+    const what = engine.pick('what-can-you-do', undefined, ctx)
+    expect(what.kind === 'say' && repliesOf(what.blocks)).toMatchObject({
+      options: expect.arrayContaining(['shortlist'])
+    })
+    const turn = engine.pick('shortlist', undefined, ctx)
+    expect(turn).toEqual({ kind: 'say', blocks: [{ kind: 'card', card: { type: 'shortlist' } }] })
   })
 
   it.each(['mood-searching', 'mood-skip', undefined] as const)(
@@ -276,12 +343,33 @@ describe('wellbeing comes first', () => {
   })
 
   it('distress gets an acknowledgement first, no push to do more, and the support lines one press away (#214)', () => {
-    const turn = engine.answer(words("I'm exhausted after months of rejections"), ctx)
+    const turn = engine.answer(words("I'm exhausted, I can't cope"), ctx)
     const blocks = turn.kind === 'say' ? turn.blocks : []
     expect(texts(blocks)).toEqual([DISTRESS_REPLY])
     expect(repliesOf(blocks)).toEqual({ kind: 'replies', options: ['show-lines'] })
     const lines = engine.pick('show-lines', undefined, ctx)
     expect(lines.kind === 'say' && lines.blocks).toEqual([{ kind: 'card', card: { type: 'wellbeing' } }])
+  })
+
+  it('a long search gets its own first line before the acknowledgement (PRD 9.6)', () => {
+    const blocks = said(engine.answer(words("I'm exhausted after months of rejections"), ctx))
+    expect(texts(blocks)).toEqual([LONG_SEARCH_LINE, DISTRESS_REPLY])
+    expect(repliesOf(blocks)).toEqual({ kind: 'replies', options: ['show-lines'] })
+  })
+
+  it('a crisis after the card has already fired in the conversation gets the reply and the card again (#223)', () => {
+    const first = engine.answer(words('I want to end it all'), ctx)
+    const conv = aConversation({
+      messages: [
+        aPersonMessage('I want to end it all', 'm1'),
+        { id: 'm2', at: AT, from: 'coach', coach: 'career', blocks: said(first) } as Message,
+        aPersonMessage('Thanks. Can we look at a job?', 'm3')
+      ]
+    })
+    const again = said(engine.answer(aPersonMessage("I can't go on", 'm4'), { ...ctx, conv }))
+    expect(texts(again)).toEqual([CRISIS_REPLY])
+    expect(again).toContainEqual({ kind: 'card', card: { type: 'wellbeing' } })
+    expect(repliesOf(again)).toBeUndefined()
   })
 
   it('a figure of speech is not a crisis', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EligibilityAnswer, Requirement } from '../model/types'
 import { aRecord, aTarget, AT } from '../test/builders'
-import { countYears, dealBreakers, payFloor, yearsWanted } from './dealBreakers'
+import { SPONSOR_KEY, WORK_KEY, batchQuestions, countYears, dealBreakers, payFloor, yearsWanted } from './dealBreakers'
 
 const TODAY = new Date('2026-11-28T12:00:00Z')
 const req = (id: string, text: string, tier: Requirement['tier'] = 'gate'): Requirement => ({
@@ -103,6 +103,48 @@ describe('the deal-breakers, checked by code before any verdict (PRD 9.9)', () =
   })
 })
 
+describe('where the person is searching (PRD 6.2, #293)', () => {
+  const work = aTarget({ requirements: [req('r_auth', 'Must have the right to work without sponsorship')] })
+  it('names the country in the work question, and none somewhere else or before they say', () => {
+    expect(dealBreakers(work, [], [], null, TODAY, { searching: 'uk' })[0]).toMatchObject({
+      check: 'work',
+      country: 'the UK'
+    })
+    expect(dealBreakers(work, [], [], null, TODAY, { searching: 'india' })[0]).toMatchObject({ country: 'India' })
+    expect(dealBreakers(work, [], [], null, TODAY, { searching: 'elsewhere' })[0]).not.toHaveProperty('country')
+    expect(dealBreakers(work, [], [], null, TODAY)[0]).not.toHaveProperty('country')
+  })
+
+  it('gives a figure with no currency mark the country’s currency', () => {
+    const bare = { wants: '', limits: 'nothing under 60k', skipped: false }
+    expect(payFloor(bare, 'uk')?.text).toBe('£60,000')
+    expect(payFloor(bare, 'india')?.text).toBe('₹60,000')
+    expect(payFloor(bare, 'us')?.text).toBe('$60,000')
+    // A mark the person wrote is kept.
+    expect(payFloor({ ...bare, limits: 'nothing under $90k' }, 'uk')?.text).toBe('$90,000')
+    // Somewhere else, no currency is assumed.
+    expect(payFloor(bare, 'elsewhere')?.text).toBe('60,000')
+  })
+
+  it('compares pay in the country’s currency, and asks somewhere else', () => {
+    const floor = { wants: '', limits: 'nothing under 70k', skipped: false }
+    const pounds = aTarget({ pay: '£65,000 - £80,000' })
+    expect(dealBreakers(pounds, [], [], floor, TODAY, { searching: 'uk' })[0]).toMatchObject({
+      state: 'met',
+      floor: '£70,000'
+    })
+    // A UK floor is not compared with dollars.
+    expect(
+      dealBreakers(aTarget({ pay: '$65,000 - $80,000' }), [], [], floor, TODAY, { searching: 'uk' })[0].state
+    ).toBe('unknown')
+    expect(dealBreakers(pounds, [], [], floor, TODAY, { searching: 'elsewhere' })[0].state).toBe('unknown')
+    // A range with no mark either is still compared.
+    expect(
+      dealBreakers(aTarget({ pay: '65,000 - 80,000' }), [], [], floor, TODAY, { searching: 'elsewhere' })[0].state
+    ).toBe('met')
+  })
+})
+
 describe('reading figures', () => {
   it.each([
     ['5 or more years in product management', 5],
@@ -124,5 +166,35 @@ describe('reading figures', () => {
     expect(payFloor({ wants: '', limits: 'No less than £60k, no nights', skipped: false })?.text).toBe('£60,000')
     expect(payFloor({ wants: '', limits: 'no more than 2 days a week in the office', skipped: false })).toBeUndefined()
     expect(payFloor({ wants: '', limits: '', skipped: true })).toBeUndefined()
+  })
+})
+
+describe('#295: years from the roles picked, and a batch’s questions asked once', () => {
+  it('countYears counts only the roles picked', () => {
+    const roles = [role('p1', '2015-01', '2018-12'), role('p2', '2019-01', '2020-12'), role('p3', '2021-01', '2023-12')]
+    expect(countYears(roles, TODAY).years).toBe(9)
+    expect(countYears(roles, TODAY, ['p1', 'p3'])).toEqual({ years: 7, recordIds: ['p1', 'p3'], undated: 0 })
+    expect(countYears(roles, TODAY, []).years).toBe(0)
+  })
+  it('merges unknown deal-breakers across jobs by answer key: work and sponsorship once, sponsorship first', () => {
+    const auth = req('r_auth', 'Authorized to work in the US')
+    const a = aTarget({ id: 't1', company: 'Acme', location: 'Austin, TX (hybrid)', requirements: [auth] })
+    const b = aTarget({ id: 't2', company: 'Globex', location: 'Austin, TX (hybrid)', requirements: [auth] })
+    const c = aTarget({ id: 't3', company: 'Initech', location: 'Denver, CO (on-site)', requirements: [auth] })
+    const qs = batchQuestions([a, b, c], [], [], null)
+    expect(qs.map((q) => [q.check, q.key, q.targetIds])).toEqual([
+      ['sponsor', SPONSOR_KEY, ['t1', 't2', 't3']],
+      ['work', WORK_KEY, ['t1', 't2', 't3']],
+      ['place', 'location:austin, tx (hybrid)', ['t1', 't2']],
+      ['place', 'location:denver, co (on-site)', ['t3']]
+    ])
+    // Once answered, a question is asked of no job; a job that already fails asks nothing.
+    const answered = [
+      { ...said(WORK_KEY, 'yes'), kind: 'work-authorization' as const },
+      said('location:denver, co (on-site)', 'no')
+    ]
+    expect(batchQuestions([a, b, c], [], answered, null).map((q) => [q.key, q.targetIds])).toEqual([
+      ['location:austin, tx (hybrid)', ['t1', 't2']]
+    ])
   })
 })

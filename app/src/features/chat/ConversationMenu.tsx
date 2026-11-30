@@ -28,7 +28,7 @@ const heading = () => document.querySelector<HTMLElement>('#content h1')
 
 /**
  * What can be done to one conversation (PRD 6.7): Rename, when `onRename` is given, and Delete conversation, with Undo
- * on a toast. Deleting keeps the facts, jobs, plans and resumes made in it. Deleting the one that is open goes to the
+ * on a toast. Deleting keeps everything made in it (features/messages.ts, DELETE_KEEPS). Deleting the one that is open goes to the
  * home address; otherwise focus goes to `after`. Undo puts it back, opens it again if it was open, and focuses it.
  */
 export function ConversationMenu({

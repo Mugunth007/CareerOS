@@ -4,14 +4,25 @@ import { labelOf } from '../../domain/labels'
 import type { Id, Message } from '../../model/types'
 import type { MessageActions } from './actions'
 import { Chip } from './Chip'
+import { explainOf } from './glossary'
 import { planWeeks } from './plans'
 import { coachOf } from './coaches'
-import { hasPhrase, rolesThatFit, suggestionsFor, swapPhrase as swap, type RoleFit } from '../../honesty/wordmap'
+import { hasPhrase, suggestionsFor, swapPhrase as swap } from '../../honesty/wordmap'
+import type { SuggestedRole } from '../../domain/roles'
 import {
   BRIDGE_DISMISSED,
   BRIDGE_GONE,
   BRIDGE_HINT,
   BRIDGE_KIND,
+  BRIDGE_OFFER_DISMISSED,
+  BRIDGE_OFFER_DONE,
+  BRIDGE_OFFER_LABEL,
+  BRIDGE_OFFER_TITLE,
+  BRIDGE_ROLE_TITLE,
+  NOT_NOW,
+  fieldOf,
+  sayRoleIn,
+  sayThisIn,
   DESCRIBE_IT,
   DISMISS,
   EDIT,
@@ -59,11 +70,9 @@ import {
   undoPlan,
   unreadJobs,
   GAP_REASSURE,
-  GAP_TERMS,
   SUGGESTIONS_LABEL,
   SUGGESTIONS_NOTE,
   SUGGESTION_TAG,
-  WHAT_IT_MEANS,
   swapWord,
   swapWordLabel,
   AIM,
@@ -73,12 +82,14 @@ import {
   ROLES_KIND,
   ROLES_NONE,
   ROLES_REASSURE,
+  ROLES_REASSURE_OWN,
   ROLES_TITLE,
   ROLE_TITLE_LABEL,
   aimLabel,
   aimingFor,
   editRoleLabel
 } from './copy'
+import { offerRoles, rolesToSuggest } from './facts'
 import { gapsAcross, listOf, type Gap } from './skill'
 
 /** A control inside this card, found again after the screen is drawn. Keys are fixed words. */
@@ -205,10 +216,7 @@ export function GapsCard({ a }: { a: MessageActions }) {
       title={gapsTitle(shown.length)}
       className="chat-gaps"
       reassure={GAP_REASSURE}
-      explainLabel={WHAT_IT_MEANS}
-      explain={GAP_TERMS.map((t) => (
-        <p key={t}>{t}</p>
-      ))}
+      {...explainOf('gaps')}
     >
       <Rows label={GAPS_LABEL}>
         {shown.map((g) => (
@@ -231,7 +239,7 @@ export function BridgeCard({
   a
 }: {
   msg: Message
-  card: { recordId: Id; gap: string; savedId?: Id; dismissed?: boolean }
+  card: { recordId: Id; gap?: string; savedId?: Id; dismissed?: boolean }
   a: MessageActions
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -239,7 +247,8 @@ export function BridgeCard({
   const [problem, setProblem] = useState<string | null>(null)
   const rec = a.byId.get(card.recordId)
   const saved = card.savedId ? a.byId.get(card.savedId) : undefined
-  const title = bridgeTitle(card.gap)
+  // A role from the Bridge offer has no gap.
+  const title = card.gap ? bridgeTitle(card.gap) : BRIDGE_ROLE_TITLE
   const factWords = rec ? (rec.kind === 'achievement' ? rec.text : labelOf(rec)) : ''
   const suggestions = suggestionsFor(factWords)
   if (!rec || (rec.prov.review === 'rejected' && !saved))
@@ -262,6 +271,7 @@ export function BridgeCard({
         <Card
           kind={BRIDGE_KIND}
           title={title}
+          {...explainOf('bridge')}
           actions={
             saved ? (
               <Button data-focus="edit" aria-label={editWords(labelOf(saved))} onClick={() => a.onFact(saved.id)}>
@@ -295,6 +305,7 @@ export function BridgeCard({
       <Card
         kind={BRIDGE_KIND}
         title={title}
+        {...explainOf('bridge')}
         actions={
           <>
             <Button
@@ -362,6 +373,79 @@ export function BridgeCard({
   )
 }
 
+/**
+ * The Bridge offer (PRD 6.2 step 5): up to three of the source's roles, newest first, each with "Say this in <field>
+ * words?", which adds a Your words card for that role. Drawn live, so a role that gets a plain-words title or saved
+ * "your words" drops out. Not now folds it to one line.
+ */
+export function BridgeOfferCard({
+  msg,
+  card,
+  a
+}: {
+  msg: Message
+  card: { sourceId: Id; dismissed?: boolean }
+  a: MessageActions
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  if (card.dismissed)
+    return (
+      <div ref={ref}>
+        <Card kind={BRIDGE_KIND}>
+          <p data-focus="dismissed">{BRIDGE_OFFER_DISMISSED}</p>
+        </Card>
+      </div>
+    )
+  const roles = offerRoles(a.records, card.sourceId)
+  const field = fieldOf(a.direction?.wants)
+  return (
+    <div ref={ref}>
+      <Card
+        kind={BRIDGE_KIND}
+        title={BRIDGE_OFFER_TITLE}
+        {...explainOf('bridge-offer')}
+        actions={
+          roles.length ? (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                a.onDismissBridgeOffer(msg.id)
+                focusSoon(inCard(ref.current, 'dismissed'))
+              }}
+            >
+              {NOT_NOW}
+            </Button>
+          ) : undefined
+        }
+      >
+        {roles.length ? (
+          <ul className="chat-roles" aria-label={BRIDGE_OFFER_LABEL}>
+            {roles.map((r) => (
+              <li key={r.id} className="chat-role">
+                <span className="chat-role-title">
+                  {labelOf(r)} <Chip id={r.id} a={a} />
+                </span>
+                <div className="ui-actions">
+                  <Button
+                    variant="primary"
+                    disabled={a.busy}
+                    aria-label={sayRoleIn(labelOf(r), field)}
+                    onClick={() => a.onBridgeRole(msg.id, r.id)}
+                  >
+                    {sayThisIn(field)}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{BRIDGE_OFFER_DONE}</p>
+        )}
+      </Card>
+    </div>
+  )
+}
+
 /** The plan's weeks, each with its search step, as the card and the side panel show them. */
 function planItems(card: { gap: string; targetIds: Id[] }, a: MessageActions) {
   return planWeeks(card, [...a.targets.values()])
@@ -416,6 +500,7 @@ export function PlanCard({
         kind={PLAN_KIND}
         title={title}
         className="chat-plan"
+        {...explainOf('plan')}
         actions={
           <>
             <Button
@@ -466,7 +551,7 @@ export function PlanCard({
 }
 
 /** One proposed role: its title, the facts behind it, and Aim for this or Edit (the edited title is aimed for). */
-function RoleRow({ role, a, onAim }: { role: RoleFit; a: MessageActions; onAim: (title: string) => void }) {
+function RoleRow({ role, a, onAim }: { role: SuggestedRole; a: MessageActions; onAim: (title: string) => void }) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(role.title)
   return (
@@ -513,8 +598,8 @@ function RoleRow({ role, a, onAim }: { role: RoleFit; a: MessageActions; onAim: 
 }
 
 /**
- * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the fixed word map, each with
- * the facts behind it. Aim for this saves the title, perhaps edited, as the role wanted; Dismiss keeps nothing.
+ * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the fixed word map, else the
+ * person's own recent titles (suggestRoles), each with the facts behind it. Aim for this saves the title, perhaps edited, as the role wanted; Dismiss keeps nothing.
  */
 export function RolesCard({
   msg,
@@ -526,7 +611,7 @@ export function RolesCard({
   a: MessageActions
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const roles = rolesThatFit(a.records)
+  const roles = rolesToSuggest(a.records)
   const body = card.picked ? (
     <p data-focus="picked">{aimingFor(card.picked)}</p>
   ) : card.dismissed ? (
@@ -552,7 +637,8 @@ export function RolesCard({
       <Card
         kind={ROLES_KIND}
         title={ROLES_TITLE}
-        reassure={ROLES_REASSURE}
+        reassure={roles[0]?.from === 'own' ? ROLES_REASSURE_OWN : ROLES_REASSURE}
+        {...explainOf('roles')}
         actions={
           !card.picked && !card.dismissed && roles.length ? (
             <Button

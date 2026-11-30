@@ -3,16 +3,24 @@ import { Plus } from 'lucide-react'
 import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
-import { contactNameAt } from '../../domain/contacts'
+import { contactNameAt, spellingsOf } from '../../domain/contacts'
 import { jobVerdict, type JobVerdict } from '../../domain/dealBreakers'
-import type { Id, Verdict } from '../../model/types'
+import { localDay } from '../../domain/days'
+import { nextActions } from '../../domain/nextActions'
+import { nextStep } from '../../domain/nextStep'
+import { shortlist } from '../../domain/shortlist'
+import type { Id, Target, Verdict } from '../../model/types'
 import { Button, Empty, PageHeader, Segmented, focusSoon } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { AddTarget } from './AddTarget'
 import { TargetRow } from './TargetRow'
-import { JobsTable } from './JobsTable'
+import { JobsTable, Suggestions } from './JobsTable'
+import { nextStepWords } from '../messages'
 import { PasteMany } from './PasteMany'
+import { Shortlist } from './Shortlist'
+import { BatchSummary } from '../chat'
+import { jobChatHash, navigate } from '../../router'
 import {
   ADD_A_JOB,
   ADD_JOB,
@@ -76,9 +84,11 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
   const now = today()
   // One verdict for each job, as on every screen: deal-breakers first, then the latest fit read.
   const verdicts = new Map<Id, JobVerdict>(
-    s.targets.map((t) => [t.id, jobVerdict(t, s.fits.get(t.id), s.records, s.answers, s.direction, now)])
+    s.targets.map((t) => [t.id, jobVerdict(t, s.fits.get(t.id), s.records, s.answers, s.direction, now, s.where)])
   )
   const verdictOf = (id: Id) => verdicts.get(id)!
+  // The names the person saved for one company, so a contact at "IBM" is the way in to a job at its other name.
+  const spellings = spellingsOf(s.records)
   const count = (k: Filter) => s.targets.filter((t) => kindOf(verdictOf(t.id)) === k).length
   const stillToApply = s.targets.filter((t) => t.status === 'To apply')
   const toApply = stillToApply.filter((t) =>
@@ -86,6 +96,31 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
   ).length
   const toSkip = stillToApply.filter((t) => verdictOf(t.id).verdict === 'skip').length
   const shown = s.targets.filter((t) => filter === 'all' || kindOf(verdictOf(t.id)) === filter)
+  const day = localDay(now)
+  const stepOf = (t: Target) =>
+    nextStepWords(
+      nextStep({
+        target: t,
+        fit: s.fits.get(t.id),
+        verdict: verdictOf(t.id),
+        contacts: s.contacts,
+        records: s.records,
+        today: day
+      }),
+      t
+    )
+  // This week's shortlist (#303): the jobs still to apply for, in groups with no score.
+  const list = shortlist({ targets: s.targets, fits: s.fits, verdictOf: (t) => verdictOf(t.id) })
+  // Today's first items, as a start above the table (PRD 6.1).
+  const suggestions = nextActions({
+    targets: s.targets,
+    records: s.records,
+    resumes: s.resumes,
+    today: day,
+    fits: [...s.fits.values()],
+    verdicts,
+    contacts: s.contacts
+  })
   return (
     <main ref={page} className="page targets">
       <PageHeader
@@ -133,6 +168,7 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
       )}
 
       {s.loaded && s.targets.length === 0 && <Empty title={NO_JOBS}>{NO_JOBS_HINT}</Empty>}
+      {s.targets.length > 0 && <Shortlist list={list} stepOf={stepOf} />}
       {s.targets.length > 0 && (
         <Segmented<Filter>
           label={FILTER}
@@ -145,12 +181,42 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
         />
       )}
       {s.targets.length > 0 && shown.length === 0 && <Empty title={NONE_HERE}>{NONE_HERE_HINT}</Empty>}
+      {s.targets.length > 0 && <Suggestions actions={suggestions} />}
       {shown.length > 0 && (
-        <JobsTable targets={shown} verdictOf={verdictOf} fits={s.fits} records={s.records} today={now} />
+        <JobsTable
+          targets={shown}
+          verdictOf={verdictOf}
+          fits={s.fits}
+          records={s.records}
+          contacts={s.contacts}
+          today={now}
+        />
       )}
       {s.targets.length > 0 && (
         <section className="paste-many-section" aria-label={PASTE_MANY}>
-          <PasteMany busy={s.busy || s.reading} onLink={(u) => s.addLink(u)} />
+          <PasteMany
+            busy={s.busy || s.reading}
+            running={s.many.running}
+            step={s.many.step}
+            onRead={(urls) => s.readMany(urls)}
+            onStop={() => s.stopMany()}
+          />
+          {s.many.summary && (
+            <BatchSummary
+              card={s.many.summary}
+              view={{
+                targets: new Map(s.targets.map((t) => [t.id, t])),
+                fits: s.fits,
+                records: s.records,
+                answers: s.answers,
+                direction: s.direction,
+                today: now,
+                where: s.where,
+                contacts: s.contacts,
+                onTalk: (id) => navigate(jobChatHash(id))
+              }}
+            />
+          )}
         </section>
       )}
       {shown.length > 0 && <h2 className="jobs-details-head">{DETAILS_HEAD}</h2>}
@@ -168,7 +234,8 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
                     key={t.id}
                     target={t}
                     verdict={verdictOf(t.id)}
-                    contact={contactNameAt(t, s.contacts)}
+                    step={stepOf(t)}
+                    contact={contactNameAt(t, s.contacts, spellings)}
                     today={now}
                     saving={s.savingId === t.id}
                     onEdit={(edit) => void s.edit(t.id, edit)}

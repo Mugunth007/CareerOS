@@ -48,7 +48,7 @@ test('the release reads a PDF and a Word file and makes Word and PDF files, aski
   await expect(page).toHaveURL(/#\/targets\/tgt_/)
   // Deal-breakers first (PRD 9.9): work authorisation, the place and office days, and the pay, each answered yes.
   const dealBreakers = page.getByRole('region', { name: 'Deal-breakers, checked first' })
-  for (const ask of [/^Yes: Legally/, /^Yes: Acme lists this/, /^Yes: Acme pays/]) {
+  for (const ask of [/^Yes: (Legally|Are you authorised)/, /^Yes: Acme lists this/, /^Yes: Acme pays/]) {
     await dealBreakers.getByRole('button', { name: ask }).click()
   }
   await page.getByRole('button', { name: 'Read the fit' }).click()

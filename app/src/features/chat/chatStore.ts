@@ -1,9 +1,19 @@
 import { savedAgain, wasDeleted } from '../../domain/conversations'
 import { localDay } from '../../domain/days'
 import { createStore } from 'zustand/vanilla'
+import { CAPABILITIES } from '../../workflows/capabilities'
 import { AiError, aiNotice } from '../../ai/errors'
-import { jobVerdict, openQuestions, type DealBreakerCheck } from '../../domain/dealBreakers'
-import { answerKey, gateKind } from '../../domain/eligibility'
+import { countryOf, type Where } from '../../domain/country'
+import {
+  SPONSOR_ASKED,
+  SPONSOR_KEY,
+  WORK_KEY,
+  batchQuestions,
+  jobVerdict,
+  openQuestions,
+  type DealBreakerCheck
+} from '../../domain/dealBreakers'
+import { answerKey, gateKind, isDegreeAsk, softKey } from '../../domain/eligibility'
 import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import { titleOf } from '../../domain/targets'
 import { checkClaims } from '../../honesty/claims'
@@ -14,6 +24,7 @@ import type {
   Block,
   CoachId,
   Contact,
+  CareerBreak,
   Conversation,
   Direction,
   Draft,
@@ -23,10 +34,12 @@ import type {
   GateAnswer,
   Id,
   Message,
+  Notice,
   Plan,
   Rec,
   ReplyId,
   ResumeDoc,
+  Review,
   Run,
   SentenceItem,
   Source,
@@ -38,22 +51,21 @@ import { createRunner, type Outcome } from '../../workflows/runner'
 import { StepFailed, type Workflow } from '../../workflows/workflow'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { jobChatHash } from '../../router'
-import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, failedWhat } from '../messages'
-import { keepAnswer, runFit, settleTarget } from '../fit'
-import { createProfileStore } from '../profile'
-import { NeedsDetails, TargetError, addTarget, normalizeUrl, removeTarget } from '../targets'
+import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, batchReads, failedWhat } from '../messages'
+import { keepAnswer, keepWhere, runFit, settleTarget } from '../fit'
+import { createProfileStore, hasAliases, nameOf } from '../profile'
+import { removeTarget } from '../targets'
 import {
   ALREADY_HAVE,
+  BATCH_ASK,
   BEFORE_FIT,
   CHECKING,
   GETTING_STARTED,
   JOB_GONE,
   JOB_HERE,
-  LINK_NOT_READ,
   NO_REQUIREMENTS_HERE,
   ONE_MORE,
   MORE_MUSTS,
-  POSTING_NOT_READ,
   READING_JOB_LINK,
   READING_POSTING,
   READ_FAILED_HOW,
@@ -63,7 +75,6 @@ import {
   batchStopped,
   checkingThen,
   jobRead,
-  readingJob,
   stoppedAt,
   NEW_CONVERSATION,
   PASTE_TOO_LONG,
@@ -79,23 +90,37 @@ import {
   MAKE_PLAN,
   NO_COURSES,
   SAVED_YOURS,
+  fieldOf,
   forGap,
+  ALIASES_HOW,
+  otherSpellingsLabel,
+  sayRoleIn,
   TOO_MANY_CONVERSATIONS,
   TOO_MANY_MESSAGES,
   CONTACT_NEEDS,
   TOO_MANY_CONTACTS,
   contactSaved,
   reading,
-  andMore
+  andMore,
+  authorisedIn,
+  CREDENTIAL_NEEDS_NAME,
+  credentialSaved,
+  BREAK_END_BAD,
+  BREAK_SAVED,
+  BREAK_START_BAD
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
-import { sameCompany } from './drafts'
+import { sameCompany, spellingsOf } from './drafts'
+import type { BreakFields } from '../../domain/breaks'
+import { offerRoles } from './facts'
+import { labelOf } from '../../domain/labels'
 import { tickPlan } from './plans'
 import { eachLogged, factDone, logActivity } from '../../state/activity'
 import {
   START_ID,
   guidedEngine,
   searchingOf,
+  welcomeOf,
   type CoachEngine,
   type JobRequest,
   type NewDoc,
@@ -105,8 +130,9 @@ import {
   type Turn
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
+import { coachFrom } from './coaches'
 import { gapsAcross } from './skill'
-import { READ_JOBS, readJobsWorkflow, type JobInput } from './readJobs'
+import { READ_JOBS, jobsOf, readJobsWorkflow, readOneJob as readOne, type JobInput } from './readJobs'
 
 export interface ChatState extends AsyncSlice {
   /** The conversation shown. A new one is a draft that is saved with the first thing the person does. */
@@ -116,13 +142,19 @@ export interface ChatState extends AsyncSlice {
   missing: boolean
   loadError: boolean
   records: Rec[]
+  /** The career breaks the person recorded: Things a reader may ask about reads their labels and dates. */
+  breaks: CareerBreak[]
   /** The name of each source, for the cards that point at one. */
   sources: Map<string, string>
+  /** The kind of each source, which the First-week plan reads ("Add your resume" is done with a resume or LinkedIn). */
+  sourceKinds: Source['kind'][]
   showChecks: boolean
   /** How the composer sends (Settings, #215). */
   sendKey: 'enter' | 'ctrl-enter'
   /** What the person said they want and won't accept, as the fit read uses it; null until answered or skipped. */
   direction: Direction | null
+  /** Where the person is searching and their notice period (prefs), as the deal-breakers and support lines read it. */
+  where: Where
   /** The jobs the conversation's cards point at, their latest fit reads, and what the person said about must-haves. */
   targets: Map<Id, Target>
   fits: Map<Id, FitRead>
@@ -132,8 +164,12 @@ export interface ChatState extends AsyncSlice {
   /** The plans and drafts the cards point at, by id. */
   plans: Map<Id, Plan>
   drafts: Map<Id, Draft>
+  /** The person's welcome answer in Getting started, which the way in reads in a job's conversation (#308). */
+  welcomeAnswer: ReplyId | null
   /** Contacts removed from a card in this session, which Undo can put back. */
   removedContacts: Map<Id, Contact>
+  /** Credentials removed from a Credential card in this session, with the review each had, which Undo puts back. */
+  removedFacts: Map<Id, Review>
   /** Jobs removed from a Job card in this session, with their titles, which Undo can put back. */
   undoable: Map<Id, string>
   /** The address named a job that isn't stored. */
@@ -169,6 +205,18 @@ export interface ChatState extends AsyncSlice {
   readFit(targetId: Id): Promise<void>
   /** The person's answer to a Question for you card, kept for every job; then the fit read goes on, if it was waiting. */
   answer(messageId: Id, targetId: Id, check: DealBreakerCheck | 'must', key: string, answer: GateAnswer): Promise<void>
+  /** Keeps the person's notice period, asked once, and applies it to every job. */
+  setNotice(notice: Notice): Promise<void>
+  /**
+   * Getting started's work permit questions (PRD 6.2, 9.9): kept with no job, under the keys the deal-breakers read,
+   * so every job's fit read uses them and doesn't ask again.
+   */
+  keepWorkAnswer(check: 'work' | 'sponsor', answer: 'yes' | 'no'): Promise<void>
+  /**
+   * The person's answer about a gap of one job (PRD 9.7): whether their experience is usually accepted in place of a
+   * degree, or which roles count toward years in a field. Kept for that job only; never sent to Claude.
+   */
+  gapAnswer(targetId: Id, requirementId: Id, answer: GateAnswer, roles?: Id[]): Promise<void>
   removeJob(targetId: Id): Promise<void>
   undoRemove(targetId: Id): Promise<void>
   /** The person answered a Hand-over card in this message: the card locks, then the chosen coach answers. */
@@ -181,6 +229,10 @@ export interface ChatState extends AsyncSlice {
   aimFor(messageId: Id, title: string): Promise<boolean>
   dismissRoles(messageId: Id): Promise<void>
   dismissBridge(messageId: Id): Promise<void>
+  /** A role's "Say this in <field> words?" on the Bridge offer: a Your words card for that role, with no gap. */
+  bridgeRole(messageId: Id, recordId: Id): Promise<void>
+  /** Not now on the Bridge offer: it folds to one line. */
+  dismissBridgeOffer(messageId: Id): Promise<void>
   /** Ticks or unticks a step of a learning plan; the tick is saved with the conversation. */
   setPlanStep(messageId: Id, step: number, done: boolean): Promise<void>
   /** Removes a learning plan, or brings it back. */
@@ -192,6 +244,32 @@ export interface ChatState extends AsyncSlice {
   removeContact(id: Id): Promise<void>
   undoRemoveContact(id: Id): Promise<void>
   dismissContact(messageId: Id): Promise<void>
+  /**
+   * The Credential card (PRD 6.5), through the profile store: saves the "Add a credential" form (null when saved, else
+   * why not), closes it unsaved, removes the credential (it is rejected, so it can come back) and puts it back.
+   */
+  addCredential(messageId: Id, values: Record<string, string>): Promise<string | null>
+  dismissCredential(messageId: Id): Promise<void>
+  removeCredential(id: Id): Promise<void>
+  undoRemoveCredential(id: Id): Promise<void>
+  /**
+   * Name aliases (PRD 6.5): "Other spellings" on a role, school or credential in Facts found adds a card for that record,
+   * unless one is in the conversation already. `setAliases` saves its list through the profile store's own rules (null
+   * when saved, else why not).
+   */
+  offerAliases(recordId: Id): Promise<void>
+  setAliases(recordId: Id, aliases: string[]): Promise<string | null>
+  /** Career breaks removed from a Career break card in this session, which Undo puts back. */
+  removedBreaks: Map<Id, CareerBreak>
+  /**
+   * The Career break card (PRD 6.5): saves the "Add a career break" form, or changes a saved break (null when saved, else
+   * why not), closes the form unsaved, removes a break and puts it back. Dates are checked as Profile checks them.
+   */
+  addBreak(messageId: Id, f: BreakFields): Promise<string | null>
+  updateBreak(id: Id, f: BreakFields): Promise<string | null>
+  dismissBreak(messageId: Id): Promise<void>
+  removeBreak(id: Id): Promise<void>
+  undoRemoveBreak(id: Id): Promise<void>
   /** A draft sentence waiting on an unconfirmed fact: the person leaves it out (by its key). */
   leaveOut(messageId: Id, key: string): Promise<void>
   /** The person's edit of a draft's whole text, or null to go back to the draft as code built it. */
@@ -242,11 +320,15 @@ export interface ChatOptions {
   followUpOnOpen?: boolean
   /** With `job`: show Things a reader may ask about once it is open. */
   flagsOnOpen?: boolean
+  /** With `job`: draft the referral ask once it is open, as "Draft a referral ask" does. */
+  referralOnOpen?: boolean
   /** Today, for counting years from dates. */
   today?: () => Date
 }
 
 const now = () => new Date().toISOString()
+/** The facts whose name Facts found offers other spellings for (PRD 6.5): a role's organisation, a school, a credential. */
+const OFFERS_ALIASES: Rec['kind'][] = ['position', 'education', 'credential']
 const bytes = (t: string) => new TextEncoder().encode(t).length
 
 /** A title made by code from the first thing the person sent: their first words, the file's name, or the kind of paste. */
@@ -274,8 +356,17 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
 
   return createStore<ChatState>()((set, get) => {
     const readRecords = async () => {
-      const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
-      set({ records, sources: new Map(sources.map((x) => [x.id, x.name])) })
+      const [records, sources, breaks] = await Promise.all([
+        repo.records.all(),
+        repo.sources.all(),
+        repo.careerBreaks.all()
+      ])
+      set({
+        records,
+        breaks,
+        sources: new Map(sources.map((x) => [x.id, x.name])),
+        sourceKinds: sources.map((x) => x.kind)
+      })
     }
     /**
      * Every saved job, the latest fit read of each, and the answers about must-haves: the cards point at some jobs, and
@@ -291,34 +382,41 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({ targets: new Map(all.map((t) => [t.id, t])), fits, answers })
     }
     const refresh = async () => {
-      const [prefs, direction, contacts, plans, drafts] = await Promise.all([
+      const [prefs, direction, contacts, plans, drafts, start] = await Promise.all([
         repo.prefs(),
         repo.direction(),
         repo.contacts.all(),
         repo.plans.all(),
         repo.drafts.all(),
+        id === START_ID ? null : repo.chats.get(START_ID).catch(() => null),
         readRecords()
       ])
       set({
         showChecks: prefs.showChecks,
         sendKey: prefs.sendKey ?? 'enter',
         direction,
+        where: { searching: prefs.searching, notice: prefs.notice },
         contacts,
         plans: new Map(plans.map((x) => [x.id, x])),
-        drafts: new Map(drafts.map((x) => [x.id, x]))
+        drafts: new Map(drafts.map((x) => [x.id, x])),
+        welcomeAnswer: welcomeOf(start)
       })
       await readJobs()
     }
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
+    /** The coach who answers next. A stored Skill coach conversation is answered by the Career coach in 2.0 (#304). */
+    const speaker = (): CoachId => coachFrom(get().conv?.coach ?? opts.coach)
     const engineCtx = () => ({
-      coach: get().conv?.coach ?? opts.coach,
+      coach: speaker(),
       records: get().records,
       conv: get().conv,
       targets: get().targets,
       fits: get().fits,
       answers: get().answers,
       contacts: get().contacts,
-      drafts: get().drafts
+      drafts: get().drafts,
+      direction: get().direction,
+      welcome: get().welcomeAnswer
     })
 
     /** New plans and drafts in coach messages not saved yet, by message id: saved just before their message. */
@@ -393,7 +491,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (!conv) return false
       if (!saved && !(await roomForOne())) return false
       // Getting started holds its welcome already, so its replies can be picked before it is saved.
-      const head = saved || conv.messages.length ? [] : [fromCoach(conv.coach, engine.welcome(engineCtx()))]
+      const head = saved || conv.messages.length ? [] : [fromCoach(speaker(), engine.welcome(engineCtx()))]
       const messages = [...conv.messages, ...head, ...msgs]
       if (messages.length > MAX_MESSAGES) {
         set({ notice: TOO_MANY_MESSAGES })
@@ -570,12 +668,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     /** After a read: the records are read again, then the coach says what came of it, in one save. */
     async function finishRead(result: ReadResult): Promise<void> {
       await get().reloadRecords()
-      const coach = get().conv?.coach ?? opts.coach
+      const coach = speaker()
       await append(...engine.afterRead(result, engineCtx()).map((blocks) => fromCoach(coach, blocks)))
     }
 
     async function play(turn: Turn): Promise<void> {
-      const coach = get().conv?.coach ?? opts.coach
+      const coach = speaker()
       if (turn.kind === 'go') {
         opts.go?.(turn.hash)
         return
@@ -611,48 +709,26 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       checkedAgainst: []
     })
     const card = (c: (Block & { kind: 'card' })['card']): Block => ({ kind: 'card', card: c })
-    const coachSays = (...blocks: OutBlock[]) => append(fromCoach(get().conv?.coach ?? opts.coach, blocks))
+    const coachSays = (...blocks: OutBlock[]) => append(fromCoach(speaker(), blocks))
     const today = () => opts.today?.() ?? new Date()
 
     let jobRun: AbortController | null = null
     /** What was removed with a job, kept in memory so Undo can put it all back. */
     const removed = new Map<Id, { target: Target; source: Source | null; fits: FitRead[]; resumes: ResumeDoc[] }>()
 
-    type JobOutcome =
-      { target: Target; existed: boolean } | { stopped: true } | { text: string; byHand: boolean; code: string }
-
-    /** Reads one job exactly as the Jobs screen does. A link to a job already saved is that job. */
-    async function readOneJob(job: JobRequest, signal: AbortSignal): Promise<JobOutcome> {
-      if ('url' in job) {
-        const want = normalizeUrl(job.url)
-        const have = (await repo.targets.all()).find((t) => t.url && normalizeUrl(t.url) === want)
-        if (have) return { target: have, existed: true }
-      }
-      try {
-        return { target: await addTarget(repo, rt, job, signal), existed: false }
-      } catch (e) {
-        if (e instanceof TargetError) return { text: e.message, byHand: false, code: 'not-read' }
-        if (e instanceof NeedsDetails) {
-          if (e.code === 'cancelled') return { stopped: true }
-          return {
-            text: aiNotice(e.code) ?? ('url' in job ? LINK_NOT_READ : POSTING_NOT_READ),
-            byHand: true,
-            code: e.code
-          }
-        }
-        return { text: SAVE_FAILED, byHand: false, code: 'save-failed' }
-      }
-    }
+    const readOneJob = (job: JobRequest, signal: AbortSignal) => readOne(repo, rt, job, signal)
 
     /**
      * Reads pasted jobs. One job gets a Job card here, then its own conversation opens and reads the fit there.
-     * Several are a run of readJobs@1 (see runBatch).
+     * Several are a run of readJobs@2 (see runBatch), said first with how many reads it makes.
      */
     async function readJobsFrom(jobs: JobRequest[]): Promise<void> {
       if (jobs.length > 1) {
         const inputs = jobs.map(inputOf)
-        if (inputs.every((j): j is JobInput => j !== null))
+        if (inputs.every((j): j is JobInput => j !== null)) {
+          await coachSays(say(batchReads(inputs.length)))
           return runBatch(() => runner.start(readJobsFlow, inputs, get().conv?.id))
+        }
       }
       const job = jobs[0]
       if (!job) return
@@ -723,26 +799,43 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     }
 
     /**
-     * readJobs@1: each step reads one job ("Reading job 2 of 4…"), and each finished one is its own Job card at once;
-     * a job that can't be read says why. The run keeps each step's outcome, so Stop keeps what was read and a reload
-     * can continue it.
+     * readJobs@2: each posting is read in turn ("Reading job 2 of 4…"), each its own Job card at once, and a job that
+     * can't be read says why. Then the batch's open questions are asked once, here, and the run waits on them; then
+     * each fit is read. The run keeps each step's outcome, so Stop keeps what was read and a reload can continue it.
      */
-    const readJobsFlow = readJobsWorkflow(async (step, ctx, signal) => {
-      running = ctx.run.id
-      const i = ctx.run.steps.findIndex((x) => x.key === step.key)
-      set({ step: readingJob(i + 1, ctx.run.total), stoppable: true })
-      const job = step.input ? jobOf(step.input) : null
-      if (!job) throw new StepFailed('gone')
-      const r = await readOneJob(job, signal)
-      if ('stopped' in r) throw new StepFailed('cancelled')
-      if ('text' in r) {
-        await coachSays(say(r.text))
-        throw new StepFailed(r.code)
-      }
-      await get().reloadRecords()
-      await coachSays(card({ type: 'job', targetId: r.target.id }))
-      return { resultIds: [r.target.id] }
+    const readJobsFlow = readJobsWorkflow(repo, rt, {
+      status(text, run) {
+        running = run.id
+        set({ step: text, stoppable: true })
+      },
+      async readJob(input, _run, signal) {
+        const job = jobOf(input)
+        if (!job) throw new StepFailed('gone')
+        const r = await readOneJob(job, signal)
+        if ('stopped' in r) throw new StepFailed('cancelled')
+        if ('text' in r) {
+          await coachSays(say(r.text))
+          throw new StepFailed(r.code)
+        }
+        await get().reloadRecords()
+        await coachSays(card({ type: 'job', targetId: r.target.id }))
+        return r.target.id
+      },
+      async ask(qs, run) {
+        if (resumed.has(run.id) || run.conversationId !== get().conv?.id) return false
+        const items = qs.map((q) => ({ check: q.check, key: q.key }))
+        const ids = [...new Set(qs.flatMap((q) => q.targetIds))]
+        await get().reloadRecords()
+        return coachSays(
+          say(BATCH_ASK),
+          card({ type: 'questions', targetId: ids[0], targetIds: ids, items }),
+          card({ type: 'run', runId: run.id })
+        )
+      },
+      today
     })
+    /** The runs continued from their questions in this session: that step goes on without waiting again. */
+    const resumed = new Set<Id>()
     const runner = createRunner(repo, [readJobsFlow as Workflow<unknown>])
     let running: Id | null = null
     runner.subscribe((run) => {
@@ -765,9 +858,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       }
       if (out.kind !== 'ended') return
       const run = out.run
-      const total = run.total
-      const read = run.steps.flatMap((x) => (x.status === 'done' ? x.resultIds : []))
-      const tried = run.steps.filter((x) => x.status === 'done' || x.status === 'failed').length
+      const { total, tried, read } = jobsOf(run)
+      await readJobs()
       const stopped = run.status === 'stopped'
       // A conversation titled for what was pasted takes the jobs' own names, company and role (#219).
       const here = get().conv
@@ -778,8 +870,21 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       }
       await coachSays(
         say(stopped ? batchStopped(read.length, total) : batchDone(read.length, total)),
-        card({ type: 'batch', total, tried, targetIds: read, ...(stopped ? { stopped: true } : {}) })
+        card({ type: 'batch', total, tried, targetIds: read, ...(stopped ? { stopped: true } : {}) }),
+        // With jobs read, "Which three should I do this week?" is the next question (#303).
+        ...(read.length ? [{ kind: 'replies', options: ['shortlist'] } as Block] : [])
       )
+    }
+
+    /** A batch waiting on its questions goes on once none of them is left to answer. */
+    async function continueAnswered(): Promise<void> {
+      const run = [...get().runs.values()].find((r) => r.status === 'waiting' && r.workflow === READ_JOBS.id)
+      if (!run) return
+      const jobs = jobsOf(run)
+        .read.map((id) => get().targets.get(id))
+        .filter((t): t is Target => t !== undefined)
+      const open = batchQuestions(jobs, usable(get().records), get().answers, get().direction, get().where, today())
+      if (!open.length) await get().continueRun(run.id)
     }
 
     /** This conversation's runs, and a Continue card for each that stopped partway and has none yet. */
@@ -794,8 +899,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             m.blocks.flatMap((b) => (b.kind === 'card' && b.card.type === 'run' ? [b.card.runId] : []))
           )
         )
-        const paused = runs.filter((r) => r.status === 'paused' && r.workflow === READ_JOBS.id && !shown.has(r.id))
-        const coach = conv.coach
+        const paused = runs.filter(
+          (r) => (r.status === 'paused' || r.status === 'waiting') && r.workflow === READ_JOBS.id && !shown.has(r.id)
+        )
+        const coach = speaker()
         if (paused.length) await append(...paused.map((r) => fromCoach(coach, [card({ type: 'run', runId: r.id })])))
       } catch {
         /* a run that can't be read shows no card; the jobs it read are saved */
@@ -837,10 +944,13 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       missing: false,
       loadError: false,
       records: [],
+      breaks: [],
       sources: new Map(),
+      sourceKinds: [],
       showChecks: false,
       sendKey: 'enter',
       direction: null,
+      where: {},
       targets: new Map(),
       fits: new Map(),
       answers: [],
@@ -848,7 +958,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       contacts: [],
       plans: new Map(),
       drafts: new Map(),
+      welcomeAnswer: null,
       removedContacts: new Map(),
+      removedFacts: new Map(),
+      removedBreaks: new Map(),
       missingJob: false,
       step: null,
       stoppable: false,
@@ -863,6 +976,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             if (opts.fitOnOpen && get().saved) void get().readFit(opts.job)
             else if (opts.followUpOnOpen && get().saved) void get().ask('draft-follow-up')
             else if (opts.flagsOnOpen && get().saved) void get().ask('see-flags')
+            else if (opts.referralOnOpen && get().saved) void get().ask('draft-referral')
             return
           }
           const stored = id ? await repo.chats.get(id) : null
@@ -936,7 +1050,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!(await commit(locked))) return
         // Where the person is searching is kept as a preference, so later screens read it without asking again.
         const searching = searchingOf(reply)
-        if (searching) await runSave(ctx, () => repo.setPrefs({ searching }))
+        if (searching) await runSave(ctx, () => keepWhere(repo, { searching }))
         const about = block.about ? conv.messages.find((m) => m.id === block.about) : undefined
         await play(engine.pick(reply, about, engineCtx()))
       },
@@ -1015,7 +1129,15 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           if (!records.length)
             return void (await coachSays(say(NO_PROFILE), { kind: 'replies', options: ['add-resume'] }))
           // Deal-breakers first, by code: a failed one is a Skip whatever the skills, an unknown one is asked.
-          const { failed, unknown } = jobVerdict(target, null, records, get().answers, get().direction, today())
+          const { failed, unknown } = jobVerdict(
+            target,
+            null,
+            records,
+            get().answers,
+            get().direction,
+            today(),
+            get().where
+          )
           if (failed) {
             // The job on Jobs says the same: Skip, from this deal-breaker.
             await runSave(ctx, () => settleTarget(repo, targetId))
@@ -1023,7 +1145,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           }
           // Every unknown deal-breaker is asked together, once, sponsorship first (PRD 9.9).
           if (unknown) {
-            const open = openQuestions(jobVerdict(target, null, records, get().answers, get().direction, today()))
+            const open = openQuestions(
+              jobVerdict(target, null, records, get().answers, get().direction, today(), get().where)
+            )
             const items = [...open.filter((d) => d.check === 'sponsor'), ...open.filter((d) => d.check !== 'sponsor')]
             return void (await coachSays(
               say(BEFORE_FIT),
@@ -1069,9 +1193,15 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           const req = target.requirements.find((r) => answerKey(r) === key)
           if (req) asked = { asked: req.text, kind: gateKind(req.text) }
         } else {
-          const d = jobVerdict(target, null, get().records, get().answers, get().direction, today()).dealBreakers.find(
-            (x) => x.key === key
-          )
+          const d = jobVerdict(
+            target,
+            null,
+            get().records,
+            get().answers,
+            get().direction,
+            today(),
+            get().where
+          ).dealBreakers.find((x) => x.key === key)
           if (d) asked = { asked: d.asked, kind: d.kind }
         }
         if (!asked) return
@@ -1079,10 +1209,55 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!(await runSave(ctx, () => keepAnswer(repo, { key, ...a, answer: ans }, targetId)))) return
         // Deal-breakers asked before the fit read: once the last one is answered, the read goes on.
         const conv = get().conv
+        const msg = conv?.messages.find((m) => m.id === messageId)
+        // A batch's questions (several jobs): the last answer lets the waiting batch go on to read the fits.
+        const batch = msg?.blocks.some((b) => b.kind === 'card' && b.card.type === 'questions' && b.card.targetIds)
+        if (batch) return continueAnswered()
         if (check === 'must' || conv?.messages[conv.messages.length - 1]?.id !== messageId) return
         await refresh()
-        const now = jobVerdict(target, null, usable(get().records), get().answers, get().direction, today())
+        const now = jobVerdict(
+          target,
+          null,
+          usable(get().records),
+          get().answers,
+          get().direction,
+          today(),
+          get().where
+        )
         if (!now.unknown) await get().readFit(targetId)
+      },
+      async setNotice(notice) {
+        if (get().busy || get().step) return
+        await runSave(ctx, () => keepWhere(repo, { notice }))
+      },
+      async gapAnswer(targetId, requirementId, ans, roles) {
+        if (get().busy || get().step) return
+        const req = get()
+          .targets.get(targetId)
+          ?.requirements.find((r) => r.id === requirementId)
+        if (!req) return
+        const kind = isDegreeAsk(req) ? 'degree' : 'years'
+        await runSave(ctx, () =>
+          keepAnswer(repo, {
+            key: softKey(kind, req, targetId),
+            kind,
+            asked: req.text,
+            answer: ans,
+            ...(kind === 'years' ? { roles: roles ?? [] } : {})
+          })
+        )
+      },
+      async keepWorkAnswer(check, ans) {
+        if (get().busy || get().step) return
+        const asked =
+          check === 'work'
+            ? {
+                key: WORK_KEY,
+                kind: 'work-authorization' as const,
+                asked: authorisedIn(countryOf(get().where.searching).name)
+              }
+            : { key: SPONSOR_KEY, kind: 'sponsorship' as const, asked: SPONSOR_ASKED }
+        await runSave(ctx, () => keepAnswer(repo, { ...asked, answer: ans }))
       },
       async removeJob(targetId) {
         const target = get().targets.get(targetId)
@@ -1168,10 +1343,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         return null
       },
       async aimFor(messageId, title) {
-        const t = title.replace(/\s+/g, ' ').trim()
-        if (!t) return false
-        const had = get().direction
-        const ok = await get().saveDirection({ wants: t, limits: had?.limits ?? '', skipped: false })
+        const d = CAPABILITIES.setDirection.run({ wants: title, had: get().direction })
+        if (!d) return false
+        const t = d.wants
+        const ok = await get().saveDirection(d)
         if (ok)
           await changeCard(messageId, (b) =>
             b.card.type === 'roles' ? { kind: 'card', card: { type: 'roles', picked: t } } : null
@@ -1185,6 +1360,35 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       dismissBridge: (messageId) =>
         changeCard(messageId, (b) =>
           b.card.type === 'bridge' && !b.card.savedId ? { kind: 'card', card: { ...b.card, dismissed: true } } : null
+        ),
+      async bridgeRole(messageId, recordId) {
+        if (get().busy || get().step) return
+        const offer = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'bridge-offer')
+        if (offer?.kind !== 'card' || offer.card.type !== 'bridge-offer' || offer.card.dismissed) return
+        await refresh()
+        const role = offerRoles(get().records, offer.card.sourceId).find((r) => r.id === recordId)
+        if (!role) return
+        // A Your words card for this role still open in the conversation is the one to write in; no second one.
+        const open = get().conv?.messages.some((m) =>
+          m.blocks.some(
+            (b) =>
+              b.kind === 'card' &&
+              b.card.type === 'bridge' &&
+              b.card.recordId === recordId &&
+              !b.card.savedId &&
+              !b.card.dismissed
+          )
+        )
+        if (open) return
+        const words = sayRoleIn(labelOf(role), fieldOf(get().direction?.wants)).slice(0, 400)
+        if (!(await append(fromPerson([{ kind: 'words', text: words }])))) return
+        await coachSays(say(BRIDGE_INTRO, BRIDGE_YOURS), card({ type: 'bridge', recordId }))
+      },
+      dismissBridgeOffer: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'bridge-offer' ? { kind: 'card', card: { ...b.card, dismissed: true } } : null
         ),
       setPlanStep: (messageId, step, done) => tickAndLog(docIn(messageId, 'plan'), 'learning', String(step), done),
       removePlan: (messageId, removed) =>
@@ -1215,7 +1419,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const topic = get().conv?.topic
         const t = topic?.kind === 'job' ? get().targets.get(topic.targetId) : undefined
         const next =
-          t && sameCompany(t.company, contact.company) ? engine.pick('draft-referral', undefined, engineCtx()) : null
+          t && sameCompany(t.company, contact.company, spellingsOf(get().records))
+            ? engine.pick('draft-referral', undefined, engineCtx())
+            : null
         await coachSays(say(contactSaved(contact.name)), ...(next?.kind === 'say' ? next.blocks : []))
         return null
       },
@@ -1247,6 +1453,114 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const rest = new Map(get().removedContacts)
         rest.delete(cid)
         set({ removedContacts: rest })
+      },
+      async addCredential(messageId, values) {
+        const block = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'credential')
+        if (block?.kind !== 'card' || block.card.type !== 'credential' || block.card.recordId || get().busy) return null
+        const cred = CAPABILITIES.proposeCredential.run({ values })
+        if (!cred) return CREDENTIAL_NEEDS_NAME
+        const name = cred.name
+        const id = await createProfileStore(repo, rt).getState().addCredential(cred)
+        await get().reloadRecords()
+        if (!id) return SAVE_FAILED
+        await changeCard(messageId, (b) =>
+          b.card.type === 'credential' ? { kind: 'card', card: { type: 'credential', recordId: id } } : null
+        )
+        await coachSays(say(credentialSaved(name)))
+        return null
+      },
+      dismissCredential: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'credential' && !b.card.recordId
+            ? { kind: 'card', card: { type: 'credential', dismissed: true } }
+            : null
+        ),
+      async removeCredential(rid) {
+        const had = get().records.find((r) => r.id === rid)
+        if (!had || had.prov.review === 'rejected') return
+        const ok = await createProfileStore(repo, rt).getState().reject(rid)
+        if (ok) set({ removedFacts: new Map([...get().removedFacts, [rid, had.prov.review]]) })
+        await get().reloadRecords()
+      },
+      async offerAliases(recordId) {
+        if (get().busy || get().step) return
+        await refresh()
+        const rec = get().records.find((r) => r.id === recordId)
+        if (!rec || rec.prov.review === 'rejected' || !OFFERS_ALIASES.includes(rec.kind) || !hasAliases(rec)) return
+        const open = get().conv?.messages.some((m) =>
+          m.blocks.some((b) => b.kind === 'card' && b.card.type === 'aliases' && b.card.recordId === recordId)
+        )
+        if (open) return
+        const words = otherSpellingsLabel(nameOf(rec)).slice(0, 400)
+        if (!(await append(fromPerson([{ kind: 'words', text: words }])))) return
+        await coachSays(say(ALIASES_HOW), card({ type: 'aliases', recordId }))
+      },
+      async setAliases(recordId, aliases) {
+        const why = await createProfileStore(repo, rt).getState().setAliases(recordId, aliases)
+        await get().reloadRecords()
+        return why
+      },
+      async undoRemoveCredential(rid) {
+        const review = get().removedFacts.get(rid)
+        if (!review) return
+        const ok = await createProfileStore(repo, rt)
+          .getState()
+          .restore([{ id: rid, review }])
+        if (ok) {
+          const rest = new Map(get().removedFacts)
+          rest.delete(rid)
+          set({ removedFacts: rest })
+        }
+        await get().reloadRecords()
+      },
+      async addBreak(messageId, f) {
+        const block = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'career-break')
+        if (block?.kind !== 'card' || block.card.type !== 'career-break' || block.card.breakId || get().busy)
+          return null
+        const checked = CAPABILITIES.proposeCareerBreak.run(f)
+        if (!checked.ok) return checked.bad === 'start' ? BREAK_START_BAD : BREAK_END_BAD
+        const b: CareerBreak = { id: newId('brk'), ...checked.fields, addedAt: now(), updatedAt: now() }
+        if (!(await runSave(ctx, () => repo.careerBreaks.put(b)))) return SAVE_FAILED
+        await changeCard(messageId, (x) =>
+          x.card.type === 'career-break' ? { kind: 'card', card: { type: 'career-break', breakId: b.id } } : null
+        )
+        await coachSays(say(BREAK_SAVED))
+        return null
+      },
+      async updateBreak(bid, f) {
+        const had = get().breaks.find((b) => b.id === bid)
+        if (!had) return null
+        const checked = CAPABILITIES.proposeCareerBreak.run(f)
+        if (!checked.ok) return checked.bad === 'start' ? BREAK_START_BAD : BREAK_END_BAD
+        // What the person cleared (the end, the note) is dropped, not kept from before.
+        const { end: _e, reason: _r, ...rest } = had
+        void [_e, _r]
+        const next: CareerBreak = { ...rest, ...checked.fields, updatedAt: now() }
+        return (await runSave(ctx, () => repo.careerBreaks.put(next))) ? null : SAVE_FAILED
+      },
+      dismissBreak: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'career-break' && !b.card.breakId
+            ? { kind: 'card', card: { type: 'career-break', dismissed: true } }
+            : null
+        ),
+      async removeBreak(bid) {
+        const had = get().breaks.find((b) => b.id === bid)
+        if (!had) return
+        if (!(await runSave(ctx, () => repo.careerBreaks.remove(bid)))) return
+        set({ removedBreaks: new Map([...get().removedBreaks, [bid, had]]) })
+      },
+      async undoRemoveBreak(bid) {
+        const had = get().removedBreaks.get(bid)
+        if (!had) return
+        if (!(await runSave(ctx, () => repo.careerBreaks.put(had)))) return
+        const rest = new Map(get().removedBreaks)
+        rest.delete(bid)
+        set({ removedBreaks: rest })
       },
       dismissContact: (messageId) =>
         changeCard(messageId, (b) =>
@@ -1315,6 +1629,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async continueRun(runId) {
         const run = get().runs.get(runId)
         if (!run || get().stoppable) return
+        // Continued while waiting on its questions: it goes on with the fits it can read, and asks nothing again.
+        if (run.status === 'waiting') resumed.add(runId)
         await runBatch(async () => {
           const out = await runner.continue(runId)
           if (out.kind !== 'outdated') return out
@@ -1329,7 +1645,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       },
       welcome() {
         const conv = get().conv
-        return conv ? fromCoach(conv.coach, engine.welcome(engineCtx())).blocks : []
+        return conv ? fromCoach(speaker(), engine.welcome(engineCtx())).blocks : []
       },
       suggestions: () => (get().saved || get().conv?.messages.length ? [] : engine.suggestions(engineCtx()).slice(0, 3))
     }

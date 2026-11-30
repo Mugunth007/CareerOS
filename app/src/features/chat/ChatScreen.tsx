@@ -83,17 +83,19 @@ import './chat.css'
  */
 function firstSkipIn(
   conv: Conversation,
-  s: Pick<MessageActions, 'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today'>
+  s: Pick<MessageActions, 'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today' | 'where'>
 ): string | null {
   const skip = (id: Id) => {
     const t = s.targets.get(id)
-    return !!t && jobVerdict(t, s.fits.get(id), s.records, s.answers, s.direction, s.today).verdict === 'skip'
+    return !!t && jobVerdict(t, s.fits.get(id), s.records, s.answers, s.direction, s.today, s.where).verdict === 'skip'
   }
   for (const m of conv.messages)
     for (const b of m.blocks) {
       if (b.kind !== 'card') continue
       if (b.card.type === 'fit' && skip(b.card.targetId)) return `${m.id}:${b.card.targetId}`
       if (b.card.type === 'batch' && b.card.targetIds.some(skip)) return `${m.id}:batch`
+      if (b.card.type === 'shortlist' && [...s.targets.values()].some((t) => t.status === 'To apply' && skip(t.id)))
+        return `${m.id}:shortlist`
     }
   return null
 }
@@ -108,6 +110,7 @@ export function ChatScreen({
   readFit,
   draftFollowUp,
   showFlags,
+  draftReferral,
   onWrite
 }: {
   repo: Repo
@@ -123,6 +126,8 @@ export function ChatScreen({
   draftFollowUp?: boolean
   /** With `job`: show Things a reader may ask about once it is open (from tailoring a resume). */
   showFlags?: boolean
+  /** With `job`: draft the referral ask to the contact there once it is open (from Profile's contacts). */
+  draftReferral?: boolean
   onWrite?: (listener: () => void) => () => void
 }) {
   // A new conversation that has just been saved keeps its store when the address changes to name it.
@@ -138,6 +143,7 @@ export function ChatScreen({
       fitOnOpen: readFit,
       followUpOnOpen: draftFollowUp,
       flagsOnOpen: showFlags,
+      referralOnOpen: draftReferral,
       onCreated: (made) => redirect(chatHash(made)),
       go: navigate,
       focus: () => composer.current?.focus()
@@ -265,8 +271,11 @@ export function ChatScreen({
     firstSkip: firstSkipIn(conv, { ...s, today }),
     latestReplies: [...conv.messages].reverse().find((m) => m.blocks.some((b) => b.kind === 'replies'))?.id ?? null,
     records: s.records,
+    breaks: s.breaks,
     sources: s.sources,
+    sourceKinds: s.sourceKinds,
     direction: s.direction,
+    where: s.where,
     busy,
     onFact: (fid) => canvas?.open({ kind: 'fact', id: fid }),
     onChecks: (ids) =>
@@ -311,6 +320,9 @@ export function ChatScreen({
     undoable: s.undoable,
     onReadFit: (tid) => void s.readFit(tid),
     onAnswer: (mid, tid, check, k, ans) => void s.answer(mid, tid, check, k, ans),
+    onNotice: (n) => void s.setNotice(n),
+    onWorkAnswer: (check, ans) => void s.keepWorkAnswer(check, ans),
+    onGapAnswer: (tid, rid, ans, roles) => void s.gapAnswer(tid, rid, ans, roles),
     onOpenJob: (tid) => {
       const t = s.targets.get(tid)
       if (!t) return
@@ -332,6 +344,8 @@ export function ChatScreen({
     onGap: (action, k) => void s.gapAction(action, k),
     onSaveBridge: (mid, text) => s.saveBridge(mid, text),
     onDismissBridge: (mid) => void s.dismissBridge(mid),
+    onBridgeRole: (mid, id) => void s.bridgeRole(mid, id),
+    onDismissBridgeOffer: (mid) => void s.dismissBridgeOffer(mid),
     onAimFor: (mid, title) => s.aimFor(mid, title),
     onDismissRoles: (mid) => void s.dismissRoles(mid),
     onPlanStep: (mid, i, done) => void s.setPlanStep(mid, i, done),
@@ -341,6 +355,19 @@ export function ChatScreen({
     drafts: s.drafts,
     removedContacts: s.removedContacts,
     onAddContact: (mid, f) => s.addContact(mid, f),
+    removedFacts: s.removedFacts,
+    onAddCredential: (mid, v) => s.addCredential(mid, v),
+    onDismissCredential: (mid) => void s.dismissCredential(mid),
+    onRemoveCredential: (rid) => void s.removeCredential(rid),
+    onUndoCredential: (rid) => void s.undoRemoveCredential(rid),
+    onOfferAliases: (rid) => void s.offerAliases(rid),
+    onAliases: (rid, list) => s.setAliases(rid, list),
+    removedBreaks: s.removedBreaks,
+    onAddBreak: (mid, f) => s.addBreak(mid, f),
+    onUpdateBreak: (bid, f) => s.updateBreak(bid, f),
+    onDismissBreak: (mid) => void s.dismissBreak(mid),
+    onRemoveBreak: (bid) => void s.removeBreak(bid),
+    onUndoBreak: (bid) => void s.undoRemoveBreak(bid),
     onUpdateContact: (cid, f) => s.updateContact(cid, f),
     onRemoveContact: (cid) => void s.removeContact(cid),
     onUndoContact: (cid) => void s.undoRemoveContact(cid),

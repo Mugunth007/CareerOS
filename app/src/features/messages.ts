@@ -1,6 +1,8 @@
 import { MIN_CHARS } from '../ingest/pageText'
 import type { DealBreaker } from '../domain/dealBreakers'
-import type { FitResult, Verdict } from '../model/types'
+import type { Action } from '../domain/nextActions'
+import type { Meeting, NextStep } from '../domain/nextStep'
+import type { Block, DraftKind, FitResult, Notice, Searching, Target, Verdict } from '../model/types'
 import { CAPS } from '../runtime/limits'
 
 // Copy that more than one feature shows. Copy used by one feature is in that feature's copy.ts.
@@ -10,10 +12,14 @@ import { CAPS } from '../runtime/limits'
 //   domain/profile.ts       no profile yet, job not found
 //   domain/eligibility.ts   the notes on a must-have the person answered or still has to
 //   domain/labels.ts        the name of each kind of record
+//   domain/country.ts       each country's name as it reads in a sentence ("the UK")
 //   export/resumeModel.ts   resume section titles, and why a line can't be sent
 //   ui/                     a few defaults in generic components (Untitled, Not set)
 // The app frame (nav.ts, Shell.tsx, App.tsx) has its own few words too, and the words in
 // scripts/build-artifact.mjs are shown only if app.js never runs.
+/** Said before a batch starts (#302): one posting read and one fit read per job, each a Claude call at most. */
+export const batchReads = (n: number) =>
+  n === 1 ? 'This reads 1 job and its fit: 2 reads.' : `This reads ${n} jobs and their fit: ${n * 2} reads.`
 export const SAVE_FAILED = "That didn't save. Check your connection and try again."
 /** A save found that another window or device had changed the same thing first (model/errors.ts). */
 export const CHANGED_ELSEWHERE = 'This changed in another window, so it was reloaded. Make your change again.'
@@ -81,12 +87,101 @@ export const LEFT_REASONS = {
     t
       ? `"${t}" is the job's word, and none of the facts this line rests on uses it.`
       : "It uses the job's wording, and none of the facts it rests on does.",
+  held: (t?: string) =>
+    `It says ${t ? `"${t}"` : 'a credential is held'}, and the credential it rests on isn't active.`,
   basis: () => "It doesn't rest on facts that belong in this part of the resume.",
   banned: () => 'It uses a word that says nothing your facts show.',
   'too-long': () => 'It was too long for one line.',
   'over-limit': () => 'There were already enough lines in this part.',
   repeat: () => 'It repeated another line.'
 } as const
+
+// ───────── the glossary (docs/design/SYSTEM.md §9, #310): what a card's terms mean, behind "What does this mean?"
+export const WHAT_IT_MEANS = 'What does this mean?'
+/** Each term once, as "Term: what it means". A card lists the ones it uses through GLOSSARY. */
+const TERMS = {
+  needsOk: 'Needs your OK: CareerOS read this fact from your resume or a page, and you haven’t confirmed it yet.',
+  confirmed: 'Confirmed: you said it’s right. Only confirmed facts go into anything you send.',
+  apply: 'Apply: your facts meet what the posting asks for.',
+  referral: 'Apply with a referral: worth applying, and a contact at the company makes it likelier to be read.',
+  skip: 'Skip: the posting asks for things your facts don’t show yet. It isn’t a verdict on you.',
+  mustHave: 'Must-have: the posting says the job needs it. A fit read looks at these first.',
+  niceToHave: 'Nice to have: the posting would like it, but the job doesn’t need it.',
+  dealBreaker:
+    'Deal-breaker: something like the place, the pay or a work permit that settles a job before anything else.',
+  adjustments:
+    'Yes, with adjustments: you can do it with some changes. It counts as yes for this job only, and you don’t need to say what they are.',
+  sponsor:
+    'Sponsorship: the employer supports your visa or work permit. CareerOS asks whether you’ll need it, and shows what the posting says.',
+  related: 'Related work: you have nearby experience. Describe it in your own words.',
+  weeks: 'Learnable in weeks: a course or a short project can close it.',
+  inRole: 'Usually learned in a role: no course closes it. It comes from doing the job.',
+  flagDates:
+    'These come from the dates and titles in your facts: a job under a year, dates that overlap, or a break over six months.',
+  flagAsk: 'A recruiter may ask about them. A sentence ready in your own words helps.',
+  yourWords: 'Your words: how you say a fact for your new field. CareerOS checks it stays true to the fact.',
+  suggestion:
+    'Suggestion: a word the new field often uses, from a fixed word list. It changes the words, never what you did.',
+  roles:
+    'Roles that fit: role titles from your facts, matched from a fixed word list or taken from your own roles. Pick one to aim for, or none.',
+  askedFor: 'Your jobs ask for these: a job’s latest fit read met one of its requirements with this skill.',
+  notAsked: 'Not asked for yet: the skill is in your facts, but no fit read has met a requirement with it yet.',
+  spellings:
+    'Other spellings: a short form, a former name or another script for the same name. Each counts as the name when your words are checked.',
+  careerBreak:
+    'Career break: time away from work, with its dates and a label. You choose the label, and you don’t need to say why.',
+  breakNote: 'Private note: for you only. It is never sent to Claude, and never put in a resume or a draft.',
+  meanwhile: 'Meanwhile: one step on your search to take that week, so learning never stops the search.',
+  firstWeek:
+    'First-week plan: a few small steps for this week. None is urgent, and some tick themselves from what you add.',
+  words: 'Word limit: a short note is more likely to be read. Each kind of draft has its own limit.',
+  confirmedOnly: 'Confirmed facts only: a sentence about your work goes in only once you confirm the fact it rests on.',
+  filler: 'No filler phrases: stock phrases that read as written by a machine are left out.',
+  edit: 'Your edit: when you change the words, the checks run again on what you wrote.',
+  companyRole: 'Names the company and the kind of role: so the reader knows what you are asking about.',
+  onlyName: 'Asks only for a name: a small ask is easy to answer.',
+  link: 'Job link or requisition ID: so your contact can find the exact job.',
+  forward: 'Summary to forward: two lines your contact can pass on as they are.',
+  oneAsk: 'One clear ask, and an easy way to say no: so it is easy to reply either way.',
+  theirWork: 'Asks about their work: an informational chat is about their work, never a job or a referral.',
+  roleDate: 'Names the role and when you applied: so they can find your application.',
+  newThing: 'One new, true thing: something since you applied, or something the application didn’t show.',
+  how: 'How you know them: in your own words, such as “we worked together at Acme”.',
+  note: 'Private note: for you only. It is never sent to Claude, and never put in a draft.'
+} as const
+type CardType = Extract<Block, { kind: 'card' }>['card']['type']
+/**
+ * The terms each card type explains (PRD appendix E). A card shows "What does this mean?" when its type, or a variant
+ * such as a draft's kind, has an entry here; a type with no entry shows none. A new card type adds its line here.
+ */
+export const GLOSSARY: Partial<Record<CardType | `draft:${DraftKind}`, readonly string[]>> = {
+  facts: [TERMS.needsOk, TERMS.confirmed],
+  job: [TERMS.mustHave, TERMS.niceToHave],
+  question: [TERMS.dealBreaker, TERMS.adjustments, TERMS.sponsor],
+  questions: [TERMS.dealBreaker, TERMS.adjustments, TERMS.sponsor],
+  'work-questions': [TERMS.dealBreaker, TERMS.sponsor],
+  fit: [TERMS.apply, TERMS.referral, TERMS.skip],
+  batch: [TERMS.apply, TERMS.referral, TERMS.skip],
+  shortlist: [TERMS.apply, TERMS.referral, TERMS.skip, TERMS.dealBreaker],
+  gaps: [TERMS.related, TERMS.weeks, TERMS.inRole],
+  bridge: [TERMS.yourWords, TERMS.suggestion],
+  'bridge-offer': [TERMS.yourWords],
+  roles: [TERMS.roles],
+  'skill-map': [TERMS.askedFor, TERMS.notAsked, TERMS.weeks],
+  aliases: [TERMS.spellings],
+  'career-break': [TERMS.careerBreak, TERMS.breakNote],
+  plan: [TERMS.meanwhile],
+  'first-week': [TERMS.firstWeek],
+  draft: [TERMS.words, TERMS.confirmedOnly, TERMS.filler, TERMS.edit],
+  'draft:who': [TERMS.companyRole, TERMS.onlyName],
+  'draft:referral': [TERMS.link, TERMS.forward, TERMS.oneAsk],
+  'draft:informational': [TERMS.theirWork],
+  'draft:follow-up': [TERMS.roleDate, TERMS.newThing],
+  'draft:school': [TERMS.companyRole, TERMS.onlyName],
+  contact: [TERMS.how, TERMS.note],
+  flags: [TERMS.flagDates, TERMS.flagAsk]
+}
+export type GlossaryKey = keyof typeof GLOSSARY
 
 // ───────── deal-breakers (PRD 9.9): the same words in the conversation's Fit read card and on the job screen
 export const DEAL_BREAKERS = 'Deal-breakers, checked first'
@@ -98,12 +193,27 @@ export const CHECK_NAMES = {
 } as const
 export const MET = 'Met'
 export const NOT_MET = 'Not met'
+/** A credential's status and type, as the person sets them (PRD 6.5): on Profile, the Credential card and fit reads. */
+export const STATUS_WORD = {
+  active: 'Active',
+  'in-progress': 'In progress',
+  lapsed: 'Lapsed',
+  expired: 'Expired'
+} as const
+export const STATUS_NOT_SET = 'Status not set'
+export const TYPE_WORD = {
+  licence: 'Licence',
+  certification: 'Certification',
+  clearance: 'Clearance',
+  recognition: 'Degree recognition'
+} as const
 export const NOT_ANSWERED = 'Not answered yet'
 const ANSWER_NOTES = {
   yes: 'you said yes',
   no: 'you said no',
   'with-adjustments': 'you said yes, with adjustments, for this job',
-  'with-sponsorship': 'you said with sponsorship'
+  'with-sponsorship': 'you said yes, if they sponsor you',
+  'not-sure': 'you said not sure'
 } as const
 const SPONSOR_RULED_OUT = 'the posting rules out sponsorship'
 /** What the posting says about sponsorship (PRD 9.9), always beside its own words. */
@@ -119,15 +229,32 @@ const belowFloor = (floor: string) => `below your lowest figure of ${floor}`
 export const SKIP_LINE =
   "A skip means this posting asks for things your facts don't show yet. It isn't a verdict on you."
 export const CAN_YOU_MEET = 'Can you meet this?'
+/** The notice period, asked once at the first job with a notice must-have (domain/country.ts), then used for every job. */
+export const HOW_SOON = 'How soon could you start?'
+export const NOTICE_WORDS: Record<Notice, string> = {
+  now: 'Can start now',
+  '2-weeks': '2 weeks',
+  '1-month': '1 month',
+  '2-months': '2 months',
+  '3-months-plus': '3 months or more'
+}
+export const NOTICE_KEPT = 'I ask this once and use it for every job. It is never sent to Claude.'
 export const ANSWER_WORDS = {
   yes: 'Yes',
   no: 'No',
   'with-adjustments': 'Yes, with adjustments',
-  'with-sponsorship': 'With sponsorship'
+  'with-sponsorship': 'Yes, if they sponsor you',
+  'not-sure': 'Not sure'
 } as const
 /** The answers a deal-breaker or must-have question offers (PRD 9.7); sponsorship is Yes or No. */
 export const CHOICES: ('yes' | 'with-adjustments' | 'no')[] = ['yes', 'with-adjustments', 'no']
 export const SPONSOR_CHOICES: ('yes' | 'no')[] = ['yes', 'no']
+/** What "Is your experience usually accepted in its place?" about a degree offers (PRD 9.7). */
+export const DEGREE_CHOICES: ('yes' | 'no' | 'not-sure')[] = ['yes', 'no', 'not-sure']
+/** A degree gap the person said their experience is accepted in place of, for that job. */
+export const DEGREE_ACCEPTED = 'You said your experience is accepted in its place.'
+/** A years gap in a field, counted from the roles the person picked for that job. */
+export const yearsFromPicked = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}, from the roles you picked.`
 /** "Yes, with adjustments" is kept for one job only; the coach never asks what the adjustment is. */
 export const ADJUSTMENTS_NOTE =
   'Yes, with adjustments, counts as yes for this job only. You don’t need to say what they are.'
@@ -174,8 +301,11 @@ export function dealBreakerQuestion(
   company: string
 ): { title: string; sub?: string; ask: string; sponsor: boolean } {
   switch (d.check) {
-    case 'work':
-      return { title: d.asked, ask: CAN_YOU_MEET, sponsor: false }
+    case 'work': {
+      // It names the country the person is searching in, and asks about authorisation, never citizenship.
+      const q = `Are you authorised to work in ${d.country ?? 'the country of this job'}?`
+      return { title: q, sub: `${company} asks: ${d.asked}`, ask: q, sponsor: false }
+    }
     case 'sponsor':
       return {
         title: d.asked,
@@ -193,10 +323,24 @@ export function dealBreakerQuestion(
       }
   }
 }
+/** The answers to "Where are you searching?" (PRD 6.2): the Getting started buttons and the Settings choice. */
+export const SEARCHING_WORDS: Record<Searching, string> = {
+  us: 'United States',
+  uk: 'United Kingdom',
+  canada: 'Canada',
+  india: 'India',
+  australia: 'Australia',
+  elsewhere: 'Somewhere else'
+}
 /** The support lines (PRD 9.6): fixed words, never Claude's. On the wellbeing card in a conversation and in Settings. */
 export const SUPPORT_TITLE = 'You can talk to someone now'
-/** Emergency line first, then five countries, then everywhere else (design decision 7). Re-check before each release. */
-export const SUPPORT_LINES = [
+/**
+ * Emergency line first, then five countries, then everywhere else (design decision 7). Re-check before each release.
+ * Checked 2026-11-29 against each service's own site (#309): 988lifeline.org and 988.ca (call or text 988, 24/7),
+ * samaritans.org (116 123, free, 24 hours, UK and Ireland), lifeline.org.au (13 11 14, 24/7), dghs.mohfw.gov.in
+ * (Tele-MANAS toll-free short code 14416, 24x7; telemanas.mohfw.gov.in did not load) and findahelpline.com.
+ */
+const SUPPORT_LINES = [
   'In danger right now? Call your local emergency number.',
   'US and Canada: call or text 988, at any hour.',
   'UK and Ireland: call Samaritans on 116 123, free, at any hour.',
@@ -204,6 +348,14 @@ export const SUPPORT_LINES = [
   'India: call Tele-MANAS on 14416, free, at any hour.',
   'Everywhere else: findahelpline.com lists free, confidential lines by country.'
 ]
+/** Which of the lines above is the person's country's, from where they said they are searching. */
+const COUNTRY_LINE: Record<Searching, number> = { us: 1, canada: 1, uk: 2, australia: 3, india: 4, elsewhere: 5 }
+/** The support lines in order: the emergency line, then the person's country line, then the rest as above. */
+export function supportLines(searching?: Searching): string[] {
+  if (!searching) return SUPPORT_LINES
+  const mine = COUNTRY_LINE[searching]
+  return [SUPPORT_LINES[0], SUPPORT_LINES[mine], ...SUPPORT_LINES.slice(1).filter((_, i) => i + 1 !== mine)]
+}
 /** The phrase lists that bring up these lines are English only (PRD 9.6). */
 export const ENGLISH_PHRASES =
   'CareerOS notices words of crisis or distress only in English. The lines are here whenever you need them.'
@@ -245,3 +397,121 @@ export const KEYMAP = [
 ]
 /** What "Show checks" is called, in a conversation's header and in Settings. */
 export const SHOW_CHECKS = 'Show checks'
+
+// Name aliases (PRD 6.5): the other spellings of a name, on Profile and in the conversation's card.
+export const otherSpellingsLabel = (what: string) => `Other spellings of ${what}`
+export const SPELLINGS_HINT =
+  'A short form, a former name or another script, as you write it. Each one counts as this name when your words are checked.'
+export const SPELLING_LABEL = 'Another spelling'
+export const ADD_SPELLING = 'Add'
+export const removeSpellingLabel = (x: string) => `Remove the spelling ${x}`
+
+// The one next step for a job (domain/nextStep.ts, #301), in the same words on the Jobs table, the job conversation's
+// cards and Today. No day counts (PRD 6.8, #210): only "today" and "tomorrow" are named.
+const MEETING: Record<Meeting, string> = { screen: 'recruiter screen', interview: 'interview' }
+const soon = (n: number) => (n === 0 ? ': it’s today' : n === 1 ? ': it’s tomorrow' : '')
+const decide = (company: string, days?: number) =>
+  days === undefined
+    ? `Decide on the offer from ${company}, and ask when they need your answer`
+    : days < 0
+      ? `Check in with ${company} about the offer: the decide-by date has passed`
+      : days === 0
+        ? `Decide on the offer from ${company} today`
+        : days === 1
+          ? `Decide on the offer from ${company} by tomorrow`
+          : `Decide on the offer from ${company} by the date they gave`
+
+/** The words for a job's next step. */
+export function nextStepWords(step: NextStep, t: Pick<Target, 'company' | 'role'>): string {
+  const c = t.company
+  switch (step.kind) {
+    case 'own':
+      return step.text
+    case 'follow-up':
+      return step.daySet ? `Follow up with ${c}: it's the day you set` : `Follow up with ${c} if you haven't heard back`
+    case 'wait':
+      return step.on
+        ? `Wait for a reply, and follow up with ${c} on ${step.on}`
+        : `Wait for a reply, and follow up with ${c} a week after you applied`
+    case 'prepare':
+      return `Prepare for your ${MEETING[step.meeting]} at ${c}${step.inDays === undefined ? '' : soon(step.inDays)}`
+    case 'follow-up-meeting':
+      return `Follow up with ${c} after your ${MEETING[step.meeting]}`
+    case 'decide':
+      return decide(c, step.inDays)
+    case 'after-no':
+      return `${c} said no this time.`
+    case 'tell-others':
+      return 'Let the other companies know'
+    case 'done':
+      return 'Nothing more to do'
+    case 'skip':
+      return 'Put this time into a better-fit job. Your answers are kept for the others.'
+    case 'deal-breaker':
+      return `Answer the question about a deal-breaker at ${c} first`
+    case 'read':
+      return `Read the fit for ${t.role} at ${c}`
+    case 'answer':
+      return step.asks === 1
+        ? `Answer a question about a must-have at ${c} first`
+        : `Answer ${step.asks} questions about must-haves at ${c} first`
+    case 'contact':
+      return step.apply
+        ? `Apply to ${c}, and tell ${step.name}, the contact you added, so they can pass your name on`
+        : `Ask ${step.name}, the contact you added, about the role at ${c}, or for a referral`
+    case 'network':
+      return step.apply ? `Ask who you know at ${c}, then apply` : `Ask who you know at ${c} for a referral`
+  }
+}
+
+const confirmFacts = (n: number, company: string) =>
+  `Confirm ${n} ${n === 1 ? 'fact' : 'facts'} your resume for ${company} relies on`
+/** A step the person typed, named with its company where it stands alone in a list. */
+const stepAt = (step: string, company: string) => `${step} · ${company}`
+
+/** The words for one item on Today's list, or a suggestion above the Jobs table. */
+export function actionWords(a: Action): string {
+  if (a.kind === 'review-facts') return confirmFacts(a.count, a.company)
+  return a.step.kind === 'own' ? stepAt(a.step.text, a.target.company) : nextStepWords(a.step, a.target)
+}
+
+// What a delete keeps (PRD 6.7, #311): one list for Settings and every delete toast, so they say the same thing.
+/** What deleting a message, a conversation or all conversations keeps. Delete everything removes all of them. */
+export const DELETE_KEEPS = [
+  'facts',
+  'jobs',
+  'fit reads',
+  'resumes',
+  'plans',
+  'drafts',
+  'contacts',
+  'credentials',
+  'other spellings',
+  'career breaks'
+] as const
+const keptWords = `${DELETE_KEEPS.slice(0, -1).join(', ')} and ${DELETE_KEEPS[DELETE_KEEPS.length - 1]}`
+/** "Your facts, jobs, … and career breaks are kept." */
+export const KEPT = `Your ${keptWords} are kept.`
+
+// This week's shortlist (PRD 6.8, #303): the same groups on Jobs and in the conversation's card. No score, no rank.
+export const SHORTLIST = 'This week’s shortlist'
+export const SHORTLIST_GROUPS = {
+  thisWeek: 'This week',
+  afterThat: 'After that',
+  answerFirst: 'Answer first',
+  skip: 'Skip these'
+} as const
+/** Under the shortlist: how code sorted it. */
+export const SHORTLIST_NOTE =
+  'Sorted by code from the jobs you still have to apply for: tier first, then the newest fit read. It changes as you read and answer.'
+/** With nothing read yet: where the shortlist comes from. */
+export const SHORTLIST_EMPTY = 'The shortlist comes from fit reads. Read the fit of a job you want, and it shows here.'
+// What is never sent to Claude (PRIVACY.md, #313): one fixed list. Settings shows it, and settings/privacy.test.ts
+// checks that PRIVACY.md names each item in these exact words.
+export const NEVER_SENT = [
+  'Your answers to deal-breaker and must-have questions',
+  'Your notice period',
+  'Your contacts: their names, companies, roles and private notes',
+  'The reason for a career break',
+  'A message where you write words of crisis'
+] as const

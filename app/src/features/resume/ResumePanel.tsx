@@ -290,16 +290,20 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
     void s.load()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { doc, previous, records } = s
+  const { doc, previous, records, breaks } = s
   const arranged = useMemo(() => (doc ? arrange(doc, records) : null), [doc, records])
   const page = useMemo(() => (doc ? layout(doc, records) : null), [doc, records])
   const before = useMemo(() => (previous ? pageText(layout(previous, records)) : ''), [previous, records])
   // The download counts every printed item to confirm; the screen counts lines, as its words say.
   const toConfirm = useMemo(() => (doc ? needConfirming(doc, records) : 0), [doc, records])
   const linesToConfirm = useMemo(() => (doc ? unconfirmedLines(doc, records) : 0), [doc, records])
-  // Dates a reader may ask about (short jobs, overlaps, long gaps), found by code: offered here, never pushed.
+  // Dates a reader may ask about (short jobs, overlaps, long gaps), found by code: offered here, never pushed. A gap
+  // the person recorded as a career break is a quiet row in the card and isn't counted here.
   const [today] = useState(() => new Date())
-  const flags = useMemo(() => recruiterFlags(records, today).length, [records, today])
+  const flags = useMemo(
+    () => recruiterFlags(records, breaks, today).filter((f) => f.kind !== 'break').length,
+    [records, breaks, today]
+  )
   const yourWords = useMemo(() => {
     const bridges = new Set(records.filter((r) => r.kind === 'achievement' && r.bridgeOf).map((r) => r.id))
     return doc ? doc.lines.filter((l) => l.restsOn.some((id) => bridges.has(id))).length : 0

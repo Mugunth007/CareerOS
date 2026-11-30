@@ -1,6 +1,6 @@
-import { sameCompany } from '../../domain/contacts'
+import { sameCompany, spellingsOf } from '../../domain/contacts'
 import { countYears } from '../../domain/dealBreakers'
-import { currentRole } from '../../domain/profile'
+import { draftFacts, strongest } from '../../domain/drafts'
 import { checkLine, checkProse } from '../../honesty/checks'
 import {
   DRAFT_LIMITS,
@@ -16,8 +16,9 @@ import {
 } from '../../honesty/draftRules'
 import { lineContext } from '../../honesty/resumeLines'
 import type { LineProblem } from '../../honesty/rules'
+import { claimsTargetJob, type EditProblem } from '../../honesty/targetClaim'
 import { isCommon } from '../../honesty/rules/properTerms'
-import type { Achievement, Contact, DraftKind, Id, Rec, Target } from '../../model/types'
+import type { Contact, DraftKind, Id, Rec, Target } from '../../model/types'
 import {
   ABOUT_THEIR_WORK,
   ASKS_FOR_JOB,
@@ -61,6 +62,7 @@ import {
   leftOutDraft,
   referralApplying,
   ruleWords,
+  schoolAsk,
   tooManyWords,
   waitsOnYou,
   whoAsk,
@@ -120,7 +122,6 @@ function afterColon(t: string): string {
   const word = /^\p{Lu}\p{Ll}+/u.exec(t)?.[0]
   return word && isCommon(word.toLowerCase()) ? t[0].toLowerCase() + t.slice(1) : t
 }
-const live = (r: Rec | undefined) => r && r.prov.review !== 'rejected'
 
 /** The person's name for the sign-off, from their person record once they have confirmed it; else a blank. */
 function signOff(records: Rec[]): Part[] {
@@ -148,46 +149,6 @@ const factOf = (facts: Id[], text: string, extra: Id[] = [], after?: string): Fa
   ...(after ? { after } : {})
 })
 
-/**
- * The strongest achievements, in order, simply: confirmed ones first; then one with a figure in it; then one from the
- * most recent role; then the shorter, so a draft stays short. "Your words" records are left out (they restate a fact),
- * and so is anything rejected or in `skip`.
- */
-export function strongest(records: Rec[], n: number, skip: Id[] = []): Achievement[] {
-  const byId = new Map(records.map((r) => [r.id, r]))
-  const startOf = (a: Achievement) => {
-    const p = a.positionId ? byId.get(a.positionId) : undefined
-    return p?.kind === 'position' ? (p.start ?? '') : ''
-  }
-  return records
-    .flatMap((r) => (r.kind === 'achievement' && live(r) && !r.bridgeOf && !skip.includes(r.id) ? [r] : []))
-    .sort(
-      (a, b) =>
-        Number(b.prov.review === 'confirmed') - Number(a.prov.review === 'confirmed') ||
-        Number(b.numbers.length > 0 || /\d/.test(b.text)) - Number(a.numbers.length > 0 || /\d/.test(a.text)) ||
-        startOf(b).localeCompare(startOf(a)) ||
-        a.text.length - b.text.length
-    )
-    .slice(0, n)
-}
-
-/**
- * The records a new draft rests on, chosen once, when it is made, so it stays the same draft: for a referral ask the
- * most recent role and the two strongest achievements; for a follow-up one confirmed achievement no earlier draft in
- * the conversation used (`used`), or none, and then the person is asked. The other two use no facts.
- */
-export function draftFacts(kind: DraftKind, records: Rec[], used: Id[] = []): Id[] {
-  if (kind === 'referral') {
-    const role = currentRole(records)
-    return [...(role ? [role.id] : []), ...strongest(records, 2).map((a) => a.id)]
-  }
-  if (kind === 'follow-up')
-    return strongest(records, 1, used)
-      .filter((a) => a.prov.review === 'confirmed')
-      .map((a) => a.id)
-  return []
-}
-
 /** A day 'YYYY-MM-DD' in words: "2 November 2026". */
 function dayWords(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
@@ -209,6 +170,14 @@ export function buildDraft(
       return [
         para(...greet()),
         para({ kind: 'text', text: whoAsk(t.role, t.company) }),
+        para({ kind: 'text', text: WHO_NO }),
+        sign
+      ]
+    case 'school':
+      // To a school, an alumni group or a career office: no first name to fill in.
+      return [
+        para({ kind: 'text', text: `${HI.trim()},` }),
+        para({ kind: 'text', text: schoolAsk(t.role, t.company) }),
         para({ kind: 'text', text: WHO_NO }),
         sign
       ]
@@ -359,14 +328,16 @@ export interface DraftRule {
 /**
  * The first problem in the person's edit, against the facts the draft rests on, the job's words and the draft as code
  * built it: each sentence that is not in the built draft runs every line rule but the basis rule (the person may write
- * a sentence that rests on no fact, but not add a figure, a name or a title the facts don't show).
+ * a sentence that rests on no fact, but not add a figure, a name or a title the facts don't show). The job's words are
+ * evidence only for the job: a sentence that gives the person the job's title at its company fails first
+ * (`claimsTargetJob`, #222).
  */
 export function checkEdit(
   edited: string,
   built: string,
   rests: Rec[],
   o: { target: Target; to: Recipient | null; records: Rec[] }
-) {
+): EditProblem | undefined {
   const { target, records } = o
   const byId = new Map(records.map((r) => [r.id, r]))
   const words = (id: string, text: string): Rec => ({
@@ -393,6 +364,7 @@ export function checkEdit(
     .map((s) => s.trim())
     .filter((s) => s && !says(built, s))
   for (const s of sentences) {
+    if (claimsTargetJob(s, target, records)) return 'claims-target-job'
     const problem = checkProse(s, evidence, lineContext(byId))
     if (problem) return problem.problem
   }
@@ -414,7 +386,7 @@ export function draftRules(
   card: DraftCard,
   text: string,
   r: Resolved,
-  o: { target: Target; to: Recipient | null; editProblem?: LineProblem | 'none' }
+  o: { target: Target; to: Recipient | null; editProblem?: EditProblem | 'none' }
 ): DraftRule[] {
   const t = o.target
   const out: DraftRule[] = []
@@ -425,6 +397,7 @@ export function draftRules(
   }
   switch (card.kind) {
     case 'who':
+    case 'school':
       out.push(
         ok(says(text, t.company) && says(text, t.role), NAMES_COMPANY_ROLE, NO_COMPANY_ROLE),
         ok(asksOnlyForName(text, t.role), ONLY_A_NAME, MORE_THAN_A_NAME)
@@ -470,13 +443,21 @@ export function draftRules(
   return out
 }
 
-/** The contact at this job's company, if the person added one: their saved contacts first, then the name on the job. */
-export function contactAt(target: Target, contacts: Contact[]): { contact?: Contact; to: Recipient } | null {
-  const c = contacts.find((x) => sameCompany(x.company, target.company))
+/**
+ * The contact at this job's company, if the person added one: their saved contacts first, then the name on the job.
+ * `spellings` are the names the person saved for one organisation (spellingsOf).
+ */
+export function contactAt(
+  target: Target,
+  contacts: Contact[],
+  spellings: string[][]
+): { contact?: Contact; to: Recipient } | null {
+  const c = contacts.find((x) => sameCompany(x.company, target.company, spellings))
   if (c) return { contact: c, to: { name: c.name } }
   const named = target.contact?.trim()
   return named ? { to: { name: named } } : null
 }
 
-export { sameCompany }
+export { sameCompany, spellingsOf }
+export { draftFacts, strongest }
 export { first as firstName }

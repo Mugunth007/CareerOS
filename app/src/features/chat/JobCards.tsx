@@ -1,12 +1,37 @@
 import { useRef, useState } from 'react'
-import { Aside, Button, Card, NextStep, Outcome, Row, Rows, Sentence, Tag, Verdict, focusSoon } from '../../ui'
-import { jobVerdict, type DealBreaker } from '../../domain/dealBreakers'
-import { answerIn, answerKey, isSoftAsk, mayNotBeNeeded } from '../../domain/eligibility'
+import { Aside, Button, Card, Check, NextStep, Outcome, Row, Rows, Sentence, Tag, Verdict, focusSoon } from '../../ui'
+import {
+  SPONSOR_ASKED,
+  SPONSOR_KEY,
+  WORK_KEY,
+  countYears,
+  jobVerdict,
+  type DealBreaker
+} from '../../domain/dealBreakers'
+import { NOTICES, countryOf, noticeMet } from '../../domain/country'
+import {
+  acceptedInstead,
+  answerIn,
+  answerKey,
+  asksForNotice,
+  degreeAnswer,
+  isCredentialAsk,
+  isDegreeAsk,
+  isNoticeAsk,
+  isSoftAsk,
+  mayNotBeNeeded,
+  rolesPicked,
+  standingOf,
+  yearsField
+} from '../../domain/eligibility'
+import { labelOf } from '../../domain/labels'
 import { titleOf } from '../../domain/targets'
-import type { GateAnswer, Id, Message, Requirement, Target } from '../../model/types'
+import type { FitRead, GateAnswer, Id, Message, Rec, Requirement, Target } from '../../model/types'
 import {
   ADJUSTMENTS_NOTE,
   CHOICES,
+  DEGREE_ACCEPTED,
+  DEGREE_CHOICES,
   SPONSOR_CHOICES,
   SPONSOR_SAYS,
   WHY_SKIPS,
@@ -14,19 +39,25 @@ import {
   ANSWER_WORDS,
   CAN_YOU_MEET,
   CHECK_NAMES,
+  HOW_SOON,
+  NOTICE_KEPT,
+  NOTICE_WORDS,
   DEAL_BREAKERS,
   DEAL_BREAKER_KEPT,
   MET,
   NOT_ANSWERED,
   NOT_MET,
+  STATUS_NOT_SET,
   SKIP_LINE,
   VERDICT_WORDS,
   dealBreakerNote,
   dealBreakerQuestion,
-  dealBreakerReason
+  dealBreakerReason,
+  yearsFromPicked
 } from '../messages'
 import type { MessageActions } from './actions'
 import { Chip, Gutter, numberer } from './Chip'
+import { explainOf } from './glossary'
 import {
   BATCH_KIND,
   CHANGE_ANSWER,
@@ -63,10 +94,9 @@ import {
   talkAbout,
   undoRemove,
   youSaid,
-  FIT_TERMS,
-  WHAT_IT_MEANS,
   GAP_KINDS,
   MAY_NOT_NEED,
+  CREDENTIAL_CHECKS,
   MAY_NOT_NEED_LINE,
   NEEDS_SPONSOR,
   NO_SPONSOR_NEEDED,
@@ -85,13 +115,26 @@ import {
   LEAVE_IT,
   RUN_KIND,
   RUN_OUTDATED,
+  RUN_WAITING,
   START_AGAIN,
   runFinished,
   runGoing,
   runLeft,
-  runPaused
+  runPaused,
+  WORK_QUESTIONS_KIND,
+  authorisedIn,
+  BATCH_ANSWER_NOTE,
+  BATCH_QUESTIONS_KIND,
+  BATCH_QUESTIONS_TITLE,
+  DEGREE_QUESTION,
+  GAP_ANSWER_KEPT,
+  NO_ROLES,
+  ROLES_QUESTION,
+  USE_ROLES,
+  forJobs
 } from './copy'
-import { READ_JOBS } from './readJobs'
+import { listOf } from './skill'
+import { READ_JOBS, jobsOf } from './readJobs'
 import { nextStepOf, readRestsOn } from './job'
 
 /** A control inside this card, found again after the screen is drawn. Keys are made from ids and fixed words. */
@@ -99,8 +142,10 @@ const inCard = (root: HTMLElement | null, key: string) => () =>
   [...(root?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find((el) => el.dataset.focus === key)
 
 /** The one verdict for the job, as every screen shows it: deal-breakers first, then the latest read. */
-const verdictOf = (t: Target, a: MessageActions) =>
-  jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today)
+const verdictOf = (
+  t: Target,
+  a: Pick<MessageActions, 'fits' | 'records' | 'answers' | 'direction' | 'today' | 'where'>
+) => jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today, a.where)
 
 /** A job removed from a card: it says so, and Undo puts it back while this session holds what was removed. */
 function Gone({ kind, targetId, a }: { kind: string; targetId: Id; a: MessageActions }) {
@@ -149,6 +194,7 @@ export function JobCard({ targetId, a }: { targetId: Id; a: MessageActions }) {
       kind={JOB_KIND}
       title={title}
       className="chat-job"
+      {...explainOf('job')}
       actions={
         <>
           {a.jobId === targetId ? (
@@ -223,23 +269,57 @@ function QuestionItem({
   t,
   check,
   k,
-  a
+  a,
+  jobs
 }: {
   msgId: Id
   t: Target
   check: Exclude<Ask, 'years'>
   k: string
   a: MessageActions
+  /** In a batch's questions: every job this question is for, named under it. One answer counts for all of them. */
+  jobs?: Target[]
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const [changing, setChanging] = useState(false)
   const q = questionOf(t, check, k, a)
   if (!q) return <p>{QUESTION_GONE}</p>
+  const req = check === 'must' ? t.requirements.find((r) => answerKey(r) === k) : undefined
+  // A notice must-have asks the notice period once; after that the period decides it, for every job.
+  if (req && asksForNotice(req, a.where))
+    return (
+      <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
+        <p className="chat-question-title">{q.title}</p>
+        <p>{HOW_SOON}</p>
+        <div className="ui-actions">
+          {NOTICES.map((n) => (
+            <Button
+              key={n}
+              disabled={a.busy}
+              aria-label={answerTo(NOTICE_WORDS[n], q.title)}
+              onClick={() => a.onNotice(n)}
+            >
+              {NOTICE_WORDS[n]}
+            </Button>
+          ))}
+        </div>
+        <p className="chat-meta">{NOTICE_KEPT}</p>
+      </div>
+    )
+  if (req && a.where.notice && isNoticeAsk(req, a.where) && noticeMet(req, a.where.notice))
+    return (
+      <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
+        <p className="chat-question-title">{q.title}</p>
+        <p>{youSaid(NOTICE_WORDS[a.where.notice])}</p>
+      </div>
+    )
   const said = answerIn(a.answers, k, t.id)
-  const choices: GateAnswer[] = check === 'sponsor' ? SPONSOR_CHOICES : CHOICES
+  // "Yes, with adjustments" is for one job only, so a question for several jobs is Yes or No.
+  const choices: GateAnswer[] = check === 'sponsor' || (jobs && jobs.length > 1) ? SPONSOR_CHOICES : CHOICES
   return (
     <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
       <p className="chat-question-title">{q.title}</p>
+      {jobs && <p className="chat-meta">{forJobs(listOf(jobs.map((j) => j.company)))}</p>}
       {q.sub && <p className="chat-meta">{q.sub}</p>}
       {said && !changing ? (
         <div className="ui-actions">
@@ -301,7 +381,7 @@ export function QuestionCard({
       </Card>
     )
   return (
-    <Card kind={QUESTION_KIND} title={titleOf(t)}>
+    <Card kind={QUESTION_KIND} title={titleOf(t)} {...explainOf('question')}>
       <QuestionItem msgId={msg.id} t={t} check={card.check} k={card.key} a={a} />
       <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
     </Card>
@@ -318,13 +398,14 @@ export function QuestionsCard({
   a
 }: {
   msg: Message
-  card: { targetId: Id; items: { check: Exclude<Ask, 'years'>; key: string }[] }
+  card: { targetId: Id; targetIds?: Id[]; items: { check: Exclude<Ask, 'years'>; key: string }[] }
   a: MessageActions
 }) {
+  if (card.targetIds) return <BatchQuestions msg={msg} card={{ ...card, targetIds: card.targetIds }} a={a} />
   const t = a.targets.get(card.targetId)
   if (!t) return <Gone kind={QUESTIONS_KIND} targetId={card.targetId} a={a} />
   return (
-    <Card kind={QUESTIONS_KIND} title={questionsTitle(t.company)}>
+    <Card kind={QUESTIONS_KIND} title={questionsTitle(t.company)} {...explainOf('questions')}>
       <div className="chat-questions">
         {card.items.map((x) => (
           <QuestionItem key={x.key} msgId={msg.id} t={t} check={x.check} k={x.key} a={a} />
@@ -332,6 +413,107 @@ export function QuestionsCard({
       </div>
       <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
       <p className="chat-meta">{ADJUSTMENTS_NOTE}</p>
+    </Card>
+  )
+}
+
+/**
+ * A batch's questions (PRD 9.9, `batchQuestions`): each unknown deal-breaker across several jobs, asked once, naming
+ * the jobs it is for, drawn live. One answer counts for every job it names; work authorisation and sponsorship are one
+ * question for all of them.
+ */
+function BatchQuestions({
+  msg,
+  card,
+  a
+}: {
+  msg: Message
+  card: { targetIds: Id[]; items: { check: Exclude<Ask, 'years'>; key: string }[] }
+  a: MessageActions
+}) {
+  const jobs = card.targetIds.map((id) => a.targets.get(id)).filter((t): t is Target => t !== undefined)
+  // The jobs that still ask each question, as they are now.
+  const asking = (check: Exclude<Ask, 'years'>, key: string) =>
+    jobs.filter((t) =>
+      check === 'must'
+        ? t.requirements.some((r) => answerKey(r) === key)
+        : verdictOf(t, a).dealBreakers.some((d) => d.key === key)
+    )
+  return (
+    <Card kind={BATCH_QUESTIONS_KIND} title={BATCH_QUESTIONS_TITLE} {...explainOf('questions')}>
+      <div className="chat-questions">
+        {card.items.map((x) => {
+          const these = asking(x.check, x.key)
+          return these.length ? (
+            <QuestionItem key={x.key} msgId={msg.id} t={these[0]} check={x.check} k={x.key} a={a} jobs={these} />
+          ) : (
+            <p key={x.key}>{QUESTION_GONE}</p>
+          )
+        })}
+      </div>
+      <p className="chat-meta">{BATCH_ANSWER_NOTE}</p>
+      <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
+    </Card>
+  )
+}
+
+/** One of Getting started's work permit questions: Yes or No, or what the person said and Change your answer. */
+function WorkQuestion({ check, a }: { check: 'work' | 'sponsor'; a: MessageActions }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [changing, setChanging] = useState(false)
+  const title = check === 'work' ? authorisedIn(countryOf(a.where.searching).name) : SPONSOR_ASKED
+  const said = answerIn(a.answers, check === 'work' ? WORK_KEY : SPONSOR_KEY)
+  return (
+    <div ref={ref} className="chat-question" role="group" aria-label={title}>
+      <p className="chat-question-title">{title}</p>
+      {said && !changing ? (
+        <div className="ui-actions">
+          <span>{youSaid(ANSWER_WORDS[said.answer])}</span>
+          <Button
+            data-focus="change"
+            size="sm"
+            disabled={a.busy}
+            aria-label={changeAnswerTo(title)}
+            onClick={() => setChanging(true)}
+          >
+            {CHANGE_ANSWER}
+          </Button>
+        </div>
+      ) : (
+        <div className="ui-actions">
+          {SPONSOR_CHOICES.map((c, i) => (
+            <Button
+              key={c}
+              variant={i === 0 ? 'primary' : undefined}
+              disabled={a.busy}
+              aria-label={answerTo(ANSWER_WORDS[c], title)}
+              onClick={() => {
+                setChanging(false)
+                a.onWorkAnswer(check, c)
+                focusSoon(inCard(ref.current, 'change'))
+              }}
+            >
+              {ANSWER_WORDS[c]}
+            </Button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Getting started's work permit questions (PRD 6.2, 9.9): work authorisation in the country the person is searching in
+ * and sponsorship, asked once with no job and drawn live from the answers, which every job's fit read then uses.
+ */
+export function WorkQuestionsCard({ a }: { a: MessageActions }) {
+  return (
+    <Card kind={WORK_QUESTIONS_KIND} {...explainOf('work-questions')}>
+      <div className="chat-questions">
+        <WorkQuestion check="work" a={a} />
+        <WorkQuestion check="sponsor" a={a} />
+      </div>
+      <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
     </Card>
   )
 }
@@ -350,6 +532,138 @@ function DealBreakerRow({ d }: { d: DealBreaker }) {
     >
       {dealBreakerNote(d)}
     </Row>
+  )
+}
+
+/**
+ * A licence or clearance must-have (PRD 6.5, 9.9): Met or Not met, read against the status the person gave the
+ * credential, with that credential's chip. One not answered yet says so.
+ */
+function CredentialRow({ r, fit, a }: { r: Requirement; fit: FitRead; a: MessageActions }) {
+  const item = fit.items.find((i) => i.requirementId === r.id)
+  const standing = item ? standingOf(item.recordIds, a.records) : undefined
+  const waiting = fit.asks?.includes(r.id) ?? false
+  return (
+    <Row
+      label={r.text}
+      trailing={
+        <>
+          {standing?.state === 'unset' && <Tag tone="outline">{STATUS_NOT_SET}</Tag>}
+          {waiting ? (
+            <Tag>{NOT_ANSWERED}</Tag>
+          ) : (
+            <Outcome met={item?.result === 'met'}>{item?.result === 'met' ? MET : NOT_MET}</Outcome>
+          )}
+        </>
+      }
+    >
+      {standing && <Chip id={standing.id} a={a} />}
+      {standing?.state === 'not-held' && item?.note && <span> {item.note}</span>}
+    </Row>
+  )
+}
+
+type Position = Extract<Rec, { kind: 'position' }>
+
+/**
+ * A gap's own question on the Fit read card (PRD 9.7), kept for this job only and never sent to Claude: for a degree,
+ * whether the person's experience is usually accepted in its place; for years in a field, which of their roles count.
+ * Neither changes the verdict.
+ */
+function GapQuestion({ t, r, a }: { t: Target; r: Requirement; a: MessageActions }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [changing, setChanging] = useState(false)
+  const picked = rolesPicked(r, a.answers, t.id)
+  const [chosen, setChosen] = useState<Id[]>(() => picked ?? [])
+  const roles = a.records.filter((x): x is Position => x.kind === 'position' && x.prov.review !== 'rejected')
+  const change = (title: string) => (
+    <Button
+      data-focus="change"
+      size="sm"
+      disabled={a.busy}
+      aria-label={changeAnswerTo(title)}
+      onClick={() => {
+        setChosen(picked ?? [])
+        setChanging(true)
+      }}
+    >
+      {CHANGE_ANSWER}
+    </Button>
+  )
+  if (isDegreeAsk(r)) {
+    const said = degreeAnswer(r, a.answers, t.id)
+    if (said && !changing)
+      return (
+        <span ref={ref} className="ui-actions">
+          <span>{said.answer === 'yes' ? DEGREE_ACCEPTED : youSaid(ANSWER_WORDS[said.answer])}</span>
+          {change(DEGREE_QUESTION)}
+        </span>
+      )
+    return (
+      <span ref={ref} className="chat-question" role="group" aria-label={DEGREE_QUESTION}>
+        <span className="chat-question-title">{DEGREE_QUESTION}</span>
+        <span className="ui-actions">
+          {DEGREE_CHOICES.map((c) => (
+            <Button
+              key={c}
+              size="sm"
+              disabled={a.busy}
+              aria-label={answerTo(ANSWER_WORDS[c], DEGREE_QUESTION)}
+              onClick={() => {
+                setChanging(false)
+                a.onGapAnswer(t.id, r.id, c)
+                focusSoon(inCard(ref.current, 'change'))
+              }}
+            >
+              {ANSWER_WORDS[c]}
+            </Button>
+          ))}
+        </span>
+        <span className="chat-meta">{GAP_ANSWER_KEPT}</span>
+      </span>
+    )
+  }
+  if (!yearsField(r)) return null
+  if (picked && !changing)
+    return (
+      <span ref={ref} className="ui-actions">
+        <span>{yearsFromPicked(countYears(a.records, a.today, picked).years)}</span>
+        {change(ROLES_QUESTION)}
+      </span>
+    )
+  return (
+    <span ref={ref} className="chat-question" role="group" aria-label={ROLES_QUESTION}>
+      <span className="chat-question-title">{ROLES_QUESTION}</span>
+      {roles.length === 0 ? (
+        <span className="chat-meta">{NO_ROLES}</span>
+      ) : (
+        <>
+          {roles.map((p) => (
+            <Check
+              key={p.id}
+              label={labelOf(p)}
+              checked={chosen.includes(p.id)}
+              onChange={(on) => setChosen((c) => (on ? [...c, p.id] : c.filter((id) => id !== p.id)))}
+            />
+          ))}
+          <span className="ui-actions">
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={a.busy || chosen.length === 0}
+              onClick={() => {
+                setChanging(false)
+                a.onGapAnswer(t.id, r.id, 'yes', chosen)
+                focusSoon(inCard(ref.current, 'change'))
+              }}
+            >
+              {USE_ROLES}
+            </Button>
+          </span>
+          <span className="chat-meta">{GAP_ANSWER_KEPT}</span>
+        </>
+      )}
+    </span>
   )
 }
 
@@ -385,26 +699,27 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
   const rests = fit ? readRestsOn(fit, a.records).slice(0, 3) : []
   const items = new Map(fit?.items.map((i) => [i.requirementId, i]))
   const notNeeded = t.requirements.filter(mayNotBeNeeded)
+  const credentialAsks = fit ? t.requirements.filter((r) => isCredentialAsk(r) && !mayNotBeNeeded(r)) : []
+  // A degree the person said their experience is accepted in place of is never the top gap (PRD 9.7).
+  const accepted = (r: Requirement) => (acceptedInstead(r, a.answers, t.id) ? 1 : 0)
   const gaps =
     fit && !failed
       ? fit.gaps
           .map((id) => t.requirements.find((r) => r.id === id))
           .filter((r): r is Requirement => r !== undefined && !mayNotBeNeeded(r))
+          .sort((x, y) => accepted(x) - accepted(y))
           .slice(0, 3)
       : []
   const live = verdict && verdict !== 'skip'
   const employer = employerCaused(failed)
-  const next = nextStepOf(t, v, fit, { contacts: a.contacts, today: a.today })
+  const next = nextStepOf(t, v, fit, { contacts: a.contacts, records: a.records, today: a.today })
   const draft = next.draft === 'draft-follow-up' || live ? next.draft : undefined
   return (
     <Card
       kind={FIT_KIND}
       title={title}
       className="chat-fit"
-      explainLabel={WHAT_IT_MEANS}
-      explain={FIT_TERMS.map((t) => (
-        <p key={t}>{t}</p>
-      ))}
+      {...explainOf('fit')}
       actions={
         <>
           <Button aria-label={openFit(title)} onClick={() => a.onOpenJob(targetId)}>
@@ -445,6 +760,23 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
               {sponsor.answer && (sponsor.answer === 'yes' ? NEEDS_SPONSOR : NO_SPONSOR_NEEDED)}
             </Row>
           </Rows>
+        </section>
+      )}
+      {fit && credentialAsks.length > 0 && (
+        <section className="chat-fit-part" aria-label={CREDENTIAL_CHECKS}>
+          <h4>{CREDENTIAL_CHECKS}</h4>
+          <Rows label={CREDENTIAL_CHECKS}>
+            {credentialAsks.map((r) => (
+              <CredentialRow key={r.id} r={r} fit={fit} a={a} />
+            ))}
+          </Rows>
+          {credentialAsks.some((r) => fit.items.find((i) => i.requirementId === r.id)?.result !== 'met') && (
+            <div className="row-start">
+              <Button disabled={a.busy} onClick={() => a.onAsk('add-credential')}>
+                {REPLY_WORDS['add-credential']}
+              </Button>
+            </div>
+          )}
         </section>
       )}
       {notNeeded.length > 0 && (
@@ -505,7 +837,9 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
                       )}
                     </>
                   }
-                />
+                >
+                  {(isDegreeAsk(r) || yearsField(r)) && <GapQuestion t={t} r={r} a={a} />}
+                </Row>
               )
             })}
           </Rows>
@@ -539,6 +873,17 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
 }
 
 type Group = keyof typeof BATCH_GROUPS
+type BatchCardData = { total: number; tried: number; targetIds: Id[]; stopped?: boolean }
+/** What the Batch summary draws from: the jobs, their reads and what the verdict and next step read. */
+export type BatchView = Pick<
+  MessageActions,
+  'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today' | 'where' | 'contacts' | 'firstSkip' | 'onTalk'
+>
+
+/** The Batch summary under Jobs' Paste many (#302): the same card, with no conversation around it. */
+export function BatchSummary({ card, view }: { card: BatchCardData; view: Omit<BatchView, 'firstSkip'> }) {
+  return <BatchCard msg={{ id: 'jobs' }} card={card} a={{ ...view, firstSkip: 'jobs:batch' }} />
+}
 const ORDER: Group[] = ['apply', 'apply-with-referral', 'skip', 'questions', 'unread']
 
 /**
@@ -546,15 +891,7 @@ const ORDER: Group[] = ['apply', 'apply-with-referral', 'skip', 'questions', 'un
  * a question or a fit read, each with its verdict, top gap and next step, drawn live. The skip line shows once, by the
  * Skips. Shown after every batch, a stopped one too, with what was not read.
  */
-export function BatchCard({
-  msg,
-  card,
-  a
-}: {
-  msg: Message
-  card: { total: number; tried: number; targetIds: Id[]; stopped?: boolean }
-  a: MessageActions
-}) {
+export function BatchCard({ msg, card, a }: { msg: Pick<Message, 'id'>; card: BatchCardData; a: BatchView }) {
   const notRead = card.tried - card.targetIds.length
   const left = card.total - card.tried
   const rows = card.targetIds.map((id) => {
@@ -565,8 +902,17 @@ export function BatchCard({
     const group: Group = v.verdict ?? (v.unknown || fit?.asks?.length ? 'questions' : 'unread')
     const gap = v.failed
       ? undefined
-      : fit?.gaps.map((g) => t.requirements.find((r) => r.id === g)).find((r) => r && !mayNotBeNeeded(r))
-    return { id, group, t, v, gap, next: nextStepOf(t, v, fit, { contacts: a.contacts, today: a.today }).text }
+      : fit?.gaps
+          .map((g) => t.requirements.find((r) => r.id === g))
+          .find((r) => r && !mayNotBeNeeded(r) && !acceptedInstead(r, a.answers, t.id))
+    return {
+      id,
+      group,
+      t,
+      v,
+      gap,
+      next: nextStepOf(t, v, fit, { contacts: a.contacts, records: a.records, today: a.today }).text
+    }
   })
   const gone = rows.filter((r) => !r.t)
   return (
@@ -574,6 +920,7 @@ export function BatchCard({
       kind={BATCH_KIND}
       title={batchTitle(card.targetIds.length, card.total)}
       reassure={card.targetIds.length ? BATCH_REASSURE : undefined}
+      {...explainOf('batch')}
     >
       {ORDER.map((g) => {
         const these = rows.filter((r) => r.group === g)
@@ -630,14 +977,18 @@ export function RunCard({ runId, a }: { runId: Id; a: MessageActions }) {
   if (!run) return null
   const open = run.status === 'paused' || run.status === 'waiting'
   const outdated = run.version !== READ_JOBS.version
+  // Counted in jobs read, not steps.
+  const { done, total } = jobsOf(run)
   const line =
     run.status === 'done'
-      ? runFinished(run.done, run.total)
+      ? runFinished(done, total)
       : run.status === 'stopped' || run.status === 'failed'
-        ? runLeft(run.done, run.total)
-        : open
-          ? runPaused(run.done, run.total)
-          : runGoing(run.done, run.total)
+        ? runLeft(done, total)
+        : run.status === 'waiting'
+          ? RUN_WAITING
+          : open
+            ? runPaused(done, total)
+            : runGoing(done, total)
   return (
     <Card
       kind={RUN_KIND}

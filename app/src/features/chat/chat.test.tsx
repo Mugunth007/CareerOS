@@ -159,7 +159,11 @@ describe('facts, checks and coaches', () => {
     const { box } = await open()
     expect(screen.getByText('Enter to send · Shift+Enter for a new line')).toBeTruthy()
     fireEvent.change(box(), { target: { value: 'I will need a visa to work there' } })
-    expect(screen.getByText("What you type here is sent to Claude. Deal-breaker answers aren't.")).toBeTruthy()
+    expect(
+      screen.getByText(
+        'What you type here is sent to Claude only if you have it read as a job or a resume. Deal-breaker answers never are.'
+      )
+    ).toBeTruthy()
   })
 
   it('says so when the address names a conversation that is not stored', async () => {

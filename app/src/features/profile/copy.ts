@@ -1,4 +1,5 @@
 // Every user-facing string the profile screen shows.
+import { otherSpellingsLabel } from '../messages'
 
 // Reading a resume, a link or a LinkedIn profile
 const COULD_NOT_READ = "We couldn't read text from this file"
@@ -60,31 +61,21 @@ export const FIELD_LABELS = {
   issued: 'Issued',
   region: 'Where it holds (state, province or country)',
   status: 'Status',
+  type: 'Type',
   label: 'Label',
   url: 'URL',
   text: 'Achievement'
 }
 
 // Credentials and other spellings (PRD 6.5)
-export const STATUS_WORD = {
-  active: 'Active',
-  'in-progress': 'In progress',
-  lapsed: 'Lapsed',
-  expired: 'Expired'
-} as const
-export const STATUS_NOT_SET = 'Status not set'
+export { STATUS_WORD, STATUS_NOT_SET, TYPE_WORD } from '../messages'
 export const OTHER_SPELLINGS = 'Other spellings'
-export const otherSpellingsLabel = (what: string) => `Other spellings of ${what}`
+export { ADD_SPELLING, SPELLINGS_HINT, SPELLING_LABEL, otherSpellingsLabel, removeSpellingLabel } from '../messages'
 /** Unique on the page: two roles at one company each have their own button. */
 export const spellingsButtonLabel = (name: string, who: string) =>
   name === who ? otherSpellingsLabel(name) : `Other spellings of ${name}, for ${who}`
 export const alsoWritten = (xs: string[]) => `Also written as ${xs.join(', ')}`
-export const SPELLINGS_HINT =
-  'A short form, a former name or another script, as you write it. Each one counts as this name when your words are checked.'
-export const SPELLING_LABEL = 'Another spelling'
-export const ADD_SPELLING = 'Add'
 export const DONE = 'Done'
-export const removeSpellingLabel = (x: string) => `Remove the spelling ${x}`
 export const SPELLING_SAME = 'That is already how this name is written.'
 export const SPELLING_TWICE = 'That spelling is already in the list.'
 export const SPELLING_FULL = 'Up to 10 spellings can be kept.'
@@ -98,7 +89,7 @@ export const NO_SPELLINGS = 'None yet. Open a fact and choose Other spellings to
 export const BREAKS = 'Career breaks'
 export const BREAKS_HINT =
   'Dates and a label. A note you add stays here: it never goes into a resume, a draft or what Claude reads unless you put it there yourself.'
-export const NO_BREAKS = 'No career breaks added. Add one for time between jobs, if you want it on record.'
+export const NO_BREAKS = 'No career breaks added. Add one for time between jobs, if you want it to show.'
 export const ADD_BREAK = 'Add a career break'
 export const BREAK_LABEL_WORDS = {
   personal: 'Personal reasons',
@@ -197,6 +188,10 @@ export const REMOVE = 'Remove'
 export const editContactLabel = (name: string) => `Edit ${name}`
 export const removeContactLabel = (name: string) => `Remove ${name} from your contacts`
 export const contactRemoved = (name: string) => `Removed ${name} from your contacts`
+export const DRAFT_A_NOTE = 'Draft a note'
+export const draftNoteLabel = (name: string, role: string, company: string) =>
+  `Draft a note to ${name} about the ${role} role at ${company}`
+export const noJobForNote = (company: string, first: string) => `Add a job at ${company} to draft a note to ${first}.`
 
 // AddSource
 export const ADD_RESUME_FILE = 'Add a resume file'

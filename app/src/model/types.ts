@@ -76,6 +76,9 @@ export interface Education extends Base {
 /** Where a licence, certification, clearance or degree recognition stands, as the person says (PRD 6.5). */
 export type CredentialStatus = 'active' | 'in-progress' | 'lapsed' | 'expired'
 export const CREDENTIAL_STATUSES: CredentialStatus[] = ['active', 'in-progress', 'lapsed', 'expired']
+/** What kind of credential it is (PRD 6.5), as the person says. Missing on older records and when not said. */
+export type CredentialType = 'licence' | 'certification' | 'clearance' | 'recognition'
+export const CREDENTIAL_TYPES: CredentialType[] = ['licence', 'certification', 'clearance', 'recognition']
 interface Credential extends Base {
   kind: 'credential'
   /** Always the person's or the source's exact words ("RN", never "Registered Nurse" when they wrote "RN"). */
@@ -86,6 +89,8 @@ interface Credential extends Base {
   region?: string
   /** Set only by the person, never read from a source: "in progress" is never shown as held. */
   status?: CredentialStatus
+  /** Set only by the person, like the status. */
+  type?: CredentialType
   aliases?: string[]
 }
 interface Skill extends Base {
@@ -112,7 +117,7 @@ export type Rec = Person | Position | Education | Credential | Skill | Link | Ac
 type Proposed<R> = R extends Rec
   ? Omit<
       R,
-      'id' | 'updatedAt' | 'prov' | 'positionId' | 'bridgeOf' | 'plainTitle' | 'aliases' | 'region' | 'status'
+      'id' | 'updatedAt' | 'prov' | 'positionId' | 'bridgeOf' | 'plainTitle' | 'aliases' | 'region' | 'status' | 'type'
     > & {
       prov: { quote: string; changed?: boolean }
       positionRef?: number
@@ -152,6 +157,8 @@ export interface Target {
   tierSetBy: 'app' | 'person'
   reason: string
   nextStep: string
+  /** Who wrote the next step: 'person' when they typed it, and then it wins on every screen (domain/nextStep.ts). Missing is 'app'. */
+  nextStepBy?: 'app' | 'person'
   status: Status
   /** The day the status last changed, 'YYYY-MM-DD' in the person's time zone. Missing on jobs saved before it was kept. */
   statusSince?: string
@@ -200,12 +207,16 @@ export type GateKind =
   | 'notice'
   /** "Will you need them to sponsor you?": yes means the person needs sponsorship (PRD 9.9). */
   | 'sponsorship'
+  /** "Is your experience usually accepted in its place?" about a degree, for one job (PRD 9.7). Never read from words. */
+  | 'degree'
+  /** The roles the person picked as counting toward a years requirement in a field, for one job. Never read from words. */
+  | 'years'
   | 'other'
 /**
  * "with-adjustments" counts as yes and is kept for that one job only (PRD 9.7, D9). "with-sponsorship" is from before the
- * sponsorship question had its own card; it is still read.
+ * sponsorship question had its own card; it is still read. "not-sure" is only offered for a degree.
  */
-export type GateAnswer = 'yes' | 'no' | 'with-adjustments' | 'with-sponsorship'
+export type GateAnswer = 'yes' | 'no' | 'with-adjustments' | 'with-sponsorship' | 'not-sure'
 /** What the person said about a kind of must-have. Kept on its own, never printed on a resume or in LinkedIn edits. */
 export interface EligibilityAnswer {
   /** The kind of must-have for work authorization and relocation; for the rest, the kind and the requirement's words. */
@@ -214,6 +225,8 @@ export interface EligibilityAnswer {
   /** The requirement as the job put it when the person answered. */
   asked: string
   answer: GateAnswer
+  /** For a years answer: the roles the person picked as counting toward it. */
+  roles?: Id[]
   updatedAt: string
 }
 export type Section = 'summary' | 'experience' | 'skills' | 'education' | 'credentials'
@@ -264,6 +277,11 @@ export interface Prefs {
   theme?: Theme
   /** Where the person is searching, asked once in Getting started (PRD 6.2). */
   searching?: Searching
+  /**
+   * The person's notice period, asked the first time a job has a notice must-have and used for every job after
+   * (domain/country.ts). Never sent to Claude.
+   */
+  notice?: Notice
   /** Today's "Done so far" is hidden (#210). */
   hideDone?: boolean
   /** The month the person's money plan runs to, 'YYYY-MM', shown back only to them. */
@@ -284,6 +302,8 @@ export interface Prefs {
   rev?: number
 }
 export type Searching = 'us' | 'uk' | 'canada' | 'india' | 'australia' | 'elsewhere'
+/** How soon the person can start: now, 2 weeks, 1 month, 2 months, or 3 months or more. */
+export type Notice = 'now' | '2-weeks' | '1-month' | '2-months' | '3-months-plus'
 export type Theme = 'system' | 'light' | 'dark'
 
 // ───────── 2.0 conversations (docs/specs/chat.md)
@@ -336,6 +356,8 @@ export type ReplyId =
   | 'ask-skill-gap'
   // The Skill coach (docs/specs/chat.md): what to learn first, a switch after Stay, and rethinking the target roles.
   | 'learn-first'
+  /** The Skill map (docs/specs/skills.md): "What skills do my jobs ask for?". */
+  | 'skill-map'
   | 'to-skill'
   | 'rethink-targets'
   // Drafts and the way in (docs/specs/chat.md): a referral ask to a contact, after the "who do you know?" note, an
@@ -345,17 +367,27 @@ export type ReplyId =
   | 'nobody-yet'
   | 'draft-informational'
   | 'draft-follow-up'
+  /** Next to the "who do you know?" note, for a new graduate or someone new to the country: the school note (#308). */
+  | 'draft-school'
   | 'see-flags'
+  /** After "What can you do?": the Roles that fit card, in any conversation (#299). */
+  | 'roles-fit'
+  /** "Which three should I do this week?": the shortlist card, after a Batch summary or "What can you do?" (#303). */
+  | 'shortlist'
   // When a job couldn't be read: read it again, or paste the posting's text instead of the link.
   | 'try-again'
   | 'paste-instead'
+  // The Credential card (PRD 6.5): add a licence, certification, clearance or degree recognition in the conversation.
+  | 'add-credential'
+  /** Leaving the military (PRD 6.2): add a clearance as a credential, in the person's own words. */
+  | 'add-clearance'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
   facts: Id[]
 }
 /** The items of the First-week plan, in order. Their words are in the chat feature's copy. */
-export const FIRST_WEEK_ITEMS = ['resume', 'tell', 'job', 'dates', 'proud', 'break'] as const
+export const FIRST_WEEK_ITEMS = ['resume', 'tell', 'job', 'dates', 'money', 'proud', 'break'] as const
 export type FirstWeekItem = (typeof FIRST_WEEK_ITEMS)[number]
 /**
  * A card: a typed result that points at the records it shows, never a copy of their text. Later cards (job, fit read,
@@ -380,7 +412,14 @@ type Card =
    */
   | { type: 'question'; targetId: Id; check: 'work' | 'place' | 'years' | 'pay' | 'sponsor' | 'must'; key: string }
   /** Several questions for one job, asked together once (PRD 9.9). Each is drawn live from its answer, as above. */
-  | { type: 'questions'; targetId: Id; items: { check: 'work' | 'place' | 'pay' | 'sponsor' | 'must'; key: string }[] }
+  | {
+      type: 'questions'
+      /** The one job they are for; or, with targetIds, the first of several jobs (PRD 9.9). */
+      targetId: Id
+      /** Several jobs' deal-breakers asked together, once (batchQuestions): each answer applies to all of them. */
+      targetIds?: Id[]
+      items: { check: 'work' | 'place' | 'pay' | 'sponsor' | 'must'; key: string }[]
+    }
   /** The fit read of a job: its deal-breakers, then the latest read, drawn live. */
   | { type: 'fit'; targetId: Id }
   /** Several links read as jobs: how many were tried, the jobs read, and whether the person stopped it. */
@@ -389,13 +428,23 @@ type Card =
   | { type: 'run'; runId: Id }
   /** A coach suggests a switch, and the waiting question goes to that coach on Switch (PRD 6.6). `choice` is the pick. */
   | { type: 'handover'; to: CoachId; choice?: 'switch' | 'stay' }
-  /** The gaps across every saved job's latest fit read, drawn live (docs/specs/chat.md). */
+  /** The gaps across every saved job's latest fit read, drawn live (docs/specs/skills.md). */
   | { type: 'gaps' }
+  /** The Skill map: the person's skills, the facts behind each and the jobs that ask for them, drawn live (skills.md). */
+  | { type: 'skill-map' }
+  /** This week's shortlist (#303): the jobs still to apply for, in groups with no score, drawn live (domain/shortlist.ts). */
+  | { type: 'shortlist' }
   /**
-   * A fact beside the person's wording of it for a gap (PRD decision 2). `savedId` is the "your words" record saved
-   * through the profile's own path; `dismissed` when the person chose not to.
+   * A fact beside the person's wording of it (PRD decision 2): for a gap, or with no `gap` for a role from the Bridge
+   * offer. `savedId` is the "your words" record saved through the profile's own path; `dismissed` when the person chose
+   * not to.
    */
-  | { type: 'bridge'; recordId: Id; gap: string; savedId?: Id; dismissed?: boolean }
+  | { type: 'bridge'; recordId: Id; gap?: string; savedId?: Id; dismissed?: boolean }
+  /**
+   * Getting started (PRD 6.2 step 5): after the first read for changing fields, leaving the military or coming back
+   * after a break, "Say this in <field> words?" for up to three of the source's roles, drawn live. `dismissed` on Not now.
+   */
+  | { type: 'bridge-offer'; sourceId: Id; dismissed?: boolean }
   /**
    * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the word map, drawn live.
    * `picked` is the title the person aimed for (perhaps edited); `dismissed` when they chose none.
@@ -421,8 +470,29 @@ type Card =
     }
   /** Flags a recruiter will see, found by code from the dates and titles; `notes` are the person's own explanations. */
   | { type: 'flags'; notes: { key: string; text: string }[] }
-/** The kinds of draft message (PRD 9.10). */
-export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up'
+  /**
+   * A credential (PRD 6.5), drawn live from its record. With no `recordId` it is the "Add a credential" form; once saved
+   * it points at the record. `dismissed` when the person closed the form without saving. `credType` is the type the
+   * form starts at (a clearance, offered when leaving the military); the person can change it.
+   */
+  | { type: 'credential'; recordId?: Id; dismissed?: boolean; credType?: CredentialType }
+  /**
+   * Name aliases (PRD 6.5): the other spellings of one role's organisation, school or credential, drawn live from its
+   * record, with Add and Remove through the profile's own rules.
+   */
+  | { type: 'aliases'; recordId: Id }
+  /**
+   * Getting started, for a new graduate or someone new to the country (PRD 6.2, 9.9): work authorisation in the country
+   * they are searching in and "Will you need them to sponsor you?", asked once and kept for every job. Drawn live.
+   */
+  | { type: 'work-questions' }
+  /**
+   * A career break (PRD 6.5), drawn live from it. With no `breakId` it is the "Add a career break" form; once saved it
+   * points at the break. `dismissed` when the person closed the form without saving.
+   */
+  | { type: 'career-break'; breakId?: Id; dismissed?: boolean }
+/** The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name. */
+export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school'
 
 /** Where a plan or draft was made: the conversation, and its title then (shown once the conversation is deleted). */
 export interface MadeIn {

@@ -1,5 +1,5 @@
-import { CREDENTIAL_STATUSES, type Rec } from '../../model/types'
-import { FIELD_LABELS as L, STATUS_WORD } from './copy'
+import { CREDENTIAL_STATUSES, CREDENTIAL_TYPES, type Rec } from '../../model/types'
+import { FIELD_LABELS as L, STATUS_WORD, TYPE_WORD } from './copy'
 
 export type Kind = Rec['kind']
 export type Values = Record<string, string>
@@ -36,6 +36,7 @@ export const FIELDS: Record<Kind, FieldDef[]> = {
   ],
   credential: [
     { key: 'name', label: L.name, required: true },
+    { key: 'type', label: L.type, options: CREDENTIAL_TYPES.map((v) => ({ value: v, label: TYPE_WORD[v] })) },
     { key: 'issuer', label: L.issuer },
     { key: 'region', label: L.region },
     { key: 'status', label: L.status, options: CREDENTIAL_STATUSES.map((v) => ({ value: v, label: STATUS_WORD[v] })) },
@@ -98,7 +99,7 @@ export function metaOf(rec: Rec): string[] {
     case 'education':
       return ok([rec.degree, rec.field, showDate(rec.end)])
     case 'credential':
-      return ok([rec.issuer, rec.region, showDate(rec.issued)])
+      return ok([rec.type ? TYPE_WORD[rec.type] : undefined, rec.issuer, rec.region, showDate(rec.issued)])
     case 'link':
       return ok([rec.url])
     case 'skill':

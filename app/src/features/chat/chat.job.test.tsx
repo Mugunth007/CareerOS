@@ -15,6 +15,8 @@ const POSTING = readFileSync(join(__dirname, '../../../fixtures/postings/acme-se
 const ACME_URL = 'https://boards.acme.example.test/jobs/4012'
 const GLOBEX_URL = 'https://jobs.globex.example.test/88'
 const SKIP_LINE = "A skip means this posting asks for things your facts don't show yet. It isn't a verdict on you."
+/** The work deal-breaker asks about authorisation in the country searched; no answer yet names none (PRD 9.9). */
+const WORK_Q = 'Are you authorised to work in the country of this job?'
 
 // Jordan's roles with fixed dates, so the years counted from them don't change as time passes: seven years in all.
 const DATED: Rec[] = RECORDS.map((r) =>
@@ -151,10 +153,11 @@ describe('reading a job in a conversation', () => {
     const q = await waitFor(() => lastCard('Questions for this job'))
     const groups = within(q)
       .getAllByRole('group')
+      .filter((g) => g.classList.contains('chat-question'))
       .map((g) => g.getAttribute('aria-label'))
     expect(groups).toEqual([
       'Will you need them to sponsor you?',
-      REQUIREMENTS[0].text,
+      WORK_Q,
       'Acme lists this: Chicago, IL (hybrid, 2 days in office)'
     ])
     // Sponsorship is Yes or No, with the posting's own words; the others add "Yes, with adjustments".
@@ -162,11 +165,11 @@ describe('reading a job in a conversation', () => {
     expect(
       within(q).queryByRole('button', { name: 'Yes, with adjustments: Will you need them to sponsor you?' })
     ).toBeNull()
-    expect(within(q).getByRole('button', { name: `Yes, with adjustments: ${REQUIREMENTS[0].text}` })).toBeTruthy()
+    expect(within(q).getByRole('button', { name: `Yes, with adjustments: ${WORK_Q}` })).toBeTruthy()
     expect(within(q).queryByRole('button', { name: /With sponsorship/ })).toBeNull()
     expect(asked.assessFit).toHaveLength(0)
     fireEvent.click(within(q).getByRole('button', { name: 'No: Will you need them to sponsor you?' }))
-    fireEvent.click(await within(q).findByRole('button', { name: `Yes: ${REQUIREMENTS[0].text}` }))
+    fireEvent.click(await within(q).findByRole('button', { name: `Yes: ${WORK_Q}` }))
     expect(asked.assessFit).toHaveLength(0)
     fireEvent.click(await within(q).findByRole('button', { name: /^Yes: Acme lists this/ }))
 
@@ -187,7 +190,7 @@ describe('reading a job in a conversation', () => {
     expect(sponsor.textContent).toContain('You said you won’t need sponsorship.')
     expect(within(fit).getByText('Apply, with a referral')).toBeTruthy()
     expect(within(fit).queryByText(SKIP_LINE)).toBeNull()
-    expect(within(fit).getByText(/Ask your own network who they know at Acme/)).toBeTruthy()
+    expect(within(fit).getByText(/Ask who you know at Acme for a referral/)).toBeTruthy()
     expect(asked.assessFit).toHaveLength(1)
 
     // The coach's sentences are built by code from the read and the records, with chips, and checked.
@@ -236,6 +239,10 @@ describe('reading a job in a conversation', () => {
     send(`${ACME_URL}\n${GLOBEX_URL}\nhttps://nowhere.example.test/1`)
     expect(await within(log()).findByText("Those are 3 links. I won't open any of them until you say so.")).toBeTruthy()
     fireEvent.click(within(log()).getByRole('button', { name: 'Read all (up to 10)' }))
+    // The batch asks its questions once; Continue goes on without them, reading only the fits that don't need them.
+    const run = await waitFor(() => lastCard('Jobs to read'))
+    expect(card('Questions for these jobs')).toHaveLength(1)
+    fireEvent.click(within(run).getByRole('button', { name: 'Continue' }))
     const batch = await waitFor(() => lastCard('Batch summary'))
     expect(within(batch).getByRole('heading', { name: '2 of 3 read as jobs' })).toBeTruthy()
     expect(within(batch).getByText('1 couldn’t be read; the reason is above.')).toBeTruthy()
@@ -261,7 +268,7 @@ describe('deal-breakers and the verdict', () => {
       direction: FLOOR
     })
     const q = await waitFor(() => lastCard('Questions for this job'))
-    fireEvent.click(within(q).getByRole('button', { name: `No: ${REQUIREMENTS[0].text}` }))
+    fireEvent.click(within(q).getByRole('button', { name: `No: ${WORK_Q}` }))
     const fit = await waitFor(() => lastCard('Fit read'))
     const verdict = within(fit).getByText('Skip this one')
     // Skip is neutral, never red, with the fixed skip line.
@@ -343,7 +350,7 @@ describe('deal-breakers and the verdict', () => {
       data: { targets: [acme({ location: undefined, pay: undefined }), globex] }
     })
     const q = await waitFor(() => lastCard('Questions for this job'))
-    fireEvent.click(within(q).getByRole('button', { name: `Yes: ${REQUIREMENTS[0].text}` }))
+    fireEvent.click(within(q).getByRole('button', { name: `Yes: ${WORK_Q}` }))
     await waitFor(() => lastCard('Fit read'))
     expect((await repo.answers()).map((a) => a.key)).toEqual(['work-authorization'])
 
@@ -471,13 +478,13 @@ describe('one verdict for a job, wherever it is shown', () => {
       direction: FLOOR
     })
     const q = await waitFor(() => lastCard('Questions for this job'))
-    expect(within(q).getByRole('group', { name: REQUIREMENTS[0].text })).toBeTruthy()
-    expect(within(q).getByText('Can you meet this?')).toBeTruthy()
+    expect(within(q).getByRole('group', { name: WORK_Q })).toBeTruthy()
+    expect(within(q).getByText(`Acme asks: ${REQUIREMENTS[0].text}`)).toBeTruthy()
     // The read from before shows no verdict until the deal-breaker is answered.
     expect(within(lastCard('Fit read')).queryByText(/^Apply|^Skip this one/, { selector: '.ui-verdict' })).toBeNull()
     const dbs = within(await jobScreen())
-    expect(dbs.getByRole('group', { name: `Can you meet this? ${REQUIREMENTS[0].text}` })).toBeTruthy()
-    expect(dbs.getByRole('button', { name: `Yes, with adjustments: ${REQUIREMENTS[0].text}` })).toBeTruthy()
+    expect(dbs.getByRole('group', { name: WORK_Q })).toBeTruthy()
+    expect(dbs.getByRole('button', { name: `Yes, with adjustments: ${WORK_Q}` })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: /^Apply|^Skip this one/ })).toBeNull()
   })
 

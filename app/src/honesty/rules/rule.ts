@@ -1,7 +1,13 @@
 import type { Id, Rec } from '../../model/types'
 
 export type LineProblem =
-  'no-basis' | 'unknown-record' | 'rejected-record' | 'number-not-in-records' | 'term-not-in-records'
+  | 'no-basis'
+  | 'unknown-record'
+  | 'rejected-record'
+  | 'number-not-in-records'
+  | 'term-not-in-records'
+  /** The line says a credential is held, on one the person marked in progress, lapsed or expired. */
+  | 'not-held'
 
 export type LineContext = {
   /** Names of the person's skills that are not rejected: a skill may be named in any line, as its whole name. */

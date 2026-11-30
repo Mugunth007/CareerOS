@@ -15,7 +15,7 @@ import {
   type LeftOutItem
 } from '../../export/resumeModel'
 import type { Repo } from '../../model/repo'
-import type { FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
+import type { CareerBreak, FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError } from '../../domain/profile'
 import { factDone, logActivity } from '../../state/activity'
@@ -30,6 +30,8 @@ export interface ResumeState extends AsyncSlice {
   fit: FitRead | null
   /** Every record, rejected ones too: they are how a stale line is found. */
   records: Rec[]
+  /** The career breaks the person recorded: a gap one covers isn't counted as a thing a reader may ask about. */
+  breaks: CareerBreak[]
   /** The latest version, and the one before it. */
   doc: ResumeDoc | null
   previous: ResumeDoc | null
@@ -66,7 +68,8 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       const target = await repo.targets.get(targetId)
       const fit = target ? await repo.latestFit(targetId) : null
       const [doc = null, previous = null] = versionsFor(await repo.resumes.all(), targetId)
-      set({ target, fit, records: await repo.records.all(), doc, previous, loaded: true })
+      const [records, breaks] = await Promise.all([repo.records.all(), repo.careerBreaks.all()])
+      set({ target, fit, records, breaks, doc, previous, loaded: true })
     }
 
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL, aiNotice }
@@ -86,6 +89,7 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       target: null,
       fit: null,
       records: [],
+      breaks: [],
       doc: null,
       previous: null,
       dropped: null,

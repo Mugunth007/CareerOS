@@ -17,6 +17,7 @@ import {
   KEEP,
   KNOCKOUTS,
   NEXT_STEP,
+  NEXT_STEP_HINT,
   NOT_READ,
   OPEN,
   OPEN_POSTING,
@@ -65,6 +66,7 @@ function postedLong(postedOn: string | undefined, today: Date): boolean {
 export function TargetRow({
   target: t,
   verdict: v,
+  step,
   contact,
   saving,
   today,
@@ -74,6 +76,8 @@ export function TargetRow({
 }: {
   target: Target
   verdict: JobVerdict
+  /** The job's one next step, in the words every screen uses (domain/nextStep.ts). */
+  step: string
   /** The person's contact at the company, if they added one. */
   contact?: string
   saving: boolean
@@ -85,20 +89,22 @@ export function TargetRow({
   const title = titleOf(t)
   const [open, setOpen] = useState(false)
   const [asking, setAsking] = useState(false)
+  // The field holds only a step the person typed; empty, the app's step stands.
+  const own = t.nextStepBy === 'person' ? t.nextStep : ''
   const [draft, setDraft] = useState({
     reason: t.reason,
-    nextStep: t.nextStep,
+    nextStep: own,
     contact: t.contact ?? '',
     dueOn: t.dueOn ?? ''
   })
   // When a save ends, show what is stored: the new value, or the old one if it failed.
   useEffect(() => {
-    if (!saving) setDraft({ reason: t.reason, nextStep: t.nextStep, contact: t.contact ?? '', dueOn: t.dueOn ?? '' })
-  }, [saving, t.reason, t.nextStep, t.contact, t.dueOn])
+    if (!saving) setDraft({ reason: t.reason, nextStep: own, contact: t.contact ?? '', dueOn: t.dueOn ?? '' })
+  }, [saving, t.reason, own, t.contact, t.dueOn])
 
   const commit = (key: 'reason' | 'nextStep' | 'contact' | 'dueOn') => {
     const value = draft[key].trim()
-    if (value !== (t[key] ?? '')) onEdit({ [key]: value })
+    if (value !== (key === 'nextStep' ? own : (t[key] ?? ''))) onEdit({ [key]: value })
   }
   const requirements = TIER_ORDER.flatMap((tier) => t.requirements.filter((r) => r.tier === tier))
   const old = postedLong(t.postedOn, today)
@@ -135,7 +141,7 @@ export function TargetRow({
           {questions > 0 && <Tag tone="marker">{questionsFor(questions)}</Tag>}
         </div>
         {t.reason && <p>{t.reason}</p>}
-        {t.nextStep.trim() && <p className="job-next">{nextStep(t.nextStep)}</p>}
+        {step && <p className="job-next">{nextStep(step)}</p>}
         {contact && <p className="job-contact">{contactIs(contact)}</p>}
         <Actions>
           <a className="btn primary" href={jobChatHash(t.id)} aria-label={talkAbout(title)}>
@@ -189,6 +195,7 @@ export function TargetRow({
                     label={NEXT_STEP}
                     value={draft.nextStep}
                     onChange={(v) => setDraft((d) => ({ ...d, nextStep: v }))}
+                    hint={NEXT_STEP_HINT}
                   />
                 </div>
                 <div className="span2" onBlur={() => commit('contact')}>

@@ -1,36 +1,5 @@
 // Every user-facing string the today screen shows.
 
-export const confirmFacts = (n: number, company: string) =>
-  `Confirm ${n} ${n === 1 ? 'fact' : 'facts'} your resume for ${company} relies on`
-export const readFitFor = (role: string, company: string) => `Read the fit for ${role} at ${company}`
-export const askForReferral = (company: string) => `Ask who you know at ${company} for a referral`
-export const askThenApply = (company: string) => `Ask who you know at ${company}, then apply`
-export const askContact = (contact: string, company: string) => `Ask ${contact} about the role at ${company}`
-export const stepAt = (step: string, company: string) => `${step} · ${company}`
-
-// Steps a job's status gives, from its dates. No day counts (PRD 6.8, #210): only "today" and "tomorrow" are named.
-const soon = (n: number) => (n === 0 ? ': it’s today' : n === 1 ? ': it’s tomorrow' : '')
-type Meeting = 'screen' | 'interview'
-const MEETING: Record<Meeting, string> = { screen: 'recruiter screen', interview: 'interview' }
-export const followUp = (company: string, _days: number) => `Follow up with ${company} if you haven't heard back`
-export const followUpDue = (company: string) => `Follow up with ${company}: it's the day you set`
-export const followUpUndated = (company: string) => `Follow up with ${company} if you haven't heard back`
-export const prepare = (m: Meeting, company: string) => `Prepare for your ${MEETING[m]} at ${company}`
-export const prepareIn = (m: Meeting, company: string, days: number) =>
-  `Prepare for your ${MEETING[m]} at ${company}${soon(days)}`
-export const followUpAfterMeeting = (m: Meeting, company: string, _days: number) =>
-  `Follow up with ${company} after your ${MEETING[m]}`
-export const decideUndated = (company: string) =>
-  `Decide on the offer from ${company}, and ask when they need your answer`
-export const decideBy = (company: string, days: number) =>
-  days === 0
-    ? `Decide on the offer from ${company} today`
-    : days === 1
-      ? `Decide on the offer from ${company} by tomorrow`
-      : `Decide on the offer from ${company} by the date they gave`
-export const decideLate = (company: string) => `Check in with ${company} about the offer: the decide-by date has passed`
-export const afterNo = (company: string) => `${company} said no this time.`
-
 export const TODAY = 'Today'
 export const LEDE = 'What is waiting for you, from your jobs, your plans and your facts. Take it one thing at a time.'
 // The sections, in the order they are shown.

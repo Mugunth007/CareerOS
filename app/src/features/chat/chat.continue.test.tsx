@@ -6,14 +6,38 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import posting from '../../../fixtures/ai/readPosting.acme.json'
 import { App } from '../../App'
-import type { Conversation, Run } from '../../model/types'
+import type { Conversation, EligibilityAnswer, Run } from '../../model/types'
 import { AT, aConversation, fakeRuntime, seededRepo } from '../../test/builders'
-import { RECORDS, TARGET } from '../../test/fixtures/fitFixtures'
+import answer from '../../../fixtures/ai/assessFit.acme.json'
+import { RECORDS, REQUIREMENTS, TARGET } from '../../test/fixtures/fitFixtures'
 
 const POSTING = readFileSync(join(__dirname, '../../../fixtures/postings/acme-senior-pm.txt'), 'utf8')
 const ACME_URL = 'https://boards.acme.example.test/jobs/4012'
 const GLOBEX_URL = 'https://jobs.globex.example.test/88'
 const GONE_URL = 'https://nowhere.example.test/1'
+/** The Acme job's work and place questions, answered. */
+const OTHERS: EligibilityAnswer[] = [
+  { key: 'work-authorization', kind: 'work-authorization', asked: REQUIREMENTS[0].text, answer: 'yes', updatedAt: AT },
+  {
+    key: 'location:chicago, il (hybrid, 2 days in office)',
+    kind: 'location',
+    asked: 'Chicago',
+    answer: 'yes',
+    updatedAt: AT
+  }
+]
+
+/** Claude's fit answer, with the fixture's requirement ids mapped to the job's own, in the order the prompt lists them. */
+function fitAnswer(prompt: string) {
+  const ids = [...prompt.matchAll(/^\[(req_[^\]]+)\] \(/gm)].map((m) => m[1])
+  const map: Record<string, string> = Object.fromEntries(REQUIREMENTS.map((r, i) => [r.id, ids[i] ?? r.id]))
+  const a = JSON.parse(JSON.stringify(answer)) as typeof answer
+  return {
+    ...a,
+    items: a.items.map((i) => ({ ...i, requirementId: map[i.requirementId] })),
+    gaps: a.gaps.map((g) => map[g])
+  }
+}
 
 const CONV: Conversation = aConversation({
   id: 'conv_batch',
@@ -38,15 +62,20 @@ const CONV: Conversation = aConversation({
 const RUN: Run = {
   id: 'run_batch',
   workflow: 'readJobs',
-  version: 1,
+  version: 2,
   status: 'running',
   steps: [
-    { key: 'a:readJob@1', status: 'done', input: { url: ACME_URL }, resultIds: [TARGET.id] },
-    { key: 'b:readJob@1', status: 'running', input: { url: GLOBEX_URL }, resultIds: [] },
-    { key: 'c:readJob@1', status: 'pending', input: { url: GONE_URL }, resultIds: [] }
+    { key: 'a:readPosting@1', status: 'done', input: { url: ACME_URL }, resultIds: [TARGET.id] },
+    { key: 'b:readPosting@1', status: 'running', input: { url: GLOBEX_URL }, resultIds: [] },
+    { key: 'c:readPosting@1', status: 'pending', input: { url: GONE_URL }, resultIds: [] },
+    { key: 'batch:dealBreakers@1', status: 'pending', resultIds: [] },
+    { key: 'batch:questions@1', status: 'pending', resultIds: [] },
+    { key: 'a:assessFit@1', status: 'pending', resultIds: [] },
+    { key: 'b:assessFit@1', status: 'pending', resultIds: [] },
+    { key: 'c:assessFit@1', status: 'pending', resultIds: [] }
   ],
   done: 1,
-  total: 3,
+  total: 8,
   conversationId: CONV.id,
   lock: { tab: 'tab_closed', heartbeatAt: AT },
   createdAt: AT,
@@ -89,6 +118,11 @@ it('shows a Continue card after a reload partway through a batch, and Continue r
   expect(cards('Job')).toHaveLength(1)
 
   fireEvent.click(within(run).getByRole('button', { name: 'Continue' }))
+  // The questions are asked once the jobs are read; Continue again goes on without them.
+  await waitFor(() => {
+    if (!cards('Questions for these jobs').length) throw new Error('No questions yet')
+  })
+  fireEvent.click(within(cards('Jobs to read').at(-1)!).getByRole('button', { name: 'Continue' }))
   const batch = await waitFor(() => {
     const c = cards('Batch summary').at(-1)
     if (!c) throw new Error('No Batch summary yet')
@@ -120,4 +154,63 @@ it('Leave it ends the run where it stopped, keeping the job it read', async () =
   expect(await screen.findByText('Left as it was. 1 of 3 read.')).toBeTruthy()
   expect((await repo.runs.get(RUN.id))?.status).toBe('stopped')
   expect(await repo.targets.get(TARGET.id)).toBeTruthy()
+})
+
+it('after a reload while the batch waits on its questions, the last answer reads the fits', async () => {
+  location.hash = `#/c/${CONV.id}`
+  const rt = fakeRuntime({ ai: { readPosting: () => JSON.parse(JSON.stringify(posting)), assessFit: fitAnswer } })
+  const ask: Conversation['messages'][number] = {
+    id: 'msg_ask',
+    at: AT,
+    from: 'coach',
+    coach: 'career',
+    blocks: [
+      {
+        kind: 'card',
+        card: {
+          type: 'questions',
+          targetId: TARGET.id,
+          targetIds: [TARGET.id],
+          items: [{ check: 'sponsor', key: 'sponsorship' }]
+        }
+      },
+      { kind: 'card', card: { type: 'run', runId: RUN.id } }
+    ]
+  }
+  const repo = await seededRepo(rt, {
+    records: RECORDS,
+    targets: [{ ...TARGET, url: ACME_URL }],
+    conversations: [{ ...CONV, messages: [...CONV.messages, ask] }]
+  })
+  // Everything else this job asks is answered; only sponsorship is left.
+  for (const a of OTHERS) await repo.setAnswer(a)
+  const waiting: Run = {
+    ...RUN,
+    status: 'waiting',
+    steps: RUN.steps.map((s) =>
+      s.key.startsWith('a:') && s.key.endsWith('readPosting@1')
+        ? s
+        : s.key.endsWith('readPosting@1')
+          ? { ...s, status: 'failed', error: 'not-read' }
+          : s.key === 'batch:dealBreakers@1'
+            ? { ...s, status: 'done' }
+            : s
+    ),
+    lock: undefined
+  }
+  await repo.runs.put(waiting)
+  render(<App boot={() => Promise.resolve(rt)} />)
+  const questions = await waitFor(() => {
+    const c = cards('Questions for these jobs').at(-1)
+    if (!c) throw new Error('No questions yet')
+    return c
+  })
+  expect(within(cards('Jobs to read').at(-1)!).getByText(/^Waiting on your answers above/)).toBeTruthy()
+  fireEvent.click(within(questions).getByRole('button', { name: /^No: / }))
+  await waitFor(() => {
+    if (!cards('Batch summary').length) throw new Error('No Batch summary yet')
+  })
+  expect(rt.asked.readPosting).toHaveLength(0)
+  expect(rt.asked.assessFit).toHaveLength(1)
+  expect((await repo.runs.get(RUN.id))?.status).toBe('done')
 })

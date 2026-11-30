@@ -1,6 +1,8 @@
-import type { ReplyId } from '../../model/types'
+import type { ReplyId, Searching } from '../../model/types'
 import type { LineProblem } from '../../honesty/claims'
-import { SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
+import type { EditProblem } from '../../honesty/targetClaim'
+import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
+import { KEPT } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -77,13 +79,15 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'mood-new': 'New graduate, or new to the country',
   'mood-other': 'Something else',
   'mood-hard': 'It’s been hard',
-  'where-us': 'United States',
-  'where-uk': 'United Kingdom',
-  'where-canada': 'Canada',
-  'where-india': 'India',
-  'where-australia': 'Australia',
-  'where-elsewhere': 'Somewhere else',
+  'where-us': SEARCHING_WORDS.us,
+  'where-uk': SEARCHING_WORDS.uk,
+  'where-canada': SEARCHING_WORDS.canada,
+  'where-india': SEARCHING_WORDS.india,
+  'where-australia': SEARCHING_WORDS.australia,
+  'where-elsewhere': SEARCHING_WORDS.elsewhere,
   'add-break': 'Add a career break',
+  'add-credential': 'Add a credential',
+  'add-clearance': 'Add a clearance',
   'show-lines': 'Show the support lines',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
@@ -91,6 +95,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'draft-note': 'Draft a “who do you know?” note',
   'ask-skill-gap': 'Plan for a gap',
   'learn-first': 'What should I learn first?',
+  'skill-map': 'What skills do my jobs ask for?',
   'to-skill': 'Switch to the Skill coach',
   'rethink-targets': 'Look at other roles',
   'draft-referral': 'Draft a referral ask',
@@ -98,7 +103,10 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'nobody-yet': 'Nobody yet',
   'draft-informational': 'Draft an informational-interview request',
   'draft-follow-up': 'Draft a follow-up',
+  'draft-school': 'Draft a note to your school',
   'see-flags': 'What might a reader ask about?',
+  'roles-fit': 'What roles fit my background?',
+  shortlist: 'Which three should I do this week?',
   'try-again': 'Try again',
   'paste-instead': 'Paste the text instead'
 }
@@ -118,10 +126,20 @@ export const UPLOAD_WARNING = 'Leave out patient details, ID numbers and anythin
 export const UPLOAD_WARNING_MILITARY =
   'If you add an evaluation or a service record, leave out your service number, anything classified and anything you’d not share with an employer.'
 export const BREAK_OFFER =
-  'If you want your time away on record, add it as a career break: dates and a label. Any reason you write stays private.'
+  'If you want your time away to show, add it as a career break: dates and a label. Any reason you write stays private.'
 export const CREDENTIAL_OFFER =
   'If you hold a licence, a certification or a degree recognised here, add it in Profile with its status, in your own words.'
-export const OPENING_BREAK = 'Opening Profile at Career breaks.'
+/** Leaving the military, after Roles that fit (PRD 6.2). */
+export const CLEARANCE_OFFER =
+  'If you hold a security clearance, you can add it as a credential, in your own words, with its status. Only the level, never anything classified.'
+export const ADD_CLEARANCE_HOW =
+  'Write the clearance exactly as you would on an application, such as “Secret” or “TS/SCI”. Only you set its status.'
+/** A new graduate or someone new to the country, after the credentials offer (PRD 6.2, 9.9): asked once, for every job. */
+export const WORK_QUESTIONS_INTRO =
+  'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again.'
+export const WORK_QUESTIONS_KIND = 'Work permits'
+export const authorisedIn = (country?: string) =>
+  `Are you authorised to work in ${country ?? 'the country you’re searching in'}?`
 /** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
 export const MOOD_ACK = {
   'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
@@ -153,14 +171,17 @@ export const CRISIS_REPLY =
   "What you wrote matters more than anything here. You don't have to face it alone: these lines have someone to talk to now, at any hour."
 export const DISTRESS_REPLY =
   'That sounds hard, and it makes sense to feel worn down. Keep today small: one thing is enough, or nothing at all. If it has gone on a while, talking to someone you trust or a professional can help.'
+/** Said before DISTRESS_REPLY when the person speaks of a long search (PRD 9.6). */
+export const LONG_SEARCH_LINE = 'A long search is tiring, and each rejection adds to it.'
 export const WELLBEING_KIND = 'Support'
 export const WELLBEING_TITLE = SUPPORT_TITLE
-export const WELLBEING_LINES = SUPPORT_LINES
+/** The support lines, with the person's country line second (PRD 9.6). */
+export const wellbeingLines = supportLines
 export const IM_SAFE = 'Close'
 export const WELLBEING_DISMISSED = 'The support lines stay here if you need them.'
 export const SHOW_LINES = 'Show the support lines'
 
-// ───────── the First-week plan (fixed; only item 4 is adapted, from a record)
+// ───────── the First-week plan (fixed; "proud" names a record, "money" follows the country, and some are ticked from data)
 export const FIRST_WEEK_KIND = 'First-week plan'
 export const FIRST_WEEK_TITLE = 'This week, gently'
 export const FIRST_WEEK_LABEL = 'First-week plan'
@@ -169,10 +190,31 @@ export const FIRST_WEEK = {
   tell: 'Tell two or three people you trust what happened.',
   job: "Look at one job you're curious about.",
   dates: 'Write down your last day and the dates your pay and benefits end.',
+  money: 'If money is a worry, look up what support your government offers people between jobs.',
   proud: "Note three pieces of work you're proud of.",
   break: "Do one thing each day that isn't the search."
 } as const
 export const proudAt = (organization: string) => `Note three pieces of work at ${organization} you're proud of.`
+/**
+ * The money item for each answer to "Where are you searching?" (PRD 6.5): where to look for help, as general
+ * information only. Somewhere else, or no answer yet, gets the neutral line in FIRST_WEEK.
+ */
+export const FIRST_WEEK_MONEY: Record<Searching, string> = {
+  us: 'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim.',
+  uk: 'If money is a worry, look up Universal Credit on GOV.UK to see whether you can claim it.',
+  canada: 'If money is a worry, look up Employment Insurance with Service Canada to see whether you can claim it.',
+  india:
+    'If money is a worry, ask HR when your final settlement will be paid, and note the dates for your provident fund.',
+  australia: 'If money is a worry, look up what Services Australia offers people looking for work.',
+  elsewhere: FIRST_WEEK.money
+}
+/** Why an item is ticked already: what in the person's data shows it done. */
+export const FIRST_WEEK_WHY = {
+  resume: 'Your resume is in your profile.',
+  linkedin: 'Your LinkedIn profile is in your profile.',
+  job: "You've saved a job."
+} as const
+export const proudDone = (organization: string) => `Your profile has three achievements at ${organization}.`
 export const LOOK_AT_A_JOB = 'Look at a job'
 export const ADD_MY_RESUME = 'Add my resume'
 
@@ -210,28 +252,9 @@ export const ADDED_WORDS = 'added'
 export const REMOVED_WORDS = 'removed'
 export const CREDENTIALS_GROUP = 'Licences, certifications and clearances'
 export const UNDO = 'Undo'
-// ───────── a card's "What does this mean?" and reassurance lines (glossary: docs/design/SYSTEM.md §9)
-export const WHAT_IT_MEANS = 'What does this mean?'
+// ───────── a card's reassurance lines. Its "What does this mean?" terms are the GLOSSARY in ../messages.ts.
 export const GAP_REASSURE = "A gap is about this posting's wording, not about your worth."
 export const FLAGS_REASSURE = 'Many people have dates like these. You decide what, if anything, to say about them.'
-export const GAP_TERMS = [
-  'Related work: you have nearby experience. Describe it in your own words.',
-  'Learnable in weeks: a course or a short project can close it.',
-  'Usually learned in a role: no course closes it. It comes from doing the job.'
-]
-export const FACT_TERMS = [
-  'Needs your OK: CareerOS read this fact from your resume or a page, and you haven’t confirmed it yet.',
-  'Confirmed: you said it’s right. Only confirmed facts go into anything you send.'
-]
-export const FIT_TERMS = [
-  'Apply: your facts meet what the posting asks for.',
-  'Apply with a referral: worth applying, and a contact at the company makes it likelier to be read.',
-  'Skip: the posting asks for things your facts don’t show yet. It isn’t a verdict on you.'
-]
-export const FLAG_TERMS = [
-  'These come from the dates and titles in your facts: a job under a year, dates that overlap, or a break over six months.',
-  'A recruiter may ask about them. A sentence ready in your own words helps.'
-]
 /** After confirming in the conversation: what was confirmed, and where else it can be changed. */
 export const confirmedInChat = (n: number, label?: string) =>
   (n === 1 && label ? `Confirmed ${label}.` : `Confirmed ${n} facts.`) + ' You can change this later on Profile.'
@@ -262,13 +285,13 @@ export const DELETE_A_MESSAGE = 'Delete a message…'
 export const DELETE = 'Delete'
 export const YOUR_MESSAGE = 'your message'
 export const deleteThisMessage = (who: string) => `Delete this message, from ${who}`
-export const MESSAGE_DELETED = 'Deleted the message. Facts, jobs, contacts and plans it added are kept.'
-export const WHAT_SURVIVES =
-  'Deleting a message removes only its words from this conversation. Your facts, jobs, contacts, plans, drafts and resumes stay.'
+export const MESSAGE_DELETED = `Deleted the message. ${KEPT}`
+export const WHAT_SURVIVES = `Deleting a message removes only its words from this conversation. ${KEPT}`
 export const DONE_DELETING = 'Done'
 export const HINT_CTRL = 'Ctrl+Enter to send · Enter for a new line'
 /** Beside the composer when the person types about a visa, their health or a patient (PRD 6.3). */
-export const SENSITIVE_LINE = "What you type here is sent to Claude. Deal-breaker answers aren't."
+export const SENSITIVE_LINE =
+  'What you type here is sent to Claude only if you have it read as a job or a resume. Deal-breaker answers never are.'
 /** The words that show it: fixed, checked by code. */
 export const SENSITIVE_WORDS =
   /\b(?:visa|sponsor\w*|immigration|green card|work permit|h-?1b|opt|patient|diagnos\w*|medical|health|disab\w*|pregnan\w*)\b/i
@@ -323,7 +346,8 @@ export const RULE_WORDS: Record<LineProblem, string> = {
   'unknown-record': "It cited a fact that isn't in your profile.",
   'rejected-record': 'It cited a fact you rejected.',
   'number-not-in-records': "A figure in it isn't in the facts it cited.",
-  'term-not-in-records': "A name or word in it isn't in the facts it cited."
+  'term-not-in-records': "A name or word in it isn't in the facts it cited.",
+  'not-held': "It said a credential is held, and you haven't marked that credential active."
 }
 export const RULE_UNKNOWN = "It didn't pass the check against your facts."
 export const GENERAL = 'general'
@@ -350,6 +374,9 @@ export const REVIEW_IN_PROFILE = 'Review in Profile'
 // ───────── the job conversation (one per job) and its cards
 export const SAW_LINKS = (n: number) => `Those are ${n} links. I won't open any of them until you say so.`
 export const readingJob = (n: number, total: number) => `Reading job ${n} of ${total}…`
+export const readingFitFor = (company: string) => `Reading your fit for ${company || 'this job'}…`
+export const BATCH_ASK =
+  'Before I read the fits, a few questions only you can answer. Once you answer them, I read the rest.'
 export const READING_JOB_LINK = 'Reading the job page…'
 export const READING_POSTING = 'Reading the posting…'
 export const CHECKING = 'Looking at your deal-breakers…'
@@ -398,6 +425,7 @@ export const runGoing = (done: number, total: number) =>
   `Reading these jobs. ${done} of ${total} ${done === 1 ? 'is' : 'are'} done.`
 export const runFinished = (done: number, total: number) => `Finished. ${done} of ${total} read.`
 export const runLeft = (done: number, total: number) => `Left as it was. ${done} of ${total} read.`
+export const RUN_WAITING = 'Waiting on your answers above. Continue reads the fits that don’t need them.'
 export const RUN_OUTDATED = 'CareerOS was updated since, so the rest starts again. What was read is kept.'
 export const CONTINUE = 'Continue'
 export const START_AGAIN = 'Start again'
@@ -435,6 +463,17 @@ export const answerTo = (answer: string, question: string) => `${answer}: ${ques
 export const youSaid = (answer: string) => `You said: ${answer}.`
 export const CHANGE_ANSWER = 'Change your answer'
 export const QUESTION_GONE = 'This question is no longer asked: the job or its requirement has changed.'
+// A batch's questions, asked once for several jobs (PRD 9.9)
+export const BATCH_QUESTIONS_KIND = 'Questions for these jobs'
+export const BATCH_QUESTIONS_TITLE = 'What these jobs ask first'
+export const forJobs = (companies: string) => `For ${companies}.`
+export const BATCH_ANSWER_NOTE = 'One answer counts for every job it names.'
+// The Fit read card's questions about a gap (PRD 9.7): a degree, and years in a field. Kept for this job only.
+export const DEGREE_QUESTION = 'Is your experience usually accepted in its place?'
+export const ROLES_QUESTION = 'Which of your roles count toward this?'
+export const USE_ROLES = 'Count these roles'
+export const NO_ROLES = 'Add your roles to your profile, with their dates, to count them here.'
+export const GAP_ANSWER_KEPT = 'Kept for this job only. It is never sent to Claude.'
 
 // The Fit read card
 export const FIT_KIND = 'Fit read'
@@ -443,19 +482,6 @@ export const MUST_HAVE_TAG = 'Must-have'
 export const NICE_TAG = 'Nice to have'
 export const RELATED_WORK = 'Related work'
 export const NEXT_STEP_LEAD = 'Next step:'
-export const NEXT_SKIP = 'Put this time into a better-fit job. Your answers are kept for the others.'
-export const NEXT_ANSWER = 'Answer the question about a must-have below first.'
-export const nextContact = (contact: string, company: string) =>
-  `Ask ${contact}, the contact you added, about the role at ${company}, or for a referral.`
-export const nextNetwork = (company: string) =>
-  `Ask your own network who they know at ${company}. If nobody, an informational chat with someone there is next, and applying cold last.`
-/** Apply (not "with a referral"): the fit is strong enough to apply now; a word from someone inside still helps (#211). */
-export const nextApplyContact = (contact: string, company: string) =>
-  `Apply to ${company}, and tell ${contact}, the contact you added, so they can pass your name on.`
-export const nextApplyNetwork = (company: string) =>
-  `Ask who you know at ${company} first; a word from inside helps even here. Then apply, without waiting long for a reply.`
-export const NEXT_DEAL_BREAKER = 'Answer the question about a deal-breaker first: Read my fit asks it.'
-export const NEXT_READ = 'Read the fit once the deal-breakers are settled.'
 export const TAILOR = 'Tailor a resume'
 export const tailorFor = (title: string) => `Tailor a resume for ${title}`
 export const openFit = (title: string) => `Open the fit read for ${title} in Details`
@@ -484,7 +510,7 @@ export const jobsGone = (n: number) =>
 
 // ───────── the Skill coach: hand-overs, gaps across jobs, your words and learning plans (docs/specs/chat.md)
 // Every sentence here is general or cites the record it names. None names a course, a provider or a link.
-export const HANDOVER_KIND = 'Hand-over'
+export const HANDOVER_KIND = 'Switch coach'
 export const HANDOVER_TITLE = 'The Skill coach is best for this.'
 export const HANDOVER_NOTE = 'It maps skills to your jobs and makes learning plans. It will see this conversation.'
 export const SWITCH = 'Switch'
@@ -494,7 +520,8 @@ export const stayWith = (name: string) => `Stay with the ${name}`
 /** A gap asked about from one job's fit read: that job's gap first, then the way in (#201). */
 export const thisJobGap = (gap: string) =>
   `For this job, the gap to start with is ${gap}. Here it is with the gaps across your jobs.`
-export const THEN_WAY_IN = 'Learning can run alongside the search. The next step on this job is still to find a way in.'
+export const THEN_WAY_IN =
+  'Learning can run alongside the search. The next step on this job is still to reach someone there.'
 export const stayTop = (gap: string) => `Short version: of what your saved jobs ask for, ${gap} comes up most often.`
 export const STAY_NO_GAPS =
   'Short version: none of your fit reads has found a gap yet, so there is nothing to learn for them yet.'
@@ -545,9 +572,35 @@ export const MAKE_PLAN = 'Make a learning plan'
 export const RETHINK = 'Look at other roles'
 export const forGap = (action: string, gap: string) => `${action}: ${gap}`
 
+// The shortlist card (docs/specs/chat.md, #303): its groups and notes are in features/messages.ts
+export const shortlistTitle = (n: number) =>
+  n === 0
+    ? 'Nothing to apply for this week yet'
+    : n === 1
+      ? '1 job to apply for this week'
+      : `${n} jobs to apply for this week`
+export const NOTHING_READ = 'No fit reads yet'
+
+// The Skill map card (docs/specs/skills.md)
+export const SKILL_MAP_KIND = 'Skill map'
+export const skillMapTitle = (n: number) => (n === 1 ? '1 skill from your facts' : `${n} skills from your facts`)
+export const ASKED_LABEL = 'Your jobs ask for these'
+export const NOT_ASKED_LABEL = 'In your facts, not asked for yet'
+export const askedBy = (companies: string) => `Asked for by ${companies}`
+export const NONE_ASKED = 'No fit read has met a requirement with one of your skills yet.'
+export const NO_SKILLS_TITLE = 'No skills in your facts yet'
+export const NO_SKILLS =
+  'Skills come from your resume and Profile. Add one there, and it shows here with the jobs that ask for it.'
+export const SKILL_MAP_NOTE = 'From your facts and your jobs’ latest fit reads. A fact you rejected is left out.'
+export const moreSkills = (n: number) => (n === 1 ? '1 more skill is in Open.' : `${n} more skills are in Open.`)
+export const OPEN_SKILL_MAP = 'Open the skill map in Details'
+export const topLearnable = (gap: string) => `The most-asked gap you could learn in weeks: ${gap}.`
+
 // The Bridge wording card
 export const BRIDGE_KIND = 'Your words'
 export const bridgeTitle = (gap: string) => `In your words, for ${gap}`
+/** A Your words card for a role from the Bridge offer, which has no gap. */
+export const BRIDGE_ROLE_TITLE = 'This role in your words'
 export const BRIDGE_INTRO = 'Write it the way you’d say it to someone in the new field.'
 export const BRIDGE_YOURS = 'I check it stays true to your fact, but the words are yours.'
 export const YOUR_FACT = 'Your fact'
@@ -568,11 +621,28 @@ export const SUGGESTIONS_NOTE =
 export const swapWord = (from: string, to: string) => `“${to}” for “${from}”`
 export const swapWordLabel = (from: string, to: string) => `Use the suggestion “${to}” in place of “${from}”`
 
+// The Bridge offer (PRD 6.2 step 5): after Facts found, for changing fields, leaving the military or a break
+export const BRIDGE_OFFER_INTRO =
+  'A new field often uses other words for the same work. You can describe a role the way you’d say it there, and I check it stays true to your facts.'
+export const BRIDGE_OFFER_TITLE = 'Roles you could describe in your own words'
+export const BRIDGE_OFFER_LABEL = 'Roles to describe in your own words'
+/** The role the person wants, or this, names the field. */
+const NEW_FIELD = 'your new field’s'
+export const fieldOf = (wants?: string) => wants?.trim() || NEW_FIELD
+export const sayThisIn = (field: string) => `Say this in ${field} words?`
+export const sayRoleIn = (role: string, field: string) => `Say ${role} in ${field} words`
+export const BRIDGE_OFFER_DONE = 'Every role from this resume has a plain-words title or your words now.'
+export const NOT_NOW = 'Not now'
+export const BRIDGE_OFFER_DISMISSED = 'Not now. You can describe any fact in your own words from Profile.'
+
 // The Roles that fit card (PRD 6.2 step 6)
 export const ROLES_KIND = 'Roles that fit'
 export const ROLES_TITLE = 'Roles your facts point to'
 export const ROLES_INTRO = 'Here are some role titles to aim for, from your facts. Pick one, change it, or skip this.'
 export const ROLES_REASSURE = 'Code matched these from a fixed word list. They are suggestions, not a judgment of you.'
+/** When the word list matches nothing, the card offers the person's own recent titles (#299). */
+export const ROLES_REASSURE_OWN =
+  'These are titles from your own roles, most recent first. They are suggestions, not a judgment of you.'
 export const ROLES_NONE =
   'Your facts don’t point to a role title I can suggest. You can name the role you want in the questions below.'
 export const BECAUSE = 'From'
@@ -626,27 +696,30 @@ export const AFTER_THE_NOTE =
 export const TYPE_THE_NAME =
   'Type who it is in your own words: their name, where they work and how you know them. I save a contact only from what you type, never from anything pasted.'
 export const NOBODY_THEN =
-  'That happens. The next way in is an informational chat: a short note to someone who works there, asking about their work, not for a job.'
+  'That happens. Next, try an informational chat: a short note to someone who works there, asking about their work, not for a job.'
 export const INFO_INTRO =
   'Here is a note to someone who works there. It asks about their work, never for a job or a referral.'
 export const INFO_HOW =
   'Find someone on the team through the company’s page or a professional network, and send it to one person at a time.'
 export const referralFor = (first: string) => `Here is a referral ask ${first} can act on in a minute.`
+export const SCHOOL_INTRO =
+  'Your school, alumni group or career office may know someone there. Here is a note that asks them for a name.'
 export const FOLLOW_INTRO = 'Here is a short follow-up. It names the role and when you applied, and adds one new thing.'
 export const NO_JOB_FOR_DRAFT =
   'A draft is for one job. Open the job’s own conversation and draft it from its fit read.'
 export const NO_CONTACT_FOR_REFERRAL =
   'You haven’t added a contact at this company yet, so I drafted the “who do you know?” note instead.'
-export const NEXT_FOLLOW_UP = 'Follow up on your application if you haven’t heard back.'
 
 // The Draft message card
 export const DRAFT_KINDS = {
   who: 'Draft message · “who do you know?”',
   referral: 'Draft message · referral ask',
   informational: 'Draft message · informational interview',
-  'follow-up': 'Draft message · follow-up'
+  'follow-up': 'Draft message · follow-up',
+  school: 'Draft message · school or alumni group'
 } as const
 export const WHO_TITLE = 'A note to a few people you know'
+export const SCHOOL_TITLE = 'A note to your school, alumni group or career office'
 export const referralTitle = (name: string, company: string) => `To ${name} at ${company}`
 export const infoTitle = (company: string) => `A note to someone at ${company}`
 export const followTitle = (title: string) => `A follow-up on ${title}`
@@ -686,6 +759,8 @@ export const THANKS = 'Thanks,'
 export const whoAsk = (role: string, company: string) =>
   `I’m looking at a ${role} role at ${company}. Do you know anyone who works there?`
 export const WHO_NO = 'A name is all I’m after, and no worries if nobody comes to mind.'
+export const schoolAsk = (role: string, company: string) =>
+  `I’m a recent graduate looking at ${role} roles at ${company}. Do you know any alumni who work there?`
 export const referralApplying = (role: string, company: string) => `I’m applying for the ${role} role at ${company}: `
 export const REFERRAL_ASK = 'Would you be willing to refer me for it?'
 export const SUMMARY_LEAD = 'A summary you can forward: '
@@ -729,9 +804,11 @@ export const leftOutDraft = (n: number) =>
   n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
 export const EDIT_HOLDS = 'Your edit adds nothing your facts don’t show'
 /** Why the person's edit doesn't hold against the facts the draft rests on. */
-export const EDIT_FAILS: Partial<Record<LineProblem, string>> = {
+export const EDIT_FAILS: Partial<Record<EditProblem, string>> = {
+  'claims-target-job': 'Your edit gives you the title of the job you’re applying for, at that company',
   'number-not-in-records': 'Your edit has a figure that isn’t in the facts this draft rests on',
-  'term-not-in-records': 'Your edit has a name or title that isn’t in the facts this draft rests on'
+  'term-not-in-records': 'Your edit has a name or title that isn’t in the facts this draft rests on',
+  'not-held': 'Your edit says a credential is held, and you haven’t marked it active'
 }
 export const EDIT_FAILS_OTHER = 'Your edit says something the facts this draft rests on don’t show'
 
@@ -761,7 +838,7 @@ export const contactSaved = (name: string) => `${name} is saved as a contact.`
 export const contactKnown = (name: string, company: string) => `${name} at ${company} is already one of your contacts.`
 export const draftForContact = (first: string) => `Draft a referral ask to ${first}`
 
-// Flags a recruiter will see
+// Things a reader may ask about
 export const FLAGS_KIND = 'Things a reader may ask about'
 export const flagsTitle = (n: number) =>
   n === 1 ? '1 thing a reader may ask about' : `${n} things a reader may ask about`
@@ -779,7 +856,7 @@ export const flagOverlap = (a: string, b: string, n: number) => `Overlapping dat
 export const flagGap = (a: string, b: string, n: number) => `A break of ${months(n)} between ${a} and ${b}.`
 export const flagSince = (a: string, n: number) => `A break of ${months(n)} since ${a} ended.`
 export const roleAt = (title: string, organization: string) => `${title} at ${organization}`
-export const FLAG_KINDS = { short: 'Short job', overlap: 'Overlap', gap: 'Gap' } as const
+export const FLAG_KINDS = { short: 'Short job', overlap: 'Overlap', gap: 'Gap', break: 'Career break' } as const
 export const EXPLAIN = 'Explain it in my own words'
 export const explainFlag = (flag: string) => `Explain it in my own words: ${flag}`
 export const EXPLAIN_LABEL = 'Your explanation, in your own words'
@@ -788,13 +865,88 @@ export const yourWordsOn = (text: string) => `In your words: ${text}`
 export const editNote = (flag: string) => `Edit your explanation: ${flag}`
 export const ADD_BREAK = 'Add a career break'
 export const addBreakFor = (flag: string) => `Add a career break on Profile: ${flag}`
+// A gap the person recorded as a career break: its label and dates, never its private reason.
+export const FLAG_BREAK_LABELS = {
+  personal: 'Personal reasons',
+  caring: 'Caring for someone',
+  health: 'Health',
+  study: 'Study',
+  relocation: 'Relocation',
+  other: 'Other'
+} as const
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const monthWords = (d: string) => {
+  const x = /^(\d{4})-(\d{2})$/.exec(d.trim())
+  if (x && Number(x[2]) >= 1 && Number(x[2]) <= 12) return `${MON[Number(x[2]) - 1]} ${x[1]}`
+  return /^(?:present|current|now)$/i.test(d.trim()) ? 'now' : d.trim()
+}
+export const flagBreak = (label: string, start: string, end?: string) =>
+  end
+    ? `A career break (${label}), ${monthWords(start)} to ${monthWords(end)}.`
+    : `A career break (${label}), since ${monthWords(start)}.`
 export const NO_ROLES_FOR_FLAGS = 'These come from the dates of your roles, and your facts have no dated roles yet.'
 
 // ───────── deleting a conversation (PRD 6.7)
 export const CONVERSATION_OPTIONS = 'Conversation options'
 export const optionsFor = (title: string) => `Options for ${title}`
 export const DELETE_CONVERSATION = 'Delete conversation'
-export const conversationDeleted = (title: string) =>
-  `Deleted “${title}”. Your facts, jobs, plans and resumes are kept.`
+export const conversationDeleted = (title: string) => `Deleted “${title}”. ${KEPT}`
 export const DELETE_CONVERSATION_FAILED = "The conversation wasn't deleted. Check your connection and try again."
 export const UNDO_DELETE_FAILED = "The conversation couldn't be put back. Check your connection and try again."
+
+// The Credential card (PRD 6.5): a licence, certification, clearance or degree recognition, drawn live from its record
+export const ADD_CREDENTIAL_HOW =
+  'Add a licence, certification, clearance or degree recognition. Write its name exactly as it reads, such as “RN”, not “Registered Nurse”.'
+export const CREDENTIAL_KIND = 'Credential'
+export const ADD_CREDENTIAL_KIND = 'Add a credential'
+export const CREDENTIAL_FIELDS = 'The credential'
+export const CREDENTIAL_NAME = 'Name, exactly as written'
+export const CREDENTIAL_TYPE = 'Type'
+export const CREDENTIAL_ISSUER = 'Issuer'
+export const CREDENTIAL_REGION = 'Where it holds (state, province or country)'
+export const CREDENTIAL_STATUS = 'Status'
+export const STATUS_YOURS = 'Only you set this. A credential in progress is never shown as held.'
+export const SAVE_CREDENTIAL = 'Save credential'
+export const CREDENTIAL_NEEDS_NAME = 'Add its name first, as it reads on the credential.'
+export const CREDENTIAL_DISMISSED = 'No credential added. You can add one any time on Profile.'
+export const CREDENTIAL_GONE = 'This credential isn’t in your profile any more.'
+export const credentialSaved = (name: string) => `${name} is in your profile now.`
+export const credentialRemoved = (name: string) => `${name} is removed from your profile.`
+export const removeCredential = (name: string) => `Remove ${name}`
+export const undoCredential = (name: string) => `Undo removing ${name}`
+// The Career break card (PRD 6.5): dates and a label, drawn live from the break. The note is the person's alone.
+export const ADD_BREAK_HOW = 'Add the dates and a label. A note is optional, and only you see it.'
+export const BREAK_KIND = 'Career break'
+export const ADD_BREAK_KIND = 'Add a career break'
+export const BREAK_FIELDS = 'The career break'
+export const BREAK_START = 'From (YYYY-MM)'
+export const BREAK_END = 'To (YYYY-MM)'
+export const BREAK_ONGOING = 'I’m still on it'
+export const BREAK_LABEL = 'Label'
+export const BREAK_NOTE = 'Private note (optional)'
+export const BREAK_NOTE_HINT = 'Only you see this. It isn’t sent to Claude or put in a resume or a draft.'
+export const SAVE_BREAK = 'Save career break'
+export const BREAK_START_BAD = 'Write the start as YYYY or YYYY-MM.'
+export const BREAK_END_BAD = 'Write the end as YYYY or YYYY-MM, not before the start.'
+export const BREAK_DISMISSED = 'No career break added. You can add one any time on Profile.'
+export const BREAK_GONE = 'This career break isn’t in your profile any more.'
+export const BREAK_SAVED = 'Your career break is saved. Any note stays private.'
+export const PRIVATE_NOTE = 'Private note'
+export const breakWhen = (start: string, end?: string) =>
+  end === 'present' ? `${start} to now` : end ? `${start} to ${end}` : `Since ${start}`
+export const editBreak = (what: string) => `Edit the career break: ${what}`
+export const removeBreak = (what: string) => `Remove the career break: ${what}`
+export const undoBreak = (what: string) => `Undo removing the career break: ${what}`
+export const breakRemoved = (what: string) => `Removed the career break: ${what}.`
+/** The Fit read card's rows for licence and clearance must-haves, read against the credential's status. */
+export const CREDENTIAL_CHECKS = 'Licences and clearances'
+
+// Name aliases (PRD 6.5): the other spellings of one name, drawn live from its record
+export { ADD_SPELLING, SPELLINGS_HINT, SPELLING_LABEL, otherSpellingsLabel, removeSpellingLabel } from '../messages'
+export const OTHER_SPELLINGS = 'Other spellings'
+/** Unique in Facts found: two roles at one company each have their own button. */
+export const spellingsFor = (label: string) => `Other spellings for ${label}`
+export const ALIASES_KIND = 'Other spellings'
+export const ALIASES_HOW =
+  'Add the other ways you write this name, such as a short form or a former name. Each one counts as this name when your words are checked, never as proof of a number.'
+export const ALIASES_GONE = 'This fact isn’t in your profile any more.'

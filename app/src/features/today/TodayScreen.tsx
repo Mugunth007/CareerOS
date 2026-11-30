@@ -4,17 +4,18 @@ import { jobVerdict, openQuestions, type DealBreaker, type JobVerdict } from '..
 import { titleOf } from '../../domain/targets'
 import { ConflictError } from '../../model/errors'
 import type { Repo } from '../../model/repo'
-import type { ConversationHead, Draft, Plan, Prefs, Status, Target } from '../../model/types'
+import type { ConversationHead, Draft, FitRead, Plan, Prefs, Status, Target } from '../../model/types'
 import { YOUR_DATA_HASH, chatHash, jobChatHash, jobFollowUpHash } from '../../router'
 import { Button, Card, Checklist, Empty, Field, PageHeader, Row, Rows, Tag } from '../../ui'
 import { tickPlan, weekPlans, type WeekPlan } from '../chat'
 import { LoadFailed } from '../LoadFailed'
-import { CHANGED_ELSEWHERE, CHECK_NAMES, SAVE_FAILED, VERDICT_WORDS } from '../messages'
+import { CHANGED_ELSEWHERE, CHECK_NAMES, SAVE_FAILED, VERDICT_WORDS, actionWords, nextStepWords } from '../messages'
 import { SaveError } from '../SaveError'
 import { logActivity } from '../../state/activity'
 import { backupDue } from './backup'
 import { doneCounts } from './done'
-import { nextActions, type Action } from './nextActions'
+import { nextActions, type Action } from '../../domain/nextActions'
+import { nextStep, type NextStep } from '../../domain/nextStep'
 import {
   ADD_A_JOB,
   ANSWER,
@@ -88,6 +89,8 @@ const OVER: Status[] = ['Accepted', 'Declined', 'Withdrawn', 'Skipped', 'Rejecte
 
 /** One verdict for each job, by its id. */
 type Verdicts = Map<string, JobVerdict>
+/** The one next step of each job, by its id. */
+type Steps = Map<string, NextStep>
 /** A note the person copied for a job, and where to open its conversation. */
 type CopiedNote = { href: string; target: Target }
 /** One of the Done so far counts. */
@@ -100,6 +103,8 @@ interface Loaded {
   plans: WeekPlan[]
   unconfirmed: number
   verdicts: Verdicts
+  /** From domain/nextStep.ts, the same as on Jobs and in its conversation. */
+  next: Steps
   copied: CopiedNote[]
   done: DoneCount[]
   prefs: Prefs
@@ -129,29 +134,62 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
     let alive = true
     void (async () => {
       try {
-        const [targets, recs, resumes, reads, answers, direction, heads, plansStored, drafts, prefs, log] =
-          await Promise.all([
-            repo.targets.all(),
-            repo.records.all(),
-            repo.resumes.all(),
-            repo.fitReads.all(),
-            repo.answers(),
-            repo.direction(),
-            repo.chats.list(),
-            repo.plans.all(),
-            repo.drafts.all(),
-            repo.prefs(),
-            repo.activity.since()
-          ])
+        const [
+          targets,
+          recs,
+          resumes,
+          reads,
+          answers,
+          direction,
+          heads,
+          plansStored,
+          drafts,
+          prefs,
+          log,
+          sources,
+          contacts
+        ] = await Promise.all([
+          repo.targets.all(),
+          repo.records.all(),
+          repo.resumes.all(),
+          repo.fitReads.all(),
+          repo.answers(),
+          repo.direction(),
+          repo.chats.list(),
+          repo.plans.all(),
+          repo.drafts.all(),
+          repo.prefs(),
+          repo.activity.since(),
+          repo.sources.all(),
+          repo.contacts.all()
+        ])
         // One verdict for each job, as on every screen (jobVerdict): a failed deal-breaker is a Skip here too.
         const now = today()
-        const verdicts = new Map(targets.map((t) => [t.id, jobVerdict(t, null, recs, answers, direction, now)]))
-        const fits = reads.map((f) => (verdicts.get(f.targetId)?.failed ? { ...f, verdict: 'skip' as const } : f))
+        const latest = new Map<string, FitRead>()
+        for (const f of reads)
+          if (!latest.has(f.targetId) || f.createdAt > latest.get(f.targetId)!.createdAt) latest.set(f.targetId, f)
+        const verdicts = new Map(
+          targets.map((t) => [t.id, jobVerdict(t, latest.get(t.id), recs, answers, direction, now, prefs)])
+        )
+        const day = localDay(now)
+        const next = new Map(
+          targets.map((t) => [
+            t.id,
+            nextStep({
+              target: t,
+              fit: latest.get(t.id),
+              verdict: verdicts.get(t.id)!,
+              contacts,
+              records: recs,
+              today: day
+            })
+          ])
+        )
         const questions = targets
           .filter((t) => !OVER.includes(t.status))
           .map((t) => ({ target: t, asks: openQuestions(verdicts.get(t.id)!) }))
           .filter((q) => q.asks.length > 0)
-        const plans = weekPlans(plansStored, heads, recs, targets)
+        const plans = weekPlans(plansStored, heads, { records: recs, sources, targets, searching: prefs.searching })
         // From the activity log, so removing a job or a conversation doesn't lower them; jobs read has no entry yet.
         const c = doneCounts(log)
         const done = (
@@ -171,11 +209,12 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           setFailed(false)
           setState({
             targets,
-            actions: nextActions(targets, recs, resumes, localDay(now), fits),
+            actions: nextActions({ targets, records: recs, resumes, today: day, fits: reads, verdicts, contacts }),
             questions,
             plans,
             unconfirmed: recs.filter((r) => r.prov.review === 'unreviewed').length,
             verdicts,
+            next,
             copied: copiedNotes(drafts, heads, targets, now),
             done,
             prefs,
@@ -229,9 +268,6 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   const byId = new Map(state?.targets.map((t) => [t.id, t]))
   const due = state?.actions.filter((a) => DUE_KINDS.includes(a.kind)) ?? []
   const facts = state?.actions.filter((a) => a.kind === 'review-facts') ?? []
-  const steps =
-    state?.actions.filter((a) => !DUE_KINDS.includes(a.kind) && a.kind !== 'review-facts' && a.kind !== 'after-no') ??
-    []
   const closed = state?.actions.filter((a) => a.kind === 'after-no') ?? []
   const open = state?.targets.filter((t) => !OVER.includes(t.status)).sort((x, y) => x.tier - y.tier) ?? []
   const setPref = async (p: Partial<Prefs>) => {
@@ -244,7 +280,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   }
   const link = (a: Action) => (
     <a className="today-item" href={hrefOf(a)}>
-      {a.text}
+      {actionWords(a)}
     </a>
   )
   const empty =
@@ -333,7 +369,8 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
                   id: it.id,
                   label: it.label,
                   checked: it.done,
-                  meanwhile: it.meanwhile
+                  disabled: it.why !== undefined,
+                  meanwhile: it.why ?? it.meanwhile
                 }))}
               />
               {p.conversationId !== null && (
@@ -371,7 +408,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           <Rows label={JOBS_LIST}>
             {open.map((t) => {
               const v = state!.verdicts.get(t.id)
-              const step = steps.find((a) => a.targetId === t.id)
+              const step = state!.next.get(t.id)
               return (
                 <Row
                   key={t.id}
@@ -382,7 +419,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
                   }
                   trailing={<Tag>{v?.verdict ? VERDICT_WORDS[v.verdict] : NOT_READ}</Tag>}
                 >
-                  {step?.text ?? t.nextStep}
+                  {step ? nextStepWords(step, t) : t.nextStep}
                 </Row>
               )
             })}
@@ -390,7 +427,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           {/* A no is a quiet status, not a task (PRD 9.6). */}
           {closed.map((a) => (
             <p key={a.targetId} className="hint">
-              {a.text}
+              {actionWords(a)}
             </p>
           ))}
         </Section>

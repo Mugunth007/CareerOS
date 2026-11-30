@@ -1,14 +1,17 @@
-import { currentRole } from '../../domain/profile'
+import { firstWeekPlan, type FirstWeekPlan } from '../../domain/firstWeek'
+import type { ConversationHead, FirstWeekItem, Id, Plan, Rec, Searching, Source, Target } from '../../model/types'
 import {
-  FIRST_WEEK_ITEMS,
-  type ConversationHead,
-  type FirstWeekItem,
-  type Id,
-  type Plan,
-  type Rec,
-  type Target
-} from '../../model/types'
-import { FIRST_WEEK, FIRST_WEEK_KIND, FIRST_WEEK_TITLE, PLAN_KIND, planTitle, proudAt, week } from './copy'
+  FIRST_WEEK,
+  FIRST_WEEK_KIND,
+  FIRST_WEEK_MONEY,
+  FIRST_WEEK_TITLE,
+  FIRST_WEEK_WHY,
+  PLAN_KIND,
+  planTitle,
+  proudAt,
+  proudDone,
+  week
+} from './copy'
 import { meanwhileSteps, planSteps } from './skill'
 
 // The plans (the First-week plan and learning plans), each its own document that a card in a conversation points at,
@@ -28,6 +31,29 @@ export function planWeeks(card: { gap: string; targetIds: Id[] }, targets: Targe
   }
 }
 
+/**
+ * The First-week plan's items in words, as the card and Today show them: "proud" names the most recent employer, "money"
+ * follows the country, and an item the data shows done says why ("Your resume is in your profile.").
+ */
+export function firstWeekItems(plan: FirstWeekPlan) {
+  const org = plan.role?.organization
+  return plan.steps.map((s) => ({
+    id: s.id,
+    done: s.done,
+    label:
+      s.id === 'proud' && org ? proudAt(org) : s.id === 'money' ? FIRST_WEEK_MONEY[plan.country] : FIRST_WEEK[s.id],
+    why: s.why === 'proud' && org ? proudDone(org) : s.why && s.why !== 'proud' ? FIRST_WEEK_WHY[s.why] : undefined
+  }))
+}
+
+/** What the First-week plan reads from the person's data. */
+export interface PlanData {
+  records: Rec[]
+  sources: Pick<Source, 'kind'>[]
+  targets: Target[]
+  searching?: Searching
+}
+
 /** One plan, as Today lists it. Item ids are a First-week item, or a week's place. */
 export interface WeekPlan {
   plan: Plan
@@ -36,12 +62,13 @@ export interface WeekPlan {
   conversationTitle: string
   kind: string
   title: string
-  items: { id: string; label: string; meanwhile?: string; done: boolean }[]
+  /** `why` is set on a First-week item the person's data shows done; it can't be unticked. */
+  items: { id: string; label: string; meanwhile?: string; why?: string; done: boolean }[]
 }
 
 /** Every plan the person has not removed, oldest first, with the conversation it was made in. */
-export function weekPlans(plans: Plan[], heads: ConversationHead[], records: Rec[], targets: Target[]): WeekPlan[] {
-  const role = currentRole(records)
+export function weekPlans(plans: Plan[], heads: ConversationHead[], data: PlanData): WeekPlan[] {
+  const { targets } = data
   const live = new Map(heads.map((h) => [h.id, h]))
   return [...plans]
     .filter((p) => !p.removed)
@@ -54,11 +81,7 @@ export function weekPlans(plans: Plan[], heads: ConversationHead[], records: Rec
           ...at,
           kind: FIRST_WEEK_KIND,
           title: FIRST_WEEK_TITLE,
-          items: FIRST_WEEK_ITEMS.map((id) => ({
-            id,
-            label: id === 'proud' && role ? proudAt(role.organization) : FIRST_WEEK[id],
-            done: plan.done.includes(id)
-          }))
+          items: firstWeekItems(firstWeekPlan({ ...data, done: plan.done }))
         }
       return {
         ...at,
