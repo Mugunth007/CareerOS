@@ -135,9 +135,35 @@ jobs:
       - store_artifacts:
           path: app/test-results
 
+  # Secret scan with gitleaks (rules in .gitleaks.toml). A branch scans its own commits, main scans the
+  # whole history. A finding fails the job; SECURITY.md says what to do (rotate the key first).
+  secrets:
+    docker:
+      - image: zricethezav/gitleaks:v8.30.1
+    resource_class: small
+    steps:
+      - checkout
+      - when:
+          condition:
+            equal: [main, << pipeline.git.branch >>]
+          steps:
+            - run:
+                name: Secret scan of the whole history
+                command: gitleaks git --redact --no-banner --verbose .
+      - unless:
+          condition:
+            equal: [main, << pipeline.git.branch >>]
+          steps:
+            - run:
+                name: Secret scan of the branch's commits
+                command: |
+                  git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
+                  gitleaks git --redact --no-banner --verbose --log-opts="origin/main..HEAD" .
+
 workflows:
   ci:
     jobs:
       - checks
       - unit-tests
       - e2e
+      - secrets
