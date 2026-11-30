@@ -121,12 +121,23 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
 }
 
 // ───────── The narrower-question fallback (PRD v2.1 sections 6.4 and 9.2 item 8, #330)
-/** Replaces a Claude-written message that was cut off, or whose sentences mostly failed the check. */
-export const FALLBACK = 'I couldn’t answer that fully from your facts'
+/**
+ * Replaces a Claude-written message whose sentences mostly failed the check. The miss is the coach's, never the
+ * person's (#455): it says so, and offers another way to ask.
+ */
+export const FALLBACK = 'I couldn’t answer that well from what’s saved. That one is my miss, not yours.'
+/** Replaces a Claude-written message that was cut off (#455): a different reason, said plainly. */
+export const CUT_OFF = 'That answer ended early, so I left it out. That one is my miss, not yours.'
+/** Under either: another way on, never only posting tools. */
+export const FALLBACK_NEXT = 'You can ask it a different way, or try one of these.'
+/** The returner's wording (#455): nothing about thin facts, and the break help first. */
+export const FALLBACK_RETURNER = 'I can’t say that from what’s saved yet. That one is my miss, not yours.'
 /** The narrower questions offered under it, by conversation type: each an existing reply the guided engine answers. */
-export const NARROWER: Record<'topic' | 'job', ReplyId[]> = {
-  topic: ['look-at-job', 'skill-map', 'shortlist'],
-  job: ['ask-skill-gap', 'draft-note', 'see-flags']
+export const NARROWER: Record<'topic' | 'job' | 'returner', ReplyId[]> = {
+  // About the person's own work and their network first, then the jobs (#455).
+  topic: ['my-pitch', 'roles-fit', 'draft-note'],
+  job: ['ask-skill-gap', 'draft-note', 'see-flags'],
+  returner: ['explain-break', 'see-routes', 'roles-fit']
 }
 
 // ───────── Getting started (the first run as a conversation)

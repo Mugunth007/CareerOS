@@ -154,7 +154,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
     const [block] = storedBlocks(outcome, 'topic', 'distress')
     return { blocks: [{ ...block, ...(block.kind === 'sentences' ? { by: 'claude' as const } : {}) }], outcome }
   }
-  const text = storedBlocks(outcome, job ? 'job' : 'topic', input.mode).map((b) =>
+  const text = storedBlocks(outcome, job ? 'job' : 'topic', input.mode, input.tools.breaks.length > 0).map((b) =>
     b.kind === 'sentences' && b.items.length ? { ...b, by: 'claude' as const } : b
   )
   const shown = text.filter((b) => b.kind !== 'sentences' || b.items.length > 0 || b.leftOut.length > 0)

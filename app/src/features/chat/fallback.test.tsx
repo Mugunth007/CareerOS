@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { Message } from '../../model/types'
 import { aConversation } from '../../test/builders'
 import { RESUME_RECORDS, FIT, TARGET } from '../../test/fixtures/resumeFixtures'
-import { FALLBACK, NARROWER, REPLY_WORDS } from './copy'
+import { CUT_OFF, FALLBACK, FALLBACK_NEXT, FALLBACK_RETURNER, NARROWER, REPLY_WORDS } from './copy'
 import { guidedEngine } from './engine'
 import { storedBlocks } from './fallback'
 import { MessageView } from './MessageView'
@@ -20,7 +20,10 @@ describe('when a message falls back', () => {
     const blocks = storedBlocks({ shown: said(2), leftOut: failed(3), truncated: false }, 'topic')
     expect(blocks[0]).toEqual({
       kind: 'sentences',
-      items: [{ text: FALLBACK, facts: [] }],
+      items: [
+        { text: FALLBACK, facts: [] },
+        { text: FALLBACK_NEXT, facts: [] }
+      ],
       leftOut: failed(3),
       checkedAgainst: [],
       quiet: true
@@ -36,11 +39,24 @@ describe('when a message falls back', () => {
     expect(blocks[0]).not.toHaveProperty('quiet')
   })
 
-  it('a truncated answer falls back even when every sentence passed', () => {
-    expect(storedBlocks({ shown: said(4), leftOut: [], truncated: true }, 'job')[1]).toEqual({
-      kind: 'replies',
-      options: NARROWER.job
-    })
+  it('a truncated answer falls back even when every sentence passed, and says it ended early (#455)', () => {
+    const blocks = storedBlocks({ shown: said(4), leftOut: [], truncated: true }, 'job')
+    expect(blocks[1]).toEqual({ kind: 'replies', options: NARROWER.job })
+    expect(JSON.stringify(blocks[0])).toContain(CUT_OFF)
+    expect(JSON.stringify(blocks[0])).not.toContain(FALLBACK)
+  })
+
+  it("the miss is the coach's, never the person's, and the topic buttons are not only posting tools (#455)", () => {
+    for (const line of [FALLBACK, CUT_OFF, FALLBACK_RETURNER]) expect(line).toMatch(/my miss, not yours/)
+    expect(FALLBACK).not.toMatch(/your facts/)
+    expect(NARROWER.topic).not.toContain('look-at-job')
+  })
+
+  it('a returner gets the break help first, and no line about thin facts (#455)', () => {
+    const blocks = storedBlocks({ shown: said(1), leftOut: failed(3), truncated: false }, 'topic', undefined, true)
+    expect(JSON.stringify(blocks[0])).toContain(FALLBACK_RETURNER)
+    expect(blocks[1]).toEqual({ kind: 'replies', options: NARROWER.returner })
+    expect(NARROWER.returner[0]).toBe('explain-break')
   })
 
   it('a distress reply with failures shows no fallback and no left-out line', () => {

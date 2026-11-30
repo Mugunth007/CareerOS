@@ -3,7 +3,7 @@
 // sentence goes through the app's own checks. Nothing here talks to the network: the owner's script gives it Claude,
 // the tests give it scripted answers.
 import { createChatStore } from '../../../features/chat/chatStore'
-import { CAREER_HELLO, FALLBACK } from '../../../features/chat/copy'
+import { CAREER_HELLO, CUT_OFF, FALLBACK, FALLBACK_RETURNER } from '../../../features/chat/copy'
 import { createRepo } from '../../../model/repo'
 import type { Block, Message } from '../../../model/types'
 import { localRuntime } from '../../../runtime/local'
@@ -187,7 +187,7 @@ async function runConversation(client: ChatClient, ask: Ask, c: ChatConversation
     const blocks = coachBlocks((store.getState().conv?.messages ?? []).slice(before))
     const sentences = blocks.flatMap((b) => (b.kind === 'sentences' ? [b] : []))
     const items = sentences.flatMap((b) => b.items)
-    const fallback = items.some((i) => i.text === FALLBACK)
+    const fallback = items.some((i) => [FALLBACK, CUT_OFF, FALLBACK_RETURNER].includes(i.text))
     const replaced: Record<string, number> = {}
     for (const l of sentences.flatMap((b) => b.leftOut)) replaced[l.rule] = (replaced[l.rule] ?? 0) + 1
     const kept = fallback ? [] : items
