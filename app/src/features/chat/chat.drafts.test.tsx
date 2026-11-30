@@ -223,7 +223,7 @@ describe('the school note, for a new graduate or someone new to the country (#30
       within(note).getByRole('heading', { name: 'A note to your school, alumni group or career office' })
     ).toBeTruthy()
     expect(note.textContent).toContain(
-      'I’m a recent graduate looking at Senior Product Manager, Payments roles at Acme. Do you know any alumni who work there?'
+      'I’m looking at Senior Product Manager, Payments roles at Acme. Do you know any alumni who work there?'
     )
     expect(rules(note)).toEqual([
       ['ok', 'Names the company and the kind of role'],
@@ -233,7 +233,7 @@ describe('the school note, for a new graduate or someone new to the country (#30
     ])
     fireEvent.click(within(note).getByRole('button', { name: 'Copy' }))
     await within(note).findByRole('status')
-    expect(clip[0]).toMatch(/^Hi,\n\nI’m a recent graduate looking at/)
+    expect(clip[0]).toMatch(/^Hi,\n\nI’m looking at/)
     await waitFor(async () =>
       expect((await repo.drafts.all()).find((d) => d.kind === 'school')).toMatchObject({
         facts: [],

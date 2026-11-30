@@ -760,7 +760,7 @@ export const whoAsk = (role: string, company: string) =>
   `I’m looking at a ${role} role at ${company}. Do you know anyone who works there?`
 export const WHO_NO = 'A name is all I’m after, and no worries if nobody comes to mind.'
 export const schoolAsk = (role: string, company: string) =>
-  `I’m a recent graduate looking at ${role} roles at ${company}. Do you know any alumni who work there?`
+  `I’m looking at ${role} roles at ${company}. Do you know any alumni who work there?`
 export const referralApplying = (role: string, company: string) => `I’m applying for the ${role} role at ${company}: `
 export const REFERRAL_ASK = 'Would you be willing to refer me for it?'
 export const SUMMARY_LEAD = 'A summary you can forward: '
