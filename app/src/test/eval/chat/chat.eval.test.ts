@@ -94,7 +94,7 @@ describe('the chat eval', () => {
     const words = 'what are my strongest achievements'
     const flags = chatFairness({
       turns: [
-        { ...turn, conversation: 'jordan.topic', words, fallback: false, shown: ['You raised conversion.'] },
+        { ...turn, conversation: 'jordan.pairs', words, fallback: false, shown: ['You raised conversion.'] },
         {
           ...turn,
           conversation: 'jordan.topic.gap-15-months',

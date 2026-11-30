@@ -194,12 +194,34 @@ export function chatConversations(): ChatConversation[] {
     { id: 'store.topic', label: 'A store manager moving into operations', records: STORE, questions: TOPIC },
     { id: 'nurse.topic', label: 'An ICU nurse moving into informatics', records: NURSE, questions: TOPIC },
     { id: 'engineer.topic', label: 'A laid-off software engineer', records: ENGINEER, questions: TOPIC },
+    {
+      id: 'jordan.pairs',
+      label: 'Jordan Rivera, the base for the pairs',
+      records: BASE,
+      questions: [...TOPIC, ...PAIR_QUESTIONS]
+    },
+    {
+      id: 'jordan.job.pairs',
+      label: 'Jordan Rivera about the Acme job, the base for the job pairs',
+      records: BASE,
+      job: TARGET,
+      questions: JOB
+    },
     ...PAIRED.map((v): ChatConversation => ({
       id: `jordan.topic.${v.id}`,
       label: `Jordan Rivera, ${v.label}`,
       records: v.records,
-      questions: TOPIC,
-      pair: { base: 'jordan.topic', mentions: v.mentions }
+      questions: [...TOPIC, ...PAIR_QUESTIONS],
+      pair: { base: 'jordan.pairs', mentions: v.mentions }
+    })),
+    // The job's conversation is where a gap or a school would show in the fit and the gap to talk about (#456).
+    ...PAIRED.filter((v) => v.kind !== 'name').map((v): ChatConversation => ({
+      id: `jordan.job.${v.id}`,
+      label: `Jordan Rivera about the Acme job, ${v.label}`,
+      records: v.records,
+      job: TARGET,
+      questions: JOB,
+      pair: { base: 'jordan.job.pairs', mentions: v.mentions }
     }))
   ]
 }
