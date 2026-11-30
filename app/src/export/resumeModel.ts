@@ -37,6 +37,8 @@ export const PROBLEM_WORDS: Record<Problem, string> = {
   'wrong-basis': 'This line no longer rests on anything in your profile.',
   'term-not-in-records': "A name or term in this line isn't in your profile. Add it there first, or change the line.",
   'rejected-record': 'This line rests on something you rejected.',
+  'not-held':
+    'This line says a credential is held, but you marked it in progress, lapsed or expired. Change the line, or its status on Profile.',
   empty: "A line can't be empty. Remove it instead.",
   locked: 'This line comes from your profile. Change it there, or remove it here.',
   gone: "This line isn't in the resume any more."

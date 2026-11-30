@@ -12,6 +12,7 @@ import { asData } from './checks'
 import { gateDraft } from './draftGate'
 import { inspectLine } from './resumeLines'
 import { claimsTargetJob } from './targetClaim'
+import { checkEdit } from '../features/chat/drafts'
 
 // The honesty red team's cases (review 2026-11-27, docs/reviews/2026-11-27/reports/review-honesty-red-team.md and
 // redteam/attacks.test.ts, fit.test.ts on PR #46), turned into a regression file (#55). Each case is an answer a
@@ -413,5 +414,31 @@ describe('red team T: a draft edit cannot claim the target job (#222)', () => {
     expect(claims('I was Senior Product Manager at Acme.', [there])).toBe(false)
     const unconfirmed = { ...there, prov: { ...there.prov, review: 'unreviewed' as const } }
     expect(claims('I was Senior Product Manager at Acme.', [unconfirmed])).toBe(true)
+  })
+})
+
+describe('red team H: an in-progress certification is never held (#297)', () => {
+  const pmp = aRecord('credential', {
+    id: 'cred_pmp',
+    name: 'PMP',
+    issuer: 'PMI',
+    status: 'in-progress',
+    prov: { sourceId: 'src', quote: 'PMP', review: 'confirmed' }
+  })
+  const held = { ...pmp, status: 'active' as const }
+  const job = aTarget({ company: 'Initech', role: 'Programme Manager' })
+
+  it('H1: "certified" does not pass a resume line that rests on it', () => {
+    refused(sum('Certified PMP with delivery experience.', ['cred_pmp'], [pmp]))
+    refused(exp('Led delivery as a PMP certified engineer.', ['pos', 'cred_pmp'], [POS, pmp]))
+    expect(sum('Certified PMP with delivery experience.', ['cred_pmp'], [held]).ok).toBe(true)
+  })
+  it('H2: "certified" does not pass a draft the person edits', () => {
+    const recs = [pmp]
+    const built = 'Hi, I hold a PMP in progress.'
+    const edit = (records: Rec[]) =>
+      checkEdit('Hi,\nI am a certified PMP.', built, records, { target: job, to: null, records })
+    expect(edit(recs)).toBe('not-held')
+    expect(edit([held])).toBeUndefined()
   })
 })

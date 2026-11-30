@@ -36,6 +36,8 @@ function draftWords(d: DraftRec): string {
 const draftOptions = RecSchema.options.map((option) => {
   const o = option as unknown as z.ZodObject<z.ZodRawShape>
   const quoted = o.omit({ id: true, updatedAt: true }).extend({ prov: z.object({ quote: z.string() }) })
+  // A credential's type is the person's to set (PRD 6.5), so a read never gives one.
+  if (option.shape.kind.value === 'credential') return quoted.omit({ type: true })
   return option.shape.kind.value === 'achievement'
     ? quoted.omit({ positionId: true }).extend({ positionRef: z.number().int().min(0).optional() })
     : quoted

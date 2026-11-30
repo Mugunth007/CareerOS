@@ -1,4 +1,5 @@
 import { basisRule } from './basis'
+import { heldRule } from './heldCredentials'
 import { numberWordsRule } from './numberWords'
 import { numbersRule } from './numbers'
 import { termsRule } from './properTerms'
@@ -8,4 +9,4 @@ import type { LineRule } from './rule'
 export type { LineContext, LineFailure, LineProblem, LineRule } from './rule'
 
 /** The line rules, in the order checkLine runs them. The first problem found is the one reported. */
-export const LINE_RULES: readonly LineRule[] = [basisRule, numbersRule, numberWordsRule, termsRule, rolesRule]
+export const LINE_RULES: readonly LineRule[] = [basisRule, numbersRule, numberWordsRule, termsRule, rolesRule, heldRule]

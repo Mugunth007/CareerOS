@@ -67,6 +67,7 @@ export const RecSchema = z.discriminatedUnion('kind', [
     issued: opt,
     region: opt,
     status: z.enum(['active', 'in-progress', 'lapsed', 'expired']).optional(),
+    type: z.enum(['licence', 'certification', 'clearance', 'recognition']).optional(),
     aliases
   }),
   z.object({ ...base, kind: z.literal('skill'), name: str, aliases }),
@@ -305,7 +306,8 @@ const REPLY_IDS = [
   'draft-follow-up',
   'see-flags',
   'try-again',
-  'paste-instead'
+  'paste-instead',
+  'add-credential'
 ] as const
 const reply = z.enum(REPLY_IDS)
 const TopicSchema = z.discriminatedUnion('kind', [
@@ -361,7 +363,8 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('flags'),
     notes: z.array(z.object({ key: str, text: z.string().max(CONTACT_LIMITS.note) }))
-  })
+  }),
+  z.object({ type: z.literal('credential'), recordId: opt, dismissed: z.boolean().optional() })
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {

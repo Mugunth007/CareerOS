@@ -11,7 +11,8 @@ export type ResumeInput = { target: Target; fit: FitRead; records: Rec[] }
 export type DraftLine = Omit<ResumeLine, 'id' | 'needsConfirm'>
 /** Claude's lines; after the check each carries needsConfirm and `dropped` counts what the check removed. */
 /** Why the check left a line out. */
-type LeftReason = 'term' | 'number' | 'posting-word' | 'basis' | 'banned' | 'too-long' | 'over-limit' | 'repeat'
+type LeftReason =
+  'term' | 'number' | 'posting-word' | 'held' | 'basis' | 'banned' | 'too-long' | 'over-limit' | 'repeat'
 /** A line Claude suggested that the check left out, with why and, for a word or figure, which one. */
 export interface LeftOut {
   section: DraftLine['section']
@@ -105,7 +106,13 @@ export function checkLines(
     const res = inspectLine(line, byId)
     if (!res.ok) {
       leave(
-        res.problem === 'term-not-in-records' ? 'term' : res.problem === 'number-not-in-records' ? 'number' : 'basis',
+        res.problem === 'term-not-in-records'
+          ? 'term'
+          : res.problem === 'number-not-in-records'
+            ? 'number'
+            : res.problem === 'not-held'
+              ? 'held'
+              : 'basis',
         res.term
       )
       continue

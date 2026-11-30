@@ -60,19 +60,14 @@ export const FIELD_LABELS = {
   issued: 'Issued',
   region: 'Where it holds (state, province or country)',
   status: 'Status',
+  type: 'Type',
   label: 'Label',
   url: 'URL',
   text: 'Achievement'
 }
 
 // Credentials and other spellings (PRD 6.5)
-export const STATUS_WORD = {
-  active: 'Active',
-  'in-progress': 'In progress',
-  lapsed: 'Lapsed',
-  expired: 'Expired'
-} as const
-export const STATUS_NOT_SET = 'Status not set'
+export { STATUS_WORD, STATUS_NOT_SET, TYPE_WORD } from '../messages'
 export const OTHER_SPELLINGS = 'Other spellings'
 export const otherSpellingsLabel = (what: string) => `Other spellings of ${what}`
 /** Unique on the page: two roles at one company each have their own button. */

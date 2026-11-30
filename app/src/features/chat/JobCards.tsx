@@ -2,9 +2,18 @@ import { useRef, useState } from 'react'
 import { Aside, Button, Card, NextStep, Outcome, Row, Rows, Sentence, Tag, Verdict, focusSoon } from '../../ui'
 import { jobVerdict, type DealBreaker } from '../../domain/dealBreakers'
 import { NOTICES, noticeMet } from '../../domain/country'
-import { answerIn, answerKey, asksForNotice, isNoticeAsk, isSoftAsk, mayNotBeNeeded } from '../../domain/eligibility'
+import {
+  answerIn,
+  answerKey,
+  asksForNotice,
+  isCredentialAsk,
+  isNoticeAsk,
+  isSoftAsk,
+  mayNotBeNeeded,
+  standingOf
+} from '../../domain/eligibility'
 import { titleOf } from '../../domain/targets'
-import type { GateAnswer, Id, Message, Requirement, Target } from '../../model/types'
+import type { FitRead, GateAnswer, Id, Message, Requirement, Target } from '../../model/types'
 import {
   ADJUSTMENTS_NOTE,
   CHOICES,
@@ -23,6 +32,7 @@ import {
   MET,
   NOT_ANSWERED,
   NOT_MET,
+  STATUS_NOT_SET,
   SKIP_LINE,
   VERDICT_WORDS,
   dealBreakerNote,
@@ -71,6 +81,7 @@ import {
   WHAT_IT_MEANS,
   GAP_KINDS,
   MAY_NOT_NEED,
+  CREDENTIAL_CHECKS,
   MAY_NOT_NEED_LINE,
   NEEDS_SPONSOR,
   NO_SPONSOR_NEEDED,
@@ -387,6 +398,34 @@ function DealBreakerRow({ d }: { d: DealBreaker }) {
 }
 
 /**
+ * A licence or clearance must-have (PRD 6.5, 9.9): Met or Not met, read against the status the person gave the
+ * credential, with that credential's chip. One not answered yet says so.
+ */
+function CredentialRow({ r, fit, a }: { r: Requirement; fit: FitRead; a: MessageActions }) {
+  const item = fit.items.find((i) => i.requirementId === r.id)
+  const standing = item ? standingOf(item.recordIds, a.records) : undefined
+  const waiting = fit.asks?.includes(r.id) ?? false
+  return (
+    <Row
+      label={r.text}
+      trailing={
+        <>
+          {standing?.state === 'unset' && <Tag tone="outline">{STATUS_NOT_SET}</Tag>}
+          {waiting ? (
+            <Tag>{NOT_ANSWERED}</Tag>
+          ) : (
+            <Outcome met={item?.result === 'met'}>{item?.result === 'met' ? MET : NOT_MET}</Outcome>
+          )}
+        </>
+      }
+    >
+      {standing && <Chip id={standing.id} a={a} />}
+      {standing?.state === 'not-held' && item?.note && <span> {item.note}</span>}
+    </Row>
+  )
+}
+
+/**
  * The skip line under a Skip (PRD principle 5): the employer's cause when it is theirs; the fixed line on the first Skip
  * in a conversation; folded into "Why skips aren't about you" on later ones.
  */
@@ -418,6 +457,7 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
   const rests = fit ? readRestsOn(fit, a.records).slice(0, 3) : []
   const items = new Map(fit?.items.map((i) => [i.requirementId, i]))
   const notNeeded = t.requirements.filter(mayNotBeNeeded)
+  const credentialAsks = fit ? t.requirements.filter((r) => isCredentialAsk(r) && !mayNotBeNeeded(r)) : []
   const gaps =
     fit && !failed
       ? fit.gaps
@@ -478,6 +518,23 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
               {sponsor.answer && (sponsor.answer === 'yes' ? NEEDS_SPONSOR : NO_SPONSOR_NEEDED)}
             </Row>
           </Rows>
+        </section>
+      )}
+      {fit && credentialAsks.length > 0 && (
+        <section className="chat-fit-part" aria-label={CREDENTIAL_CHECKS}>
+          <h4>{CREDENTIAL_CHECKS}</h4>
+          <Rows label={CREDENTIAL_CHECKS}>
+            {credentialAsks.map((r) => (
+              <CredentialRow key={r.id} r={r} fit={fit} a={a} />
+            ))}
+          </Rows>
+          {credentialAsks.some((r) => fit.items.find((i) => i.requirementId === r.id)?.result !== 'met') && (
+            <div className="row-start">
+              <Button disabled={a.busy} onClick={() => a.onAsk('add-credential')}>
+                {REPLY_WORDS['add-credential']}
+              </Button>
+            </div>
+          )}
         </section>
       )}
       {notNeeded.length > 0 && (

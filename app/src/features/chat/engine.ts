@@ -41,6 +41,7 @@ import {
   BREAK_OFFER,
   CREDENTIAL_OFFER,
   OPENING_BREAK,
+  ADD_CREDENTIAL_HOW,
   RESUME_OFFER,
   SAMPLE_WHILE,
   KEPT_AS_MATERIAL,
@@ -474,6 +475,8 @@ export const guidedEngine: CoachEngine = {
     switch (reply) {
       case 'show-lines':
         return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'wellbeing' } }] }
+      case 'add-credential':
+        return { kind: 'say', blocks: [say(ADD_CREDENTIAL_HOW), { kind: 'card', card: { type: 'credential' } }] }
       case 'add-break':
         return { kind: 'say', blocks: [say(OPENING_BREAK)], after: { go: '#/profile?break' } }
       case 'see-sample':

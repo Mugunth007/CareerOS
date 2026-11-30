@@ -29,6 +29,7 @@ import type {
   Rec,
   ReplyId,
   ResumeDoc,
+  Review,
   Run,
   SentenceItem,
   Source,
@@ -88,7 +89,9 @@ import {
   TOO_MANY_CONTACTS,
   contactSaved,
   reading,
-  andMore
+  andMore,
+  CREDENTIAL_NEEDS_NAME,
+  credentialSaved
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany } from './drafts'
@@ -138,6 +141,8 @@ export interface ChatState extends AsyncSlice {
   drafts: Map<Id, Draft>
   /** Contacts removed from a card in this session, which Undo can put back. */
   removedContacts: Map<Id, Contact>
+  /** Credentials removed from a Credential card in this session, with the review each had, which Undo puts back. */
+  removedFacts: Map<Id, Review>
   /** Jobs removed from a Job card in this session, with their titles, which Undo can put back. */
   undoable: Map<Id, string>
   /** The address named a job that isn't stored. */
@@ -198,6 +203,14 @@ export interface ChatState extends AsyncSlice {
   removeContact(id: Id): Promise<void>
   undoRemoveContact(id: Id): Promise<void>
   dismissContact(messageId: Id): Promise<void>
+  /**
+   * The Credential card (PRD 6.5), through the profile store: saves the "Add a credential" form (null when saved, else
+   * why not), closes it unsaved, removes the credential (it is rejected, so it can come back) and puts it back.
+   */
+  addCredential(messageId: Id, values: Record<string, string>): Promise<string | null>
+  dismissCredential(messageId: Id): Promise<void>
+  removeCredential(id: Id): Promise<void>
+  undoRemoveCredential(id: Id): Promise<void>
   /** A draft sentence waiting on an unconfirmed fact: the person leaves it out (by its key). */
   leaveOut(messageId: Id, key: string): Promise<void>
   /** The person's edit of a draft's whole text, or null to go back to the draft as code built it. */
@@ -857,6 +870,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       plans: new Map(),
       drafts: new Map(),
       removedContacts: new Map(),
+      removedFacts: new Map(),
       missingJob: false,
       step: null,
       stoppable: false,
@@ -1283,6 +1297,50 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const rest = new Map(get().removedContacts)
         rest.delete(cid)
         set({ removedContacts: rest })
+      },
+      async addCredential(messageId, values) {
+        const block = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'credential')
+        if (block?.kind !== 'card' || block.card.type !== 'credential' || block.card.recordId || get().busy) return null
+        const name = (values.name ?? '').replace(/\s+/g, ' ').trim()
+        if (!name) return CREDENTIAL_NEEDS_NAME
+        const id = await createProfileStore(repo, rt)
+          .getState()
+          .addCredential({ ...values, name })
+        await get().reloadRecords()
+        if (!id) return SAVE_FAILED
+        await changeCard(messageId, (b) =>
+          b.card.type === 'credential' ? { kind: 'card', card: { type: 'credential', recordId: id } } : null
+        )
+        await coachSays(say(credentialSaved(name)))
+        return null
+      },
+      dismissCredential: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'credential' && !b.card.recordId
+            ? { kind: 'card', card: { type: 'credential', dismissed: true } }
+            : null
+        ),
+      async removeCredential(rid) {
+        const had = get().records.find((r) => r.id === rid)
+        if (!had || had.prov.review === 'rejected') return
+        const ok = await createProfileStore(repo, rt).getState().reject(rid)
+        if (ok) set({ removedFacts: new Map([...get().removedFacts, [rid, had.prov.review]]) })
+        await get().reloadRecords()
+      },
+      async undoRemoveCredential(rid) {
+        const review = get().removedFacts.get(rid)
+        if (!review) return
+        const ok = await createProfileStore(repo, rt)
+          .getState()
+          .restore([{ id: rid, review }])
+        if (ok) {
+          const rest = new Map(get().removedFacts)
+          rest.delete(rid)
+          set({ removedFacts: rest })
+        }
+        await get().reloadRecords()
       },
       dismissContact: (messageId) =>
         changeCard(messageId, (b) =>

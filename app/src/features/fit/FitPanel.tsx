@@ -11,13 +11,24 @@ import type {
 } from '../../model/types'
 import { NOTICES, type Where } from '../../domain/country'
 import type { JobVerdict } from '../../domain/dealBreakers'
-import { answerFor, answerKey, asksForNotice, isSoftAsk, mayNotBeNeeded } from '../../domain/eligibility'
+import {
+  answerFor,
+  answerKey,
+  asksForNotice,
+  isCredentialAsk,
+  isSoftAsk,
+  mayNotBeNeeded,
+  standingOf
+} from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
 import { relatedFact } from '../../domain/related'
 import {
   READING,
   CHOICES,
+  MET,
+  NOT_MET,
+  STATUS_NOT_SET,
   HOW_SOON,
   NOTICE_KEPT,
   NOTICE_WORDS,
@@ -174,8 +185,14 @@ function Line({
         <span>{req.text}</span>
         {mayNotBeNeeded(req) ? (
           <Tag>{MAY_NOT_NEED_TAG}</Tag>
+        ) : item && isCredentialAsk(req) ? (
+          // A licence or clearance is held or not: Met or Not met, read against the credential's status.
+          <Tag tone={resultTone(item.result)}>{item.result === 'met' ? MET : NOT_MET}</Tag>
         ) : (
           item && <Tag tone={resultTone(item.result)}>{RESULT_LABELS[item.result]}</Tag>
+        )}
+        {item && isCredentialAsk(req) && standingOf(item.recordIds, records)?.state === 'unset' && (
+          <Tag tone="outline">{STATUS_NOT_SET}</Tag>
         )}
         {isSoftAsk(req) && item && item.result !== 'met' && <Tag>{ROLE_GAP}</Tag>}
       </div>

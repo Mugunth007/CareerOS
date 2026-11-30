@@ -85,6 +85,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'where-australia': SEARCHING_WORDS.australia,
   'where-elsewhere': SEARCHING_WORDS.elsewhere,
   'add-break': 'Add a career break',
+  'add-credential': 'Add a credential',
   'show-lines': 'Show the support lines',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
@@ -325,7 +326,8 @@ export const RULE_WORDS: Record<LineProblem, string> = {
   'unknown-record': "It cited a fact that isn't in your profile.",
   'rejected-record': 'It cited a fact you rejected.',
   'number-not-in-records': "A figure in it isn't in the facts it cited.",
-  'term-not-in-records': "A name or word in it isn't in the facts it cited."
+  'term-not-in-records': "A name or word in it isn't in the facts it cited.",
+  'not-held': "It said a credential is held, and you haven't marked that credential active."
 }
 export const RULE_UNKNOWN = "It didn't pass the check against your facts."
 export const GENERAL = 'general'
@@ -734,7 +736,8 @@ export const EDIT_HOLDS = 'Your edit adds nothing your facts don’t show'
 export const EDIT_FAILS: Partial<Record<EditProblem, string>> = {
   'claims-target-job': 'Your edit gives you the title of the job you’re applying for, at that company',
   'number-not-in-records': 'Your edit has a figure that isn’t in the facts this draft rests on',
-  'term-not-in-records': 'Your edit has a name or title that isn’t in the facts this draft rests on'
+  'term-not-in-records': 'Your edit has a name or title that isn’t in the facts this draft rests on',
+  'not-held': 'Your edit says a credential is held, and you haven’t marked it active'
 }
 export const EDIT_FAILS_OTHER = 'Your edit says something the facts this draft rests on don’t show'
 
@@ -801,3 +804,26 @@ export const conversationDeleted = (title: string) =>
   `Deleted “${title}”. Your facts, jobs, plans and resumes are kept.`
 export const DELETE_CONVERSATION_FAILED = "The conversation wasn't deleted. Check your connection and try again."
 export const UNDO_DELETE_FAILED = "The conversation couldn't be put back. Check your connection and try again."
+
+// The Credential card (PRD 6.5): a licence, certification, clearance or degree recognition, drawn live from its record
+export const ADD_CREDENTIAL_HOW =
+  'Add a licence, certification, clearance or degree recognition. Write its name exactly as it reads, such as “RN”, not “Registered Nurse”.'
+export const CREDENTIAL_KIND = 'Credential'
+export const ADD_CREDENTIAL_KIND = 'Add a credential'
+export const CREDENTIAL_FIELDS = 'The credential'
+export const CREDENTIAL_NAME = 'Name, exactly as written'
+export const CREDENTIAL_TYPE = 'Type'
+export const CREDENTIAL_ISSUER = 'Issuer'
+export const CREDENTIAL_REGION = 'Where it holds (state, province or country)'
+export const CREDENTIAL_STATUS = 'Status'
+export const STATUS_YOURS = 'Only you set this. A credential in progress is never shown as held.'
+export const SAVE_CREDENTIAL = 'Save credential'
+export const CREDENTIAL_NEEDS_NAME = 'Add its name first, as it reads on the credential.'
+export const CREDENTIAL_DISMISSED = 'No credential added. You can add one any time on Profile.'
+export const CREDENTIAL_GONE = 'This credential isn’t in your profile any more.'
+export const credentialSaved = (name: string) => `${name} is in your profile now.`
+export const credentialRemoved = (name: string) => `${name} is removed from your profile.`
+export const removeCredential = (name: string) => `Remove ${name}`
+export const undoCredential = (name: string) => `Undo removing ${name}`
+/** The Fit read card's rows for licence and clearance must-haves, read against the credential's status. */
+export const CREDENTIAL_CHECKS = 'Licences and clearances'

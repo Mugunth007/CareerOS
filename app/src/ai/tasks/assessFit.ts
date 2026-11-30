@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { asData, checkProse } from '../../honesty/checks'
 import { lineContext } from '../../honesty/resumeLines'
-import { applyAnswers, canShow, gateKind } from '../../domain/eligibility'
+import { applyAnswers, applyCredentialStatus, canShow, gateKind } from '../../domain/eligibility'
 import type {
   Direction,
   EligibilityAnswer,
@@ -205,9 +205,13 @@ export const assessFit: Task<FitInput, FitAnswer> = {
       if (note && note !== NOT_SHOWN && checkProse(note, [...cites(ids), ...job], context)) note = PLAIN_NOTE[result]
       kept.set(it.requirementId, { requirementId: it.requirementId, result, recordIds: ids, note })
     }
-    const items = target.requirements.map(
+    const read = target.requirements.map(
       (r) => kept.get(r.id) ?? { requirementId: r.id, result: 'new' as const, recordIds: [], note: NOT_ASSESSED }
     )
+    // Code reads the status the person gave each credential: a licence or clearance held only in progress, lapsed or
+    // expired is not met, and Claude's reason, written as if it were held, is not kept.
+    const { items, lowered } = applyCredentialStatus(read, target.requirements, usable)
+    demoted.push(...lowered)
 
     // Claude's own list of gaps is ignored: the gaps follow from the checked items.
     const gaps = pickGaps(target.requirements, items)
@@ -220,6 +224,8 @@ export const assessFit: Task<FitInput, FitAnswer> = {
     // A reason written for "apply" does not fit a lowered verdict.
     let reason = floored ? '' : clean(out.reason)
     if (reason && demoted.some((r) => mentions(reason, r))) reason = NEUTRAL[verdict]
+    // Claude wrote its reason believing a credential was held; the person says it is not, so the reason goes.
+    if (lowered.length > 0) reason = NEUTRAL[verdict]
     // A must-have no record shows is the person's to answer, so the reason may not speak of it.
     const unshown = target.requirements.filter(
       (r) => r.tier === 'gate' && (items.find((i) => i.requirementId === r.id)?.recordIds.length ?? 0) === 0

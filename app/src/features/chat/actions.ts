@@ -16,6 +16,7 @@ import type {
   Plan,
   Rec,
   ReplyId,
+  Review,
   Run,
   Target
 } from '../../model/types'
@@ -91,6 +92,12 @@ export interface MessageActions {
   onRemoveContact(id: Id): void
   onUndoContact(id: Id): void
   onDismissContact(messageId: Id): void
+  /** The Credential card: save its form (null when saved, else why not), close it, remove and undo (PRD 6.5). */
+  removedFacts: Map<Id, Review>
+  onAddCredential(messageId: Id, values: Record<string, string>): Promise<string | null>
+  onDismissCredential(messageId: Id): void
+  onRemoveCredential(id: Id): void
+  onUndoCredential(id: Id): void
   /** A draft: leave out a sentence, the person's edit (null undoes it), and what only the person can say. */
   onLeaveOut(messageId: Id, key: string): void
   onEditDraft(messageId: Id, text: string | null): void

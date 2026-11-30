@@ -82,6 +82,8 @@ export const LEFT_REASONS = {
     t
       ? `"${t}" is the job's word, and none of the facts this line rests on uses it.`
       : "It uses the job's wording, and none of the facts it rests on does.",
+  held: (t?: string) =>
+    `It says ${t ? `"${t}"` : 'a credential is held'}, and the credential it rests on isn't active.`,
   basis: () => "It doesn't rest on facts that belong in this part of the resume.",
   banned: () => 'It uses a word that says nothing your facts show.',
   'too-long': () => 'It was too long for one line.',
@@ -99,6 +101,20 @@ export const CHECK_NAMES = {
 } as const
 export const MET = 'Met'
 export const NOT_MET = 'Not met'
+/** A credential's status and type, as the person sets them (PRD 6.5): on Profile, the Credential card and fit reads. */
+export const STATUS_WORD = {
+  active: 'Active',
+  'in-progress': 'In progress',
+  lapsed: 'Lapsed',
+  expired: 'Expired'
+} as const
+export const STATUS_NOT_SET = 'Status not set'
+export const TYPE_WORD = {
+  licence: 'Licence',
+  certification: 'Certification',
+  clearance: 'Clearance',
+  recognition: 'Degree recognition'
+} as const
 export const NOT_ANSWERED = 'Not answered yet'
 const ANSWER_NOTES = {
   yes: 'you said yes',

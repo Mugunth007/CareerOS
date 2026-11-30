@@ -20,6 +20,7 @@ import { DirectionCard, FactsFoundCard, FirstWeekCard, WellbeingCard } from './C
 import { BatchCard, FitCard, JobCard, QuestionCard, QuestionsCard, RunCard } from './JobCards'
 import { BridgeCard, GapsCard, HandoverCard, PlanCard, RolesCard } from './SkillCards'
 import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
+import { CredentialCard } from './CredentialCards'
 import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
 import { coachOf } from './coaches'
 import {
@@ -157,6 +158,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <ContactCard msg={msg} card={card} a={a} />
         case 'flags':
           return <FlagsCard msg={msg} card={card} a={a} />
+        case 'credential':
+          return <CredentialCard msg={msg} card={card} a={a} />
       }
       return null
     }

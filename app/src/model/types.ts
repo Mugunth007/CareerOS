@@ -76,6 +76,9 @@ export interface Education extends Base {
 /** Where a licence, certification, clearance or degree recognition stands, as the person says (PRD 6.5). */
 export type CredentialStatus = 'active' | 'in-progress' | 'lapsed' | 'expired'
 export const CREDENTIAL_STATUSES: CredentialStatus[] = ['active', 'in-progress', 'lapsed', 'expired']
+/** What kind of credential it is (PRD 6.5), as the person says. Missing on older records and when not said. */
+export type CredentialType = 'licence' | 'certification' | 'clearance' | 'recognition'
+export const CREDENTIAL_TYPES: CredentialType[] = ['licence', 'certification', 'clearance', 'recognition']
 interface Credential extends Base {
   kind: 'credential'
   /** Always the person's or the source's exact words ("RN", never "Registered Nurse" when they wrote "RN"). */
@@ -86,6 +89,8 @@ interface Credential extends Base {
   region?: string
   /** Set only by the person, never read from a source: "in progress" is never shown as held. */
   status?: CredentialStatus
+  /** Set only by the person, like the status. */
+  type?: CredentialType
   aliases?: string[]
 }
 interface Skill extends Base {
@@ -112,7 +117,7 @@ export type Rec = Person | Position | Education | Credential | Skill | Link | Ac
 type Proposed<R> = R extends Rec
   ? Omit<
       R,
-      'id' | 'updatedAt' | 'prov' | 'positionId' | 'bridgeOf' | 'plainTitle' | 'aliases' | 'region' | 'status'
+      'id' | 'updatedAt' | 'prov' | 'positionId' | 'bridgeOf' | 'plainTitle' | 'aliases' | 'region' | 'status' | 'type'
     > & {
       prov: { quote: string; changed?: boolean }
       positionRef?: number
@@ -356,6 +361,8 @@ export type ReplyId =
   // When a job couldn't be read: read it again, or paste the posting's text instead of the link.
   | 'try-again'
   | 'paste-instead'
+  // The Credential card (PRD 6.5): add a licence, certification, clearance or degree recognition in the conversation.
+  | 'add-credential'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
@@ -428,6 +435,11 @@ type Card =
     }
   /** Flags a recruiter will see, found by code from the dates and titles; `notes` are the person's own explanations. */
   | { type: 'flags'; notes: { key: string; text: string }[] }
+  /**
+   * A credential (PRD 6.5), drawn live from its record. With no `recordId` it is the "Add a credential" form; once saved
+   * it points at the record. `dismissed` when the person closed the form without saving.
+   */
+  | { type: 'credential'; recordId?: Id; dismissed?: boolean }
 /** The kinds of draft message (PRD 9.10). */
 export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up'
 

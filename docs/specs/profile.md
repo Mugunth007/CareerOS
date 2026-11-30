@@ -47,6 +47,8 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 ## Editing by hand
 - Given a record, when it is edited and saved, then it is confirmed, its quote is the typed text, and its source is a "Typed by you" source that contains that text.
 - Given "Add by hand", when a kind and its required fields are filled and saved, then the record is saved as confirmed, sourced to the typed source.
+- A credential's form has Name, Type (Licence, Certification, Clearance or Degree recognition; optional), Issuer, "Where it holds (state, province or country)", Status (Active, In progress, Lapsed or Expired) and Issued. Type and status are set only by the person, never read from a source: a resume read never gives either. Its row shows the type beside the issuer and region, and its status, or "Status not set" (#297). Code reads the status in the fit read (fit.md) and the honesty checks (honesty.md): "In progress" is never shown as held.
+- A credential can also be added in a conversation, with the Credential card's "Add a credential" form (chat.md). It saves through the profile store like "Add by hand", confirmed, but its quote is the name alone, in the person's exact words.
 - Given a date typed in a form that is not YYYY, YYYY-MM or "present", then Save is off and the hint says why.
 
 ## Claude unavailable

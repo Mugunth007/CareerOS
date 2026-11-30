@@ -94,6 +94,11 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   /** Puts records back to the review they had (undo, or bringing back a rejected record). */
   restore(prev: { id: Id; review: Review }[]): Promise<boolean>
   save(kind: Kind, values: Values, id?: Id): Promise<boolean>
+  /**
+   * Adds a credential the person typed (the Credential card's form): its quote is the name, in their exact words.
+   * The new record's id when saved, or null.
+   */
+  addCredential(values: Values): Promise<Id | null>
   setHandOpen(open: boolean): void
   /** The contacts the person added in a conversation (docs/specs/chat.md). */
   contacts: Contact[]
@@ -471,6 +476,25 @@ export function createProfileStore(
           await logActivity(repo, factDone(id ? 'fact-edited' : 'fact-confirmed', rec.id))
           set({ handOpen: false })
         }),
+      async addCredential(values) {
+        const fields = fieldsOf('credential', values)
+        const name = fields.name
+        if (!name) return null
+        const id = newId('rec')
+        const ok = await write(async () => {
+          const src = await typedSource(name)
+          const rec = {
+            ...fields,
+            kind: 'credential',
+            id,
+            updatedAt: new Date().toISOString(),
+            prov: { sourceId: src.id, quote: name, review: 'confirmed' as const }
+          } as unknown as Rec
+          await repo.records.put(rec)
+          await logActivity(repo, factDone('fact-confirmed', id))
+        })
+        return ok ? id : null
+      },
       setHandOpen: (handOpen) => set({ handOpen }),
       contacts: [],
       breaks: [],
