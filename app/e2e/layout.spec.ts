@@ -2,6 +2,7 @@
 // and nothing on the screen overlaps another button or runs wider than the window. These are geometry
 // checks rather than screenshots, so they give the same answer on every system, CI's Linux included.
 import { expect, test, type Page } from '@playwright/test'
+import { expectAccessible } from './axe'
 import { fixturePath, seedScript } from './seed'
 
 test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' })
@@ -114,6 +115,7 @@ for (const width of [1280, 375]) {
     await chooser.setFiles(fixturePath('jordan/resume.pdf'))
     await expect(page.getByRole('list', { name: 'First-week plan' })).toBeVisible()
     await layoutHolds(page)
+    await expectAccessible(page, `Getting started with its cards at ${width}px`)
   })
 }
 
@@ -130,6 +132,7 @@ test('Settings lays its buttons out apart', async ({ page }) => {
   expect(exp && res).toBeTruthy()
   if (exp && res && Math.abs(exp.y - res.y) < 4) expect(res.x - (exp.x + exp.width)).toBeGreaterThanOrEqual(4)
   await layoutHolds(page)
+  await expectAccessible(page, 'Settings')
 })
 
 for (const width of [1280, 375]) {
@@ -147,5 +150,6 @@ for (const width of [1280, 375]) {
       clientWidth: document.documentElement.clientWidth
     }))
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
+    await expectAccessible(page, `the permissions screen at ${width}px`)
   })
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { expectAccessible } from './axe'
 import { fixture, fixturePath, seedScript } from './seed'
 
 const POSTING = fixture('postings/acme-senior-pm.txt')
@@ -93,6 +94,7 @@ test('a new person goes from Getting started to a tailored resume download', asy
     .click()
   await expect(page).toHaveURL(/#\/c\/conv_start$/)
   await expect(page.getByRole('list', { name: 'First-week plan' }).getByRole('checkbox').first()).toBeChecked()
+  await expectAccessible(page, 'Getting started, back after the resume')
 })
 
 test('with Claude unavailable, the conversation says so and everything can be done by hand', async ({ page }) => {
@@ -122,6 +124,7 @@ test('with Claude unavailable, the conversation says so and everything can be do
   await page.locator('#content').getByRole('link', { name: /Acme/ }).first().click()
   await expect(h1(page, 'Acme · Senior Product Manager, Payments')).toBeVisible()
   await expect(page.getByText('Paste the posting text to get a fit read.')).toBeVisible()
+  await expectAccessible(page, 'a job saved by hand, with Claude unavailable')
 })
 
 test('a new person sees a checked resume and a Skip in the sample, with Claude off and nothing uploaded', async ({
@@ -148,4 +151,5 @@ test('a new person sees a checked resume and a Skip in the sample, with Claude o
   await expect(page).toHaveURL(/#\/c\/conv_start$/)
   await expect(h1(page, 'Getting started')).toBeVisible()
   await expect(reply(page, 'Add my resume')).toBeVisible()
+  await expectAccessible(page, 'Getting started, back from the sample')
 })

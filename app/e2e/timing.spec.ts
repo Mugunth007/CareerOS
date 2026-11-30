@@ -3,6 +3,7 @@
 // path may add at most 2 s, so slow code is caught in CI. The real targets, with Claude on a free plan, are timed by
 // the owner (docs/proofs/TIMING.md).
 import { expect, test, type Page } from '@playwright/test'
+import { expectAccessible } from './axe'
 import { fixture, fixturePath, seedScript } from './seed'
 
 const CODE_BUDGET_MS = 2000
@@ -56,4 +57,5 @@ test('code alone adds under 2 s to resume → Facts found and to job → fit rea
   )
   expect(resumeMs, 'resume to Facts found, code alone').toBeLessThan(CODE_BUDGET_MS)
   expect(jobMs, 'job to fit read, code alone').toBeLessThan(CODE_BUDGET_MS)
+  await expectAccessible(page, 'the job and its fit read')
 })
