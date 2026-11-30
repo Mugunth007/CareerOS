@@ -448,7 +448,8 @@ export function createRepo(store: Runtime['store']): Repo {
     async setReview(recordId, review) {
       const rec = await records.get(recordId)
       if (!rec) return
-      await records.put({ ...rec, updatedAt: new Date().toISOString(), prov: { ...rec.prov, review } })
+      const now = new Date().toISOString()
+      await records.put({ ...rec, updatedAt: now, prov: { ...rec.prov, review, reviewedAt: now } })
     },
     async removeSource(sourceId) {
       // What points at something goes before what it points at, and the source goes last, so a write that fails

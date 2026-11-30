@@ -14,7 +14,18 @@ const str = z.string()
 const opt = z.string().optional()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const review = z.enum(['unreviewed', 'confirmed', 'rejected'])
-const prov = z.object({ sourceId: str, quote: str, review, changed: z.boolean().optional() })
+/** The task that made a document (model/types.ts `Generated`); missing on what was added by hand and on older documents. */
+const gen = z
+  .object({ task: str, version: z.number().int().min(1), tier: z.enum(['quick', 'default', 'complex']), at: str })
+  .optional()
+const prov = z.object({
+  sourceId: str,
+  quote: str,
+  review,
+  changed: z.boolean().optional(),
+  gen,
+  reviewedAt: opt
+})
 /** A document's save count (model/repo.ts); older documents have none. */
 const rev = z.number().int().min(0).optional()
 const base = { id: str, prov, updatedAt: str, rev }
@@ -106,6 +117,7 @@ const TargetSchema = z.object({
   dueOn: day.optional(),
   contact: opt,
   addedAt: str,
+  gen,
   rev
 })
 
@@ -127,6 +139,7 @@ const FitReadSchema = z.object({
   baseVerdict: z.enum(['apply', 'apply-with-referral', 'skip']).optional(),
   baseReason: str.optional(),
   asks: z.array(str).optional(),
+  gen,
   rev
 })
 
@@ -173,6 +186,7 @@ const ResumeDocSchema = z.object({
   lines: z.array(ResumeLineSchema),
   createdAt: str,
   leaveOut: LeaveOutSchema.optional(),
+  gen,
   rev
 })
 
@@ -190,6 +204,7 @@ const LinkedInEditsSchema = z.object({
   edits: z.array(z.object({ field: str, proposed: str, restsOn: z.array(str) })),
   createdAt: str,
   takenAt: str,
+  gen,
   rev
 })
 

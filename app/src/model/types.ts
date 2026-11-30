@@ -1,3 +1,5 @@
+import type { Tier } from '../runtime/types'
+
 export type Id = string
 export type Review = 'unreviewed' | 'confirmed' | 'rejected'
 export interface Source {
@@ -11,12 +13,27 @@ export interface Source {
   rev?: number
 }
 /** @internal test seam */
+/**
+ * What made a document or record Claude generated: the task, its version (raised on any change to its prompt or schema),
+ * the tier it ran at and when. Missing on what the person added by hand and on documents saved before it was kept,
+ * which reads as "unknown".
+ */
+export interface Generated {
+  task: string
+  version: number
+  tier: Tier
+  at: string
+}
 export interface Prov {
   sourceId: Id
   quote: string
   review: Review
   /** True when Claude's wording of the fact is not the quote word for word, so the person should compare them. */
   changed?: boolean
+  /** The task that read the record. Missing on records added by hand and on older records ("unknown"). */
+  gen?: Generated
+  /** When the person last confirmed, rejected or reset the review. Missing until then, and on older records. */
+  reviewedAt?: string
 }
 interface Base {
   id: Id
@@ -145,6 +162,8 @@ export interface Target {
   dueOn?: string
   contact?: string
   addedAt: string
+  /** The task that read the posting, when Claude read it. Missing when it was added by hand and on older documents. */
+  gen?: Generated
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
 }
@@ -163,6 +182,8 @@ export interface FitRead {
   baseReason?: string
   /** Must-haves the profile cannot show and the person has not answered yet: the fit read asks about these. */
   asks?: Id[]
+  /** The task that made it. Missing on older documents ("unknown"). */
+  gen?: Generated
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
 }
@@ -223,6 +244,8 @@ export interface ResumeDoc {
   createdAt: string
   /** Missing on resumes saved before leaving out existed (#72), and when nothing is left out. */
   leaveOut?: LeaveOut
+  /** The task that made it. Missing on older documents ("unknown"). */
+  gen?: Generated
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
 }

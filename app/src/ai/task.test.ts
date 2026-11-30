@@ -7,6 +7,7 @@ import { runTask, type Task } from './task'
 
 const task: Task<string, { n: number }> = {
   name: 't',
+  version: 1,
   tier: 'quick',
   prompt: (i) => `do ${i}`,
   schema: z.object({ n: z.number() })

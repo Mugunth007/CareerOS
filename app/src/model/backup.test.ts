@@ -196,6 +196,31 @@ describe('backup', () => {
     expect(checkBackup(JSON.stringify(o))).toEqual({ ok: false, reason: 'bad-json' })
   })
 
+  it('round-trips what made each generated document and when a fact was reviewed, and restores older ones without them (#287)', async () => {
+    const a = await seeded()
+    const gen = { task: 'readResume', version: 1, tier: 'default' as const, at: T }
+    const p1 = (await a.records.get('p1'))!
+    await a.records.put({ ...p1, prov: { ...p1.prov, gen, reviewedAt: T } })
+    await a.targets.put({ ...(await a.targets.get('t1'))!, gen: { ...gen, task: 'readPosting' } })
+    await a.fitReads.put({ ...(await a.fitReads.get('f1'))!, gen: { ...gen, task: 'assessFit', tier: 'complex' } })
+    await a.resumes.put({ ...(await a.resumes.get('u1'))!, gen: { ...gen, task: 'writeResume', tier: 'complex' } })
+    const edits = { edits: [], createdAt: T, takenAt: T, gen: { ...gen, task: 'writeLinkedInEdits' } }
+    await a.meta.put('linkedinEdits', edits)
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, await exportBackup(a))).toEqual({ ok: true })
+    expect((await b.records.get('p1'))?.prov).toMatchObject({ gen, reviewedAt: T })
+    expect((await b.targets.get('t1'))?.gen?.task).toBe('readPosting')
+    expect((await b.fitReads.get('f1'))?.gen).toMatchObject({ task: 'assessFit', tier: 'complex' })
+    expect((await b.resumes.get('u1'))?.gen?.task).toBe('writeResume')
+    expect((await b.records.get('a1'))?.prov).not.toHaveProperty('gen')
+    expect((await b.meta.get<typeof edits>('linkedinEdits'))?.gen?.task).toBe('writeLinkedInEdits')
+  })
+  it('refuses a backup whose task stamp does not fit', async () => {
+    const o = JSON.parse(await exportBackup(await seeded()))
+    o.fitReads[0].gen = { task: 'assessFit', version: 0, tier: 'default', at: T }
+    expect(checkBackup(JSON.stringify(o))).toEqual({ ok: false, reason: 'bad-json' })
+  })
+
   it('round-trips what the person left off a resume, and restores an older resume without it (#72)', async () => {
     const a = await seeded()
     const old = (await a.resumes.get('u1'))!

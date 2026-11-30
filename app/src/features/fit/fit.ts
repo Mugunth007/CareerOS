@@ -1,7 +1,7 @@
 import { AiError } from '../../ai/errors'
 import { assessFit, cap, tierFor, type FitAnswer } from '../../ai/tasks/assessFit'
 import { readPosting } from '../../ai/tasks/readPosting'
-import { runTask } from '../../ai/task'
+import { runTask, stamp } from '../../ai/task'
 import { byteLength, assertFits, MAX_SOURCE_BYTES } from '../../ai/size'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { newId } from '../../model/ids'
@@ -59,11 +59,12 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
   const input = { target, records, direction: await repo.direction(), answers: await repo.answers() }
   await assertFits(rt, assessFit.prompt(input))
   const answer: FitAnswer = await runTask(rt, assessFit, input)
+  const gen = stamp(assessFit)
 
   // Claude can take a minute. The person may have changed or removed the job meanwhile, so work from what is stored now.
   const now = await repo.targets.get(targetId)
   if (!now) return undefined
-  const fit: FitRead = { id: newId('fit'), targetId, createdAt: new Date().toISOString(), ...answer }
+  const fit: FitRead = { id: newId('fit'), targetId, createdAt: new Date().toISOString(), ...answer, gen }
   await repo.fitReads.put(fit)
   await repo.pruneVersions(targetId)
   await settleTarget(repo, targetId)
@@ -167,6 +168,7 @@ export async function readPastedPosting(
   const fresh = { ...source, text }
   await assertFits(rt, readPosting.prompt({ source: fresh }))
   const read = await runTask(rt, readPosting, { source: fresh })
+  const gen = stamp(readPosting)
   const now = await repo.targets.get(targetId)
   if (!now) return undefined
   await repo.sources.put(fresh)
@@ -178,7 +180,8 @@ export async function readPastedPosting(
     ...(!now.pay && read.pay ? { pay: read.pay } : {}),
     ...(!now.postedOn && read.postedOn ? { postedOn: read.postedOn } : {}),
     requirements: read.requirements.map((r) => ({ ...r, id: newId('req') })),
-    knockouts: read.knockouts
+    knockouts: read.knockouts,
+    gen
   }
   await repo.targets.put(next)
   return next

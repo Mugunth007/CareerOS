@@ -80,6 +80,7 @@ const corresponds = (knockout: string, gate: { text: string; quote: string }) =>
 
 export const readPosting: Task<{ source: Source }, PostingRead> = {
   name: 'readPosting',
+  version: 1,
   tier: 'default',
   prompt: ({ source }) => `${RULES}\n\n${asData('job posting', source.text)}`,
   schema: Answer as unknown as z.ZodType<PostingRead>,

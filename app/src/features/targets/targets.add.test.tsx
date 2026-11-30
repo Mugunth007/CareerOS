@@ -29,6 +29,7 @@ describe('adding a target by link', () => {
     })
     expect(t.requirements).toHaveLength(5)
     expect(new Set(t.requirements.map((r) => r.id)).size).toBe(5)
+    expect(t.gen).toMatchObject({ task: 'readPosting', version: 1, tier: 'default' })
     expect(await repo.records.all()).toEqual([])
   })
 

@@ -46,8 +46,13 @@ Plain-words behaviour for the cases the tests cover.
 ## Ids
 - When a new id is made with a prefix, then it is the prefix, an underscore, and at least 12 random letters, digits or underscores; two ids differ.
 
+## Provenance (decision A7)
+- Every record keeps `prov`: its source, the quote it was read from and its review. A record Claude read also keeps `prov.gen`: the task's name, its version, the tier it ran at, and when (`Generated` in `model/types.ts`). A fit read, a tailored resume, a job whose posting Claude read and the LinkedIn edits keep the same `gen` on the document.
+- A task's version is raised on any change to its prompt or schema (`ai/tasks/versions.test.ts` checks it).
+- What the person added by hand has no `gen`. Documents saved before it was kept have none either, which reads as "unknown"; no migration step adds it.
+
 ## Reviewing a fact
-- Given a record that is unreviewed, when its review is set to confirmed, then only its review changes; its source, quote, updatedAt and other fields stay the same.
+- Given a record that is unreviewed, when its review is set to confirmed, then only its review, its `prov.reviewedAt` and its updatedAt change, both to the same time; its source, quote and other fields stay the same.
 - Given an id that does not exist, when review is set, then nothing happens.
 
 ## Removing a source
@@ -79,6 +84,7 @@ Plain-words behaviour for the cases the tests cover.
 - Given that first-run setup was skipped (1.x "Set up later"), when exported and imported, then it stays skipped (an optional top-level field `setup`; added while schema was 1). A backup without it leaves setup not skipped.
 - Given conversations and the person's choices, when exported and imported, then they are restored as they were (optional top-level fields `conversations`, with their messages, `keptPlans` and `prefs`; added while schema was 1). A backup without them restores none.
 - Given plans, drafts and aliases, when exported and imported, then they are restored as they were (optional top-level fields `plans`, `drafts` and `aliases`, schema 2). A backup without them restores none; one that doesn't fit makes the result bad-json and nothing changes. An older file's plan and draft cards may still hold their plan or draft: they are accepted, and steps 2-plans and 2-drafts rewrite them once the file is restored.
+- Given records with `prov.gen` and `prov.reviewedAt`, and a job, fit read, resume and LinkedIn edits with `gen`, when exported and imported, then they are restored as they were. They are optional (schema 2), so a backup without them restores without them. A `gen` that does not fit (for example version 0) makes the result bad-json and nothing changes.
 - Given a write fails during an import, then what was stored before is put back and the import throws RestoreError with `undone` true. If putting it back fails too, `undone` is false and what is stored is partial; importing the same file again ends in exactly the backup's contents.
 
 ## Schema and migrations

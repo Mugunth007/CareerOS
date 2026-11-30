@@ -148,6 +148,7 @@ export function checkLines(
 
 export const writeResume: Task<ResumeInput, WriteAnswer> = {
   name: 'writeResume',
+  version: 1,
   tier: 'complex',
   prompt({ target, fit, records }) {
     const usable = records.filter((r) => r.prov.review !== 'rejected')

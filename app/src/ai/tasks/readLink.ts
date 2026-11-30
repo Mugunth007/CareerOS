@@ -24,6 +24,7 @@ const https = (u: unknown) => typeof u === 'string' && /^https:\/\//i.test(u.tri
 
 export const readLink: Task<{ source: Source }, ReadAnswer> = {
   name: 'readLink',
+  version: 1,
   tier: 'default',
   prompt: ({ source }) => `${RULES}\n\n${asData('web page', source.text)}`,
   schema: AnswerSchema as unknown as z.ZodType<ReadAnswer>,

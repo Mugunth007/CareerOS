@@ -73,6 +73,17 @@ describe('addSourceAndRead', () => {
     expect(new Set(recs.map((r) => r.id)).size).toBe(recs.length)
   })
 
+  it('stamps each record with the task, version and tier that read it (#287)', async () => {
+    const { rt, repo } = setup()
+    await addSourceAndRead(repo, rt, source())
+    const recs = await repo.records.all()
+    expect(recs.length).toBeGreaterThan(0)
+    for (const r of recs) {
+      expect(r.prov.gen).toMatchObject({ task: 'readResume', version: 1, tier: 'default' })
+      expect(r.prov.gen?.at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+    }
+  })
+
   it('drops a record whose quote is not in the source and counts it', async () => {
     const { rt, repo } = setup(
       answer((r) => [

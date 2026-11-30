@@ -1,11 +1,11 @@
 import { AiError, type AiErrorCode } from '../../ai/errors'
 import { readPosting, type PostingRead } from '../../ai/tasks/readPosting'
-import { runTask } from '../../ai/task'
+import { runTask, stamp } from '../../ai/task'
 import { byteLength, assertFits, MAX_SOURCE_BYTES } from '../../ai/size'
 import { MAX_CHARS, MIN_CHARS, PageTextError, checkPageLength, readPageText } from '../../ingest/pageText'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
-import type { Source, Status, Target } from '../../model/types'
+import type { Generated, Source, Status, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { BROWSER_UNAVAILABLE, LINK_FAILED, POSTING_TOO_SHORT } from '../messages'
 import { LINK_NEEDS_APP, checkLink } from '../links'
@@ -124,12 +124,14 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput, sig
   }
   const by = { company: input.company?.trim() ?? '', role: input.role?.trim() ?? '' }
   let read: PostingRead
+  let gen: Generated | undefined
   if (by.company && by.role) {
     read = { company: by.company, role: by.role, requirements: [], knockouts: [] }
   } else {
     try {
       await assertFits(rt, readPosting.prompt({ source }))
       read = await runTask(rt, readPosting, { source }, signal)
+      gen = stamp(readPosting)
     } catch (e) {
       throw new NeedsDetails(e instanceof AiError ? e.code : 'failed', text, url)
     }
@@ -157,7 +159,8 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput, sig
     nextStep: FIRST_STEP,
     status: 'To apply',
     statusSince: localDay(new Date()),
-    addedAt: source.addedAt
+    addedAt: source.addedAt,
+    ...(gen ? { gen } : {})
   }
   await repo.sources.put(source)
   try {

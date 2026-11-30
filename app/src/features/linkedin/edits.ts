@@ -1,4 +1,4 @@
-import { runTask } from '../../ai/task'
+import { runTask, stamp } from '../../ai/task'
 import { assertFits } from '../../ai/size'
 import {
   checkEdits,
@@ -7,7 +7,7 @@ import {
   type LinkedInInput
 } from '../../ai/tasks/writeLinkedInEdits'
 import type { Repo } from '../../model/repo'
-import type { Id, Rec, Target } from '../../model/types'
+import type { Generated, Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import type { FolioProfile } from './folio/types'
@@ -35,6 +35,8 @@ export interface StoredEdits {
   edits: LinkedInEdit[]
   createdAt: string
   takenAt: string
+  /** The task that wrote the edits. Missing on edits saved before it was kept ("unknown"). */
+  gen?: Generated
   /** The save count (model/repo.ts). */
   rev?: number
 }
@@ -153,6 +155,7 @@ export async function buildEdits(repo: Repo, rt: Runtime): Promise<{ stale: bool
   const input = inputFor(snap, targets, records)
   await assertFits(rt, writeLinkedInEdits.prompt(input))
   const answer = await runTask(rt, writeLinkedInEdits, input)
+  const gen = stamp(writeLinkedInEdits)
 
   const now = await readSnapshot(repo)
   if (!now || now.takenAt !== snap.takenAt) return { stale: true, dropped: 0 }
@@ -164,6 +167,7 @@ export async function buildEdits(repo: Repo, rt: Runtime): Promise<{ stale: bool
     edits: again.edits,
     createdAt,
     takenAt: snap.takenAt,
+    gen,
     rev: earlier?.rev
   })
   return { stale: false, dropped: (answer.dropped ?? 0) + again.dropped }
