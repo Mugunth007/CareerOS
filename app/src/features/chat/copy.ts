@@ -1,5 +1,5 @@
 import type { ReplyId, Searching } from '../../model/types'
-import type { LineProblem } from '../../honesty/claims'
+import type { ChatRule } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
 import { COACH_WORDS, KEPT, authorisedWord } from '../messages'
@@ -362,14 +362,40 @@ export const UNCONFIRMED_NOTE =
 export const leftOut = (n: number) =>
   n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
 /** Why a sentence was left out: the rule it failed, never the sentence. */
-export const RULE_WORDS: Record<LineProblem, string> = {
+export const RULE_WORDS: Record<ChatRule, string> = {
   'no-basis': "It didn't rest on any of your facts.",
   'unknown-record': "It cited a fact that isn't in your profile.",
   'rejected-record': 'It cited a fact you rejected.',
   'number-not-in-records': "A figure in it isn't in the facts it cited.",
   'term-not-in-records': "A name or word in it isn't in the facts it cited.",
-  'not-held': "It said a credential is held, and you haven't marked that credential active."
+  'not-held': "It said a credential is held, and you haven't marked that credential active.",
+  // The chat rules (#328): a Claude-written sentence is shown only if it passes all of these.
+  marker: "It didn't say which of your facts it rests on.",
+  'unsent-record': 'It cited a fact the coach wasn’t given.',
+  'claims-confirmed': 'It said one of your facts was confirmed or checked.',
+  negation: 'It said something about you that none of your facts say.',
+  'claims-target-job': 'It gave you the job’s title as if you held it.',
+  name: 'It named a person or company not in your facts.',
+  count: 'It gave a count or a total that your facts don’t give.',
+  filler: 'It used a stock phrase instead of what you did.',
+  link: 'It had a link you didn’t give.',
+  'says-more': 'A second check found it said more than your facts.'
 }
+/** A Claude-written reply that failed before anything was shown (#335), by what went wrong. */
+export const RETRY_WORDS: Record<string, string> = {
+  unavailable: 'Claude isn’t answering right now.',
+  'rate-limited': 'Claude is busy. Wait a minute, then try again.',
+  'too-long': 'This conversation is too long for one answer. Try a shorter question, or start a new conversation.',
+  failed: 'Something went wrong with that answer.',
+  declined: 'Claude didn’t answer that.'
+}
+export const RETRY_KIND = 'No answer'
+export const TRY_AGAIN = 'Try again'
+/** A rate limit keeps the person's message in the box (#335). */
+export const RATE_LIMITED = 'Claude is busy. Your message is still in the box: send it again in a minute.'
+/** The status line while Claude writes, and while a tool runs. */
+export const WRITING = 'Writing…'
+export const usingTool = (what: string) => `Looking at ${what}…`
 export const RULE_UNKNOWN = "It didn't pass the check against your facts."
 export const GENERAL = 'general'
 export const UNCONFIRMED = 'needs your OK'

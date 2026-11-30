@@ -386,7 +386,8 @@ const CardSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('aliases'), recordId: str }),
   z.object({ type: z.literal('work-questions') }),
-  z.object({ type: z.literal('career-break'), breakId: opt, dismissed: z.boolean().optional() })
+  z.object({ type: z.literal('career-break'), breakId: opt, dismissed: z.boolean().optional() }),
+  z.object({ type: z.literal('retry'), code: str, done: z.boolean().optional() })
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {
@@ -454,7 +455,8 @@ const BlockSchema = z.discriminatedUnion('kind', [
     items: z.array(z.object({ text: z.string().min(1), facts: z.array(str), posting: opt })),
     leftOut: z.array(z.object({ rule: str })),
     checkedAgainst: z.array(str),
-    quiet: z.literal(true).optional()
+    quiet: z.literal(true).optional(),
+    by: z.literal('claude').optional()
   }),
   z.object({ kind: z.literal('card'), card: z.union([CardSchema, OldCardSchema]) }),
   z.object({ kind: z.literal('divider'), coach }),

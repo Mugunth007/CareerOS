@@ -1,0 +1,186 @@
+import { runTurn, type TurnOutcome } from '../../ai/chat'
+import { AiError } from '../../ai/errors'
+import type { CardRef, ToolContext } from '../../ai/tools'
+import type { Claim, ReplyMode } from '../../honesty/claims'
+import type { Conversation, Direction, FitRead, Id, Message, Rec, Target } from '../../model/types'
+import type { Runtime } from '../../runtime/types'
+import { CAPABILITIES } from '../../workflows/capabilities'
+import { DEFINITIONS } from '../coaches'
+import type { OutBlock } from './engine'
+import { storedBlocks } from './fallback'
+import { wellbeingOf } from './wellbeing'
+
+// The Claude path of the chat feature (PRD v2.1 sections 5, 6.4, 9.1 and 9.2, #335). A message the guided engine
+// can't understand, and the router maps to no action, is answered by the Career coach through the chat loop
+// (ai/chat.ts). Only sentences that passed the chat claim check are kept; cards come only from tool results, drawn by
+// code from the person's data. Claude's text can refer to a card but never build one.
+
+export interface ClaudeTurnInput {
+  conv: Conversation
+  /** The person's message this turn answers; the conversation's messages before it are the history. */
+  message: Message
+  records: Rec[]
+  direction: Direction | null
+  targets: Map<Id, Target>
+  fits: Map<Id, FitRead>
+  /** What the tools read, beyond the above. */
+  tools: Omit<ToolContext, 'rt' | 'signal' | 'records' | 'targets' | 'fits' | 'direction'>
+  /** Words the person saved for their roles (Bridge wording): allowed as words, never as evidence. */
+  bridgeTerms: string[]
+  /** Rules this conversation adds to the coach's own, such as quieter mode (#343). */
+  extraRules?: string[]
+  mode?: ReplyMode
+}
+
+export interface ClaudeTurnHooks {
+  signal?: AbortSignal
+  onSentence?(s: Claim): void
+  onRetract?(s: Claim): void
+  onStatus?(tool: string | null): void
+  /** The flag the loop runs behind: the store passes its mode. */
+  enabled: boolean
+}
+
+export interface ClaudeReply {
+  /** The blocks to store, or none when the turn failed before anything was shown. */
+  blocks: OutBlock[]
+  outcome: TurnOutcome | null
+  /** Why the turn failed, if it did. */
+  error?: AiError['code']
+}
+
+const ownWords = (m: Message) =>
+  m.blocks
+    .flatMap((b) => (b.kind === 'words' ? [b.text] : []))
+    .join(' ')
+    .trim()
+const pastedOf = (m: Message) => m.blocks.flatMap((b) => (b.kind === 'pasted' ? [{ as: b.as, text: b.text }] : []))
+
+/** Everything the person typed or pasted in this conversation, for the link rule: a link shows only if it is here. */
+const personText = (conv: Conversation) =>
+  conv.messages.flatMap((m) =>
+    m.from === 'person' ? m.blocks.flatMap((b) => (b.kind === 'words' || b.kind === 'pasted' ? [b.text] : [])) : []
+  )
+
+/** True for a message the wellbeing check flags: it, and the reply to it, are never sent (ai/context.ts). */
+const flagged = (text: string) => wellbeingOf(text) !== null
+
+/** Runs one Claude-written coach turn and returns the blocks to store. */
+export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: ClaudeTurnHooks): Promise<ClaudeReply> {
+  const { conv, message } = input
+  const at = conv.messages.findIndex((m) => m.id === message.id)
+  const history = at < 0 ? conv.messages : conv.messages.slice(0, at)
+  const job = conv.topic.kind === 'job' ? input.targets.get(conv.topic.targetId) : undefined
+  const base = DEFINITIONS.career
+  const coach = input.extraRules?.length ? { ...base, rules: [...input.extraRules, ...base.rules] } : base
+  let outcome: TurnOutcome
+  try {
+    const maxBytes = await rt.ai.maxPromptBytes()
+    outcome = await runTurn(
+      rt,
+      {
+        coach,
+        records: input.records,
+        direction: input.direction,
+        ...(job ? { job: { target: job, fit: input.fits.get(job.id) ?? null } } : {}),
+        messages: history,
+        message: { words: ownWords(message), pasted: pastedOf(message) },
+        maxBytes,
+        flagged,
+        conversationType: job ? 'job' : 'topic',
+        tools: {
+          ...input.tools,
+          records: input.records,
+          targets: [...input.targets.values()],
+          fits: input.fits,
+          direction: input.direction
+        }
+      },
+      {
+        enabled: hooks.enabled,
+        bridgeTerms: input.bridgeTerms,
+        personText: personText(conv),
+        ...(input.mode ? { mode: input.mode } : {}),
+        ...(hooks.signal ? { signal: hooks.signal } : {}),
+        ...(hooks.onSentence ? { onSentence: hooks.onSentence } : {}),
+        ...(hooks.onRetract ? { onRetract: hooks.onRetract } : {}),
+        ...(hooks.onStatus ? { onStatus: hooks.onStatus } : {})
+      }
+    )
+  } catch (e) {
+    return { blocks: [], outcome: null, error: e instanceof AiError ? e.code : 'failed' }
+  }
+  // An error before any sentence or card: the person sees the error card, not an empty message.
+  if (outcome.error && outcome.shown.length === 0 && outcome.cards.length === 0)
+    return { blocks: [], outcome, error: outcome.error }
+  const text = storedBlocks(outcome, job ? 'job' : 'topic', input.mode).map((b) =>
+    b.kind === 'sentences' && b.items.length ? { ...b, by: 'claude' as const } : b
+  )
+  const shown = text.filter((b) => b.kind !== 'sentences' || b.items.length > 0 || b.leftOut.length > 0)
+  return { blocks: [...shown, ...cardBlocks(outcome.cards, input, ownWords(message))], outcome }
+}
+
+/**
+ * The cards a turn's propose tools returned, as blocks drawn by code. Each is the same card the guided engine would
+ * show, built from the person's data, so its own action writes the change. A card this conversation can't draw is
+ * left out; the same card twice is shown once.
+ */
+export function cardBlocks(cards: CardRef[], input: Pick<ClaudeTurnInput, 'records'>, words: string): OutBlock[] {
+  const out: OutBlock[] = []
+  const seen = new Set<string>()
+  for (const c of cards) {
+    const key = JSON.stringify(c)
+    if (seen.has(key)) continue
+    seen.add(key)
+    const block = cardBlock(c, input, words)
+    if (block) out.push(block)
+  }
+  return out
+}
+
+function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: string): OutBlock | null {
+  const str = (k: string) => (typeof c[k] === 'string' ? (c[k] as string) : undefined)
+  switch (c.card) {
+    case 'bridge': {
+      const recordId = str('recordId')
+      if (!recordId || !input.records.some((r) => r.id === recordId)) return null
+      return { kind: 'card', card: { type: 'bridge', recordId } }
+    }
+    case 'break':
+      return { kind: 'card', card: { type: 'career-break' } }
+    case 'credential':
+      return { kind: 'card', card: { type: 'credential' } }
+    case 'contact': {
+      // Claude never sees a contact's name: code reads it again from the person's own words.
+      const named = CAPABILITIES.proposeContact.run({ words })
+      return named ? { kind: 'card', card: { type: 'contact', ...named } } : null
+    }
+    case 'draft': {
+      const kind = str('kind')
+      const targetId = str('targetId')
+      if (!kind || !targetId) return null
+      const facts = Array.isArray(c.facts) ? (c.facts as unknown[]).filter(isText) : []
+      const contactId = str('contactId')
+      return {
+        kind: 'new-draft',
+        draft: {
+          kind: kind as never,
+          targetId,
+          ...(contactId ? { contactId } : {}),
+          facts,
+          leftOut: []
+        }
+      }
+    }
+    case 'plan': {
+      const gap = str('gap')
+      if (!gap) return null
+      const targetIds = Array.isArray(c.targetIds) ? (c.targetIds as unknown[]).filter(isText) : []
+      return { kind: 'new-plan', plan: { kind: 'learning', gap, targetIds, done: [] } }
+    }
+    default:
+      return null
+  }
+}
+
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''

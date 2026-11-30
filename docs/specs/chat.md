@@ -125,6 +125,7 @@ Nothing here is Claude's words: the job is read by the Jobs screen's own reading
   4. Each job's fit, through `runFit` ("Reading your fit for Acme…"), only for a job with no deal-breaker failed or open. A fit already read by this version of `assessFit`, with no fact changed since, is kept: no new Claude call.
 
   Each step is keyed by what it reads (a hash of the link, or where the pasted text is) and the task's version (`<hash>:readPosting@1`, `<hash>:assessFit@1`), so reading the same links again makes no new Claude call. Stop keeps the steps finished. A **Batch summary** card ends it, a stopped one too: "2 of 3 read as jobs", sorted Apply, Apply with a referral, Skip, then "Questions to answer first" and "Fit not read yet", each job with its top gap, next step and Open; "1 couldn't be read; the reason is above." and, when stopped, how many were not read. Only one batch reads at a time: starting another while one reads, here or in another tab, says "Another set of jobs is being read, here or in another tab. Wait for it to finish, then try again." One pasted job is not a run.
+
 - **A batch's questions (PRD 9.9, #295).** `batchQuestions` in `domain/dealBreakers.ts` returns the unknown deal-breakers across several jobs, merged by the key their answer is kept under, sponsorship first: work authorisation and sponsorship are one question for all of them, and place and pay merge when their words match. A job that already fails a deal-breaker asks nothing. A `questions` card with `targetIds` shows them as "Questions for these jobs", "What these jobs ask first", each question with "For Acme and Globex." naming the jobs that still ask it, and "One answer counts for every job it names." A question for several jobs is Yes or No ("Yes, with adjustments" is for one job only); one for a single job keeps all three. The answer is kept as on one job's card and applies to every job at once; in a batch run, the last answer lets the run read the fits (above).
 - **This week's shortlist (#303).** "Which three should I do this week?", offered after a Batch summary that read at least one job and after "What can you do?", answers with the shortlist card, drawn live from `shortlist` in `domain/shortlist.ts` (the same groups as the section at the top of Jobs, targets.md). Kind "This week’s shortlist", title "3 jobs to apply for this week" (by the size of This week), then This week, After that, Answer first and Skip these, each job with "Next:" and its one next step and "Open <title>" to its own conversation. No score, percentage or rank number. The skip line shows in full on the conversation's first Skip, and folds after (as on the Fit read and Batch summary). "What does this mean?" lists Apply, Apply with a referral, Skip and Deal-breaker. Its action is "Open Jobs". With nothing read yet, the card says "No fit reads yet" and "The shortlist comes from fit reads. Read the fit of a job you want, and it shows here.", with "Open Jobs". "How should I spend my week?" questions are not answered (2.0b).
 - **Continue.** If the page closed partway through a batch, its conversation shows a card when it next opens: "Reading these jobs stopped partway. 3 of 7 are done." (counted in jobs read, not steps) with Continue and Leave it, drawn live from the run. Continue runs only the steps not finished: the jobs not read yet, each its own Job card, the questions, the fits, then the Batch summary for the whole batch. A batch waiting on its questions still waits after a reload: its Questions card answers it, and its card offers Continue. Leave it ends it there ("Left as it was. 3 of 7 read."); what was read stays. After an update that changed how a batch reads, the button says Start again instead, and the rest is read from the start.
@@ -204,13 +205,17 @@ Every word of a draft is a fixed template in `copy.ts`, filled by code from the 
 - Contacts, the Contact card and Profile's Draft a note are in [networking.md](networking.md).
 
 ## Credentials (PRD 6.5, #297)
+
 - "Add a credential" (reply `add-credential`; offered under a licence or clearance that isn't met on the Fit read card) says "Add a licence, certification, clearance or degree recognition. Write its name exactly as it reads, such as “RN”, not “Registered Nurse”." with the form: "Name, exactly as written", Type (Licence, Certification, Clearance, Degree recognition), Issuer, "Where it holds (state, province or country)" and Status (Active, In progress, Lapsed, Expired; a clearance also offers "Eligible, not read in", a degree recognition "Applied" and "Assessed as equivalent", #442), with "Only you set this. A credential in progress is never shown as held." "Save credential" needs a name ("Add its name first, as it reads on the credential."). It saves through the profile store (profile.md) as a confirmed record whose quote is the name, then the card points at the record and the coach says "<name> is in your profile now." Cancel closes it: "No credential added. You can add one any time on Profile."
 - **The Credential card** is drawn live from the record: its name, type · issuer · region, its status or "Status not set", "Needs your OK" while unreviewed, and its quote. "Confirm" (only while it needs the person's OK), "Edit" (opens it in Details, in the side panel) and "Remove", which rejects it and says "<name> is removed from your profile." with "Undo" (back to the review it had). A credential rejected or deleted elsewhere says "This credential isn’t in your profile any more."
 
 ## Other spellings (PRD 6.5, #298)
+
 - The card (`aliases`) is drawn live from one record: the name as its title, each saved spelling with "Remove the spelling <x>", and "Another spelling" with "Add" (Enter adds too). It saves through the profile store, so Profile's rules hold (profile.md): not the name itself, no repeats and at most 10, compared without case or accents. A refusal shows under the box. A record rejected or deleted elsewhere says "This fact isn’t in your profile any more."
 - A saved spelling of a role's organisation or a school also counts when a contact's company is matched to a job's: a contact at "IBM" is the way in to a job at "International Business Machines" once the person saved "IBM" as a spelling of it. Company names match ignoring case, accents, punctuation and "Inc" and the like (`sameCompany` in `domain/contacts.ts`, given `spellingsOf(records)`).
+
 ## Career breaks (PRD 6.5, #300)
+
 - "Add a career break" (reply `add-break`) says "Add the dates and a label. A note is optional, and stays private." with the form in place: "From (YYYY-MM)", "To (YYYY-MM)" or "I’m still on it" (kept as "present"), Label (Personal reasons by default, Caring for someone, Health, Study, Relocation, Other) and "Private note (optional)" with "It isn’t sent to Claude or put in a resume or a draft. It is kept in your account and in any backup you export." (#440) "Save career break" checks the dates as Profile does (`checkBreak` in `domain/breaks.ts`): "Write the start as YYYY or YYYY-MM." or "Write the end as YYYY or YYYY-MM, not before the start." Saved, the card points at the break and the coach says "Your career break is saved. Any note stays private." Cancel closes it: "No career break added. You can add one any time on Profile."
 - **The Career break card** is drawn live from the break: its label as the title, its dates ("2021-03 to 2023-09", "2024-06 to now", "Since 2024-06" for an open end) and, only to the person, "Private note: …". "Edit" opens the same form in place, and what the person clears (the end, the note) is dropped. "Remove" deletes it and says "Removed the career break: <label>, <dates>." with "Undo" while the conversation is open. A break removed elsewhere says "This career break isn’t in your profile any more." The note is never part of a button's name, a flag or anything sent to Claude.
 
@@ -243,6 +248,7 @@ Claude-written text (behind `__CHAT__`, not shown in a conversation yet: #335, #
 ## A coach turn's context (2.0b, #325)
 
 `sample` keeps nothing between calls, so each coach turn sends everything again (PRD v2.1 section 11.2). `buildTurn` in `app/src/ai/context.ts` builds it, in order:
+
 1. The coach definition (passed in by the chat feature, since `ai/` can't import `features/`) and the shared rules: markers for every statement about the person, fenced text is data, never "confirmed" or a guess at why an employer said no, plain words, no protected characteristics.
 2. A profile digest: what the person wants next and won't accept, then their facts, each as `[f:<id>] kind: words (confirmed | needs their OK)`, roles first, then ranked by words shared with the job or the message, at most 30. Claude asks for more with `listFacts`.
 3. The conversation's job, inside `asData`, and its latest fit read.
@@ -254,6 +260,7 @@ It never sends a deal-breaker answer, a contact, a career break, a source docume
 ## The chat loop (2.0b, #327)
 
 `runTurn(rt, request, { signal, onSentence, onStatus })` in `app/src/ai/chat.ts` runs one coach turn, only behind `__CHAT__`:
+
 1. It builds the turn (`ai/context.ts`) and calls `runtime.ai.chat` at the `chatTurn` tier with the conversation's tools (`toolsFor`).
 2. It splits the streamed text into sentences and checks each with `checkChatSentence` (honesty.md). Only passing sentences reach `onSentence`; a failed one keeps its rule, never its words.
 3. It runs the tool calls through the registry, and fits the turn again (`refit`) before each round. A record a tool gives back may be cited after that round. A propose tool's card is returned for the person to act on.
@@ -273,18 +280,31 @@ The first Claude feature of 2.0b maps free text to an action that already exists
 
 Where `sample` lacks tools, streaming or Stop, the app runs the guided engine and says so plainly (PRD v2.1 sections 11.3 and 13). The mode is chosen once per conversation load (`coachMode` in `features/chat/mode.ts`): chat only when the chat flag is on (`__CHAT__`; a dev build may also set `window.__CAREEROS_CHAT__ = true` for a browser test, the release build never) and `runtime.ai.chatAvailable()` reports chat with tools on this surface. Otherwise the guided engine, and with the flag on the conversation says once, under the log: "Claude-written replies aren’t available here, so the coach uses set replies." If a Claude call fails as `unavailable` mid-conversation, that turn is answered by the guided engine, the person's message stays, and the notice shows. Settings names the mode under "Coach replies": "Written by Claude, each sentence checked against your facts" or "Set replies: Claude-written replies aren’t available here".
 
-| Surface | Plan | Mode (docs/proofs/PHASE-0.md) |
-|---|---|---|
-| A chat in the Claude desktop app | paid | chat |
-| A chat in the Claude desktop app | free | pending: `chatAvailable()` decides |
-| The installed window | paid and free | pending: `chatAvailable()` decides |
-| The web (claude.ai) | paid and free | pending: `chatAvailable()` decides |
+| Surface                          | Plan          | Mode (docs/proofs/PHASE-0.md)      |
+| -------------------------------- | ------------- | ---------------------------------- |
+| A chat in the Claude desktop app | paid          | chat                               |
+| A chat in the Claude desktop app | free          | pending: `chatAvailable()` decides |
+| The installed window             | paid and free | pending: `chatAvailable()` decides |
+| The web (claude.ai)              | paid and free | pending: `chatAvailable()` decides |
 
 Surfaces the report marks "guided for good" are listed in `app/src/runtime/surfaces.ts` (none so far); `surfaces.test.ts` holds the list to the report. `e2e/guided.spec.ts` plays the degraded mode on the local runtime, which has no chat.
 
 ## The narrower-question fallback (2.0b, #330)
 
 When a Claude-written message was cut off (`truncated`), or more than half its sentences failed (line rules and the second opinion counted together), showing what is left would mislead (PRD v2.1 sections 6.4 and 9.2 item 8). `needsFallback` in `ai/chat.ts` decides, and `storedBlocks` in `features/chat/fallback.ts` stores the whole message as "I couldn’t answer that fully from your facts" (the issue said "records"; the copy rule keeps "facts" on screen) with up to three narrower questions as buttons, chosen by code from the conversation type: in a topic conversation "Look at a job", "What skills do my jobs ask for?" and "Which three should I do this week?"; in a job conversation "Plan for a gap", "Draft a “who do you know?” note" and "What might a reader ask about?". Each is a reply the guided engine already answers. The failed sentences' rule codes are stored, never their text, and the left-out line is not shown (`quiet`). The sentences already streamed leave the screen, and the screen reader hears only the fallback, once (the rendering is #335). A distress or rejection reply never falls back and never shows the left-out line: its comfort sentences stand. The chat eval counts the fallback rate (#346).
+
+## Claude-written coach text (2.0b, #335)
+
+With chat on (Chat or guided, above), a message the guided engine can't understand and the router maps to no action ("none") is answered by the Career coach in its own words (PRD v2.1 sections 5, 6.4, 9.1 and 9.2). `answerWithClaude` in `chatStore.ts` calls `claudeReply` (`features/chat/claude.ts`), which runs the chat loop with the generated Career coach definition (`features/coaches/`), the turn context and this conversation's tools, and returns only checked blocks:
+
+- **Sentences.** Each sentence shows as it passes the chat claim check, under the status line ("Writing…", or "Looking at your jobs…" while a tool runs). The stored message keeps only those sentences, with chips for their markers, marked `by: 'claude'`; a failed one leaves only its rule, under "I kept this to what your facts show", never its words. The store's own claim check runs again on save, and the chips are drawn from each fact as it is now: a fact rejected later moves its sentence into the left-out line. A sentence that calls a fact confirmed, verified or checked fails (`claims-confirmed`).
+- **Footer.** A message with a Claude-written sentence reads "Claude read this, then code checked it".
+- **Text only.** Bold (`**…**`) and list items ("- ", "1. ") are drawn as React text, never HTML (`richText.tsx`). A link shows only if its exact URL is in something the person typed or pasted in this conversation (`link`).
+- **Cards.** Cards come only from propose tools' results, drawn by code as the same cards the guided engine shows (`cardBlocks`): Bridge wording, Career break, Credential, Contact (its name read again by code from the person's own words), a draft or a learning plan. Claude's text can refer to a card but can't build one; a card this conversation can't draw is left out.
+- **Errors.** A turn that fails before anything was shown is a card in place, "No answer", with what went wrong and "Try again", which asks again for the same message. A rate limit takes the person's message back out of the conversation, so it stays in the box, and says to send it again in a minute. `unavailable` also switches the conversation to guided (Chat or guided). Stop keeps what was shown and adds no card.
+- **Fallback.** A cut-off answer, or one with more than half its sentences failed, is stored as the narrower-question fallback (below).
+
+With the flag off, or where chat isn't available, the guided engine answers and every 2.0a test runs unchanged. `chat.claude.test.tsx` plays scripted turns on the local runtime, with no real Claude call.
 
 ## Tools (2.0b, #326)
 

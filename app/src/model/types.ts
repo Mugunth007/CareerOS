@@ -521,6 +521,11 @@ type Card =
    * points at the break. `dismissed` when the person closed the form without saving.
    */
   | { type: 'career-break'; breakId?: Id; dismissed?: boolean }
+  /**
+   * A Claude-written reply that failed before anything was shown (#335): what went wrong, in place, with "Try again".
+   * `done` once the person tried again.
+   */
+  | { type: 'retry'; code: string; done?: boolean }
 /** The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name. */
 export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school'
 
@@ -649,6 +654,8 @@ export type Block =
       checkedAgainst: Id[]
       /** Rules kept but not shown: a fallback message, or a distress reply, never shows the left-out line (#330). */
       quiet?: true
+      /** Claude wrote these sentences and code checked them (#335): the message's footer says so. */
+      by?: 'claude'
     }
   | { kind: 'card'; card: Card }
   /** A coach joined; its words are drawn at render time. */

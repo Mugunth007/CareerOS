@@ -289,6 +289,7 @@ export function ChatScreen({
       const c = coachOf(m.coach)
       canvas?.open({ kind: 'panel', title: c.name, body: <CoachInfo coach={c} /> })
     },
+    onRetry: (mid) => void s.retry(mid),
     onPick: (mid, reply) => {
       choose(reply)
       void s.pick(mid, reply)
@@ -481,6 +482,8 @@ export function ChatScreen({
         ref={log}
         role="log"
         aria-live="polite"
+        // While Claude writes, the log waits: the reply is announced once, when it ends (#345).
+        aria-busy={s.live !== null || undefined}
         aria-label={CONVERSATION}
         onScroll={(e) => {
           const el = e.currentTarget
@@ -512,6 +515,18 @@ export function ChatScreen({
               <p className="hint">{WHAT_SURVIVES}</p>
               <Button onClick={() => setPruning(false)}>{DONE_DELETING}</Button>
             </div>
+          )}
+          {s.live && s.live.length > 0 && conv && (
+            <MessageView
+              msg={{
+                id: 'live',
+                at: '',
+                from: 'coach',
+                coach: conv.coach,
+                blocks: [{ kind: 'sentences', items: s.live, leftOut: [], checkedAgainst: [], by: 'claude' }]
+              }}
+              a={a}
+            />
           )}
           {s.step && (
             <StatusLine onStop={s.stoppable ? s.stop : undefined} stopLabel={STOP} slowHint={TAKES_A_MINUTE}>

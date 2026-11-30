@@ -48,6 +48,8 @@ export interface MessageActions {
   onChecks(ids: Id[]): void
   onCoach(coach: Message & { from: 'coach' }): void
   onPick(messageId: Id, reply: ReplyId): void
+  /** "Try again" on a Claude-written reply that failed (#335). */
+  onRetry(messageId: Id): void
   /** Sends a suggested message, as a card's button does ("Look at a job"). */
   onAsk(reply: ReplyId): void
   onGo(hash: string): void

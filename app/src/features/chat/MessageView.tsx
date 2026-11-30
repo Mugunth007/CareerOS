@@ -25,6 +25,7 @@ import { SkillMapCard } from './SkillMapCard'
 import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
 import { CredentialCard } from './CredentialCards'
 import { BreakCard } from './BreakCards'
+import { isListItem, richText } from './richText'
 import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
 import { coachOf } from './coaches'
 import {
@@ -36,7 +37,10 @@ import {
   PASTED_TEXT,
   REPLIES,
   REPLY_WORDS,
+  RETRY_KIND,
+  RETRY_WORDS,
   REVIEW_IN_PROFILE,
+  TRY_AGAIN,
   RULE_UNKNOWN,
   RULE_WORDS,
   SOURCE_GONE,
@@ -94,7 +98,12 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
                       ) : undefined
                     }
                   >
-                    {s.text}
+                    {/* Claude's text is drawn as text: bold and list items only, never HTML (#335). */}
+                    {block.by === 'claude' ? (
+                      <span className={isListItem(s.text) ? 'chat-li' : undefined}>{richText(s.text)}</span>
+                    ) : (
+                      s.text
+                    )}
                   </Sentence>
                 ))}
               </p>
@@ -178,6 +187,18 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <BreakCard msg={msg} card={card} a={a} />
         case 'work-questions':
           return <WorkQuestionsCard a={a} />
+        case 'retry':
+          return (
+            <Card
+              kind={RETRY_KIND}
+              title={RETRY_WORDS[card.code] ?? RETRY_WORDS.failed}
+              actions={
+                <Button disabled={a.busy} onClick={() => a.onRetry(msg.id)}>
+                  {TRY_AGAIN}
+                </Button>
+              }
+            />
+          )
       }
       return null
     }
@@ -269,8 +290,13 @@ function questionOf(msg: Message): string | undefined {
   return last ? short(last, 120) : undefined
 }
 
-/** True when a block shows something Claude read: the facts from a resume or link, or a job and its fit read. */
-const readByClaude = (b: Block) => b.kind === 'card' && ['facts', 'source', 'job', 'fit', 'batch'].includes(b.card.type)
+/**
+ * True when a block shows something Claude read or wrote: the facts from a resume or link, a job and its fit read, or
+ * sentences Claude wrote that code checked (#335).
+ */
+const readByClaude = (b: Block) =>
+  (b.kind === 'sentences' && b.by === 'claude') ||
+  (b.kind === 'card' && ['facts', 'source', 'job', 'fit', 'batch'].includes(b.card.type))
 
 /** True for the blocks of a wellbeing reply: the support card, or the button that shows it. */
 const isSupport = (b: Block) =>
