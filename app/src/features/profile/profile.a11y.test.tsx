@@ -32,11 +32,13 @@ describe('the profile, for a screen reader and the keyboard (#67)', () => {
   it('moves focus to the next fact when one is rejected', async () => {
     setup()
     await addPasted()
-    open(/^SQL/, region('Skills'))
-    const entry = screen.getByRole('button', { name: 'Reject SQL' }).closest('.entry')!
-    const next = entry.nextElementSibling!.querySelector('button')!
-    fireEvent.click(screen.getByRole('button', { name: 'Reject SQL' }))
-    await waitFor(() => expect(within(region('Skills')).queryByText('SQL')).toBeNull())
+    // Facts are listed by id (model/repo.ts), and ids are random, so this takes the first skill, which has a next.
+    const first = region('Skills').querySelector('.entry')!
+    const name = first.querySelector('.entry-title')!.textContent!
+    open(new RegExp(`^${name}`), region('Skills'))
+    const next = first.nextElementSibling!.querySelector('button')!
+    fireEvent.click(screen.getByRole('button', { name: `Reject ${name}` }))
+    await waitFor(() => expect(within(region('Skills')).queryByText(name)).toBeNull())
     await focused(() => next)
   })
   it('moves focus to the section heading after Confirm all', async () => {
