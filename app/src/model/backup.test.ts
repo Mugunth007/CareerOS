@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { localRuntime } from '../runtime/local'
 import { createRepo, type Repo } from './repo'
 import { RestoreError, checkBackup, exportBackup, importBackup } from './backup'
+import { V1_BACKUP } from '../test/fixtures/backupFixtures'
 import type { Rec } from './types'
 
 const T = '2026-01-01T00:00:00.000Z'
@@ -76,7 +77,7 @@ describe('backup', () => {
     const json = await exportBackup(a)
     const head = JSON.parse(json)
     expect(head.app).toBe('careeros')
-    expect(head.schema).toBe(1)
+    expect(head.schema).toBe(2)
     expect(new Date(head.exportedAt).toISOString()).toBe(head.exportedAt)
     const b = createRepo(localRuntime().store)
     expect(await importBackup(b, json)).toEqual({ ok: true })
@@ -102,7 +103,7 @@ describe('backup', () => {
   it.each([
     ['{}', 'not-careeros'],
     ['[]', 'not-careeros'],
-    [JSON.stringify({ app: 'careeros', schema: 2 }), 'newer-schema'],
+    [JSON.stringify({ app: 'careeros', schema: 3 }), 'newer-schema'],
     ['{', 'bad-json']
   ])('rejects %s as %s and changes nothing', async (input, reason) => {
     const repo = await seeded()
@@ -231,6 +232,63 @@ describe('backup', () => {
       ok: false
     })
     expect(seen).toEqual([])
+  })
+
+  it('restores a 1.x schema 1 file with no conversations, and marks the store schema 2', async () => {
+    expect(checkBackup(V1_BACKUP)).toEqual({ ok: true })
+    const b = createRepo(localRuntime().store)
+    await b.chats.save({
+      id: 'c1',
+      title: 'Old',
+      titleBy: 'app',
+      topic: { kind: 'topic' },
+      coach: 'career',
+      createdAt: T,
+      updatedAt: T,
+      messages: []
+    })
+    expect(await importBackup(b, V1_BACKUP)).toEqual({ ok: true })
+    const file = JSON.parse(V1_BACKUP)
+    expect(await b.records.all()).toEqual(file.records)
+    expect(await b.targets.all()).toEqual(file.targets)
+    expect(await b.direction()).toEqual(file.direction)
+    expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true })
+    expect(await b.chats.list()).toEqual([])
+    expect(await b.meta.get('schema')).toMatchObject({ version: 2, steps: ['2-schema'] })
+    expect(JSON.parse(await exportBackup(b)).schema).toBe(2)
+  })
+
+  it('round-trips schema 2 and marks the store current', async () => {
+    const a = await seeded()
+    const json = await exportBackup(a)
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, json)).toEqual({ ok: true })
+    expect(await dump(b)).toEqual(await dump(a))
+    expect(await b.meta.get('schema')).toEqual({ id: 'schema', version: 2, steps: ['2-schema'], history: [] })
+    expect(JSON.parse(await exportBackup(b))).toEqual({ ...JSON.parse(json), exportedAt: expect.any(String) })
+  })
+
+  it('keeps the backups in the account through a restore, and backup files never hold them', async () => {
+    const b = await seeded()
+    const kept = await b.backups.save(await exportBackup(b, 1))
+    expect(JSON.parse(await exportBackup(b))).not.toHaveProperty('backups')
+    expect(await importBackup(b, V1_BACKUP)).toEqual({ ok: true })
+    expect((await b.backups.list()).map((h) => h.id)).toEqual([kept.id])
+  })
+
+  it('puts back the schema document that was there when a restore fails', async () => {
+    const rt = localRuntime()
+    const b = createRepo(rt.store)
+    await b.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
+    const put = rt.store.put.bind(rt.store)
+    rt.store.put = (async (c: string, id: string, doc: unknown) => {
+      if (c === 'meta' && id === 'schema') throw new Error('store down')
+      return put(c, id, doc)
+    }) as typeof rt.store.put
+    const err = await importBackup(b, V1_BACKUP).catch((e: unknown) => e)
+    expect((err as RestoreError).undone).toBe(true)
+    expect(await b.meta.get('schema')).toBeNull()
+    expect((await b.sources.all()).map((s) => s.id)).toEqual(['old'])
   })
 
   it('checkBackup judges a file without touching stored data', async () => {

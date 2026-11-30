@@ -1,6 +1,8 @@
 import { PAGE_BYTES } from '../runtime/limits'
 import type { Runtime } from '../runtime/types'
+import { newId } from './ids'
 import type {
+  BackupHead,
   CareerBreak,
   Contact,
   Conversation,
@@ -37,6 +39,16 @@ interface Chats {
   remove(id: Id): Promise<void>
 }
 
+/** Backups kept in the account before a migration: each a head and the backup's JSON in pages (see PAGE_BYTES). */
+interface Backups {
+  /** Saves the JSON (pages first, then the head), then keeps only the latest KEEP_BACKUPS. */
+  save(json: string): Promise<BackupHead>
+  /** Every head, newest first. */
+  list(): Promise<BackupHead[]>
+  /** The whole JSON, or null; a missing page makes it fail rather than return part of a backup. */
+  get(id: Id): Promise<string | null>
+}
+
 export interface Repo {
   sources: Col<Source>
   records: Col<Rec>
@@ -50,6 +62,8 @@ export interface Repo {
   /** Small single documents the app keeps by name (the LinkedIn snapshot and its edits). */
   meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<void>; remove(id: Id): Promise<void> }
   chats: Chats
+  /** Taken before a migration (model/migrate.ts). Delete everything removes them; backup files never hold them. */
+  backups: Backups
   /** The plans of deleted conversations (see KeptPlans), which Today still lists. */
   keptPlans: Col<KeptPlans>
   /** The person's display choices; the defaults when none are saved. */
@@ -75,14 +89,18 @@ export interface Repo {
   /**
    * Removes everything, reading each collection again until it is empty, then checks that nothing is left (it throws
    * if anything is). `onProgress(done, total)` is called first with 0, then after each removal; `total` can grow.
+   * `keepBackups` leaves the backups kept in the account, for a restore from a file.
    */
-  wipe(onProgress?: (done: number, total: number) => void): Promise<void>
+  wipe(onProgress?: (done: number, total: number) => void, opts?: { keepBackups?: boolean }): Promise<void>
 }
 
-// The small named documents the app keeps; `setup` remembers that first-run setup was skipped.
-const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup', 'eligibility', 'prefs', 'upgrade']
+// The small named documents the app keeps; `setup` remembers that first-run setup was skipped, `schema` the data's
+// version (model/migrate.ts).
+const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup', 'eligibility', 'prefs', 'upgrade', 'schema']
 const KEEP_VERSIONS = 5
-const COLLECTIONS = [
+const KEEP_BACKUPS = 2
+const BACKUP_COLLECTIONS = ['backups', 'backupPages']
+export const COLLECTIONS = [
   'sources',
   'records',
   'targets',
@@ -93,6 +111,8 @@ const COLLECTIONS = [
   'conversations',
   'messages',
   'keptPlans',
+  'backups',
+  'backupPages',
   'meta'
 ] as const
 const DEFAULT_PREFS: Prefs = { showChecks: false }
@@ -106,6 +126,32 @@ interface Page {
 }
 const bytes = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length
 const pageId = (conversationId: Id, n: number) => `${conversationId}:${n}`
+
+interface BackupPage {
+  id: Id
+  backupId: Id
+  page: number
+  text: string
+}
+
+/**
+ * Splits text into pieces whose JSON is at most PAGE_BYTES. One UTF-16 unit of a backup's JSON is at most 3 bytes as
+ * UTF-8 or as an escape (`\"` is 2), so a third of PAGE_BYTES always fits; a surrogate pair is never split.
+ * @internal test seam
+ */
+export function splitText(text: string): string[] {
+  const size = Math.floor((PAGE_BYTES - 2) / 3)
+  const out: string[] = []
+  let i = 0
+  while (i < text.length) {
+    let end = Math.min(i + size, text.length)
+    const last = text.charCodeAt(end - 1)
+    if (end < text.length && last >= 0xd800 && last <= 0xdbff) end--
+    out.push(text.slice(i, end))
+    i = end
+  }
+  return out
+}
 
 /**
  * Splits messages into pages of at most PAGE_BYTES, in order. A message that is bigger than a page on its own gets a
@@ -183,6 +229,41 @@ export function createRepo(store: Runtime['store']): Repo {
       for (let n = 0; n < head.pages; n++) await store.remove('messages', pageId(id, n))
     }
   }
+  const backups: Backups = {
+    async save(json) {
+      const id = newId('backup')
+      const pages = splitText(json)
+      for (const [n, text] of pages.entries())
+        await store.put<BackupPage>('backupPages', pageId(id, n), { id: pageId(id, n), backupId: id, page: n, text })
+      const head: BackupHead = {
+        id,
+        at: new Date().toISOString(),
+        schema: (JSON.parse(json) as { schema: number }).schema,
+        pages: pages.length
+      }
+      await store.put('backups', id, head)
+      for (const old of (await backups.list()).slice(KEEP_BACKUPS)) {
+        await store.remove('backups', old.id)
+        for (let n = 0; n < old.pages; n++) await store.remove('backupPages', pageId(old.id, n))
+      }
+      return head
+    },
+    async list() {
+      const heads = await store.list<BackupHead>('backups')
+      return heads.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? 1 : -1))
+    },
+    async get(id) {
+      const head = await store.get<BackupHead>('backups', id)
+      if (!head) return null
+      let json = ''
+      for (let n = 0; n < head.pages; n++) {
+        const page = await store.get<BackupPage>('backupPages', pageId(id, n))
+        if (!page) throw new Error(`Backup ${id}: page ${n} is missing`)
+        json += page.text
+      }
+      return json
+    }
+  }
   const answersOf = async () =>
     (await store.get<{ answers: EligibilityAnswer[] }>('meta', 'eligibility'))?.answers ?? []
 
@@ -200,6 +281,7 @@ export function createRepo(store: Runtime['store']): Repo {
     contacts,
     careerBreaks,
     chats,
+    backups,
     keptPlans,
     prefs,
     async setPrefs(p) {
@@ -256,13 +338,15 @@ export function createRepo(store: Runtime['store']): Repo {
       await prune(fitReads)
       await prune(resumes)
     },
-    async wipe(onProgress) {
+    async wipe(onProgress, opts) {
+      const kept = (name: string) =>
+        name === 'meta' || (opts?.keepBackups === true && BACKUP_COLLECTIONS.includes(name))
       // One read returns at most LIST_LIMIT items (runtime/limits.ts), so each collection is read again after its
       // items are removed, until it comes back empty. The total grows as later reads find more.
       const read = async () => {
         const docs: [string, Id][] = []
         for (const name of COLLECTIONS) {
-          if (name === 'meta') continue
+          if (kept(name)) continue
           for (const d of await store.list<{ id?: Id }>(name)) if (d.id) docs.push([name, d.id])
         }
         return docs
@@ -290,7 +374,7 @@ export function createRepo(store: Runtime['store']): Repo {
       }
       // Check the result before anyone is told it worked.
       for (const name of COLLECTIONS) {
-        if (name === 'meta') continue
+        if (kept(name)) continue
         if ((await store.list(name)).length > 0) throw new Error(`Delete everything: ${name} is not empty`)
       }
       for (const id of META_KEYS)

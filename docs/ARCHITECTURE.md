@@ -12,7 +12,7 @@ ui/                   design system: no knowledge of CareerOS data
 ai/  honesty/  export/  ingest/     domain services
 domain/               shared domain logic (profile usability, labels, titles)
 state/                helpers for feature stores (loading, saving, Claude calls)
-model/                types, zod schemas, repo (the only code that reads and writes the store)
+model/                types, zod schemas, repo and migrate (the only code that reads and writes the store)
 runtime/              the Claude artifact runtime or the local dev runtime  (bottom)
 ```
 
@@ -20,7 +20,7 @@ Rules:
 
 - `ui/` imports nothing from the app except `ui/`. A component that needs CareerOS data belongs in a feature.
 - A feature never imports another feature's files. If two features need the same thing, it moves down to `domain/` (logic), `ui/` (a generic component) or `features/messages.ts` (shared copy). The one exception is composition through the other feature's `index.ts` (for example, Profile shows `AddLink` from `features/links`).
-- Only `model/repo.ts` talks to `runtime.store`. Only `ai/task.ts` talks to `runtime.ai`. Only `ingest/` talks to `runtime.browser`.
+- Only `model/repo.ts` and `model/migrate.ts` talk to `runtime.store`. Only `ai/task.ts` talks to `runtime.ai`. Only `ingest/` talks to `runtime.browser`.
 - Only `ai/` calls `runtime.ai.chat()`, and only when `__CHAT__` is on. The flag is off in every build for now.
 - `honesty/` is pure functions with no imports above `model/`. It decides what may be shown or saved. Claude never decides that.
 - The import-boundary lint rule (`npm run lint`) enforces these rules.
