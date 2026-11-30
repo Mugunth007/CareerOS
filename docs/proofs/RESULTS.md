@@ -22,6 +22,20 @@ Decision values: `works`, `degrades to <what>`, `blocks`. Account columns: write
 | browser read: Greenhouse | ok inside the Claude desktop app (run 3); `server_not_connected` in the installed window (run 1) | not run | not run | works in a chat in the Claude desktop app; degrades to pasted text in the installed window (owner only) |
 | browser read: Workday | no result: still running when copied (run 3) | not run | not run | not run |
 
+### 2.0a staging pass (#320)
+
+The release candidate on a second account, following [SECOND-ACCOUNT.md](SECOND-ACCOUNT.md), with the plugin built on the release PR (#322). Pending owner run. Any `blocks` holds the release until it is fixed or accepted by the owner in writing on #322.
+
+| Check | Second account, free | Second account, paid | Decision |
+|---|---|---|---|
+| Getting started to a fit read and a draft, desktop app chat | not run | not run | not run |
+| The same, installed CareerOS window | not run | not run | not run |
+| The same, web | not run | not run | not run |
+| Link reading: reads in desktop app chat; "Paste the text instead" in the installed window | not run | not run | not run |
+| Upgrade from 1.x keeps every record and shows the notice once | not run | not run | not run |
+| A shared artifact shows no private data (blueprint V8) | not run | not run | not run |
+| Runtime contract tests (#271) pass against the pinned version | n/a | n/a | not run |
+
 ### Chat, tools, streaming and Stop by surface (#275)
 
 Six runs: each surface on a free account and on a paid account. Write what the "Copy results" text says (granted / null / error code, and the figures asked for). Surfaces: **Desktop chat** is the page opened from a chat in the Claude desktop app; **Installed window** is the page installed as an app and opened in its own window; **Web** is claude.ai in a web browser.
