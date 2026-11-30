@@ -2,6 +2,8 @@
 
 Status: owner-account runs 1 to 3 done, and a second account on the free plan (run 4, owner-reported) works. A second paid account has not been run. The table is filled from those runs; a cell that has not been run says "not run".
 
+The phase 0 report, with the exit gate and a decision per surface, is [PHASE-0.md](PHASE-0.md) (#279).
+
 ## Decision table
 
 Decision values: `works`, `degrades to <what>`, `blocks`. Account columns: write what happened (granted / null / error code).
