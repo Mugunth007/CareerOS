@@ -116,6 +116,7 @@ export type FakeRuntime = LocalRuntime & {
 /**
  * The local runtime with Claude's answers given per task. Each prompt is kept in `prompts`, and an
  * answer that is (or a function that returns) an AiError is thrown, as the real runtime would.
+ * Scripted chat turns go in `chat` (see `test/fixtures/chat/`); each chat request is kept in `chatCalls`.
  */
 export function fakeRuntime(o: Omit<LocalSeed, 'ai'> & { ai?: Record<string, Reply> } = {}): FakeRuntime {
   const prompts: string[] = []

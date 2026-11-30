@@ -1,14 +1,20 @@
 import { artifactRuntime } from './artifact'
-import { localRuntime, type LocalSeed } from './local'
+import { localRuntime, type ChatStep, type LocalSeed } from './local'
 import { AiError, type AiErrorCode, type Runtime } from './types'
 
 export * from './types'
 
 let memo: Promise<Runtime> | null = null
 
+const errorCode = (v: unknown) => {
+  const code = v && typeof v === 'object' ? (v as { __error?: unknown }).__error : undefined
+  return typeof code === 'string' ? (code as AiErrorCode) : undefined
+}
+
 /**
  * A seed set before the app starts (`window.__CAREEROS_SEED__`, used by the browser tests). An AI answer of
- * `{ "__error": "unavailable" }` stands for `new AiError('unavailable')`. Only the local runtime reads it.
+ * `{ "__error": "unavailable" }` stands for `new AiError('unavailable')`, and a chat step of the same shape for
+ * `{ error: 'unavailable' }`. Only the local runtime reads it.
  */
 function localSeed(): LocalSeed {
   const raw = (globalThis as { __CAREEROS_SEED__?: LocalSeed }).__CAREEROS_SEED__
@@ -17,11 +23,19 @@ function localSeed(): LocalSeed {
     raw.ai &&
     Object.fromEntries(
       Object.entries(raw.ai).map(([task, v]) => {
-        const code = v && typeof v === 'object' ? (v as { __error?: unknown }).__error : undefined
-        return [task, typeof code === 'string' ? new AiError(code as AiErrorCode) : v]
+        const code = errorCode(v)
+        return [task, code ? new AiError(code) : v]
       })
     )
-  return { ...raw, ...(ai ? { ai } : {}), download: true }
+  const chat = Array.isArray(raw.chat)
+    ? raw.chat.map((turn) =>
+        turn.map((step): ChatStep => {
+          const code = errorCode(step)
+          return code ? { error: code } : step
+        })
+      )
+    : undefined
+  return { ...raw, ...(ai ? { ai } : {}), ...(chat ? { chat } : {}), download: true }
 }
 
 /**

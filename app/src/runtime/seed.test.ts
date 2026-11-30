@@ -28,6 +28,23 @@ it('passes a seed defined before boot to the local runtime, with { __error } sta
   expect(await rt.browser.available()).toBe(true)
 })
 
+it('passes a chat seed to the local runtime, with { __error } steps standing for error steps', async () => {
+  g.__CAREEROS_SEED__ = JSON.parse(
+    JSON.stringify({
+      chat: [
+        [{ text: 'Hello' }, { delayMs: 0 }, { text: '.' }],
+        [{ text: 'Part' }, { __error: 'rate-limited' }]
+      ]
+    })
+  )
+  const { getRuntime } = await import('./index')
+  const rt = await getRuntime()
+  expect(await rt.ai.chatAvailable()).toBe(true)
+  const ask = { messages: [{ role: 'user' as const, content: 'hi' }] }
+  expect(await rt.ai.chat(ask)).toEqual({ text: 'Hello.', toolCalls: [], stop: 'end' })
+  await expect(rt.ai.chat(ask)).rejects.toMatchObject({ name: 'AiError', code: 'rate-limited' })
+})
+
 it('is inert when the Claude host is present', async () => {
   g.__CAREEROS_SEED__ = { ai: { readResume: { records: [] } } }
   g.claude = { use: async () => null }
