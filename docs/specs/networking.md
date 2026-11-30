@@ -12,7 +12,7 @@ The people the person knows at a company, saved only from their own words (PRD 6
 ## What a coach sees (D4, decision C)
 
 - How the person knows a contact is picked from a fixed list (`HOW_KNOWN` in `domain/contacts.ts`). The private note is never sent to Claude and never put in a draft.
-- A coach is given only a contact's id and company: `coachSees(contact)`, and `listContacts(contacts)` for all of them (PRD 10). Code puts the name into a finished draft. A test holds that nothing under `src/ai` reads contacts.
+- A coach is given only a contact's id and the saved jobs at the same company (#451): `coachSees(contact)`, and `listContacts(contacts)` for all of them (PRD 10). Code puts the name into a finished draft. A test holds that nothing under `src/ai` reads contacts.
 - A contact's company matches a job's ignoring case, accents, punctuation and "Inc" and the like, or through a spelling the person saved (`sameCompany` with `spellingsOf(records)`; see chat.md, Other spellings).
 
 ## Draft a note from Profile (PRD 6.5, #307)
@@ -25,3 +25,44 @@ The people the person knows at a company, saved only from their own words (PRD 6
 ## Known limits
 
 - With two saved contacts at one company, the job conversation's referral ask is to the first of them, so Draft a note on the second one drafts to the first (#418).
+
+# Networking coach and outreach plans (2.1)
+
+Status: written for #357 with the owner's standing choice of the recommended options. The owner approves it on the PR that builds it.
+
+PRD v2.1 sections 5 (principle 7), 8.3, 9.10, 10, 11.1 and 16 (D4, decision C).
+
+## The Networking coach (2.1)
+
+- **Definition.** Role name "Networking coach". Voice: the placement-agent persona's "What you care about" and "How you talk". Rules: against the persona's blind spot ("Never set a quota or a count of messages to send; offer one step at a time"), then the shared rules. Tools: `listContacts`, `proposeContact`, `draftMessage`, `listJobs`, `getJob`, `saveOutreachPlan`, `handOver`, `profileStatus`.
+- **What it leads:** outreach plans, contacts and drafts. It hands back to the Career coach for fit reads and the resume, and to the Interview coach for interviews.
+- **The empty conversation:** "I'm the Networking coach. I help you find a way in at the jobs you saved, one step at a time." Starter prompts: "Make me an outreach plan", "Who should I ask about my saved jobs?", "Draft an informational interview request".
+
+## Contacts, for the Networking coach
+
+- Only the contacts the person added. CareerOS has no contact data and never reads contacts from LinkedIn, mail or anywhere else.
+- Claude sees a contact only as its id and the saved jobs at the same company (`listContacts`, #451). Never a name, a note, a company or how they know each other.
+- Code puts names into finished drafts and the outreach card. A contact is never invented: a sentence naming a person the person never added fails the claim check (`name` or `term-not-in-records`).
+
+## The outreach plan
+
+The way in for each saved job, in the PRD's order (principle 7):
+
+1. A contact the person added at that company: ask them for a referral (the referral draft).
+2. Otherwise, their own network: ask who knows someone there (the "who do you know" draft).
+3. Otherwise, an informational interview with someone in that team (the informational draft).
+4. Otherwise, apply, with the tailored resume.
+
+- **`saveOutreachPlan`** (propose): `{ targetIds? }`, the saved jobs to cover, or every job not yet applied to and not marked Skip. Code builds the steps; Claude only offers it.
+- **The Outreach plan card,** drawn by code: one step at a time, worded as an offer ("When you're ready: ask Priya Okonkwo at Acme for a referral"), with **Draft it**, **Done** and **Not this one**. Then the next step. Never a daily quota or a count to hit. "Save plan" saves it as a plan of kind `outreach` (`targetIds`, `done`), with the other plans.
+- Done and Not this one are kept on the plan. A job removed later drops out of the plan.
+
+## Drafts
+
+Every 2.0 draft rule holds (`docs/specs/chat.md`, Drafts): templates by code, the person's confirmed facts only, a contact's name from the contact, never a note.
+
+## Tests
+
+- No Networking coach prompt contains a contact's name or note, whatever tools it calls (`ai/chat.test.ts`).
+- A scripted reply that names a person the person never added fails (`honesty/redteam.test.ts`, group "networking").
+- The plan's order and its one-step-at-a-time card (`chat.outreach.test.tsx`).
