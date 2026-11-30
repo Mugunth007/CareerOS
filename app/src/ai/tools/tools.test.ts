@@ -184,7 +184,7 @@ describe('what a tool never gives back (#326)', () => {
 
   it('listContacts: ids only, with the saved jobs at the same company; never a name, note, company or how (#451)', async () => {
     const out = await TOOLS.listContacts.run(context(), {})
-    expect(out.map((c) => Object.keys(c).sort())).toEqual([
+    expect((out as object[]).map((c) => Object.keys(c).sort())).toEqual([
       ['atJobs', 'id'],
       ['atJobs', 'id']
     ])

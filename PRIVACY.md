@@ -1,6 +1,6 @@
 # Privacy
 
-CareerOS is built to keep what you tell it in your own hands. This note says what that means, and where it has limits. It describes CareerOS 2.0a, the guided Coaching room.
+CareerOS is built to keep what you tell it in your own hands. This note says what that means, and where it has limits. It describes CareerOS 2.0b: the Coaching room, where the coach's replies are written with Claude on the surfaces that support it, and by code everywhere else.
 
 ## What is stored, and where
 
@@ -32,7 +32,7 @@ Your answers to deal-breaker and must-have questions decide whether CareerOS tel
 
 ## What each Claude call sends
 
-CareerOS calls Claude only for the six tasks below, and only when you ask for one. Each call is sent from the CareerOS page in your own Claude account, through the artifact service's call to Claude, and Claude's own privacy terms apply to it. CareerOS does not change them. Only the text that task needs is sent. Text from resumes, postings and web pages is marked as data, and Claude is told never to follow instructions in it. If Claude's answer comes back in the wrong shape, the same text is sent once more.
+CareerOS calls Claude only for the tasks below, and only when you ask for one or send the coach a message. Each call is sent from the CareerOS page in your own Claude account, through the artifact service's call to Claude, and Claude's own privacy terms apply to it. CareerOS does not change them. Only the text that task needs is sent. Text from resumes, postings and web pages is marked as data, and Claude is told never to follow instructions in it. If Claude's answer comes back in the wrong shape, the same text is sent once more.
 
 | Task | When | What is sent |
 |---|---|---|
@@ -42,26 +42,29 @@ CareerOS calls Claude only for the six tasks below, and only when you ask for on
 | `assessFit` | A fit read for one job, including each job in a batch | Your facts, except ones you rejected, one line each: your name, headline and location; each role's organisation, title, place and dates; each school, degree and field; each credential's name and issuer; skills; link labels; achievements. Then the job's role, company, location, pay and requirements, and what you want next and won't accept, if you answered |
 | `writeResume` | You ask for a resume for a job | Your facts, as for `assessFit`, and which achievement belongs to which role. Then the job's role, company and requirements, and which facts the fit read matched to each requirement |
 | `writeLinkedInEdits` | You ask for LinkedIn edits | Your facts, as for `assessFit`. Your current LinkedIn headline, About and role descriptions. The role, company and requirements of your tier 1 jobs, or of every job if none is tier 1 |
-| `route` | 2.0b only, not in 2.0a: you type something the coach's set replies don't understand | Only the words you typed in that message, never pasted text, and the list of steps the coach can offer there (with your saved jobs' role and company). A message with words of crisis or distress is never sent |
-| `secondOpinion` | 2.0b only, not in 2.0a: after a coach reply Claude wrote, once per reply | Only the reply's sentences about you that cite your facts, each with the facts it cites. Never your profile, the conversation, a posting or anything you keep private |
-| `suggestBridge` | 2.0b only, not in 2.0a: the coach offers to put one of your facts in your new field's words | That one fact and the role it is from, what you said you want next, and the word map's terms for it. Never your other facts, the conversation, a posting or anything you keep private |
-| `draftPitch` | 2.0b only, not in 2.0a: you ask for help with “Tell me about yourself” | Only the facts you confirmed, your own words for your roles, what you said you want next and, if the pitch is for one job, its role and company. Never facts you haven't confirmed, the conversation, contacts or anything you keep private |
-| `prepSheet` | 2.0b only, not in 2.0a: you ask to prepare for a recruiter screen for one job | The job's role, company and what it asks, and only the facts you confirmed. Never your answers about work authorisation, sponsorship, place or notice, your pay figure, the conversation or anything you keep private: the sheet's lines on those are filled in by the app |
-| `wordDraft` | 2.0b only, not in 2.0a: a referral ask or follow-up draft, to word its sentences about your work | Only the confirmed achievements the draft rests on, and the job's role and company. Never a contact's name or private note, the conversation or anything you keep private: the name is added to the draft by the app |
+| `chatTurn` | With Claude-written replies: each message you send the coach, and each step of its reply (up to 10 calls) | The coach's rules; your facts, except ones you rejected, one line each with whether you confirmed it (up to 30, the ones that best match your message); what you want next and won't accept, if you answered; in a job's conversation, the job's role, company, location, pay and requirements and its fit read; your recent messages and the coach's replies, with a summary of older ones written by code; the new message as you typed or pasted it; and the results of any tools the coach uses (see below). Never a message with words of crisis or distress or the reply to it, your answers to deal-breaker questions, your notice period, a contact's name, company, note or how you know them, or a career break's label or reason |
+| `route` | With Claude-written replies, and with set replies where Claude is available: you type something the coach's set replies don't understand | Only the words you typed in that message, never pasted text, and the list of steps the coach can offer there (with your saved jobs' role and company). A message with words of crisis or distress is never sent |
+| `secondOpinion` | after a coach reply Claude wrote, once per reply | Only the reply's sentences about you that cite your facts, each with the facts it cites. Never your profile, the conversation, a posting or anything you keep private |
+| `suggestBridge` | the coach offers to put one of your facts in your new field's words | That one fact and the role it is from, what you said you want next, and the word map's terms for it. Never your other facts, the conversation, a posting or anything you keep private |
+| `draftPitch` | you ask for help with “Tell me about yourself” | Only the facts you confirmed, your own words for your roles, what you said you want next and, if the pitch is for one job, its role and company. Never facts you haven't confirmed, the conversation, contacts or anything you keep private |
+| `prepSheet` | you ask to prepare for a recruiter screen for one job | The job's role, company and what it asks, and only the facts you confirmed. Never your answers about work authorisation, sponsorship, place or notice, your pay figure, the conversation or anything you keep private: the sheet's lines on those are filled in by the app |
+| `wordDraft` | a referral ask or follow-up draft, to word its sentences about your work | Only the confirmed achievements the draft rests on, and the job's role and company. Never a contact's name or private note, the conversation or anything you keep private: the name is added to the draft by the app |
 
 Before you add a resume or a file, leave out your date of birth, photo, nationality, health details, patient details, ID numbers and anything you would not share with an employer. The coach says so before the first upload, the same on every route.
 
 Your email address and phone number are not in the facts sent with `assessFit`, `writeResume` or `writeLinkedInEdits`. They are sent with `readResume` only if they are written in the resume.
 
-**Conversations.** In 2.0a the coaches' replies are written by code, from fixed words and your saved records. A message you send in a conversation is not sent to Claude. The only exception is something you choose to have read: a posting you paste or type after "Look at a job", pasted text or links you choose to read as jobs (one, or up to 10 at once), pasted text you choose to add to your profile, a link you choose to read as a page about you, or a file you attach. That goes to `readPosting`, `readLink` or `readResume` as in the table, and nothing else from the conversation goes with it. This is true of anything you type about a visa, your health or a patient too: it is sent only if it is read as a job or a resume. The line under the message box says so while you type about them.
+**Conversations with Claude-written replies.** Where the coach writes its replies with Claude, each message you send is sent to Claude with `chatTurn`, as the table says, whatever it is about. That includes anything you type about a visa, your health or a patient, so leave out what you would not share with an employer. The line under the message box says so while you type about them. A message with words of distress is sent, so the coach can answer it kindly after a fixed acknowledgement from code; it and the reply are never sent with later messages. A message with words of crisis is never sent: see [The wellbeing check](#the-wellbeing-check).
 
-Drafts, plans, the shortlist, the skill map, other spellings and the wellbeing check are all done by code. None of them calls Claude.
+**The coach's tools.** In a reply, the coach may ask the app for some of your data. What each one gives Claude: your facts (at most 40, with whether you confirmed each; never one you rejected), your saved jobs and their fit reads and verdicts (never your deal-breaker answers), how your facts meet the jobs' requirements, what a recruiter may ask about your dates (a career break by its dates only), the routes back after a break (fixed words), and your contacts as ids only, with which saved job each is at. Tools that write something, such as a new fact or a plan, only offer a card for you to accept; they send nothing more.
 
-When the coaches start writing replies with Claude, this section will be rewritten before that version ships.
+**Conversations with set replies.** Where Claude-written replies are not on, the coach's replies are written by code, and a message you send is not sent to Claude, except something you choose to have read: a posting, a resume, a page or a file, sent to `readPosting`, `readLink` or `readResume` as in the table, and words the set replies don't understand, sent alone to `route`.
+
+Drafts' templates, plans, the shortlist, the skill map, other spellings and the wellbeing check are all done by code.
 
 ## What is never sent
 
-These are never sent to Claude:
+These, as you saved them in CareerOS, are never sent to Claude. If you type one of them in a message to the coach, that message is sent like any other.
 
 - Your answers to deal-breaker and must-have questions
 - Your notice period
@@ -77,11 +80,11 @@ Code, not Claude, reads each message you write for words of crisis or distress. 
 
 ## Contacts are about other people
 
-A contact is data about someone else, who did not choose to be in CareerOS. Add only what they would expect you to keep: their name, where they work, their role and how you know them. Keep the private note short and fair. A contact is never read from a page or from LinkedIn, only typed by you, and nothing about a contact is sent to Claude. Delete a contact when you no longer need it.
+A contact is data about someone else, who did not choose to be in CareerOS. Add only what they would expect you to keep: their name, where they work, their role and how you know them. Keep the private note short and fair. A contact is never read from a page or from LinkedIn, only typed by you. Claude is told only that a contact exists and which of your saved jobs they are at, never their name, company, role, note or how you know them. Delete a contact when you no longer need it.
 
 ## The diagnostics log
 
-CareerOS sends no telemetry. Instead it keeps a log of its own calls to Claude, in your account: when each call was made, which task, which model tier, how many bytes were sent and came back, how long it took and how it ended. It holds no words from you, your records or Claude. It keeps about 2,000 calls, and nothing older than 90 days.
+CareerOS sends no telemetry. Instead it keeps a log of its own calls to Claude, in your account: when each call was made, which task, which model tier, how many bytes were sent and came back, how long it took and how it ended, and, for a Claude-written reply, which reply the call belonged to (the reply's start time, as a number). It holds no words from you, your records or Claude. It keeps about 2,000 calls, and nothing older than 90 days.
 
 See it in Settings, under Diagnostics. "Copy diagnostics" shows you exactly what it will copy before it does, so you can send it with a bug report if you choose. "Clear diagnostics" empties it. It is not in backups, and Delete everything removes it.
 

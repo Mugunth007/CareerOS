@@ -48,6 +48,7 @@ import {
   SAVE,
   SEND,
   SENSITIVE_LINE,
+  SENSITIVE_LINE_CHAT,
   SENSITIVE_WORDS,
   SHOW_CHECKS,
   HIDE_CHECKS,
@@ -585,7 +586,15 @@ export function ChatScreen({
               onAttach={() => file.current?.click()}
               attachLabel={ATTACH}
               // The sensitive-content line replaces the keys hint while the person types about a visa or health.
-              hint={SENSITIVE_WORDS.test(draft) ? SENSITIVE_LINE : s.sendKey === 'ctrl-enter' ? HINT_CTRL : HINT}
+              hint={
+                SENSITIVE_WORDS.test(draft)
+                  ? s.mode === 'chat'
+                    ? SENSITIVE_LINE_CHAT
+                    : SENSITIVE_LINE
+                  : s.sendKey === 'ctrl-enter'
+                    ? HINT_CTRL
+                    : HINT
+              }
               sendWith={s.sendKey}
               // No coach picker in 2.0: one coach covers it all, and the picker returns with more coaches in 2.1.
             />
