@@ -254,6 +254,8 @@ const PrefsSchema = z.object({
   hear: z.enum(['complete', 'as-it-arrives']).optional(),
   lastSeen: day.optional(),
   updateSeen: str.optional(),
+  lastBackupAt: day.optional(),
+  backupRemindFrom: day.optional(),
   rev
 })
 

@@ -72,7 +72,12 @@ export function Shell({
       async (p) => {
         if (!alive) return
         if ((daysBetween(p.lastSeen, today) ?? 0) >= AWAY_DAYS) setWelcome(true)
-        if (p.lastSeen !== today) await repo.setPrefs({ lastSeen: today }).catch(() => undefined)
+        // The backup reminder on Today waits 30 days from the first start with it, so nobody sees it on day one.
+        const next = {
+          ...(p.lastSeen !== today ? { lastSeen: today } : {}),
+          ...(!p.backupRemindFrom ? { backupRemindFrom: today } : {})
+        }
+        if (Object.keys(next).length) await repo.setPrefs(next).catch(() => undefined)
         const [latest] = await repo.backups.list().catch(() => [])
         if (alive && latest && latest.id !== p.updateSeen) setUpdated(latest.id)
       },
@@ -209,7 +214,7 @@ export function Shell({
       case 'permissions':
         return <PermissionsScreen />
       case 'settings':
-        return <SettingsScreen repo={repo} rt={rt} onBusy={hold} />
+        return <SettingsScreen repo={repo} rt={rt} onBusy={hold} toYourData={'data' in shown} />
       case 'feedback':
         return <FeedbackScreen rt={rt} />
       case 'profile':

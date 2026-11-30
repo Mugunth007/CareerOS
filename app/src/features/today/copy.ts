@@ -79,3 +79,8 @@ export const NOTHING_NEEDED = 'Nothing needs you right now.'
 export const NO_JOBS = "Add a job you're aiming for"
 export const ADD_A_JOB = 'Add a job'
 export const NO_JOBS_HINT = 'Paste a link or the text of a posting, and CareerOS reads what it asks for.'
+// The backup reminder (#290): every 30 days, quiet, with no count of days.
+export const BACKUP = 'Back up your data'
+export const BACKUP_HINT = "It's a good idea to keep a copy of your data on your device."
+export const GO_TO_YOUR_DATA = 'Go to Your data'
+export const NOT_NOW = 'Not now'

@@ -27,6 +27,8 @@ export type Route =
   | { name: 'profile'; hand: true }
   /** Profile with "Add a career break" open (from Things a reader may ask about). */
   | { name: 'profile'; addBreak: true }
+  /** Settings with focus on its Your data section (from Today's backup reminder). */
+  | { name: 'settings'; data: true }
 
 const FIXED: Record<string, Route['name']> = {
   '': 'home',
@@ -64,6 +66,7 @@ export function parseRoute(hash: string): Route {
   }
   if (hash === '#/profile?hand') return { name: 'profile', hand: true }
   if (hash === '#/profile?break') return { name: 'profile', addBreak: true }
+  if (hash === YOUR_DATA_HASH) return { name: 'settings', data: true }
   const add = /^#\/profile\?add=(.*)$/.exec(hash)
   if (add) {
     try {
@@ -130,6 +133,8 @@ export function redirect(hash: string) {
   window.dispatchEvent(new HashChangeEvent('hashchange'))
 }
 
+/** Settings, with focus on its Your data section. */
+export const YOUR_DATA_HASH = '#/settings?data'
 export const chatHash = (id: string) => `#/c/${encodeURIComponent(id)}`
 /** The conversation about one job: opened if there is one, started if not. `fit` reads the fit once it is open. */
 export const jobChatHash = (targetId: string, fit = false) =>

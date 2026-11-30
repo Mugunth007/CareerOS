@@ -5,18 +5,23 @@ import { titleOf } from '../../domain/targets'
 import { ConflictError } from '../../model/errors'
 import type { Repo } from '../../model/repo'
 import type { ConversationHead, Draft, Plan, Prefs, Status, Target } from '../../model/types'
-import { chatHash, jobChatHash, jobFollowUpHash } from '../../router'
+import { YOUR_DATA_HASH, chatHash, jobChatHash, jobFollowUpHash } from '../../router'
 import { Button, Card, Checklist, Empty, Field, PageHeader, Row, Rows, Tag } from '../../ui'
 import { tickPlan, weekPlans, type WeekPlan } from '../chat'
 import { LoadFailed } from '../LoadFailed'
 import { CHANGED_ELSEWHERE, CHECK_NAMES, SAVE_FAILED, VERDICT_WORDS } from '../messages'
 import { SaveError } from '../SaveError'
 import { logActivity } from '../../state/activity'
+import { backupDue } from './backup'
 import { doneCounts } from './done'
 import { nextActions, type Action } from './nextActions'
 import {
   ADD_A_JOB,
   ANSWER,
+  BACKUP,
+  BACKUP_HINT,
+  GO_TO_YOUR_DATA,
+  NOT_NOW,
   DRAFT_FOLLOW_UP,
   DUE,
   FACTS,
@@ -98,6 +103,8 @@ interface Loaded {
   copied: CopiedNote[]
   done: DoneCount[]
   prefs: Prefs
+  /** There is a record or a job, so a backup has something to keep. */
+  hasData: boolean
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -171,7 +178,8 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
             verdicts,
             copied: copiedNotes(drafts, heads, targets, now),
             done,
-            prefs
+            prefs,
+            hasData: recs.length > 0 || targets.length > 0
           })
         }
       } catch {
@@ -385,6 +393,20 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
               {a.text}
             </p>
           ))}
+        </Section>
+      )}
+
+      {state && backupDue(state.prefs, state.hasData, localDay(today())) && (
+        <Section title={BACKUP}>
+          <p>{BACKUP_HINT}</p>
+          <div className="ui-actions">
+            <a className="btn sm" href={YOUR_DATA_HASH}>
+              {GO_TO_YOUR_DATA}
+            </a>
+            <Button variant="ghost" onClick={() => void setPref({ backupRemindFrom: localDay(today()) })}>
+              {NOT_NOW}
+            </Button>
+          </div>
         </Section>
       )}
 
