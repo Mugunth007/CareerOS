@@ -763,7 +763,10 @@ export const schoolAsk = (role: string, company: string) =>
 export const referralApplying = (role: string, company: string) => `I’m applying for the ${role} role at ${company}: `
 export const REFERRAL_ASK = 'Would you be willing to refer me for it?'
 export const SUMMARY_LEAD = 'A summary you can forward: '
-export const withYears = (n: number) => `, with ${n === 1 ? '1 year' : `${n} years`} of experience.`
+/** Years of experience, counted by code, are capped at "more than 15", which is true and keeps an age signal out (#436). */
+export const YEARS_CAP = 15
+export const withYears = (n: number) =>
+  `, with ${n > YEARS_CAP ? `more than ${YEARS_CAP} years` : n === 1 ? '1 year' : `${n} years`} of experience.`
 export const REFERRAL_NO = 'If now isn’t a good time, that’s completely fine.'
 export const infoWhy = (role: string, company: string) =>
   `I’m looking at ${role} roles and would like to understand the work better from someone at ${company}.`
