@@ -448,3 +448,10 @@
   width: 1.1em;
   text-indent: 0;
 }
+
+/* The Pitch card's Open (#337): the pitch at reading size in the side panel. */
+.chat-open-text {
+  font-size: var(--text-lg, 1.125rem);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}

@@ -94,8 +94,12 @@ import {
   SAW_RESUME,
   SAW_TEXT,
   TALK_LATER,
+  PITCH_INTRO,
+  PITCH_NONE,
+  PITCH_TEMPLATE_NOTE,
   yourRole
 } from './copy'
+import { asksForPitch, templatePitchDoc } from './pitch'
 import { WHY_CAREEROS } from '../messages'
 import { CAPABILITIES } from '../../workflows/capabilities'
 import { contactAt, firstName, sameCompany, spellingsOf } from './drafts'
@@ -450,6 +454,14 @@ function contactTurn(words: string, ctx: EngineContext): Turn | null {
   }
 }
 
+/** "Tell me about yourself" (#337): the pitch by code from confirmed facts, or how to get one. */
+function pitchTurn(ctx: EngineContext): Turn {
+  const doc = templatePitchDoc(ctx.records, ctx.direction ?? null, jobOf(ctx))
+  return doc
+    ? { kind: 'say', blocks: [say(PITCH_INTRO), doc, say(PITCH_TEMPLATE_NOTE)] }
+    : { kind: 'say', blocks: [say(PITCH_NONE), replies(['open-profile'])] }
+}
+
 // The person asking what a recruiter will notice in their dates.
 const ASKS_FLAGS =
   /\b(?:red flags?|(?:employment|career|work) gaps?|gaps? (?:in|on) my (?:resume|cv|work history)|what (?:will|would|do) (?:a )?recruiters? (?:notice|see|ask)|short (?:jobs|stints|tenures?))\b/i
@@ -515,6 +527,7 @@ export const guidedEngine: CoachEngine = {
     const contact = contactTurn(ownWords(message), ctx)
     if (contact) return contact
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
+    if (asksForPitch(ownWords(message))) return pitchTurn(ctx)
     return {
       kind: 'say',
       blocks: [say(NOT_YET, FOR_NOW), replies(guidedEngine.suggestions(ctx))]
@@ -545,6 +558,8 @@ export const guidedEngine: CoachEngine = {
         return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'wellbeing' } }] }
       case 'add-credential':
         return { kind: 'say', blocks: [say(ADD_CREDENTIAL_HOW), { kind: 'card', card: { type: 'credential' } }] }
+      case 'my-pitch':
+        return pitchTurn(ctx)
       case 'add-clearance':
         return {
           kind: 'say',

@@ -76,7 +76,7 @@ function copiedNotes(drafts: Draft[], heads: ConversationHead[], targets: Target
   const live = new Set(heads.map((h) => h.id))
   const out: CopiedNote[] = []
   for (const d of [...drafts].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
-    if (!d.copiedOn || d.kind === 'follow-up') continue
+    if (!d.copiedOn || d.kind === 'follow-up' || d.kind === 'pitch') continue
     const t = byId.get(d.targetId)
     const days = (today.getTime() - new Date(`${d.copiedOn}T12:00:00`).getTime()) / 86_400_000
     if (t && t.status === 'To apply' && days >= COPIED_FOLLOW_UP_DAYS && !out.some((o) => o.target.id === t.id))

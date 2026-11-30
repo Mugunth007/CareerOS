@@ -109,7 +109,9 @@ import {
   BREAK_SAVED,
   BREAK_START_BAD,
   RATE_LIMITED,
-  WRITING
+  WRITING,
+  PITCH_INTRO,
+  PITCH_TEMPLATE_NOTE
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany, spellingsOf } from './drafts'
@@ -136,7 +138,8 @@ import { coachFrom } from './coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
 import { chatFlag, coachMode, type CoachMode } from './mode'
-import { claudeReply } from './claude'
+import { cardBlocks, claudeReply } from './claude'
+import { TOOLS, type CardRef } from '../../ai/tools'
 import type { Claim } from '../../honesty/claims'
 import { gapsAcross } from './skill'
 import { READ_JOBS, jobsOf, readJobsWorkflow, readOneJob as readOne, type JobInput } from './readJobs'
@@ -467,7 +470,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           if (b.kind === 'new-draft') {
             const draftId = newId('draft')
             docs.push({ ...b, id: draftId, at })
-            return [{ kind: 'card', card: { type: 'draft', draftId } }]
+            return [{ kind: 'card', card: { type: b.draft.kind === 'pitch' ? 'pitch' : 'draft', draftId } }]
           }
           if (b.kind !== 'sentences') return [b]
           const checked = checkClaims(b.items, records)
@@ -623,8 +626,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     const docIn = (messageId: Id, type: 'first-week' | 'plan' | 'draft'): Id | undefined => {
       const msg = get().conv?.messages.find((m) => m.id === messageId)
       for (const b of msg?.blocks ?? []) {
-        if (b.kind !== 'card' || b.card.type !== type) continue
-        if (b.card.type === 'draft') return b.card.draftId
+        if (b.kind !== 'card') continue
+        // A pitch is a document in the drafts collection too (#337): the draft actions reach it the same way.
+        if (type === 'draft' && (b.card.type === 'draft' || b.card.type === 'pitch')) return b.card.draftId
+        if (b.card.type !== type) continue
         if (b.card.type === 'first-week' || b.card.type === 'plan') return b.card.planId
       }
       return undefined
@@ -700,6 +705,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     }
 
     async function play(turn: Turn): Promise<void> {
+      // With chat on, Claude writes the pitch the guided engine would make from a template (#337).
+      if (get().mode === 'chat' && isPitch(turn)) return pitchWithClaude(turn)
+      return playGuided(turn)
+    }
+
+    async function playGuided(turn: Turn): Promise<void> {
       const coach = speaker()
       if (turn.kind === 'go') {
         opts.go?.(turn.hash)
@@ -742,6 +753,64 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     let jobRun: AbortController | null = null
     let claudeRun: AbortController | null = null
 
+    /** What the tools read beyond the store's own state: every source, career break and resume. */
+    const toolData = async () => {
+      const [sources, breaks, resumes] = await Promise.all([
+        repo.sources.all(),
+        repo.careerBreaks.all(),
+        repo.resumes.all()
+      ])
+      return { sources, breaks, resumes }
+    }
+
+    /** True for the guided engine's pitch turn (#337), which Claude writes instead when chat is on. */
+    const isPitch = (turn: Turn) =>
+      turn.kind === 'say' && turn.blocks.some((b) => b.kind === 'new-draft' && b.draft.kind === 'pitch')
+
+    /**
+     * The pitch, written by Claude through the draftPitch tool and checked sentence by sentence (#337). If Claude
+     * can't write it, the tool falls back to the same template the guided engine uses.
+     */
+    async function pitchWithClaude(fallback: Turn): Promise<void> {
+      const ctl = new AbortController()
+      claudeRun = ctl
+      set({ step: WRITING, stoppable: true })
+      let card
+      try {
+        const conv = get().conv
+        const jobId = conv?.topic.kind === 'job' ? conv.topic.targetId : undefined
+        card = await TOOLS.draftPitch.run(
+          {
+            ...(await toolData()),
+            records: get().records,
+            targets: [...get().targets.values()],
+            fits: get().fits,
+            answers: get().answers,
+            direction: get().direction,
+            contacts: get().contacts,
+            plans: [...get().plans.values()],
+            today: today(),
+            where: get().where,
+            rt,
+            signal: ctl.signal
+          },
+          jobId ? { targetId: jobId } : {}
+        )
+      } catch {
+        card = null
+      } finally {
+        claudeRun = null
+        set({ step: null, stoppable: false })
+      }
+      const blocks = card ? cardBlocks([card as CardRef], { records: get().records }, '') : []
+      if (!blocks.length || ctl.signal.aborted) return void (await playGuided(fallback))
+      await coachSays(
+        say(PITCH_INTRO),
+        ...blocks,
+        ...((card as CardRef).by === 'claude' ? [] : [say(PITCH_TEMPLATE_NOTE)])
+      )
+    }
+
     /** Words the person saved for their roles: allowed as words in a Claude-written sentence, never as evidence. */
     const bridgeTerms = () =>
       get().records.flatMap((r) =>
@@ -761,11 +830,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({ step: WRITING, stoppable: true, live: [] })
       let reply
       try {
-        const [sources, breaks, resumes] = await Promise.all([
-          repo.sources.all(),
-          repo.careerBreaks.all(),
-          repo.resumes.all()
-        ])
+        const { sources, breaks, resumes } = await toolData()
         reply = await claudeReply(
           rt,
           {

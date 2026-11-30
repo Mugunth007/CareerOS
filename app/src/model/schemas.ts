@@ -317,7 +317,8 @@ const REPLY_IDS = [
   'try-again',
   'paste-instead',
   'add-credential',
-  'add-clearance'
+  'add-clearance',
+  'my-pitch'
 ] as const
 const reply = z.enum(REPLY_IDS)
 const TopicSchema = z.discriminatedUnion('kind', [
@@ -368,6 +369,7 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('roles'), picked: opt, dismissed: z.boolean().optional() }),
   z.object({ type: z.literal('plan'), planId: str }),
   z.object({ type: z.literal('draft'), draftId: str }),
+  z.object({ type: z.literal('pitch'), draftId: str }),
   z.object({
     type: z.literal('contact'),
     quote: z.string().max(MAX_OWN_WORDS),
@@ -392,15 +394,21 @@ const CardSchema = z.discriminatedUnion('type', [
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {
-  kind: z.enum(['who', 'referral', 'informational', 'follow-up', 'school']),
-  targetId: str,
+  kind: z.enum(['who', 'referral', 'informational', 'follow-up', 'school', 'pitch']),
+  // Empty only for a pitch about no one job (#337).
+  targetId: z.string(),
   contactId: opt,
   facts: z.array(str),
   leftOut: z.array(str),
   edited: z.string().max(CONTACT_LIMITS.edit).optional(),
   appliedOn: day.optional(),
   newThing: z.string().max(CONTACT_LIMITS.note).optional(),
-  copiedOn: day.optional()
+  copiedOn: day.optional(),
+  sentences: z
+    .array(z.object({ text: z.string().min(1), facts: z.array(str) }))
+    .max(20)
+    .optional(),
+  by: z.literal('claude').optional()
 }
 /**
  * Plan and draft cards from before migration steps `2-plans` and `2-drafts`, which held the plan or draft itself. A
@@ -431,7 +439,9 @@ const PlanSchema = z.discriminatedUnion('kind', [
   z.object({ ...planBase, kind: z.literal('first-week'), done: z.array(z.enum(FIRST_WEEK_ITEMS)) }),
   z.object({ ...planBase, kind: z.literal('learning'), gap: str, done: doneSteps })
 ])
-const DraftSchema = z.object({ id: str, ...draftFields, madeIn, createdAt: str, updatedAt: str, rev })
+const DraftSchema = z
+  .object({ id: str, ...draftFields, madeIn, createdAt: str, updatedAt: str, rev })
+  .refine((d) => d.kind === 'pitch' || d.targetId.length > 0, { message: 'a message draft needs its job' })
 const AliasSchema = z.object({
   id: str,
   name: z.string().min(1).max(200),

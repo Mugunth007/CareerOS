@@ -25,6 +25,7 @@ import { SkillMapCard } from './SkillMapCard'
 import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
 import { CredentialCard } from './CredentialCards'
 import { BreakCard } from './BreakCards'
+import { PitchCard } from './PitchCard'
 import { isListItem, richText } from './richText'
 import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
 import { coachOf } from './coaches'
@@ -173,7 +174,13 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
         }
         case 'draft': {
           const draft = a.drafts.get(card.draftId)
-          return draft ? <DraftCard msg={msg} card={draft} a={a} /> : null
+          return draft && draft.kind !== 'pitch' ? (
+            <DraftCard msg={msg} card={{ ...draft, kind: draft.kind }} a={a} />
+          ) : null
+        }
+        case 'pitch': {
+          const pitch = a.drafts.get(card.draftId)
+          return pitch?.kind === 'pitch' ? <PitchCard msg={msg} pitch={pitch} a={a} /> : null
         }
         case 'contact':
           return <ContactCard msg={msg} card={card} a={a} />

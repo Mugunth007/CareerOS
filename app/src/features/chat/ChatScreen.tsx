@@ -290,6 +290,8 @@ export function ChatScreen({
       canvas?.open({ kind: 'panel', title: c.name, body: <CoachInfo coach={c} /> })
     },
     onRetry: (mid) => void s.retry(mid),
+    onOpenText: (title, text) =>
+      canvas?.open({ kind: 'panel', title, body: <div className="chat-open-text">{text}</div> }),
     onPick: (mid, reply) => {
       choose(reply)
       void s.pick(mid, reply)

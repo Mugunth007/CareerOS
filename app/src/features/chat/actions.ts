@@ -50,6 +50,8 @@ export interface MessageActions {
   onPick(messageId: Id, reply: ReplyId): void
   /** "Try again" on a Claude-written reply that failed (#335). */
   onRetry(messageId: Id): void
+  /** Opens a text in the side panel to read at full width, as the Pitch card's Open does (#337). */
+  onOpenText(title: string, text: string): void
   /** Sends a suggested message, as a card's button does ("Look at a job"). */
   onAsk(reply: ReplyId): void
   onGo(hash: string): void

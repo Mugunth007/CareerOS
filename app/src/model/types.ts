@@ -408,6 +408,8 @@ export type ReplyId =
   | 'add-credential'
   /** Leaving the military (PRD 6.2): add a clearance as a credential, in the person's own words. */
   | 'add-clearance'
+  /** "Tell me about yourself": the pitch, from confirmed facts (#337). */
+  | 'my-pitch'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
@@ -491,6 +493,8 @@ type Card =
   | { type: 'plan'; planId: Id }
   /** A draft message for one job, drawn live from its Draft (PRD 9.10). */
   | { type: 'draft'; draftId: Id }
+  /** The person's "Tell me about yourself" pitch (#337), a document in the drafts collection, drawn live. */
+  | { type: 'pitch'; draftId: Id }
   /**
    * A contact proposed from the person's own typed words, which `quote` holds; the fields are what code read from them,
    * or what the person changed. Once added, only `contactId` is kept (the other fields are emptied) and the card is
@@ -535,7 +539,9 @@ type Card =
    */
   | { type: 'retry'; code: string; done?: boolean }
 /** The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name. */
-export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school'
+export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school' | 'pitch'
+/** The draft kinds that are messages to someone about one job: every kind but the pitch. */
+export type MessageKind = Exclude<DraftKind, 'pitch'>
 
 /** Where a plan or draft was made: the conversation, and its title then (shown once the conversation is deleted). */
 export interface MadeIn {
@@ -569,6 +575,7 @@ export type Plan = {
 export interface Draft {
   id: Id
   kind: DraftKind
+  /** The job it is about. Empty for a pitch that is about no one job (#337). */
   targetId: Id
   contactId?: Id
   facts: Id[]
@@ -578,6 +585,13 @@ export interface Draft {
   newThing?: string
   /** The day the person copied it, 'YYYY-MM-DD': Today offers a follow-up later (#210). */
   copiedOn?: string
+  /**
+   * A pitch's sentences (#337), each with the records it rests on: written by Claude and checked, or by code from the
+   * same records. Drawn live: a sentence on a fact rejected since is dropped, one on a fact not confirmed waits.
+   */
+  sentences?: { text: string; facts: Id[] }[]
+  /** Claude wrote the pitch's sentences, or worded a message's slots (#344), and code checked them. */
+  by?: 'claude'
   madeIn?: MadeIn
   createdAt: string
   updatedAt: string

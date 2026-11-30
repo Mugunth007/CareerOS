@@ -18,7 +18,7 @@ import { lineContext } from '../../honesty/resumeLines'
 import type { LineProblem } from '../../honesty/rules'
 import { claimsTargetJob, holdsARole, type EditProblem } from '../../honesty/targetClaim'
 import { isCommon } from '../../honesty/rules/properTerms'
-import type { Contact, DraftKind, Id, Rec, Target } from '../../model/types'
+import type { Contact, DraftKind, Id, MessageKind, Rec, Target } from '../../model/types'
 import {
   ABOUT_THEIR_WORK,
   ASKS_FOR_JOB,
@@ -98,7 +98,7 @@ export type Para = { kind: 'para'; parts: Part[] } | { kind: 'summary'; parts: F
 
 /** What a draft card holds that the draft is built from. */
 export interface DraftCard {
-  kind: DraftKind
+  kind: MessageKind
   targetId: Id
   contactId?: Id
   facts: Id[]

@@ -4,6 +4,7 @@ import type { ChatTool } from '../../runtime/types'
 import { assessFit } from './assessFit'
 import { batchRead } from './batchRead'
 import { draftMessage } from './draftMessage'
+import { draftPitch } from './draftPitch'
 import { explainLine } from './explainLine'
 import { firstWeekPlan } from './firstWeekPlan'
 import { gapsAcrossJobs } from './gapsAcrossJobs'
@@ -45,6 +46,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   assessFit,
   batchRead,
   draftMessage,
+  draftPitch,
   explainLine,
   firstWeekPlan,
   gapsAcrossJobs,
@@ -121,9 +123,21 @@ const OFFERED: Record<ConversationType, string[]> = {
   ]
 }
 
+/**
+ * The tools that read fetched or pasted text. `readLink` and `readPosting` run only after the person pressed their
+ * offer (ai/chat.ts), so a turn with no paste and no pressed button can't use them: their places go to coaching tools.
+ */
+const FETCHING = ['readResume', 'readLink', 'readPosting']
+/** What a topic conversation offers in their places, when nothing was pasted or pressed (M7). */
+const COACHING: Record<ConversationType, string[]> = {
+  topic: ['draftPitch', 'savePlan', 'proposeCareerBreak'],
+  job: []
+}
+
 /** The tools a conversation of this type offers, at most 16. */
-export function toolsFor(type: ConversationType): Tool<any, any>[] {
-  return OFFERED[type].map((n) => TOOLS[n]).slice(0, MAX_TOOLS)
+export function toolsFor(type: ConversationType, o: { fetching?: boolean } = { fetching: true }): Tool<any, any>[] {
+  const names = o.fetching ? OFFERED[type] : [...OFFERED[type].filter((n) => !FETCHING.includes(n)), ...COACHING[type]]
+  return names.map((n) => TOOLS[n]).slice(0, MAX_TOOLS)
 }
 
 /** The tools in the shape `sample` takes: name, description and the input's JSON Schema. */

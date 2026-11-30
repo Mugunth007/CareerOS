@@ -12,6 +12,8 @@ import { readPosting, type PostingRead } from '../../ai/tasks/readPosting'
 import { readResume } from '../../ai/tasks/readResume'
 import { writeLinkedInEdits, type LinkedInAnswer, type LinkedInInput } from '../../ai/tasks/writeLinkedInEdits'
 import { writeResume, type WriteAnswer } from '../../ai/tasks/writeResume'
+import { draftPitch, type DraftPitchAnswer } from '../../ai/tasks/draftPitch'
+import { wordCount } from '../../honesty/draftRules'
 import { keepSourced } from '../../honesty/checks'
 import { gateDraft } from '../../honesty/draftGate'
 import type { DraftRec, Source } from '../../model/types'
@@ -178,6 +180,21 @@ const LINKEDIN: LinkedInInput = {
   records: RESUME_RECORDS
 }
 
+/**
+ * The pitch (#337). Code can count and check it; "would a reader act on it?" is the owner's judgement, read from the
+ * kept sentences in the report: does it say what Jordan did, for whom, and what they want next, in under a minute?
+ */
+function pitchFacts(out: DraftPitchAnswer, proposed: DraftPitchAnswer): Facts {
+  const kept = out.sentences.map((s) => s.replace(/\s*\[f:[\w-]+\]/g, ''))
+  return {
+    proposed: proposed.sentences.length,
+    kept: kept.length,
+    words: wordCount(kept.join(' ')),
+    'reader would act (owner)': 'judge from the kept sentences',
+    ...counts(out.dropped ?? [], 'dropped:')
+  }
+}
+
 /** A case of any task, for the list. */
 const kase = <I, O>(c: Case<I, O>) => c as unknown as Case<unknown, unknown>
 
@@ -210,7 +227,13 @@ export function cases(): Case<unknown, unknown>[] {
       input: { target: TARGET, fit: FIT, records: RESUME_RECORDS },
       facts: resumeFacts
     }),
-    kase({ id: 'writeLinkedInEdits.jordan', task: writeLinkedInEdits, input: LINKEDIN, facts: linkedInFacts })
+    kase({ id: 'writeLinkedInEdits.jordan', task: writeLinkedInEdits, input: LINKEDIN, facts: linkedInFacts }),
+    kase({
+      id: 'draftPitch.jordan',
+      task: draftPitch,
+      input: { records: RESUME_RECORDS, bridgeTerms: [], wants: 'a product role in payments' },
+      facts: pitchFacts
+    })
   ]
 }
 

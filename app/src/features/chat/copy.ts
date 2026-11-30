@@ -93,6 +93,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'add-break': 'Add a career break',
   'add-credential': 'Add a credential',
   'add-clearance': 'Add a clearance',
+  'my-pitch': 'Help with “Tell me about yourself”',
   'show-lines': 'Show the support lines',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
@@ -791,6 +792,32 @@ export const EDIT_HINT = 'Edit the words, then press Done. The checks run again 
 export const DRAFT_GONE = 'This job is no longer in your list, so its draft is gone.'
 export const CONTACT_GONE_DRAFT = 'The contact this draft was for is no longer saved.'
 export const CONFIRM_THIS_FIRST = 'Confirm this first'
+// ───────── the pitch (#337)
+export const PITCH_KIND = 'Your pitch'
+export const PITCH_TITLE = '“Tell me about yourself”'
+export const pitchFor = (role: string, company: string) => `“Tell me about yourself”, for ${role} at ${company}`
+export const PITCH_CHECKS = 'What this pitch is held to'
+export const PITCH_EMPTY = 'Nothing is left to say from your confirmed facts. Confirm a fact, or write your own.'
+export const PITCH_GONE = 'The job this pitch was for is no longer saved.'
+/** The pitch's rules, in words, each as it stands. */
+export function pitchRule(rule: 'words' | 'facts' | 'edit', n: number, problem?: string): string {
+  if (rule === 'words') return `At most 120 words. This is ${n}.`
+  if (rule === 'facts') return 'Every sentence about you rests on a fact you confirmed.'
+  return PITCH_EDIT_WORDS[problem ?? ''] ?? 'A sentence you wrote says more than your facts.'
+}
+const PITCH_EDIT_WORDS: Record<string, string> = {
+  'over-limit': 'Your edit is over 120 words.',
+  years: 'Your edit gives a total of years your facts don’t give.',
+  'not-own': 'A sentence in your edit says what a team did, not you.',
+  filler: 'Your edit uses a stock phrase instead of what you did.',
+  'claims-target-job': 'Your edit gives you the job’s title as if you held it.'
+}
+/** The words the guided engine and Claude say before a pitch. */
+export const PITCH_INTRO =
+  'Here is a short answer to “Tell me about yourself”, from the facts you confirmed. Say it out loud once or twice, then make it yours.'
+export const PITCH_TEMPLATE_NOTE = 'CareerOS wrote this from your confirmed facts.'
+export const PITCH_NONE =
+  'A pitch rests on facts you confirmed, and none is confirmed yet. Confirm a few in Profile, then ask me again.'
 export const restsOnUnconfirmed = (labels: string[]) =>
   `A sentence here rests on ${labels.map((l) => `“${l}”`).join(' and ')}, which you haven’t confirmed.`
 export const CONFIRM_THE_FACT = 'Confirm the fact'

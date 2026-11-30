@@ -173,6 +173,26 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
         }
       }
     }
+    case 'pitch': {
+      // The pitch's sentences were checked by the tool (honesty/pitch.ts); the card draws them live from the records.
+      const sentences = Array.isArray(c.sentences)
+        ? (c.sentences as { text?: unknown; facts?: unknown }[]).flatMap((x) =>
+            isText(x?.text) && Array.isArray(x.facts) ? [{ text: x.text, facts: x.facts.filter(isText) }] : []
+          )
+        : []
+      if (!sentences.length) return null
+      return {
+        kind: 'new-draft',
+        draft: {
+          kind: 'pitch',
+          targetId: str('targetId') ?? '',
+          facts: [...new Set(sentences.flatMap((x) => x.facts))],
+          leftOut: [],
+          sentences,
+          ...(c.by === 'claude' ? { by: 'claude' as const } : {})
+        }
+      }
+    }
     case 'plan': {
       const gap = str('gap')
       if (!gap) return null
