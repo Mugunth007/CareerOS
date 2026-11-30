@@ -1,18 +1,28 @@
 [
   {
     "name": "readResume",
-    "version": 1,
-    "hash": "8282d8383434c8a22a9992948a59764f5483a7f4c68683e29eac23cda28d595f"
+    "version": 2,
+    "hash": "32147cd36372820af37ded79f92db1edd666a171f90c5116fc12d52669c83f2a"
   },
   {
     "name": "readLink",
-    "version": 1,
-    "hash": "014c804e95a38f620b317b6a345b702b31f4517bf1a342e83e636d5d42037b88"
+    "version": 2,
+    "hash": "cf5bb2db06fb745274ea644de37199cf0f48d9b1a5bee3e8896afb1391e2a1b0"
   },
   {
     "name": "readPosting",
     "version": 1,
     "hash": "b6ab7697e6794f7ba649bde3643ff12e789b5a51fbcfda00dd3166488fe6e7c2"
+  },
+  {
+    "name": "secondOpinion",
+    "version": 1,
+    "hash": "58cae5bed355f746b4b338cb08759ba539099834584b7e568239495bee783b5a"
+  },
+  {
+    "name": "route",
+    "version": 1,
+    "hash": "4c115643a2dc8acf47cce8d5de761a4c0abf190eb81c7dbbd69f3ad2c3187c81"
   },
   {
     "name": "assessFit",

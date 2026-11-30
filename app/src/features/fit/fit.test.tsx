@@ -178,8 +178,9 @@ describe('asking about a must-have (#47)', () => {
     mount()
     // Before any verdict, the deal-breakers: work authorisation is asked first, and the fit can't be read yet.
     const first = within(await screen.findByRole('region', { name: 'Deal-breakers, checked first' }))
-    // Yes, with adjustments is an answer to any deal-breaker (PRD 9.7); with sponsorship is its own question now.
-    expect(first.getByRole('button', { name: /^Yes, with adjustments: / })).toBeTruthy()
+    // Work authorisation is Yes or No (#430); "with adjustments" is only for place and the like, and with sponsorship
+    // is its own question now.
+    expect(first.queryByRole('button', { name: /^Yes, with adjustments: Are you/ })).toBeNull()
     expect(first.queryByRole('button', { name: /^With sponsorship: / })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Read the fit' })).toBeNull()
     fireEvent.click(first.getByRole('button', { name: /^No: / }))

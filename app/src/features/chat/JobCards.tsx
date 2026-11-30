@@ -22,6 +22,7 @@ import {
   mayNotBeNeeded,
   rolesPicked,
   standingOf,
+  takesAdjustments,
   yearsField
 } from '../../domain/eligibility'
 import { labelOf } from '../../domain/labels'
@@ -33,6 +34,7 @@ import {
   DEGREE_ACCEPTED,
   DEGREE_CHOICES,
   SPONSOR_CHOICES,
+  SPONSOR_HELP,
   SPONSOR_SAYS,
   WHY_SKIPS,
   employerCaused,
@@ -314,13 +316,16 @@ function QuestionItem({
       </div>
     )
   const said = answerIn(a.answers, k, t.id)
-  // "Yes, with adjustments" is for one job only, so a question for several jobs is Yes or No.
-  const choices: GateAnswer[] = check === 'sponsor' || (jobs && jobs.length > 1) ? SPONSOR_CHOICES : CHOICES
+  // "Yes, with adjustments" is for one job only, so a question for several jobs is Yes or No. It means something only
+  // for place, office days, travel and other must-haves; work, sponsorship and pay are Yes or No (#430).
+  const adjustable = check === 'place' || (check === 'must' && !!req && takesAdjustments(req.text))
+  const choices: GateAnswer[] = adjustable && !(jobs && jobs.length > 1) ? CHOICES : SPONSOR_CHOICES
   return (
     <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
       <p className="chat-question-title">{q.title}</p>
       {jobs && <p className="chat-meta">{forJobs(listOf(jobs.map((j) => j.company)))}</p>}
       {q.sub && <p className="chat-meta">{q.sub}</p>}
+      {check === 'sponsor' && <p className="chat-meta">{SPONSOR_HELP}</p>}
       {said && !changing ? (
         <div className="ui-actions">
           <span>{youSaid(ANSWER_WORDS[said.answer])}</span>
@@ -466,6 +471,7 @@ function WorkQuestion({ check, a }: { check: 'work' | 'sponsor'; a: MessageActio
   return (
     <div ref={ref} className="chat-question" role="group" aria-label={title}>
       <p className="chat-question-title">{title}</p>
+      {check === 'sponsor' && <p className="chat-meta">{SPONSOR_HELP}</p>}
       {said && !changing ? (
         <div className="ui-actions">
           <span>{youSaid(ANSWER_WORDS[said.answer])}</span>
@@ -791,9 +797,10 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
         </section>
       )}
       {verdict && (
-        <p className="chat-verdict">
+        // The verdict is a heading under the card's title, so a screen reader can jump to it (#438).
+        <h4 className="chat-verdict">
           <Verdict tone={verdict === 'skip' ? 'neutral' : 'positive'}>{VERDICT_WORDS[verdict]}</Verdict>
-        </p>
+        </h4>
       )}
       {verdict === 'skip' && <SkipLine employer={employer} first={first} />}
       {failed ? (

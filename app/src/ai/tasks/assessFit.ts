@@ -17,6 +17,7 @@ import type {
 import type { Task } from '../task'
 import { listRecords } from '../recordList'
 import { dropNulls } from '../json'
+import { tierOf } from '../policy'
 
 export type FitInput = {
   target: Target
@@ -163,7 +164,7 @@ function pickGaps(requirements: Requirement[], items: Item[]): Id[] {
 export const assessFit: Task<FitInput, FitAnswer> = {
   name: 'assessFit',
   version: 1,
-  tier: 'complex',
+  tier: tierOf('assessFit'),
   prompt({ target, records, direction }) {
     const profile = listRecords(records)
     const posting = [

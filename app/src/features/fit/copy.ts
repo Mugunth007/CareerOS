@@ -42,7 +42,8 @@ export const YEARS_BY_CODE =
 export const YEARS_LABEL = 'Years of experience'
 export const OTHER_MUST_HAVES = 'Other must-haves'
 export const LIMITS_FIELD = 'What you won’t accept (pay, location, hours)'
-export const LIMITS_FIELD_HINT = 'Write the lowest pay as a figure, such as $120,000. You don’t need to say why.'
+export const LIMITS_FIELD_HINT =
+  'Write the lowest pay as a figure, such as $120,000. You don’t need to say why. This is sent to Claude with each fit read.'
 export const SAVE = 'Save'
 export const CANCEL = 'Cancel'
 export const FORGET = 'Forget'

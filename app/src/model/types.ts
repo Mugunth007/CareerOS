@@ -30,6 +30,8 @@ export interface Prov {
   review: Review
   /** True when Claude's wording of the fact is not the quote word for word, so the person should compare them. */
   changed?: boolean
+  /** A role's employer line, when the role is listed under it: the quote then holds only the role's own lines (#433). */
+  anchor?: string
   /** The task that read the record. Missing on records added by hand and on older records ("unknown"). */
   gen?: Generated
   /** When the person last confirmed, rejected or reset the review. Missing until then, and on older records. */
@@ -74,8 +76,33 @@ export interface Education extends Base {
   aliases?: string[]
 }
 /** Where a licence, certification, clearance or degree recognition stands, as the person says (PRD 6.5). */
-export type CredentialStatus = 'active' | 'in-progress' | 'lapsed' | 'expired'
-export const CREDENTIAL_STATUSES: CredentialStatus[] = ['active', 'in-progress', 'lapsed', 'expired']
+export type CredentialStatus =
+  | 'active'
+  | 'in-progress'
+  | 'lapsed'
+  | 'expired'
+  /** A clearance the person is eligible for but not read in to (#442). */
+  | 'eligible'
+  /** A degree recognition applied for (#442). */
+  | 'applied'
+  /** A degree assessed as equivalent, not yet recognised by a licensing or regulatory body (#442). */
+  | 'assessed'
+export const CREDENTIAL_STATUSES: CredentialStatus[] = [
+  'active',
+  'in-progress',
+  'lapsed',
+  'expired',
+  'eligible',
+  'applied',
+  'assessed'
+]
+/** The statuses that fit a type of credential (#442): only "active" is ever held. */
+export function statusesFor(type: CredentialType | '' | undefined): CredentialStatus[] {
+  if (type === 'clearance') return ['active', 'eligible', 'in-progress', 'lapsed', 'expired']
+  if (type === 'recognition') return ['active', 'applied', 'assessed', 'in-progress', 'expired']
+  if (type === 'licence' || type === 'certification') return ['active', 'in-progress', 'lapsed', 'expired']
+  return CREDENTIAL_STATUSES
+}
 /** What kind of credential it is (PRD 6.5), as the person says. Missing on older records and when not said. */
 export type CredentialType = 'licence' | 'certification' | 'clearance' | 'recognition'
 export const CREDENTIAL_TYPES: CredentialType[] = ['licence', 'certification', 'clearance', 'recognition']
@@ -119,7 +146,7 @@ type Proposed<R> = R extends Rec
       R,
       'id' | 'updatedAt' | 'prov' | 'positionId' | 'bridgeOf' | 'plainTitle' | 'aliases' | 'region' | 'status' | 'type'
     > & {
-      prov: { quote: string; changed?: boolean }
+      prov: { quote: string; changed?: boolean; anchor?: string }
       positionRef?: number
     }
   : never
@@ -385,6 +412,8 @@ export type ReplyId =
 export interface SentenceItem {
   text: string
   facts: Id[]
+  /** The posting's words a template put in the sentence (a requirement's text): checked against, never evidence (#435). */
+  posting?: string
 }
 /** The items of the First-week plan, in order. Their words are in the chat feature's copy. */
 export const FIRST_WEEK_ITEMS = ['resume', 'tell', 'job', 'dates', 'money', 'proud', 'break'] as const
@@ -613,7 +642,14 @@ export type Block =
   | { kind: 'pasted'; as: 'link' | 'text'; text: string }
   | { kind: 'file'; name: string; size: number }
   /** Sentences that passed the claim check, the rule each dropped one failed, and the records the kept ones cite. */
-  | { kind: 'sentences'; items: SentenceItem[]; leftOut: { rule: string }[]; checkedAgainst: Id[] }
+  | {
+      kind: 'sentences'
+      items: SentenceItem[]
+      leftOut: { rule: string }[]
+      checkedAgainst: Id[]
+      /** Rules kept but not shown: a fallback message, or a distress reply, never shows the left-out line (#330). */
+      quiet?: true
+    }
   | { kind: 'card'; card: Card }
   /** A coach joined; its words are drawn at render time. */
   | { kind: 'divider'; coach: CoachId }
@@ -767,7 +803,9 @@ export const DIAGNOSTIC_CODES = [
   'rate-limited',
   'too-long',
   'failed',
-  'cancelled'
+  'cancelled',
+  /** A tool call refused because the turn holds pasted or fetched text (#331). */
+  'refused'
 ] as const
 export type DiagnosticCode = (typeof DIAGNOSTIC_CODES)[number]
 /**

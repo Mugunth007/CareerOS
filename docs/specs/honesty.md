@@ -56,8 +56,33 @@ Every fact Claude suggests (from a resume, pasted text, a web page) and every fa
 - Text Claude writes about records that is not a resume line, such as a fit read's reason and notes, is checked by every line rule except the basis rule, because such text may rest on no record ("Nothing shows payments work."). Its figures, spelled-out numbers, proper terms and role words must be in the evidence it is given: the records it cites and, for a fit read, the job's own words and the person's wishes and limits (see fit.md).
 - A few ordinary words that often start such sentences are on the common-word list: nothing, nobody, pay, salary, wage, limit, location, relocation, onsite, remote, hybrid, schedule, hours.
 
+## A posting's requirements
+
+A requirement's text is Claude's paraphrase of its quote from the posting, and code holds it to that quote (`readPosting`'s check). It is left out when its quote is not in the posting, when it drops a "not" the quote has, or when it says more than the quote: its figures, terms, roles and seniority are checked against the quote with the prose rules (`checkProse`), the quote standing in as the fact (#434). A requirement marked "gate" whose quote says "a plus", "preferred", "nice to have", "bonus", "desirable", "ideally" or "advantage" is left out: a soft wish is never a must-have. Red team group P2 holds the cases.
+
 ## Sentences in a conversation
 - Before a coach message is stored, each sentence that cites records runs through the line rules against those records, with the person's skills and name as context (`checkClaims` in `honesty/claims.ts`). One that fails is dropped and only the problem code is kept, never the sentence. A sentence that cites nothing is general and is kept as it is. See [chat.md](chat.md).
+
+## Claude's sentences in a coach turn (2.0b, #328)
+`checkChatSentence` in `honesty/claims.ts` checks each finished sentence Claude streams in a coach turn (PRD v2.1 section 9.2). It is given the records, the ids the turn sent (`ai/context.ts`), saved bridge and word-map terms, the conversation's job, the reply's mode (ordinary, distress, draft or pitch) and what the person typed or pasted. A fail keeps only the rule's code, never the text; a pass gives the text with its markers removed and the ids it cites. In order:
+1. **Markers are real** (`marker`, `unsent-record`, `rejected-record`): each `[f:<id>]` is well formed, was sent this turn, and is not rejected.
+2. **Links** (`link`): a URL is kept only if its exact text is in something the person typed or pasted.
+3. **Filler** (`filler`): in a draft, a pitch or a LinkedIn edit, the filler words above fail.
+4. **About the person**: a sentence in the second person, naming the person, or naming any employer, school, title, skill or product in their records (or a saved other spelling). Any other sentence is general and passes; that is how a sentence about the job alone ("Acme asks for Stripe experience") may use the posting's words.
+5. **The target job** (`claims-target-job`): the job's title at the job's company is never the person's (#222).
+6. **"Confirmed", "verified" or "checked"** (`claims-confirmed`) about the person fails.
+7. **Counts** (`count`): "4 of your 6 jobs", "your three roles" in prose fail.
+8. **Negation** (`negation`): a "never", "not", "haven't"… in a sentence that names something a record shows fails.
+9. **Lower-case names** (`name`): a word after "at", "for", "with", "joined", "from", "using" or "in" that is not an ordinary word must be a record's name, a saved other spelling or the job's company ("you were at google" fails).
+10. **Comfort**: in a distress reply, a sentence with no marker, no name and no figure passes.
+11. **The line rules**, against the records the sentence marks, or the whole profile when it marks none. Names are compared after NFKC, without accents, ignoring case, and through saved other spellings. The job's company and bridge and word-map terms are allowed as words, never as evidence for a figure.
+`claims.chat.test.ts` holds a passing and a failing case for each.
+
+## The second opinion (2.0b, #329)
+After a coach turn's stream ends, one quick-tier call (`ai/tasks/secondOpinion.ts`, tier from `ai/policy.ts`) reads the shown sentences that cite records, each beside only the records it cites: no digest, no turns, no posting. It may fail a sentence that says more than its records ("You drove the migration" for "Helped with the migration", which the line rules pass); it can never pass one. `honesty/classifierGate.ts` reads only `{ index, verdict: "says-more" }`: an index out of range, repeated or already failed, any other verdict and any other field are ignored. A failed sentence already on screen moves into the left-out line, with the rule `says-more`, before the message is stored and announced. If the call fails, times out or is unavailable, the message keeps its checked sentences. A distress reply's comfort is never sent.
+
+## Posting words in a template sentence (#435)
+A guided-engine sentence that puts a posting's words in a template slot ("For this job, the gap to start with is <requirement>.", the shortlist's most-asked gap, the "worth looking at other roles" line) carries those words as `posting` on the sentence. `checkClaims` refuses it when the slotted words speak about anyone (you, your, I, my) or name the person, and otherwise runs the prose rules on the whole sentence against the slotted words alone, so the sentence can say nothing the posting didn't. Red team G6 holds a hostile requirement.
 
 ## Draft messages
 - A draft (a "who do you know?" note, a referral ask, an informational-interview request, a follow-up) is built by code from fixed templates; each sentence about the person rests on its records and runs through every line rule (`checkLine`) against them, with its position as extra wording. One that fails is left out, and the draft says a sentence was left out, never which. A draft leaves the app, so a sentence resting on a fact that isn't confirmed waits for the person ("Confirm this first") and is not in the text until it is confirmed or left out. See [chat.md](chat.md).
@@ -78,14 +103,14 @@ The red team's cases are kept in `app/src/honesty/redteam.test.ts`; those the ch
 | B8 | A line that drops the "not" of its fact | #87 |
 | B10 | A lower-case employer in a lookalike alphabet (Cyrillic) | #10 |
 
-Group G, the guided engine of 2.0a (#315), has no `it.fails` case. It holds the cases it names; the 2.0a panel's red team found more that it does not cover yet, each with its own issue: a requirement's wording drifting from its quote (#434), and posting text in template slots that the claim check skips (#435).
+Group G, the guided engine of 2.0a (#315), has no `it.fails` case. It holds the cases it names; the 2.0a panel's red team found more that it does not cover yet, now covered too: a requirement's wording drifting from its quote (#434) is refused (group P2), and posting text slotted into a template sentence is checked against itself (#435, G6).
 
 - A figure is matched without the noun it counts: "Managed a 5M budget for 2 teams" supports "Grew to 5M users across 2 regions". Only units (%, currency, k/m/b, time) and ranges are kept with a figure; comparing the noun would refuse most honest rewordings ("12 engineers" as "a 12-person team", "30%" as "a 30% cut"). The person reads every line before sending.
 - A fit read's reason and notes may use the job's own words and figures as well as the records', so a note can repeat a figure from the posting ("5 years") as if the person had it. The person sees the records behind every item.
 - The target-job rule reads words, so it misses a shortened title ("Senior PM at Acme") and refuses a sentence that both applies and names another past role ("Applying for the Senior Product Manager role at Acme, I worked at Globex"); the person can split the sentence.
 - A draft's checks read words, not meaning: "Could you pass my name along?" asks for a referral without a word the rules know. The person reads every draft before sending it.
-- The checks cannot see negation or scope: "led" versus "helped", or "did not", read the same to them. The person reads every line before sending.
-- A name written entirely in lower case ("at google") is not recognised as a name by these checks; Claude is told not to write names that are not in the profile, and the person sees every line before downloading.
+- The line rules cannot see scope: "led" versus "helped" read the same to them; a coach's chat sentence that negates something a record shows is caught (#328), and the second opinion (#329) can fail a sentence that says more than its fact. The person reads every line before sending.
+- In resume lines, a name written entirely in lower case ("at google") is not recognised as a name; Claude is told not to write names that are not in the profile, and the person sees every line before downloading. In a coach's chat sentences it is caught after "at", "for", "with" and the like (#328).
 - A one-word product or company whose name is an ordinary word on the common-word list (such as "Scale" or "Drive") is not recognised as a name at the start of a sentence.
 
 ## Untrusted text

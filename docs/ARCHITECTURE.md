@@ -20,10 +20,10 @@ Rules:
 
 - `ui/` imports nothing from the app except `ui/`. A component that needs CareerOS data belongs in a feature.
 - A feature never imports another feature's files. If two features need the same thing, it moves down to `domain/` (logic), `ui/` (a generic component) or `features/messages.ts` (shared copy). The one exception is composition through the other feature's `index.ts` (for example, Profile shows `AddLink` from `features/links`).
-- Only `model/repo.ts` and `model/migrate.ts` talk to `runtime.store`. Only `ai/task.ts` talks to `runtime.ai`. Only `ingest/` talks to `runtime.browser`.
-- Only `ai/` calls `runtime.ai.chat()`, and only when `__CHAT__` is on. The flag is off in every build for now.
+- Only `model/repo.ts` and `model/migrate.ts` talk to `runtime.store`. Only `ai/task.ts` and `ai/chat.ts` talk to `runtime.ai` (`ai/checkedStream.ts`, the phase 0 spike, also calls `chat`). Only `ingest/` talks to `runtime.browser`.
+- Only `ai/` calls `runtime.ai.chat()`, and only when `__CHAT__` is on. The flag is off in every build for now. `runTurn` in `ai/chat.ts` refuses to run with it off (#327).
 - `workflows/` holds the workflow contract and the runner (fixed flows as code state machines, each keeping a run document). A workflow that needs a feature's code, such as `readJobs@1`, is defined in that feature and handed to the runner.
-- `workflows/capabilities.ts` is the registry of the coach's tools (PRD 10): each name maps to one plain function in `domain/`, `honesty/`, `export/` or `ai/tasks/`, its kind (read, generate, propose or code) and its zod input and output schemas. It sits here, not in `domain/`, because it binds functions from the layers above `domain/`, and not in `ai/`, which never reads contacts or career breaks.
+- `workflows/capabilities.ts` is the registry of the coach's tools (PRD 10): each name maps to one plain function in `domain/`, `honesty/`, `export/` or `ai/tasks/`, its kind (read, generate, propose or code) and its zod input and output schemas. It sits here, not in `domain/`, because it binds functions from the layers above `domain/`. The 2.0b tool registry in `ai/tools/` (#326) wraps these entries for Claude, one file per tool, and gives Claude only what the capabilities give back: a contact's id, company and how they know them, a break's label, never a reason or a note.
 - `honesty/` is pure functions with no imports above `model/`. It decides what may be shown or saved. Claude never decides that.
 - The import-boundary lint rule (`npm run lint`) enforces these rules.
 
@@ -58,6 +58,7 @@ Nothing outside the folder, `router.ts`, `nav.ts` and its Claude task should nee
 Each call to Claude is one file in `ai/tasks/` that exports a `Task<Input, Output>` (see `ai/task.ts`):
 
 - `name` and `tier` (quick, default or complex)
+- `tier`: read from the model policy table, `tierOf('<task>')` in `ai/policy.ts`, which records the evidence for each tier (#324). The diagnostics entry and the eval harness take the task's tier, so both follow the table. The rule for changing a row is in `docs/specs/eval.md`.
 - `version`: raised on any change to the prompt or the schema. `ai/tasks/versions.test.ts` hashes each prompt (for a fixed input) with its schema and fails with "Raise <task>.version" when the hash in `ai/tasks/versions.json` changes but the version does not. The caller stores `stamp(task)` (task, version, tier and time) on what it saves: `prov.gen` on records, `gen` on documents.
 - `prompt(input)`: builds the prompt, with the person's data passed as data (`asData` fences from `honesty/checks.ts`), never as instructions
 - `schema`: a zod schema for the answer, which `runTask` checks (it retries once, then fails with the `failed` code)

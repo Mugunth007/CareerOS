@@ -2,7 +2,7 @@ import type { ReplyId, Searching } from '../../model/types'
 import type { LineProblem } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
-import { COACH_WORDS, KEPT } from '../messages'
+import { COACH_WORDS, KEPT, authorisedWord } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -20,6 +20,8 @@ export const aboutCoach = (name: string) => `About the ${name}`
  * set by CareerOS; Claude only reads the person's resume, links and each job's fit. It is never a person.
  */
 export const notAPerson = (name: string) => `The ${name.toLowerCase()} isn't a person. Its ${COACH_WORDS}`
+/** What the person's own messages are named, as a coach's are named by the coach (#438). */
+export const YOU = 'You'
 /** The quiet footer on each coach message: who wrote it. */
 export const BY_CAREEROS = 'Written by CareerOS from your facts'
 export const BY_CLAUDE = 'Claude read this, then code checked it'
@@ -41,6 +43,10 @@ export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
 export const NOT_YET = "I can't answer open questions yet. Try one of these instead."
+/** Once per conversation where Claude-written replies can't run (#334). */
+export const GUIDED_NOTICE = 'Claude-written replies aren’t available here, so the coach uses set replies.'
+/** Before the button for a step the router found that reads or asks Claude (#333): the person presses it to start. */
+export const ROUTE_OFFER = 'Here is the step for that.'
 export const ADD_RESUME_HOW =
   "Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself."
 /** After a link couldn't be read: the way round it, which the reply below it does. */
@@ -110,6 +116,15 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'paste-instead': 'Paste the text instead'
 }
 
+// ───────── The narrower-question fallback (PRD v2.1 sections 6.4 and 9.2 item 8, #330)
+/** Replaces a Claude-written message that was cut off, or whose sentences mostly failed the check. */
+export const FALLBACK = 'I couldn’t answer that fully from your facts'
+/** The narrower questions offered under it, by conversation type: each an existing reply the guided engine answers. */
+export const NARROWER: Record<'topic' | 'job', ReplyId[]> = {
+  topic: ['look-at-job', 'skill-map', 'shortlist'],
+  job: ['ask-skill-gap', 'draft-note', 'see-flags']
+}
+
 // ───────── Getting started (the first run as a conversation)
 export const GETTING_STARTED = 'Getting started'
 export const START_HELLO = 'I’m the Career coach.'
@@ -121,9 +136,9 @@ export const ENGLISH_ONLY = 'For now I can read only postings in English.'
 export const LIMITED_HELP =
   'Country-specific help is limited outside the US, the UK and Canada, and I’ll say so when it is.'
 /** Before the first upload (PRD 6.2 step 3). */
-export const UPLOAD_WARNING = 'Leave out patient details, ID numbers and anything you’d not share with an employer.'
-export const UPLOAD_WARNING_MILITARY =
-  'If you add an evaluation or a service record, leave out your service number, anything classified and anything you’d not share with an employer.'
+export const UPLOAD_WARNING =
+  'Leave out your date of birth, photo, nationality, health, patient details, ID numbers and anything you’d not share with an employer.'
+export const UPLOAD_WARNING_MILITARY = `${UPLOAD_WARNING} If you add an evaluation or a service record, leave out your service number and anything classified too.`
 export const BREAK_OFFER =
   'If you want your time away to show, add it as a career break: dates and a label. Any reason you write stays private.'
 export const CREDENTIAL_OFFER =
@@ -138,7 +153,7 @@ export const WORK_QUESTIONS_INTRO =
   'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again.'
 export const WORK_QUESTIONS_KIND = 'Work permits'
 export const authorisedIn = (country?: string) =>
-  `Are you authorised to work in ${country ?? 'the country you’re searching in'}?`
+  `Are you ${authorisedWord(country)} to work in ${country ?? 'the country you’re searching in'}?`
 /** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
 export const MOOD_ACK = {
   'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
@@ -176,8 +191,11 @@ export const WELLBEING_KIND = 'Support'
 export const WELLBEING_TITLE = SUPPORT_TITLE
 /** The support lines, with the person's country line second (PRD 9.6). */
 export const wellbeingLines = supportLines
-export const IM_SAFE = 'Close'
+export const IM_SAFE = 'Close the support lines'
 export const WELLBEING_DISMISSED = 'The support lines stay here if you need them.'
+/** Under the support lines (#437): the way back, with nothing to do first. */
+export const WELLBEING_CARRY_ON =
+  'When you want to, you can carry on here where you left off, or come back another day. Nothing is lost.'
 export const SHOW_LINES = 'Show the support lines'
 
 // ───────── the First-week plan (fixed; "proud" names a record, "money" follows the country, and some are ticked from data)
@@ -222,7 +240,7 @@ export const DIRECTION_KIND = 'Questions for you'
 export const DIRECTION_TITLE = 'What you want next'
 export const WANTS_LABEL = 'What kind of role do you want next?'
 export const LIMITS_LABEL = "Anything you won't accept? (pay, location, hours)"
-export const LIMITS_HINT = "You don't need to say why."
+export const LIMITS_HINT = "You don't need to say why. This is sent to Claude with each fit read."
 export const SAVE_ANSWERS = 'Save answers'
 export const SKIP_QUESTIONS = 'Not now'
 export const CHANGE_ANSWERS = 'Change answers'
@@ -239,6 +257,10 @@ export const factsTitle = (n: number, waiting: number) =>
     : waiting === 0
       ? `${n === 1 ? '1 fact' : `${n} facts`}, all confirmed`
       : `${n === 1 ? '1 fact' : `${n} facts`}, ${waiting} waiting for you`
+/** Above the facts (#432): confirming can wait. */
+export const FACTS_CAN_WAIT = 'You don’t have to do these now.'
+/** On a phone each group's facts fold behind this, so the card is a short summary first (#432). */
+export const showFacts = (n: number) => `Show the ${n === 1 ? 'fact' : `${n} facts`}`
 export const moreFrom = (name: string) => `More from ${name}`
 export const allFrom = (name: string) => `From ${name}`
 export const CONFIRM = 'Confirm'
@@ -644,6 +666,8 @@ export const ROLES_REASSURE_OWN =
   'These are titles from your own roles, most recent first. They are suggestions, not a judgment of you.'
 export const ROLES_NONE =
   'Your facts don’t point to a role title I can suggest. You can name the role you want in the questions below.'
+/** Beside a word-map role that only one of the person's facts points at (#441): honest about how thin it is. */
+export const ONE_FACT = 'Based on one fact'
 export const BECAUSE = 'From'
 export const AIM = 'Aim for this'
 export const aimLabel = (title: string) => `Aim for ${title}`
@@ -763,7 +787,10 @@ export const schoolAsk = (role: string, company: string) =>
 export const referralApplying = (role: string, company: string) => `I’m applying for the ${role} role at ${company}: `
 export const REFERRAL_ASK = 'Would you be willing to refer me for it?'
 export const SUMMARY_LEAD = 'A summary you can forward: '
-export const withYears = (n: number) => `, with ${n === 1 ? '1 year' : `${n} years`} of experience.`
+/** Years of experience, counted by code, are capped at "more than 15", which is true and keeps an age signal out (#436). */
+export const YEARS_CAP = 15
+export const withYears = (n: number) =>
+  `, with ${n > YEARS_CAP ? `more than ${YEARS_CAP} years` : n === 1 ? '1 year' : `${n} years`} of experience.`
 export const REFERRAL_NO = 'If now isn’t a good time, that’s completely fine.'
 export const infoWhy = (role: string, company: string) =>
   `I’m looking at ${role} roles and would like to understand the work better from someone at ${company}.`
@@ -914,7 +941,7 @@ export const credentialRemoved = (name: string) => `${name} is removed from your
 export const removeCredential = (name: string) => `Remove ${name}`
 export const undoCredential = (name: string) => `Undo removing ${name}`
 // The Career break card (PRD 6.5): dates and a label, drawn live from the break. The note is the person's alone.
-export const ADD_BREAK_HOW = 'Add the dates and a label. A note is optional, and only you see it.'
+export const ADD_BREAK_HOW = 'Add the dates and a label. A note is optional, and stays private.'
 export const BREAK_KIND = 'Career break'
 export const ADD_BREAK_KIND = 'Add a career break'
 export const BREAK_FIELDS = 'The career break'
@@ -923,7 +950,8 @@ export const BREAK_END = 'To (YYYY-MM)'
 export const BREAK_ONGOING = 'I’m still on it'
 export const BREAK_LABEL = 'Label'
 export const BREAK_NOTE = 'Private note (optional)'
-export const BREAK_NOTE_HINT = 'Only you see this. It isn’t sent to Claude or put in a resume or a draft.'
+export const BREAK_NOTE_HINT =
+  'It isn’t sent to Claude or put in a resume or a draft. It is kept in your account and in any backup you export.'
 export const SAVE_BREAK = 'Save career break'
 export const BREAK_START_BAD = 'Write the start as YYYY or YYYY-MM.'
 export const BREAK_END_BAD = 'Write the end as YYYY or YYYY-MM, not before the start.'

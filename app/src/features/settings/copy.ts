@@ -54,7 +54,7 @@ export const RESTORE = 'Restore'
 export const CANCEL = 'Cancel'
 export const DELETE_EVERYTHING = 'Delete everything'
 export const DELETE_HINT =
-  'This removes your resume facts, jobs, fit reads, resumes, answers, conversations, plans, drafts, contacts and career breaks from here, and checks that nothing is left. Backups and resumes you downloaded are files on your device, which it does not touch: delete those yourself. Export a backup first if you might want them back.'
+  'This removes your resume facts, jobs, fit reads, resumes, answers, conversations, plans, drafts, contacts, career breaks and the backups kept in your account from here, and checks that nothing is left. Backups and resumes you downloaded are files on your device, which it does not touch: delete those yourself. Export a backup first if you might want them back.'
 export const TYPE_DELETE = 'Type DELETE to confirm'
 export const APP = 'App'
 export const INSTALL = 'Install as an app'
@@ -122,6 +122,12 @@ export const SEND_WITH_HINT = 'With Ctrl+Enter (Cmd+Enter on a Mac), Enter start
 export const HEAR = 'With a screen reader, hear a reply'
 export const HEAR_COMPLETE = 'When it is complete'
 export const HEAR_AS_IT_ARRIVES = 'As it arrives'
+/** Which way the coach answers here (#334). */
+export const COACH_REPLIES = 'Coach replies'
+export const MODE_WORDS = {
+  chat: 'Written by Claude, each sentence checked against your facts',
+  guided: 'Set replies: Claude-written replies aren’t available here'
+} as const
 export const HEAR_HINT = 'Replies arrive whole for now, so both work the same until replies are written as they arrive.'
 export const SHOW_SHORTCUTS = 'Show keyboard shortcuts'
 
@@ -139,7 +145,8 @@ export const CODE_WORDS = {
   'rate-limited': 'rate limited',
   'too-long': 'too long',
   failed: 'failed',
-  cancelled: 'stopped'
+  cancelled: 'stopped',
+  refused: 'a tool refused because the message held pasted text'
 } as const
 export const couldNotFinish = (count: number, code: keyof typeof CODE_WORDS) =>
   `${n(count)} couldn't finish: ${CODE_WORDS[code]}`

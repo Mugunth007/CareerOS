@@ -42,7 +42,7 @@ export function listFacts({
       id: r.id,
       kind: r.kind,
       text: labelOf(r),
-      quote: r.prov.quote,
+      quote: r.prov.anchor ? `${r.prov.anchor}\n${r.prov.quote}` : r.prov.quote,
       confirmed: r.prov.review === 'confirmed'
     }))
     .filter((f) => {

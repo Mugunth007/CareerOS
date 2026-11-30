@@ -51,6 +51,15 @@ export function Bubble({ children }: { children: ReactNode }) {
   return <div className="ui-bubble">{children}</div>
 }
 
+/** Everything one message from the person holds, as an article named by its speaker ("You"), like a coach's (#438). */
+export function PersonMessage({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <article className="ui-person-msg" aria-label={label}>
+      {children}
+    </article>
+  )
+}
+
 /** The person's own words: an accent bubble on the right. */
 export function UserMessage({ children }: { children: ReactNode }) {
   return (

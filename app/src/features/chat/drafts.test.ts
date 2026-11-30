@@ -111,6 +111,22 @@ describe('the referral ask', () => {
     expect(rules[0].text).toMatch(/^\d+ of 100 words$/)
   })
 
+  it('caps the years at "more than 15": a 30-year career never prints 30 (#436)', () => {
+    const old: Rec = {
+      id: 'rec_pos_first',
+      kind: 'position',
+      organization: 'Contoso',
+      title: 'Analyst',
+      start: '1996-01',
+      end: '2019-06',
+      prov: { sourceId: 'src_resume', quote: 'Analyst, Contoso, 1996 - 2019', review: 'confirmed' },
+      updatedAt: ''
+    } as Rec
+    const { r } = draft(c, [...ALL_OK, old])
+    expect(r.text).toContain('with more than 15 years of experience.')
+    expect(r.text).not.toMatch(/\b(2\d|30|31) years\b/)
+  })
+
   it('a sentence resting on an unconfirmed fact waits, and is not in the text until it is confirmed or left out', () => {
     const recs = ALL_OK.map((x) =>
       x.id === 'rec_ach_pricing' ? { ...x, prov: { ...x.prov, review: 'unreviewed' as const } } : x

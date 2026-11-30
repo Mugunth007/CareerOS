@@ -1,0 +1,201 @@
+# Changing fields at 375px: Facts found as a short summary (#432)
+
+Address: `#/c/conv_start`
+
+```yaml
+- link "Skip to content":
+  - /url: "#content"
+- main:
+  - button "Open conversations"
+  - heading "Getting started" [level=1]
+  - paragraph: Career coach
+  - button "Conversation options"
+  - log "Conversation":
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: I’m the Career coach. Unlike a general chat, CareerOS shows where each fact came from, checks what it says against them, says plainly when to skip, and keeps your jobs and plans in one place. What you choose here stays in your Claude account. Before anything else, how are things right now?
+      - group "Before anything else, how are things right now?":
+        - button "Laid off or made redundant" [disabled]
+        - button "Still working and looking" [disabled]
+        - button "Changing fields" [disabled] [pressed]
+        - button "Coming back after a break" [disabled]
+        - button "Leaving the military" [disabled]
+        - button "New graduate, or new to the country" [disabled]
+        - button "Something else" [disabled]
+        - button "It’s been hard" [disabled]
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: A change of field starts from the work you have already done, so we can start there. Where are you searching? I ask once. It sets what I say about work permits, pay and support.
+      - group "Where are you searching? I ask once. It sets what I say about work permits, pay and support.":
+        - button "United States" [disabled] [pressed]
+        - button "United Kingdom" [disabled]
+        - button "Canada" [disabled]
+        - button "India" [disabled]
+        - button "Australia" [disabled]
+        - button "Somewhere else" [disabled]
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: For now I can read only postings in English.
+      - paragraph: Leave out your date of birth, photo, nationality, health, patient details, ID numbers and anything you’d not share with an employer. When you are ready, I can read your resume and add what I find to your profile, for you to confirm.
+      - group "When you are ready, I can read your resume and add what I find to your profile, for you to confirm.":
+        - button "Add my resume" [disabled] [pressed]
+        - button "See a sample first" [disabled]
+        - button "Just ask a question" [disabled]
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself.
+      - paragraph: Written by CareerOS from your facts
+    - article "You": resume.pdf 4 KB
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Added 19 facts from resume.pdf. Look at each one and confirm it. Confirm them now or later. Until you do, a fit read can still use them, and marks them as needing your OK.
+      - group "18 facts, 18 waiting for you":
+        - text: Facts found from resume.pdf
+        - heading "18 facts, 18 waiting for you" [level=3]
+        - paragraph: You don’t have to do these now.
+        - region "Senior Product Manager, Monetization · Northwind Labs":
+          - heading "Senior Product Manager, Monetization · Northwind Labs · 3" [level=4]
+          - 'button "Confirm group: Senior Product Manager, Monetization · Northwind Labs"': Confirm group
+          - group: Show the 3 facts
+        - region "Product Manager, Growth · Northwind Labs":
+          - heading "Product Manager, Growth · Northwind Labs · 2" [level=4]
+          - 'button "Confirm group: Product Manager, Growth · Northwind Labs"': Confirm group
+          - group: Show the 2 facts
+        - region "Product Manager, Dashboards · Acme Analytics":
+          - heading "Product Manager, Dashboards · Acme Analytics · 2" [level=4]
+          - 'button "Confirm group: Product Manager, Dashboards · Acme Analytics"': Confirm group
+          - group: Show the 2 facts
+        - region "Associate Product Manager · Acme Analytics":
+          - heading "Associate Product Manager · Acme Analytics · 1" [level=4]
+          - 'button "Confirm group: Associate Product Manager · Acme Analytics"': Confirm group
+          - group: Show the fact
+        - region "Business Analyst · Brightpath Consulting":
+          - heading "Business Analyst · Brightpath Consulting · 1" [level=4]
+          - 'button "Confirm group: Business Analyst · Brightpath Consulting"': Confirm group
+          - group: Show the fact
+        - region "Licences, certifications and clearances":
+          - heading "Licences, certifications and clearances · 1" [level=4]
+          - 'button "Confirm group: Licences, certifications and clearances"': Confirm group
+          - group: Show the fact
+        - region "More from resume.pdf":
+          - heading "More from resume.pdf · 8" [level=4]
+          - 'button "Confirm group: More from resume.pdf"': Confirm group
+          - group: Show the 8 facts
+        - group: What does this mean?
+      - paragraph: Claude read this, then code checked it
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: A new field often uses other words for the same work. You can describe a role the way you’d say it there, and I check it stays true to your facts.
+      - group "Roles you could describe in your own words":
+        - text: Your words
+        - heading "Roles you could describe in your own words" [level=3]
+        - list "Roles to describe in your own words":
+          - listitem:
+            - text: Senior Product Manager, Monetization at Northwind Labs
+            - 'button "Fact: Senior Product Manager, Monetization at Northwind Labs. Needs your OK. Open it in Details."': Northwind Labs · Senior Product Manager… · needs your OK
+            - button "Say Senior Product Manager, Monetization at Northwind Labs in your new field’s words": Say this in your new field’s words?
+          - listitem:
+            - text: Product Manager, Growth at Northwind Labs
+            - 'button "Fact: Product Manager, Growth at Northwind Labs. Needs your OK. Open it in Details."': Northwind Labs · Product Manager, Growth · needs your OK
+            - button "Say Product Manager, Growth at Northwind Labs in your new field’s words": Say this in your new field’s words?
+          - listitem:
+            - text: Product Manager, Dashboards at Acme Analytics
+            - 'button "Fact: Product Manager, Dashboards at Acme Analytics. Needs your OK. Open it in Details."': Acme Analytics · Product Manager, Dashb… · needs your OK
+            - button "Say Product Manager, Dashboards at Acme Analytics in your new field’s words": Say this in your new field’s words?
+        - group: What does this mean?
+        - button "Not now"
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Here are some role titles to aim for, from your facts. Pick one, change it, or skip this.
+      - group "Roles your facts point to":
+        - text: Roles that fit
+        - heading "Roles your facts point to" [level=3]
+        - list:
+          - listitem:
+            - text: Senior Product Manager, Monetization
+            - button "Aim for Senior Product Manager, Monetization": Aim for this
+            - button "Edit the title Senior Product Manager, Monetization": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Senior Product Manager, Monetization at Northwind Labs. Needs your OK. Open it in Details."': Northwind Labs · Senior Product Manager… · needs your OK
+          - listitem:
+            - text: Product Manager, Growth
+            - button "Aim for Product Manager, Growth": Aim for this
+            - button "Edit the title Product Manager, Growth": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Product Manager, Growth at Northwind Labs. Needs your OK. Open it in Details."': Northwind Labs · Product Manager, Growth · needs your OK
+          - listitem:
+            - text: Product Manager, Dashboards
+            - button "Aim for Product Manager, Dashboards": Aim for this
+            - button "Edit the title Product Manager, Dashboards": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Product Manager, Dashboards at Acme Analytics. Needs your OK. Open it in Details."': Acme Analytics · Product Manager, Dashb… · needs your OK
+          - listitem:
+            - text: Associate Product Manager
+            - button "Aim for Associate Product Manager": Aim for this
+            - button "Edit the title Associate Product Manager": Edit
+            - paragraph:
+              - text: From
+              - 'button "Fact: Associate Product Manager at Acme Analytics. Needs your OK. Open it in Details."': Acme Analytics · Associate Product Mana… · needs your OK
+        - paragraph: These are titles from your own roles, most recent first. They are suggestions, not a judgment of you.
+        - group: What does this mean?
+        - button "Dismiss these suggestions": Dismiss
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: If you hold a licence, a certification or a degree recognised here, add it in Profile with its status, in your own words.
+      - group "If you hold a licence, a certification or a degree recognised here, add it in Profile with its status, in your own word…":
+        - button "Open Profile"
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Two questions you can answer now, later or not at all. A fit read uses your answers.
+      - group "What you want next":
+        - text: Questions for you
+        - heading "What you want next" [level=3]
+        - text: What kind of role do you want next?
+        - textbox "What kind of role do you want next?"
+        - text: Anything you won't accept? (pay, location, hours)
+        - textbox "Anything you won't accept? (pay, location, hours)"
+        - text: You don't need to say why. This is sent to Claude with each fit read.
+        - button "Save answers" [disabled]
+        - button "Not now"
+      - paragraph: Written by CareerOS from your facts
+    - article "Career coach":
+      - text: Career coach
+      - button "About the Career coach"
+      - paragraph: Got a job you're looking at? Paste the link or the text.
+      - paragraph: Written by CareerOS from your facts
+  - text: Message
+  - textbox "Message":
+    - /placeholder: Paste a job, or pick one of the steps above
+  - button "Attach a file"
+  - button "Send"
+  - button "Resume file"
+- navigation "Main sections":
+  - link "Chat":
+    - /url: "#/c/conv_start"
+  - link "Jobs":
+    - /url: "#/targets"
+  - link "Today":
+    - /url: "#/today"
+  - link "Profile":
+    - /url: "#/profile"
+- status
+- status: Reading resume.pdf…
+```

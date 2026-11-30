@@ -156,7 +156,8 @@ describe('the way in, from the Fit read card', () => {
       ['ok', 'No filler phrases']
     ])
     fireEvent.click(within(note).getByRole('button', { name: 'Copy' }))
-    await within(note).findByRole('status')
+    await within(note).findByText('Copied. Paste it wherever you send it.')
+    expect(screen.getByTestId('announcer').textContent).toBe('Copied. Paste it wherever you send it.')
     expect(clip[0]).toMatch(/^Hi \[first name\],\n\nI’m looking at/)
     expect(clip[0]).toMatch(/Thanks,\nJordan$/)
     // The draft is its own document, made in this conversation; copying it keeps the day there.
@@ -232,7 +233,8 @@ describe('the school note, for a new graduate or someone new to the country (#30
       ['ok', 'No filler phrases']
     ])
     fireEvent.click(within(note).getByRole('button', { name: 'Copy' }))
-    await within(note).findByRole('status')
+    await within(note).findByText('Copied. Paste it wherever you send it.')
+    expect(screen.getByTestId('announcer').textContent).toBe('Copied. Paste it wherever you send it.')
     expect(clip[0]).toMatch(/^Hi,\n\nI’m looking at/)
     await waitFor(async () =>
       expect((await repo.drafts.all()).find((d) => d.kind === 'school')).toMatchObject({
@@ -320,7 +322,9 @@ describe('a draft leaves the app, so it rests on confirmed facts only', () => {
     const ask = await waitFor(() => lastCard(REFERRAL))
     // The newest role and the pricing work aren't confirmed: two sentences wait, and Copy and Edit are off.
     const copy = within(ask).getByRole('button', { name: 'Copy' }) as HTMLButtonElement
-    expect(copy.disabled).toBe(true)
+    // Off with its reason readable: aria-disabled keeps it in the tab order (#439).
+    expect(copy.getAttribute('aria-disabled')).toBe('true')
+    expect(copy.getAttribute('aria-describedby')).toBeTruthy()
     expect((within(ask).getByRole('button', { name: 'Edit' }) as HTMLButtonElement).disabled).toBe(true)
     expect(within(ask).getAllByText('Confirm this first')).toHaveLength(2)
     expect(rules(ask)).toContainEqual(['waiting', 'Confirmed facts only: 2 sentences wait on you'])
@@ -341,8 +345,8 @@ describe('a draft leaves the app, so it rests on confirmed facts only', () => {
       })
     )
     await waitFor(() =>
-      expect((within(lastCard(REFERRAL)).getByRole('button', { name: 'Copy' }) as HTMLButtonElement).disabled).toBe(
-        false
+      expect(within(lastCard(REFERRAL)).getByRole('button', { name: 'Copy' }).getAttribute('aria-disabled')).toBe(
+        'false'
       )
     )
     // The fact left out of this draft is still a fact: only the sentence is gone.
@@ -360,9 +364,8 @@ describe('a draft leaves the app, so it rests on confirmed facts only', () => {
     await fitButton('Draft a “who do you know?” note')
     const note = await waitFor(() => lastCard(WHO))
     fireEvent.click(within(note).getByRole('button', { name: 'Copy' }))
-    expect((await within(note).findByRole('status')).textContent).toBe(
-      'Selected. Press Ctrl+C, or ⌘C on a Mac, to copy it.'
-    )
+    expect(await within(note).findByText('Selected. Press Ctrl+C, or ⌘C on a Mac, to copy it.')).toBeTruthy()
+    expect(screen.getByTestId('announcer').textContent).toBe('Selected. Press Ctrl+C, or ⌘C on a Mac, to copy it.')
   })
 })
 
@@ -431,7 +434,7 @@ describe('the follow-up', () => {
     await boot({ target: { status: 'Applied' } })
     await fitButton('Draft a follow-up')
     const f = await waitFor(() => lastCard('Draft message · follow-up'))
-    expect((within(f).getByRole('button', { name: 'Copy' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(within(f).getByRole('button', { name: 'Copy' }).getAttribute('aria-disabled')).toBe('true')
     fireEvent.change(within(f).getByLabelText('The day you applied'), { target: { value: '2026-11-02' } })
     fireEvent.click(within(f).getByRole('button', { name: 'Use this day' }))
     await waitFor(() => expect(lastCard('Draft message · follow-up').textContent).toContain('on 2 November 2026'))

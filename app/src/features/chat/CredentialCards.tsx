@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Button, Card, Field, Row, Rows, Select, Tag, focusSoon } from '../../ui'
 import {
   CREDENTIAL_STATUSES,
+  statusesFor,
   CREDENTIAL_TYPES,
   type CredentialType,
   type Id,
@@ -45,14 +46,15 @@ const inCard = (root: HTMLElement | null, key: string) => () =>
 
 /** A fixed list shown by its words; the value kept is the option's key. */
 const TYPE_OPTIONS = CREDENTIAL_TYPES.map((v) => TYPE_WORD[v])
-const STATUS_OPTIONS = CREDENTIAL_STATUSES.map((v) => STATUS_WORD[v])
+/** The statuses that fit the chosen type (#442): a clearance can be "Eligible, not read in", a degree "Applied". */
+const statusOptions = (type: string) => statusesFor(typeOf(type)).map((v) => STATUS_WORD[v])
 const typeOf = (label: string) => CREDENTIAL_TYPES.find((v) => TYPE_WORD[v] === label) ?? ''
 const statusOf = (label: string) => CREDENTIAL_STATUSES.find((v) => STATUS_WORD[v] === label) ?? ''
 
 /** The status as the person set it, or that it isn't set: "in progress" is never drawn as held. */
 function StatusTag({ rec }: { rec: Cred }) {
   if (!rec.status) return <Tag tone="outline">{STATUS_NOT_SET}</Tag>
-  const tone = rec.status === 'active' ? 'new' : rec.status === 'in-progress' ? 'neutral' : 'del'
+  const tone = rec.status === 'active' ? 'new' : rec.status === 'lapsed' || rec.status === 'expired' ? 'del' : 'neutral'
   return <Tag tone={tone}>{STATUS_WORD[rec.status]}</Tag>
 }
 
@@ -88,7 +90,7 @@ function CredentialForm({
       <Select label={CREDENTIAL_TYPE} value={type} options={TYPE_OPTIONS} onChange={setType} />
       <Field label={CREDENTIAL_ISSUER} value={issuer} onChange={setIssuer} />
       <Field label={CREDENTIAL_REGION} value={region} onChange={setRegion} />
-      <Select label={CREDENTIAL_STATUS} value={status} options={STATUS_OPTIONS} onChange={setStatus} />
+      <Select label={CREDENTIAL_STATUS} value={status} options={statusOptions(type)} onChange={setStatus} />
       <p className="chat-meta">{STATUS_YOURS}</p>
       {problem && (
         <p className="chat-meta" role="alert">

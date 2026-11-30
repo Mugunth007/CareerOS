@@ -602,3 +602,11 @@ describe('Settings', () => {
     })
   })
 })
+
+describe('Coach replies (#334)', () => {
+  it('names the mode: set replies where Claude-written replies can’t run', async () => {
+    open()
+    expect(await screen.findByText('Coach replies')).toBeTruthy()
+    expect(screen.getByText('Set replies: Claude-written replies aren’t available here')).toBeTruthy()
+  })
+})

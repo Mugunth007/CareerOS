@@ -109,7 +109,7 @@ import { longSearch, wellbeingOf } from './wellbeing'
 export const START_ID = 'conv_start'
 
 /** What a coach turn may use: who is answering, the person's records as they are now, and the conversation so far. */
-interface EngineContext {
+export interface EngineContext {
   coach: CoachId
   records: Rec[]
   conv?: Conversation | null
@@ -276,7 +276,8 @@ function routeSteps(conv: Conversation | null | undefined, roles: OutBlock[][]):
     return hasCard(conv, 'first-week')
       ? [...roles, direction, job]
       : [[say(PLAN_INTRO), FIRST_WEEK_PLAN], ...roles, direction]
-  if (mood === 'mood-changing') return [...roles, direction, job]
+  // Changing fields: a licence or certification for the new field counts, in the person's own words (#442).
+  if (mood === 'mood-changing') return [...roles, [say(CREDENTIAL_OFFER), replies(['open-profile'])], direction, job]
   // Leaving the military: then a clearance, as a credential in the person's own words.
   if (mood === 'mood-military') return [...roles, [say(CLEARANCE_OFFER), replies(['add-clearance'])], direction, job]
   if (mood === 'mood-returning') return [[say(BREAK_OFFER), replies(['add-break'])], ...roles, direction, job]
@@ -309,7 +310,7 @@ function gapsAnswer(ctx: EngineContext): Block[] {
   else if (near?.kind === 'position')
     items.push({ text: closestRole(near.title, near.organization), facts: [near.id] }, START_WITH_WORDS)
   const rethink = view.gaps.find((g) => rethinkTargets(g, view.read))
-  if (rethink) items.push(rethinkMost(rethink.text))
+  if (rethink) items.push({ text: rethinkMost(rethink.text), facts: [], posting: rethink.text })
   items.push(PLAN_KEEPS_SEARCH)
   out.push(say(...items))
   return out
@@ -335,7 +336,15 @@ function toSkill(ctx: EngineContext): Turn {
   const fit = id ? ctx.fits?.get(id) : undefined
   const gap = fit?.gaps.map((g) => target?.requirements.find((r) => r.id === g)?.text).find(Boolean)
   if (!gap) return learnTurn(ctx)
-  return { kind: 'say', blocks: [say(thisJobGap(gap)), ...gapsAnswer(ctx), say(THEN_WAY_IN), replies(['draft-note'])] }
+  return {
+    kind: 'say',
+    blocks: [
+      say({ text: thisJobGap(gap), facts: [], posting: gap }),
+      ...gapsAnswer(ctx),
+      say(THEN_WAY_IN),
+      replies(['draft-note'])
+    ]
+  }
 }
 
 /** The person's own words in a message, without anything pasted. */
@@ -652,7 +661,10 @@ export const guidedEngine: CoachEngine = {
     const top = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [], ctx.direction).gaps[0]
     return {
       kind: 'say',
-      blocks: [say(top ? stayTop(top.text) : STAY_NO_GAPS, SKILL_ANYTIME), replies(['to-skill'])]
+      blocks: [
+        say(top ? { text: stayTop(top.text), facts: [], posting: top.text } : STAY_NO_GAPS, SKILL_ANYTIME),
+        replies(['to-skill'])
+      ]
     }
   },
 

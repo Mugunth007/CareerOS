@@ -5,7 +5,7 @@ import { labelOf, titleOf } from '../../domain/labels'
 import type { Repo } from '../../model/repo'
 import type { Id } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { REVIEW_TONE, REVIEW_WORDS } from '../messages'
+import { REVIEW_TONE, REVIEW_WORDS, listedUnder } from '../messages'
 import { SaveError } from '../SaveError'
 import {
   BRING_BACK,
@@ -66,6 +66,7 @@ export function FactPanel({ repo, rt, id }: { repo: Repo; rt: Runtime; id: Id })
           <span>{SOURCE_SAYS}</span> · <span>{fromSource(source?.name)}</span>
         </div>
         <blockquote>{rec.prov.quote}</blockquote>
+        {rec.prov.anchor && <div className="hint">{listedUnder(rec.prov.anchor)}</div>}
       </div>
       <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {editing ? (

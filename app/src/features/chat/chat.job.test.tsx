@@ -10,6 +10,7 @@ import type { Repo } from '../../model/repo'
 import type { Direction, EligibilityAnswer, FitRead, Rec, Target } from '../../model/types'
 import { AT, aRecord, fakeRuntime, seededRepo, type StoreData } from '../../test/builders'
 import { RECORDS, REQUIREMENTS, TARGET } from '../../test/fixtures/fitFixtures'
+import { SPONSOR_HELP } from '../messages'
 
 const POSTING = readFileSync(join(__dirname, '../../../fixtures/postings/acme-senior-pm.txt'), 'utf8')
 const ACME_URL = 'https://boards.acme.example.test/jobs/4012'
@@ -160,12 +161,13 @@ describe('reading a job in a conversation', () => {
       WORK_Q,
       'Acme lists this: Chicago, IL (hybrid, 2 days in office)'
     ])
-    // Sponsorship is Yes or No, with the posting's own words; the others add "Yes, with adjustments".
+    // Sponsorship and work are Yes or No, with the posting's own words; place adds "Yes, with adjustments" (#430).
     expect(within(q).getByText(/^Doesn’t sponsor: “.*without sponsorship”$/)).toBeTruthy()
     expect(
       within(q).queryByRole('button', { name: 'Yes, with adjustments: Will you need them to sponsor you?' })
     ).toBeNull()
-    expect(within(q).getByRole('button', { name: `Yes, with adjustments: ${WORK_Q}` })).toBeTruthy()
+    expect(within(q).queryByRole('button', { name: `Yes, with adjustments: ${WORK_Q}` })).toBeNull()
+    expect(within(q).getByText(SPONSOR_HELP)).toBeTruthy()
     expect(within(q).queryByRole('button', { name: /With sponsorship/ })).toBeNull()
     expect(asked.assessFit).toHaveLength(0)
     fireEvent.click(within(q).getByRole('button', { name: 'No: Will you need them to sponsor you?' }))
@@ -188,7 +190,8 @@ describe('reading a job in a conversation', () => {
     const sponsor = within(fit).getByRole('list', { name: 'Sponsorship' })
     expect(sponsor.textContent).toContain('Doesn’t sponsor')
     expect(sponsor.textContent).toContain('You said you won’t need sponsorship.')
-    expect(within(fit).getByText('Apply, with a referral')).toBeTruthy()
+    // The verdict is a heading under the card's title (#438).
+    expect(within(fit).getByRole('heading', { level: 4, name: 'Apply, with a referral' })).toBeTruthy()
     expect(within(fit).queryByText(SKIP_LINE)).toBeNull()
     expect(within(fit).getByText(/Ask who you know at Acme for a referral/)).toBeTruthy()
     expect(asked.assessFit).toHaveLength(1)
@@ -484,7 +487,8 @@ describe('one verdict for a job, wherever it is shown', () => {
     expect(within(lastCard('Fit read')).queryByText(/^Apply|^Skip this one/, { selector: '.ui-verdict' })).toBeNull()
     const dbs = within(await jobScreen())
     expect(dbs.getByRole('group', { name: WORK_Q })).toBeTruthy()
-    expect(dbs.getByRole('button', { name: `Yes, with adjustments: ${WORK_Q}` })).toBeTruthy()
+    expect(dbs.getByRole('button', { name: `No: ${WORK_Q}` })).toBeTruthy()
+    expect(dbs.queryByRole('button', { name: `Yes, with adjustments: ${WORK_Q}` })).toBeNull()
     expect(screen.queryByRole('heading', { name: /^Apply|^Skip this one/ })).toBeNull()
   })
 
@@ -517,7 +521,7 @@ describe('stopping a read', () => {
     await screen.findByRole('log', { name: 'Conversation' })
     send(POSTING)
     fireEvent.click(await within(log()).findByRole('button', { name: 'Read this as a job' }))
-    expect(await screen.findByText('Reading the posting…')).toBeTruthy()
+    expect(await screen.findByText('Reading the posting…', { selector: '.ui-status-text' })).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: 'Stop' })[0])
     finish()
     expect(await within(log()).findByText('Stopped. Nothing more was read.')).toBeTruthy()

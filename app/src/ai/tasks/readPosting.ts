@@ -1,10 +1,11 @@
 import { z } from 'zod'
-import { asData, fieldIn, quoteInSource, wordsOf } from '../../honesty/checks'
+import { asData, checkProse, fieldIn, numbersIn, quoteInSource, wordsOf } from '../../honesty/checks'
 import { plain } from '../../honesty/text'
-import type { Requirement, Source } from '../../model/types'
+import type { Rec, Requirement, Source } from '../../model/types'
 import { AiError } from '../errors'
 import type { Task } from '../task'
 import { dropNulls } from '../json'
+import { tierOf } from '../policy'
 
 export interface PostingRead {
   company: string
@@ -69,6 +70,25 @@ function dropsNegation(quote: string, text: string): boolean {
   return wordsOf(quote).some((w) => w.length >= 5 && w.startsWith('un') && !said.has(w) && said.has(w.slice(2)))
 }
 
+// A requirement's text may not say more than its quote (#434): its figures, terms, roles and seniority are checked
+// against the quote as the line rules check a line against a fact. The quote stands in as that fact here.
+function saysMore(quote: string, text: string): boolean {
+  const asFact = {
+    id: 'posting:quote',
+    kind: 'achievement',
+    text: quote,
+    numbers: numbersIn(quote),
+    prov: { sourceId: 'posting', quote, review: 'confirmed' },
+    updatedAt: ''
+  } as unknown as Rec
+  return checkProse(text, [asFact]) !== undefined
+}
+
+// A quote that says "a plus", "preferred", "nice to have" or the like is never a must-have (#434).
+const SOFT =
+  /\b(?:a plus|plus\b|preferred|preference|nice[- ]to[- ]have|nice|bonus|desirable|ideally|advantage(?:ous)?)\b/i
+const softGate = (r: { tier: Requirement['tier']; quote: string }) => r.tier === 'gate' && SOFT.test(plain(r.quote))
+
 // Words that carry the meaning of a question or requirement, for matching one to the other.
 const words = (s: string) => new Set(s.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])
 const STOP = new Set(['have', 'does', 'with', 'this', 'that', 'will', 'your', 'must', 'than', 'from', 'work'])
@@ -81,7 +101,7 @@ const corresponds = (knockout: string, gate: { text: string; quote: string }) =>
 export const readPosting: Task<{ source: Source }, PostingRead> = {
   name: 'readPosting',
   version: 1,
-  tier: 'default',
+  tier: tierOf('readPosting'),
   prompt: ({ source }) => `${RULES}\n\n${asData('job posting', source.text)}`,
   schema: Answer as unknown as z.ZodType<PostingRead>,
   check(out, { source }) {
@@ -93,7 +113,14 @@ export const readPosting: Task<{ source: Source }, PostingRead> = {
     const role = own(out.role)
     const requirements = out.requirements
       .map((r) => ({ text: r.text.trim(), tier: r.tier, quote: r.quote }))
-      .filter((r) => r.text !== '' && quoteInSource(r.quote, source.text) && !dropsNegation(r.quote, r.text))
+      .filter(
+        (r) =>
+          r.text !== '' &&
+          quoteInSource(r.quote, source.text) &&
+          !dropsNegation(r.quote, r.text) &&
+          !saysMore(r.quote, r.text) &&
+          !softGate(r)
+      )
     const gates = requirements.filter((r) => r.tier === 'gate')
     const knockouts = [...new Set(out.knockouts.map((k) => k.trim()).filter(Boolean))].filter((k) =>
       gates.some((g) => corresponds(k, g))

@@ -20,7 +20,8 @@ import {
   isSoftAsk,
   mayNotBeNeeded,
   rolesPicked,
-  standingOf
+  standingOf,
+  takesAdjustments
 } from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
@@ -116,7 +117,7 @@ function Supports({ req, item, records }: { req: Requirement; item: Item; record
 
 /** The question a must-have the profile cannot show asks: Yes, Yes with adjustments (this job only), or No. */
 function Ask({ req, busy, onAnswer }: { req: Requirement; busy: boolean; onAnswer: (a: GateAnswer) => void }) {
-  const choices: GateAnswer[] = CHOICES
+  const choices: GateAnswer[] = takesAdjustments(req.text) ? CHOICES : ['yes', 'no']
   return (
     <div className="fit-ask stack-tight" role="group" aria-label={`${CAN_YOU_MEET} ${req.text}`}>
       <span>{CAN_YOU_MEET}</span>

@@ -10,6 +10,7 @@ import { AiError } from '../errors'
 import { runTask, stamp, type Task } from '../task'
 import { byteLength, MAX_SOURCE_BYTES } from '../size'
 import { dropNulls } from '../json'
+import { tierOf } from '../policy'
 
 /** `fields` counts single details removed from records that were kept. */
 export interface Digest {
@@ -36,8 +37,8 @@ function draftWords(d: DraftRec): string {
 const draftOptions = RecSchema.options.map((option) => {
   const o = option as unknown as z.ZodObject<z.ZodRawShape>
   const quoted = o.omit({ id: true, updatedAt: true }).extend({ prov: z.object({ quote: z.string() }) })
-  // A credential's type is the person's to set (PRD 6.5), so a read never gives one.
-  if (option.shape.kind.value === 'credential') return quoted.omit({ type: true })
+  // A credential's type, status and region are the person's to set (PRD 6.5), so a read never gives them (#413).
+  if (option.shape.kind.value === 'credential') return quoted.omit({ type: true, status: true, region: true })
   return option.shape.kind.value === 'achievement'
     ? quoted.omit({ positionId: true }).extend({ positionRef: z.number().int().min(0).optional() })
     : quoted
@@ -70,8 +71,8 @@ export type ReadAnswer = { records: DraftRec[]; datesLeftOut?: number[] }
 /** @internal test seam */
 export const readResume: Task<{ source: Source }, ReadAnswer> = {
   name: 'readResume',
-  version: 1,
-  tier: 'default',
+  version: 2,
+  tier: tierOf('readResume'),
   prompt: ({ source }) => `${RULES}\n\n${asData('resume', source.text)}`,
   schema: AnswerSchema as unknown as z.ZodType<ReadAnswer>,
   check: cleanDrafts
@@ -192,6 +193,7 @@ export async function applyDrafts(
         quote: draft.prov.quote.trim(),
         review: 'unreviewed' as const,
         ...(draft.prov.changed ? { changed: true } : {}),
+        ...(draft.prov.anchor ? { anchor: draft.prov.anchor } : {}),
         ...(gen ? { gen } : {})
       }
     } as unknown as Rec

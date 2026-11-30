@@ -101,7 +101,12 @@ describe('Roles that fit', () => {
     ]
     render(<RolesCard msg={msg} card={{}} a={actions(vet)} />)
     expect(screen.getByText('Operations manager')).toBeTruthy()
-    expect(screen.getByText('Supply chain analyst')).toBeTruthy()
+    expect(screen.getByText('Supply chain manager')).toBeTruthy()
+  })
+  it('a role only one fact points at says so: "Based on one fact" (#441)', () => {
+    render(<RolesCard msg={msg} card={{}} a={actions([ok('t1', 'Built rubrics for year 9')])} />)
+    const row = screen.getByText('Curriculum developer').closest('li') as HTMLElement
+    expect(within(row).getByText('Based on one fact')).toBeTruthy()
   })
 })
 

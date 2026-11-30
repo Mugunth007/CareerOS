@@ -63,7 +63,8 @@ import {
   WHAT_SURVIVES,
   YOUR_MESSAGE,
   deleteThisMessage,
-  TAKES_A_MINUTE
+  TAKES_A_MINUTE,
+  GUIDED_NOTICE
 } from './copy'
 import type { MessageActions } from './actions'
 import { MessageView } from './MessageView'
@@ -524,6 +525,7 @@ export function ChatScreen({
         <div className="chat-col">
           <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
           {s.notice && <Banner tone="error">{s.notice}</Banner>}
+          {s.modeNotice && <p className="hint">{GUIDED_NOTICE}</p>}
           <Suggestions
             label={SUGGESTIONS}
             items={busy ? [] : s.suggestions().map((rid) => ({ id: rid, label: REPLY_WORDS[rid] }))}

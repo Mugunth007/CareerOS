@@ -16,6 +16,10 @@ Before 2.0a ships (PRD v2.1 section 13, #315):
 2. The owner runs `npm run eval -- --model claude-opus-5-5` (below). With no baseline yet, the owner reads the report, then saves it with `--update-baseline`; otherwise the run must show no regressions and no fairness flags.
 3. The report's summary lines go in the 2.0a release PR (#322). There is no chat eval in 2.0a: the coach writes no free text until 2.0b (#346).
 
+## Changing a tier
+
+Each Claude task and tool runs at the tier in `app/src/ai/policy.ts`, which names the evidence for it (#324). No tier is written anywhere else in `ai/`, and no model id is chosen in app code (`ai/policy.test.ts`). A row moves **down** a tier only when the chat eval (#346) and the red-team set pass at the lower tier with no drop in marker use and no new fairness flag. It moves **up** only when the eval shows a failure that a prompt change can't fix. Either way, the PR that moves it updates the row's evidence.
+
 ## The eval the owner runs
 From `app/`:
 

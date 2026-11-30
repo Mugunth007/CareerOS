@@ -14,7 +14,9 @@ import {
   CLEARANCE_OFFER,
   WORK_QUESTIONS_INTRO,
   CONFIRM_LATER,
+  BY_CAREEROS,
   CRISIS_REPLY,
+  WELLBEING_CARRY_ON,
   DIRECTION_INTRO,
   GOT_A_JOB,
   HOW_ARE_YOU,
@@ -222,8 +224,8 @@ describe('Getting started: what follows the first read on each route (#292)', ()
       .map((k) => k.closest('.ui-card') as HTMLElement)
     expect(cards).toHaveLength(1)
     const card = cards[0]
-    // The work question names the country the person is searching in.
-    const work = 'Are you authorised to work in the US?'
+    // The work question names the country the person is searching in, spelt as that country spells it (#430).
+    const work = 'Are you authorized to work in the US?'
     const sponsor = 'Will you need them to sponsor you?'
     expect(
       within(card)
@@ -389,7 +391,13 @@ describe('Getting started: the ways to begin', () => {
     expect(within(log()).getByText(CONFIRM_LATER)).toBeTruthy()
     const n = (await repo.records.all()).length
     expect(n).toBe(readResumeJordan.records.length)
-    expect(within(card).getByRole('heading', { level: 3, name: `${n} facts, ${n} waiting for you` })).toBeTruthy()
+    // The person's name and contact line are kept on Profile, not offered here as a fact (#432); the card says
+    // confirming can wait.
+    expect(
+      within(card).getByRole('heading', { level: 3, name: `${n - 1} facts, ${n - 1} waiting for you` })
+    ).toBeTruthy()
+    expect(within(card).getByText('You don’t have to do these now.')).toBeTruthy()
+    expect(within(card).queryByText(/jordan\.rivera@example\.com/)).toBeNull()
     expect(within(log()).getByText(PLAN_INTRO)).toBeTruthy()
     expect(screen.getByRole('list', { name: 'First-week plan' })).toBeTruthy()
     expect(within(log()).getByText(DIRECTION_INTRO)).toBeTruthy()
@@ -446,7 +454,7 @@ describe('Getting started: the ways to begin', () => {
     expect(screen.queryByText('Facts found')).toBeNull()
   })
 
-  it('says a finished read once: the status line and the log, never the shared announcer too', async () => {
+  it('says each step once, through the shared announcer outside the log, and a finished read once, in the log (#439)', async () => {
     await start()
     pick('Something else')
     await within(log()).findByText(WHERE_SEARCHING)
@@ -454,9 +462,11 @@ describe('Getting started: the ways to begin', () => {
     await within(log()).findByText(RESUME_OFFER)
     attach()
     expect(await within(log()).findByText('Reading resume.txt…')).toBeTruthy()
-    expect(announcer().textContent).toBe('')
+    // The step is said by the announcer; the line in the log is not a live region of its own.
+    expect(announcer().textContent).toBe('Reading resume.txt…')
+    expect(within(log()).queryAllByRole('status')).toHaveLength(0)
     await factsCard()
-    expect(announcer().textContent).toBe('')
+    expect(announcer().textContent).not.toContain(CONFIRM_LATER)
     // The log says what was found, once.
     expect(within(log()).getAllByText(CONFIRM_LATER)).toHaveLength(1)
   })
@@ -481,6 +491,40 @@ describe('Facts found', () => {
     expect(groups[0]).toMatch(/^Senior Product Manager, Monetization · Northwind Labs/)
     expect(groups.at(-1)).toMatch(/^More from resume\.txt/)
     expect(within(card).getAllByText(/^“/).length).toBeGreaterThan(0)
+  })
+
+  it('a quote that says just what its label says is hidden from screen readers, so it is read once (#432)', async () => {
+    const { card } = await read()
+    const q = within(card).getByText('“SQL”')
+    expect(q.getAttribute('aria-hidden')).toBe('true')
+    // A role's quote says more than its label, so it is read.
+    const role = within(card).getByText('“Product Manager, Growth | March 2023 - December 2024”')
+    expect(role.getAttribute('aria-hidden')).toBeNull()
+  })
+
+  it('a role listed under its employer quotes only its own lines, with the employer apart (#433)', async () => {
+    const { card } = await read()
+    const growth = within(card).getByText('“Product Manager, Growth | March 2023 - December 2024”')
+    const box = growth.closest('.chat-quote-role') as HTMLElement
+    expect(within(box).getByText('From your resume:')).toBeTruthy()
+    expect(within(box).getByText('Listed under “Northwind Labs, Austin, TX”')).toBeTruthy()
+    // None of the Monetization role's bullets are in it.
+    expect(box.textContent).not.toMatch(/usage-based pricing|Monetization/)
+  })
+
+  it('on a phone, each group starts folded behind "Show the N facts", a short summary first (#432)', async () => {
+    const before = window.matchMedia
+    window.matchMedia = ((q: string) =>
+      ({ matches: q.includes('max-width'), media: q }) as MediaQueryList) as typeof window.matchMedia
+    try {
+      const { card } = await read()
+      const folds = card.querySelectorAll('details.chat-details')
+      expect(folds.length).toBeGreaterThan(0)
+      expect([...folds].every((d) => !(d as HTMLDetailsElement).open)).toBe(true)
+      expect(within(card).getAllByText(/^Show the \d+ facts$|^Show the fact$/).length).toBe(folds.length)
+    } finally {
+      window.matchMedia = before
+    }
   })
 
   it('Confirm confirms one fact and every chip follows; Edit opens it in Details', async () => {
@@ -750,7 +794,7 @@ describe('the questions carried over from the 1.x first run', () => {
 })
 
 describe('wellbeing', () => {
-  it('words of crisis get the fixed reply and support lines; "Close" folds them away and keeps them', async () => {
+  it('words of crisis get the fixed reply and support lines; "Close the support lines" folds them away and keeps them', async () => {
     const { box, repo } = await start()
     pick('Laid off or made redundant')
     await within(log()).findByText(WHERE_SEARCHING)
@@ -760,14 +804,35 @@ describe('wellbeing', () => {
     fireEvent.keyDown(box(), { key: 'Enter' })
     expect(await within(log()).findByText(CRISIS_REPLY)).toBeTruthy()
     expect(within(log()).getByText(/call or text 988/)).toBeTruthy()
-    // The emergency line comes first; "Close" folds the card and keeps the lines one press away.
+    // The emergency line comes first; the card is named "Support"-kind with its title, says how to carry on, and the
+    // reply has no "Written by" footer (#437). "Close the support lines" folds it and keeps the lines one press away.
     expect(document.querySelector('.chat-lines li')?.textContent).toBe(
       'In danger right now? Call your local emergency number.'
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    const support = within(log()).getByRole('group', { name: 'You can talk to someone now' })
+    expect(within(support).getByText(WELLBEING_CARRY_ON)).toBeTruthy()
+    const reply = support.closest('article') as HTMLElement
+    expect(within(reply).queryByText(BY_CAREEROS)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Close the support lines' }))
     expect(await within(log()).findByText(WELLBEING_DISMISSED)).toBeTruthy()
     expect(within(log()).getByText('Show the support lines')).toBeTruthy()
     const conv = await repo.chats.get(START_ID)
     expect(JSON.stringify(conv)).toContain('"dismissed":true')
+  })
+
+  it('a distress reply names its button group "Support", not a cut-off sentence, and has no footer (#437)', async () => {
+    const { box } = await start()
+    pick('Laid off or made redundant')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
+    await screen.findByRole('list', { name: 'First-week plan' })
+    fireEvent.change(box(), { target: { value: 'I feel so hopeless about all of this' } })
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    const group = await within(log()).findByRole('group', { name: 'Support' })
+    // The person's own message is an article named "You", as each coach message is named by its coach (#438).
+    const mine = within(log()).getAllByRole('article', { name: 'You' }).at(-1)!
+    expect(mine.textContent).toBe('I feel so hopeless about all of this')
+    expect(within(group).getByRole('button', { name: 'Show the support lines' })).toBeTruthy()
+    expect(within(group.closest('article') as HTMLElement).queryByText(BY_CAREEROS)).toBeNull()
   })
 })

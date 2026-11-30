@@ -54,7 +54,7 @@ async function readAcme(page: Page) {
   const asks = log(page).getByRole('group', { name: 'What Acme asks first' })
   await asks.getByRole('button', { name: 'No: Will you need them to sponsor you?' }).click()
   for (const ask of [
-    'Are you authorised to work in the US?',
+    'Are you authorized to work in the US?',
     'Acme lists this: Chicago, IL (hybrid, 2 days in office)',
     'Acme pays $150,000 - $180,000 plus bonus'
   ])
@@ -84,7 +84,11 @@ for (const [label, viewport] of [
     await expect(log(page).getByText('Facts found')).toBeVisible()
     await inBothThemes(page, 'The conversation with Facts found')
 
-    // Details, opened from a fact in the card.
+    // Details, opened from a fact in the card. On a phone the facts start folded behind "Show the N facts" (#432).
+    const fold = log(page)
+      .getByText(/^Show the (\d+ facts|fact)$/)
+      .first()
+    if (await fold.isVisible()) await fold.click()
     await log(page)
       .getByRole('button', { name: /^Edit .* in Details$/ })
       .first()

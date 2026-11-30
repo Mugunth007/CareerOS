@@ -430,3 +430,8 @@
   gap: var(--space-2);
   justify-items: start;
 }
+/* A role's own lines with the employer line it sits under (#433). */
+.chat-quote-role {
+  display: grid;
+  gap: 2px;
+}

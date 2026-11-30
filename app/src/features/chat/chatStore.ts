@@ -131,12 +131,18 @@ import {
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { coachFrom } from './coaches'
+import { notUnderstood, routed } from './router'
+import { chatFlag, coachMode, type CoachMode } from './mode'
 import { gapsAcross } from './skill'
 import { READ_JOBS, jobsOf, readJobsWorkflow, readOneJob as readOne, type JobInput } from './readJobs'
 
 export interface ChatState extends AsyncSlice {
   /** The conversation shown. A new one is a draft that is saved with the first thing the person does. */
   conv: Conversation | null
+  /** How the coach answers here, chosen once per load (#334). */
+  mode: CoachMode
+  /** The flag is on but Claude-written replies can't run here, or stopped mid-conversation: say so, once (#334). */
+  modeNotice: boolean
   saved: boolean
   /** The address named a conversation that isn't stored. */
   missing: boolean
@@ -324,6 +330,8 @@ export interface ChatOptions {
   referralOnOpen?: boolean
   /** Today, for counting years from dates. */
   today?: () => Date
+  /** The chat flag (#272): with it on, words the engine can't understand go to the quick-tier router (#333). */
+  chat?: boolean
 }
 
 const now = () => new Date().toISOString()
@@ -940,6 +948,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     return {
       ...asyncSlice(set),
       conv: null,
+      mode: 'guided',
+      modeNotice: false,
       saved: false,
       missing: false,
       loadError: false,
@@ -969,6 +979,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       load: withLoad({
         set,
         refresh: async () => {
+          const flag = opts.chat ?? chatFlag()
+          const mode = await coachMode(rt, flag)
+          set({ mode, modeNotice: flag && mode === 'guided' })
           await refresh()
           if (opts.job && !id) {
             await openJob(opts.job)
@@ -1023,7 +1036,15 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         }
         const msg = fromPerson(blocks)
         if (!(await append(msg))) return false
-        await play(engine.answer(msg, engineCtx()))
+        const turn = engine.answer(msg, engineCtx())
+        if (get().mode !== 'chat' || !notUnderstood(turn)) {
+          await play(turn)
+          return true
+        }
+        const r = await routed(rt, msg, turn, engineCtx())
+        // Claude went away mid-conversation: this turn is the guided answer, the message stays, and the notice shows.
+        if (r.unavailable) set({ mode: 'guided', modeNotice: true })
+        await play(r.turn)
         return true
       },
       async ask(id) {

@@ -51,7 +51,9 @@ describe('a licence must-have, against each status the person can set', () => {
   it.each([
     ['in-progress', 'Your RN is in progress.'],
     ['lapsed', 'Your RN is lapsed.'],
-    ['expired', 'Your RN is expired.']
+    ['expired', 'Your RN is expired.'],
+    ['applied', 'Your RN is applied for, not yet recognised.'],
+    ['assessed', 'Your RN is assessed as equivalent, not yet recognised.']
   ] as const)('%s: not met, with the status on the card, and the credential kept for its chip', (status, note) => {
     const out = run([rn(status), care])
     expect(item(out, 'req_rn')).toEqual({ requirementId: 'req_rn', result: 'new', recordIds: ['rec_rn'], note })
@@ -94,6 +96,12 @@ describe('a clearance must-have', () => {
       result: 'new',
       recordIds: ['rec_sc'],
       note: 'Your Secret is lapsed.'
+    })
+  })
+  it('"Eligible, not read in" is never held (#442)', () => {
+    expect(item(run([sc('eligible'), care], [CLEARANCE, CORE]), 'req_sc')).toMatchObject({
+      result: 'new',
+      note: 'Your Secret is eligible, but you are not read in.'
     })
   })
   it('is never met by a record that is not a credential', () => {

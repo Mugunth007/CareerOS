@@ -105,7 +105,8 @@ export const BREAK_END = 'To (or present)'
 export const BREAK_KIND = 'Label'
 export const CHOOSE_LABEL = 'Choose a label'
 export const BREAK_REASON = 'Your own note (private)'
-export const BREAK_REASON_HINT = 'Only you see this. It isn’t used anywhere else.'
+export const BREAK_REASON_HINT =
+  'It isn’t sent to Claude or put in a resume or a draft. It is kept in your account and in any backup you export.'
 export const BREAK_START_BAD = 'Write the start as YYYY or YYYY-MM.'
 export const BREAK_END_BAD = 'Write the end as YYYY or YYYY-MM, after the start, or “present”.'
 export const breakDates = (start: string, end?: string) => `${start} to ${end ?? '?'}`

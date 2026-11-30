@@ -22,7 +22,8 @@ export function summarise(entries: readonly Diagnostic[], now: Date): WeekSummar
   }
   const most = <K>(m: Map<K, number>) => [...m].sort((a, b) => b[1] - a[1])
   return {
-    calls: week.length,
+    // A refused tool call (#331) is logged, but it is not a call to Claude.
+    calls: week.filter((e) => e.code !== 'refused').length,
     failed: most(failed).map(([code, count]) => ({ code, count })),
     top: most(sent)
       .slice(0, 3)

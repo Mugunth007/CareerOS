@@ -43,7 +43,7 @@ test('code alone adds under 2 s to resume → Facts found and to job → fit rea
   await expect(asks).toBeVisible()
   const askMs = Date.now() - j0
   await asks.getByRole('button', { name: 'No: Will you need them to sponsor you?' }).click()
-  await asks.getByRole('button', { name: 'Yes: Are you authorised to work in the US?', exact: true }).click()
+  await asks.getByRole('button', { name: 'Yes: Are you authorized to work in the US?', exact: true }).click()
   await asks
     .getByRole('button', { name: 'Yes: Acme lists this: Chicago, IL (hybrid, 2 days in office)', exact: true })
     .click()

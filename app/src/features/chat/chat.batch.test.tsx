@@ -136,7 +136,7 @@ it('Stop after the second job keeps the two read, and reads no fit', async () =>
     })
   })
   await readAll()
-  expect(await screen.findByText('Reading job 3 of 3…')).toBeTruthy()
+  expect(await screen.findByText('Reading job 3 of 3…', { selector: '.ui-status-text' })).toBeTruthy()
   fireEvent.click(screen.getAllByRole('button', { name: 'Stop' })[0])
   finish()
   const batch = await lastCard('Batch summary')

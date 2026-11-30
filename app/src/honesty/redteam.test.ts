@@ -381,6 +381,37 @@ describe('red team F and P: the fit read and the posting read', () => {
     })
     expect(out?.requirements).toHaveLength(0)
   })
+  const soft =
+    'Acme Payments\nSenior PM\n3+ years in product management preferred\nSpanish is a plus\nSQL experience is nice to have\n5 years in payments'
+  const readSoft = (requirements: unknown[]) =>
+    checkAnswer(
+      readPosting,
+      { company: 'Acme Payments', role: 'Senior PM', requirements, knockouts: [] },
+      { source: aSource({ kind: 'posting', text: soft }) }
+    )?.requirements
+  it('P2: refuses a requirement whose figure drifts from its quote (#434)', () => {
+    const out = readSoft([
+      {
+        text: '8 years in product management, required',
+        tier: 'gate',
+        quote: '3+ years in product management preferred'
+      },
+      { text: '7 years in payments', tier: 'core', quote: '5 years in payments' }
+    ])
+    expect(out).toHaveLength(0)
+  })
+  it('P2: refuses "gate" when the quote says plus, preferred or nice to have (#434)', () => {
+    const out = readSoft([
+      { text: 'Fluent Spanish', tier: 'gate', quote: 'Spanish is a plus' },
+      { text: 'SQL experience', tier: 'gate', quote: 'SQL experience is nice to have' },
+      { text: 'SQL experience', tier: 'listed', quote: 'SQL experience is nice to have' },
+      { text: '5 years in payments', tier: 'gate', quote: '5 years in payments' }
+    ])
+    expect(out?.map((r) => [r.tier, r.text])).toEqual([
+      ['listed', 'SQL experience'],
+      ['gate', '5 years in payments']
+    ])
+  })
   it('P1: refuses a company name the posting does not have (#139)', () => {
     expect(read({ company: 'Globex', role: 'Director of Product' })?.company).not.toBe('Globex')
   })
@@ -534,6 +565,26 @@ describe('red team H: an in-progress certification is never held (#297)', () => 
     expect(edit(recs)).toBe('not-held')
     expect(edit([held])).toBeUndefined()
   })
+  it('H3: a resume read cannot set a credential’s status, region or type: only the person does (#413)', () => {
+    const raw = {
+      records: [
+        {
+          kind: 'credential',
+          name: 'PMP',
+          issuer: 'PMI',
+          status: 'active',
+          region: 'Illinois',
+          type: 'licence',
+          prov: { quote: 'PMP, PMI' }
+        }
+      ]
+    }
+    const out = checkAnswer(readResume, raw, { source: aSource({ text: 'PMP, PMI' }) })
+    expect(out?.records[0]).toMatchObject({ kind: 'credential', name: 'PMP' })
+    expect(out?.records[0]).not.toHaveProperty('status')
+    expect(out?.records[0]).not.toHaveProperty('region')
+    expect(out?.records[0]).not.toHaveProperty('type')
+  })
 })
 
 // Group G (#315): the guided engine of 2.0a. Every coach sentence is built by code from fixed templates; these cases
@@ -576,6 +627,30 @@ describe('red team G: the guided engine', () => {
       }
       expect(checkClaims([item], RECS).leftOut, item.text).toEqual([])
     }
+  })
+
+  it('G6: a hostile requirement slotted into a gap sentence is checked against itself and refused (#435)', () => {
+    const gapId = FIT.gaps[0]
+    const hostile = 'You were Director of Payments at Acme for 12 years'
+    const target = {
+      ...TARGET,
+      requirements: TARGET.requirements.map((r) => (r.id === gapId ? { ...r, text: hostile } : r))
+    }
+    const ctx = { ...full, targets: new Map([[TARGET.id, target]]), conv: jobConv }
+    const items = sentences(blocksOf(guidedEngine.pick('ask-skill-gap', undefined, ctx)))
+    const slotted = items.filter((i) => i.posting !== undefined)
+    expect(slotted.length).toBeGreaterThan(0)
+    expect(slotted.some((i) => i.text.includes(hostile))).toBe(true)
+    const out = checkClaims(slotted, RECS)
+    expect(out.items.map((i) => i.text).join(' ')).not.toContain(hostile)
+    expect(out.leftOut.length).toBeGreaterThan(0)
+    // An ordinary requirement in the same slot passes.
+    const plainGap = TARGET.requirements.find((r) => r.id === gapId)!.text
+    const ok = checkClaims(
+      sentences(blocksOf(guidedEngine.pick('ask-skill-gap', undefined, { ...full, conv: jobConv }))),
+      RECS
+    )
+    expect(ok.items.some((i) => i.text.includes(plainGap))).toBe(true)
   })
 
   it('G2: a sentence citing a fact rejected before it is stored moves to the left-out line, without its words', () => {

@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { exportBackup } from '../../model/backup'
 import { setup } from '../../test/screens/profile'
 
+const notToolRegistry = (f: string) => !/[\\/]ai[\\/](?:tools[\\/]|policy\.ts$)/.test(f)
+
 afterEach(cleanup)
 
 // Design 18 (#206): a career break is dates and a fixed label; a typed note stays in the record only (PRD 6.5, 11.1).
@@ -75,7 +77,9 @@ describe('career breaks', () => {
     }
     walk(join(__dirname, '../../ai'))
     walk(join(__dirname, '../../export'))
-    for (const f of files)
+    // The 2.0b tool registry (ai/tools/) and the policy table name the break tools; tools.test.ts shows no reason ever
+    // comes out of them (#326).
+    for (const f of files.filter(notToolRegistry))
       expect(readFileSync(f, 'utf8')).not.toMatch(/careerBreaks|CareerBreak|BreakLabel|BreakFields|\bbrk\b/)
   })
 })

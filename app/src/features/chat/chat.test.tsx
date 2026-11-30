@@ -97,7 +97,10 @@ describe('pasting', () => {
     const records = await repo.records.all()
     expect(records.length).toBeGreaterThan(0)
     expect(
-      screen.getByRole('heading', { level: 3, name: `${records.length} facts, ${records.length} waiting for you` })
+      screen.getByRole('heading', {
+        level: 3,
+        name: `${records.length - 1} facts, ${records.length - 1} waiting for you`
+      })
     ).toBeTruthy()
   })
 })

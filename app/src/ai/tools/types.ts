@@ -1,0 +1,66 @@
+import type { z } from 'zod'
+import type { Where } from '../../domain/country'
+import type {
+  CareerBreak,
+  Contact,
+  Direction,
+  EligibilityAnswer,
+  FitRead,
+  Id,
+  Plan,
+  Rec,
+  ResumeDoc,
+  Source,
+  Target
+} from '../../model/types'
+import type { Runtime } from '../../runtime/types'
+
+/**
+ * read: looks at the person's data. generate: asks Claude through a checked task. propose: returns a card for the
+ * person to OK; the card's action writes it, never the tool. code: a queue run by code, outside the turn's limits.
+ */
+type ToolKind = 'read' | 'generate' | 'propose' | 'code'
+
+/** What a tool may read: the person's data as it is now, the runtime for a generating tool, and Stop. */
+export interface ToolContext {
+  records: Rec[]
+  sources: Source[]
+  targets: Target[]
+  fits: Map<Id, FitRead>
+  answers: EligibilityAnswer[]
+  direction: Direction | null
+  contacts: Contact[]
+  breaks: CareerBreak[]
+  resumes: ResumeDoc[]
+  plans: Plan[]
+  /** The person's LinkedIn text, when they gave it, for writeLinkedInEdits. */
+  linkedin?: { headline: string; about: string; positions: { id: Id; description: string }[] }
+  today: Date
+  where: Where
+  rt?: Runtime
+  signal?: AbortSignal
+}
+
+/** A card a propose tool returns: the person's action on it writes the change (PRD 10). */
+export interface CardRef {
+  card: string
+  [k: string]: unknown
+}
+
+export interface Tool<I = unknown, O = unknown> {
+  name: string
+  kind: ToolKind
+  /** What Claude reads to decide when to call it. */
+  description: string
+  /** What Claude passes; the person's data comes from the context, never from Claude. */
+  input: z.ZodType<I>
+  output: z.ZodType<O>
+  /** The checks its output has been through, named for docs/specs/chat.md. */
+  checks: string[]
+  /** Set when the result holds posting, page or resume text: it goes back to Claude inside `asData` (#326). */
+  fence?: string
+  run(ctx: ToolContext, input: I): O | Promise<O>
+}
+
+/** Declares a tool with its input and output types tied to its schemas. */
+export const tool = <I, O>(t: Tool<I, O>): Tool<I, O> => t

@@ -198,7 +198,10 @@ export const STATUS_WORD = {
   active: 'Active',
   'in-progress': 'In progress',
   lapsed: 'Lapsed',
-  expired: 'Expired'
+  expired: 'Expired',
+  eligible: 'Eligible, not read in',
+  applied: 'Applied',
+  assessed: 'Assessed as equivalent'
 } as const
 export const STATUS_NOT_SET = 'Status not set'
 export const TYPE_WORD = {
@@ -246,6 +249,16 @@ export const ANSWER_WORDS = {
   'with-sponsorship': 'Yes, if they sponsor you',
   'not-sure': 'Not sure'
 } as const
+/** Before a role's own lines, when it is listed under an employer (#433). */
+export const FROM_YOUR_RESUME = 'From your resume:'
+/** The employer line a role sits under, kept apart from the role's own lines (#433). */
+export const listedUnder = (line: string) => `Listed under “${line}”`
+/** "authorized" for the US, "authorised" for every other country: one spelling per country (#430). */
+export const authorisedWord = (country?: string) =>
+  country && /\bUS\b|\bU\.S\.|United States/i.test(country) ? 'authorized' : 'authorised'
+/** Under the sponsorship question (#430): what sponsoring means, including a need that comes later. */
+export const SPONSOR_HELP =
+  'Sponsoring means the employer applies for or renews a visa so you can work for them. Say yes if you need it now or will later, for example when OPT or another temporary permit ends.'
 /** The answers a deal-breaker or must-have question offers (PRD 9.7); sponsorship is Yes or No. */
 export const CHOICES: ('yes' | 'with-adjustments' | 'no')[] = ['yes', 'with-adjustments', 'no']
 export const SPONSOR_CHOICES: ('yes' | 'no')[] = ['yes', 'no']
@@ -303,7 +316,7 @@ export function dealBreakerQuestion(
   switch (d.check) {
     case 'work': {
       // It names the country the person is searching in, and asks about authorisation, never citizenship.
-      const q = `Are you authorised to work in ${d.country ?? 'the country of this job'}?`
+      const q = `Are you ${authorisedWord(d.country)} to work in ${d.country ?? 'the country of this job'}?`
       return { title: q, sub: `${company} asks: ${d.asked}`, ask: q, sponsor: false }
     }
     case 'sponsor':
@@ -449,6 +462,8 @@ export function nextStepWords(step: NextStep, t: Pick<Target, 'company' | 'role'
       return 'Put this time into a better-fit job. Your answers are kept for the others.'
     case 'deal-breaker':
       return `Answer the question about a deal-breaker at ${c} first`
+    case 'ask-sponsor':
+      return `Not stated: ask the recruiter at ${c} whether they sponsor before you spend time on this`
     case 'read':
       return `Read the fit for ${t.role} at ${c}`
     case 'answer':

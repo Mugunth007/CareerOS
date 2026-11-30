@@ -56,6 +56,10 @@ jobs:
           working_directory: app
           command: npm run lint && npm run format:check
       - run:
+          name: Coach definitions match a fresh build from the persona files
+          working_directory: app
+          command: npm run build:coaches && git diff --exit-code -- src/features/coaches
+      - run:
           name: Build the artifact
           working_directory: app
           command: npm run build:artifact

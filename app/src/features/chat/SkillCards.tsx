@@ -77,6 +77,7 @@ import {
   swapWordLabel,
   AIM,
   BECAUSE,
+  ONE_FACT,
   DISMISS_ROLES,
   ROLES_DISMISSED,
   ROLES_KIND,
@@ -592,6 +593,12 @@ function RoleRow({ role, a, onAim }: { role: SuggestedRole; a: MessageActions; o
         {role.factIds.map((id) => (
           <Chip key={id} id={id} a={a} />
         ))}
+        {role.from === 'word-map' && role.factIds.length === 1 && (
+          <>
+            {' '}
+            <Tag tone="outline">{ONE_FACT}</Tag>
+          </>
+        )}
       </p>
     </li>
   )

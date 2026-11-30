@@ -25,6 +25,7 @@ const prov = z.object({
   quote: str,
   review,
   changed: z.boolean().optional(),
+  anchor: opt,
   gen,
   reviewedAt: opt
 })
@@ -66,7 +67,7 @@ export const RecSchema = z.discriminatedUnion('kind', [
     issuer: opt,
     issued: opt,
     region: opt,
-    status: z.enum(['active', 'in-progress', 'lapsed', 'expired']).optional(),
+    status: z.enum(['active', 'in-progress', 'lapsed', 'expired', 'eligible', 'applied', 'assessed']).optional(),
     type: z.enum(['licence', 'certification', 'clearance', 'recognition']).optional(),
     aliases
   }),
@@ -450,9 +451,10 @@ const BlockSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('file'), name: str, size: z.number().int().nonnegative() }),
   z.object({
     kind: z.literal('sentences'),
-    items: z.array(z.object({ text: z.string().min(1), facts: z.array(str) })),
+    items: z.array(z.object({ text: z.string().min(1), facts: z.array(str), posting: opt })),
     leftOut: z.array(z.object({ rule: str })),
-    checkedAgainst: z.array(str)
+    checkedAgainst: z.array(str),
+    quiet: z.literal(true).optional()
   }),
   z.object({ kind: z.literal('card'), card: z.union([CardSchema, OldCardSchema]) }),
   z.object({ kind: z.literal('divider'), coach }),

@@ -295,6 +295,8 @@ export interface JobVerdict {
   dealBreakers: DealBreaker[]
   failed?: DealBreaker
   unknown?: DealBreaker
+  /** True when the person needs sponsorship and the posting doesn't say: Met, but ask the recruiter first (#431). */
+  askSponsor?: true
   /** Skip when a deal-breaker is not met; none while one is unknown; else the fit read's own, or none without one. */
   verdict: Verdict | null
 }
@@ -323,10 +325,13 @@ export function jobVerdict(
   )
   const failed = dbs.find((d) => d.state === 'not-met')
   const unknown = failed ? undefined : dbs.find((d) => d.state === 'unknown')
+  const sponsor = dbs.find((d) => d.check === 'sponsor')
+  const askSponsor = sponsor?.check === 'sponsor' && sponsor.answer === 'yes' && sponsor.says === 'unknown'
   return {
     dealBreakers: dbs,
     ...(failed ? { failed } : {}),
     ...(unknown ? { unknown } : {}),
+    ...(askSponsor ? { askSponsor: true as const } : {}),
     verdict: failed ? 'skip' : unknown ? null : (fit?.verdict ?? null)
   }
 }

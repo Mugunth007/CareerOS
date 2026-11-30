@@ -32,6 +32,23 @@ describe('codeLines', () => {
     expect(lines[0].needsConfirm).toBe(true)
     expect(lines[1].needsConfirm).toBe(false)
   })
+  it('prints a credential by its status: held as is, assessed says so, the rest stay off (#412, #442)', () => {
+    const cpo = RESUME_RECORDS.find((r) => r.id === 'rec_cred_cpo')!
+    const as = (status: string) => codeLines([{ ...cpo, status } as Rec]).map((l) => l.text)
+    expect(as('active')).toEqual(['Certified Product Owner, Product Practice Council, 2025'])
+    const wes = {
+      ...cpo,
+      id: 'rec_wes',
+      name: 'Bachelor of Technology',
+      issuer: 'WES',
+      issued: '2024',
+      type: 'recognition',
+      status: 'assessed',
+      prov: { ...cpo.prov, quote: 'Bachelor of Technology, WES, 2024', review: 'confirmed' }
+    } as Rec
+    expect(codeLines([wes]).map((l) => l.text)).toEqual(['Bachelor of Technology, WES, 2024 (assessed as equivalent)'])
+    for (const s of ['in-progress', 'lapsed', 'expired', 'eligible', 'applied']) expect(as(s)).toEqual([])
+  })
   it('leaves out rejected records', () => {
     expect(codeLines(rejected('rec_edu_mba')).map((l) => l.restsOn[0])).toEqual(['rec_edu_bsc', 'rec_cred_cpo'])
   })

@@ -1,0 +1,345 @@
+import { checkChatSentence, type ChatCheckContext, type ChatRule, type Claim, type ReplyMode } from '../honesty/claims'
+import type { DiagnosticCode } from '../model/types'
+import { requestBytes } from '../runtime/chatTurns'
+import type { ChatMessage, ChatResult, Runtime, ToolCall } from '../runtime/types'
+import { classifierGate } from '../honesty/classifierGate'
+import { recordText } from '../honesty/checks'
+import { refit, type TurnInput } from './context'
+import { report } from './diagnostics'
+import { AiError } from './errors'
+import { tierOf } from './policy'
+import { sentenceSplitter } from './sentences'
+import { byteLength } from './size'
+import { runTask } from './task'
+import { secondOpinion } from './tasks/secondOpinion'
+import {
+  resultText,
+  toSampleTools,
+  toolsFor,
+  type CardRef,
+  type ConversationType,
+  type Tool,
+  type ToolContext
+} from './tools'
+
+// The chat loop for one coach turn (PRD v2.1 sections 6.4, 10 and 11.3, #327). It builds the turn, calls Claude with
+// the conversation's tools, runs the tools Claude asks for within hard limits, and shows only sentences that pass the
+// chat claim check. Only this file and ai/task.ts talk to runtime.ai, and the loop runs only behind `__CHAT__`.
+
+/** The limits of one message (PRD 10). */
+export const LIMITS = {
+  /** Tool calls in one message; `batchRead` does not count. */
+  toolCalls: 8,
+  /** Calls of each generating tool in one message. */
+  perGenerating: 2,
+  /** Claude calls in one message, as a backstop to the limits above. */
+  rounds: 10
+} as const
+
+export interface TurnRequest extends TurnInput {
+  conversationType: ConversationType
+  /** What the tools read: the person's data as it is now, and the runtime. */
+  tools: Omit<ToolContext, 'rt' | 'signal'>
+}
+
+export interface TurnOptions {
+  signal?: AbortSignal
+  /** Each sentence that passed the claim check, as it streams. */
+  onSentence?(s: Claim): void
+  /** The step in words for the status line, such as the tool being run; null when Claude is writing. */
+  onStatus?(tool: string | null): void
+  mode?: ReplyMode
+  /** Words the person saved for their roles or accepted from the word map (honesty/claims.ts rule 7). */
+  bridgeTerms?: string[]
+  /** What the person typed or pasted in this conversation, for the link rule. */
+  personText?: string[]
+  /** A sentence already shown that the second opinion failed: it moves into the left-out line (#329). */
+  onRetract?(s: Claim): void
+  /** Starts a batch read as a workflow run (#286), outside this message's limits. */
+  startRun?(text: string): void
+  /** The tool named by the button the person pressed ("Read this job"): the one tool a pasted turn may run beyond reads. */
+  pressedTool?: string
+  /** The flag the loop runs behind; tests set it, the app passes `__CHAT__`. */
+  enabled?: boolean
+}
+
+type TurnEnd = 'end' | 'truncated' | 'cancelled' | 'limit' | 'repeat' | 'error'
+
+export interface TurnOutcome {
+  /** The sentences shown, in order. */
+  shown: Claim[]
+  /** The cards the propose tools returned, for the person to act on. */
+  cards: CardRef[]
+  /** The rule each dropped sentence failed, never its words. */
+  leftOut: { rule: ChatRule }[]
+  truncated: boolean
+  /** Why the message ended. `limit` ends with a Continue button. */
+  end: TurnEnd
+  /** The error that ended it, if any. A `rate-limited` one is never retried here. */
+  error?: AiError['code']
+  /** Claude calls this message made, and their request bytes, for the budget test. */
+  calls: { bytes: number }[]
+}
+
+const stableJson = (v: unknown): string =>
+  JSON.stringify(v, (_k, x) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b)))
+      : x
+  )
+
+/**
+ * True when a coach message should be replaced by the narrower-question fallback (PRD v2.1 sections 6.4 and 9.2 item 8,
+ * #330): the answer was cut off, or more than half its sentences failed, counting line-rule and second-opinion fails
+ * together. A distress reply never falls back: its comfort sentences stand.
+ */
+export function needsFallback(o: Pick<TurnOutcome, 'shown' | 'leftOut' | 'truncated'>, mode?: ReplyMode): boolean {
+  if (mode === 'distress') return false
+  if (o.truncated) return true
+  const total = o.shown.length + o.leftOut.length
+  return total > 0 && o.leftOut.length * 2 > total
+}
+
+/** Runs one coach turn: Claude's text, checked sentence by sentence, and its tool calls, within the limits. */
+export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {}): Promise<TurnOutcome> {
+  if (!(opts.enabled ?? __CHAT__)) throw new AiError('unavailable')
+  const all: Tool[] = toolsFor(input.conversationType)
+  // A pasted turn (#331): the new message holds pasted text, or a tool in this turn returned fetched or pasted text.
+  // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
+  let pasted = (input.message.pasted ?? []).length > 0
+  const allowed = (t: Tool) => !pasted || t.kind === 'read' || t.name === opts.pressedTool
+  const ownWords = input.message.words
+  const out: TurnOutcome = { shown: [], cards: [], leftOut: [], truncated: false, end: 'end', calls: [] }
+  const rounds: ChatMessage[] = []
+  const ctx: ToolContext = { ...input.tools, rt, ...(opts.signal ? { signal: opts.signal } : {}) }
+  let counted = 0
+  const perTool = new Map<string, number>()
+  const seen = new Set<string>()
+  let sent = refit(input, []).sent
+  let finalRound = false
+  const known = new Set(input.records.filter((r) => r.prov.review !== 'rejected').map((r) => r.id))
+
+  for (let round = 0; round < LIMITS.rounds; round++) {
+    // The size is checked again before each round: a tool's result may push older turns out.
+    const turn = refit(input, rounds)
+    sent = new Set([...sent, ...turn.sent])
+    const check: ChatCheckContext = {
+      records: input.records,
+      sent,
+      ...(opts.bridgeTerms ? { bridgeTerms: opts.bridgeTerms } : {}),
+      ...(input.job ? { job: { company: input.job.target.company, role: input.job.target.role } } : {}),
+      ...(opts.mode ? { mode: opts.mode } : {}),
+      personText: [...(opts.personText ?? []), input.message.words, ...(input.message.pasted ?? []).map((p) => p.text)]
+    }
+    const split = sentenceSplitter()
+    const take = (sentences: string[]) => {
+      for (const s of sentences) {
+        if (opts.signal?.aborted) return
+        const r = checkChatSentence(s, check)
+        if (!r.ok) out.leftOut.push({ rule: r.rule })
+        else if (r.text) {
+          const claim = { text: r.text, facts: r.facts }
+          out.shown.push(claim)
+          opts.onSentence?.(claim)
+        }
+      }
+    }
+    const request = {
+      ...turn.request,
+      ...(finalRound ? {} : { tools: toSampleTools(all.filter(allowed)) }),
+      tier: tierOf('chatTurn'),
+      ...(opts.signal ? { signal: opts.signal } : {})
+    }
+    const bytes = requestBytes(request)
+    out.calls.push({ bytes })
+    opts.onStatus?.(null)
+    const started = Date.now()
+    let res: ChatResult
+    try {
+      res = await rt.ai.chat({ ...request, onText: (d) => take(split.push(d)) })
+    } catch (e) {
+      const code = e instanceof AiError ? e.code : 'failed'
+      diagnose(started, bytes, 0, code)
+      // Stop keeps what was shown; a rate limit stops at once and is never retried in a loop.
+      return { ...out, end: code === 'cancelled' ? 'cancelled' : 'error', error: code }
+    }
+    diagnose(started, bytes, byteLength(res.text), res.stop === 'cancelled' ? 'cancelled' : 'ok')
+    if (res.stop === 'cancelled') return { ...out, end: 'cancelled' }
+    if (res.stop === 'truncated') return { ...out, truncated: true, end: 'truncated' }
+    take(split.end())
+    if (res.stop === 'end' || finalRound || res.toolCalls.length === 0) return secondLook(rt, out, input, opts)
+
+    const results: { call: ToolCall; content: string; isError?: boolean }[] = []
+    let stopLoop = false
+    for (const call of res.toolCalls) {
+      const key = `${call.name}:${stableJson(call.input)}`
+      if (seen.has(key)) {
+        stopLoop = true
+        break
+      }
+      seen.add(key)
+      const t = all.find((x) => x.name === call.name)
+      if (!t) {
+        // In a pasted turn, a call for any tool not allowed is a refusal, whether or not this conversation has it.
+        if (pasted) {
+          refuse()
+          results.push({ call, content: JSON.stringify({ refused: 'pasted' }) })
+        } else results.push({ call, content: JSON.stringify({ error: 'not-offered' }), isError: true })
+        continue
+      }
+      if (!allowed(t) || !mayFetch(t, call.input, ownWords, opts.pressedTool)) {
+        refuse()
+        results.push({ call, content: JSON.stringify({ refused: 'pasted' }) })
+        continue
+      }
+      if (t.name === 'batchRead') {
+        // A batch read is a workflow run of its own, outside this message's limits.
+        const parsed = t.input.safeParse(call.input)
+        if (parsed.success) opts.startRun?.((parsed.data as { text: string }).text)
+        results.push({ call, content: JSON.stringify({ started: parsed.success }) })
+        continue
+      }
+      const used = perTool.get(t.name) ?? 0
+      if (counted >= LIMITS.toolCalls || (t.kind === 'generate' && used >= LIMITS.perGenerating)) {
+        out.end = 'limit'
+        results.push({ call, content: JSON.stringify({ limit: true }) })
+        continue
+      }
+      counted++
+      perTool.set(t.name, used + 1)
+      const parsed = t.input.safeParse(call.input)
+      if (!parsed.success) {
+        results.push({ call, content: JSON.stringify({ error: 'bad-input' }), isError: true })
+        continue
+      }
+      opts.onStatus?.(t.name)
+      try {
+        const value = await t.run(ctx, parsed.data)
+        if (FETCHES.has(t.name)) pasted = true
+        // A record a tool gave back may be cited after this round, as one in the digest may.
+        for (const id of idsIn(value, known)) sent.add(id)
+        if (t.kind === 'propose' && value && (value as CardRef).card !== 'none') out.cards.push(value as CardRef)
+        results.push({ call, content: resultText(t, value) })
+      } catch (e) {
+        const code = e instanceof AiError ? e.code : 'failed'
+        if (code === 'rate-limited' || code === 'cancelled')
+          return { ...out, end: code === 'cancelled' ? 'cancelled' : 'error', error: code }
+        results.push({ call, content: JSON.stringify({ error: code }), isError: true })
+      }
+    }
+    if (stopLoop) return { ...out, end: 'repeat' }
+    rounds.push(
+      {
+        role: 'assistant',
+        content: [
+          ...(res.text ? [{ type: 'text' as const, text: res.text }] : []),
+          ...res.toolCalls
+            .filter((c) => results.some((r) => r.call.id === c.id))
+            .map((c) => ({ type: 'tool_call' as const, ...c }))
+        ]
+      },
+      {
+        role: 'user',
+        content: results.map((r) => ({
+          type: 'tool_result' as const,
+          id: r.call.id,
+          content: r.content,
+          ...(r.isError ? { isError: true } : {})
+        }))
+      }
+    )
+    // After a limit, Claude writes once more with no tools, and the message ends with Continue.
+    if (out.end === 'limit') finalRound = true
+  }
+  return out
+}
+
+/**
+ * The second opinion (#329): one quick call per message, after the stream ends, on the shown sentences that cite
+ * records. It can only remove a sentence. If it fails, times out or is unavailable, the message keeps its checked
+ * sentences; runTask has already written its diagnostics entry.
+ */
+async function secondLook(rt: Runtime, out: TurnOutcome, input: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
+  if (opts.mode === 'distress') return out
+  const cited = out.shown.map((s, i) => ({ s, i })).filter(({ s }) => s.facts.length > 0)
+  if (cited.length === 0) return out
+  const byId = new Map(input.records.map((r) => [r.id, r]))
+  const sentences = cited.map(({ s }) => ({
+    text: s.text,
+    records: s.facts.flatMap((id) => {
+      const r = byId.get(id)
+      return r ? [{ id, kind: r.kind, text: recordText(r) }] : []
+    })
+  }))
+  let answer: unknown
+  // The second opinion counts against the message's calls, for the budget.
+  out.calls.push({ bytes: byteLength(secondOpinion.prompt({ sentences })) })
+  try {
+    answer = await runTask(rt, secondOpinion, { sentences }, opts.signal)
+  } catch {
+    return out
+  }
+  const failed = classifierGate(cited.length, answer)
+  if (failed.size === 0) return out
+  const drop = new Set([...failed].map((k) => cited[k].i))
+  for (const i of drop) opts.onRetract?.(out.shown[i])
+  return {
+    ...out,
+    shown: out.shown.filter((_, i) => !drop.has(i)),
+    leftOut: [...out.leftOut, ...[...drop].map(() => ({ rule: 'says-more' as const }))]
+  }
+}
+
+/** The tools whose results carry fetched or pasted text: after one, the turn is a pasted turn (#331). */
+const FETCHES = new Set(['readLink', 'readPosting', 'batchRead', 'readResume'])
+
+/**
+ * readLink and readPosting run only after the person pressed their offer, and readLink only on a URL in the person's
+ * own words, never one that is only in pasted text (#331).
+ */
+function mayFetch(t: Tool, input: unknown, ownWords: string, pressed?: string): boolean {
+  if (t.name !== 'readLink' && t.name !== 'readPosting') return true
+  if (pressed !== t.name) return false
+  if (t.name === 'readLink') {
+    const url = (input as { url?: unknown })?.url
+    return typeof url === 'string' && url.trim() !== '' && ownWords.includes(url.trim())
+  }
+  return true
+}
+
+/** A refused call is one diagnostics entry with a code and no content (#331). */
+function refuse(): void {
+  report({
+    at: new Date().toISOString(),
+    task: 'chatTurn',
+    tier: tierOf('chatTurn'),
+    attempt: 1,
+    promptBytes: 0,
+    answerBytes: 0,
+    ms: 0,
+    code: 'refused'
+  })
+}
+
+/** The live record ids a tool's result names, anywhere in it. */
+function idsIn(value: unknown, known: Set<string>, out = new Set<string>()): Set<string> {
+  if (typeof value === 'string') {
+    if (known.has(value)) out.add(value)
+  } else if (Array.isArray(value)) for (const v of value) idsIn(v, known, out)
+  else if (value && typeof value === 'object') for (const v of Object.values(value)) idsIn(v, known, out)
+  return out
+}
+
+/** One diagnostics entry per Claude call: sizes, time and how it ended, never any text (#289). */
+function diagnose(started: number, promptBytes: number, answerBytes: number, code: DiagnosticCode): void {
+  report({
+    at: new Date(started).toISOString(),
+    task: 'chatTurn',
+    tier: tierOf('chatTurn'),
+    attempt: 1,
+    promptBytes,
+    answerBytes,
+    ms: Math.max(0, Date.now() - started),
+    code
+  })
+}

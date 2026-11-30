@@ -7,7 +7,7 @@ import { emptyProfile } from '../features/linkedin/folio/types'
 import { checkLines } from '../ai/tasks/writeResume'
 import { layout } from '../export/resumeModel'
 import { readLink } from '../ai/tasks/readLink'
-import { urlWritten } from './draftGate'
+import { gateDraft, roleLines, urlWritten } from './draftGate'
 import { trimEndOf } from './text'
 import { addSourceAndRead, applyDrafts, cleanDrafts } from '../ai/tasks/readResume'
 
@@ -412,5 +412,50 @@ describe('the saved records keep their own types', () => {
     )
     expect((c.recs[0] as Achievement).numbers).toEqual([])
     expect((c.recs as Rec[]).length).toBe(1)
+  })
+})
+
+describe('a role listed under its employer (#433)', () => {
+  const quote =
+    'Acme Analytics, Denver, CO\nProduct Manager, Dashboards | January 2022 - February 2023\n- Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.\nAssociate Product Manager | June 2020 - December 2021'
+
+  it('keeps only its own lines as the quote, and the employer line as its anchor', () => {
+    expect(roleLines('Associate Product Manager', 'Acme Analytics', quote)).toEqual({
+      quote: 'Associate Product Manager | June 2020 - December 2021',
+      anchor: 'Acme Analytics, Denver, CO'
+    })
+  })
+
+  it('leaves a quote alone when the title line names the employer, or nothing is above it', () => {
+    expect(roleLines('Business Analyst', 'Brightpath', 'Business Analyst, Brightpath | 2018 - 2020')).toBeUndefined()
+    expect(
+      roleLines(
+        'Product Manager, Dashboards',
+        'Acme Analytics',
+        'Acme Analytics, Denver, CO\nProduct Manager, Dashboards | January 2022 - February 2023'
+      )
+    ).toEqual({
+      quote: 'Product Manager, Dashboards | January 2022 - February 2023',
+      anchor: 'Acme Analytics, Denver, CO'
+    })
+  })
+
+  it('the gate stores the split on the draft, and its dates still come from its own lines', () => {
+    const d = gateDraft(
+      {
+        kind: 'position',
+        organization: 'Acme Analytics',
+        title: 'Associate Product Manager',
+        start: '2020-06',
+        end: '2021-12',
+        prov: { quote }
+      } as DraftRec,
+      { text: quote }
+    )
+    expect(d?.prov).toMatchObject({
+      quote: 'Associate Product Manager | June 2020 - December 2021',
+      anchor: 'Acme Analytics, Denver, CO'
+    })
+    expect(d).toMatchObject({ start: '2020-06', end: '2021-12' })
   })
 })

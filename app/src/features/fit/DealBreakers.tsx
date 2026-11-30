@@ -29,7 +29,8 @@ function Ask({
   onAnswer: (a: GateAnswer) => void
 }) {
   const q = dealBreakerQuestion(d, company)
-  const choices: GateAnswer[] = d.check === 'sponsor' ? SPONSOR_CHOICES : CHOICES
+  // Only a place answer may be "with adjustments"; work, sponsorship and pay are Yes or No (#430).
+  const choices: GateAnswer[] = d.check === 'place' ? CHOICES : SPONSOR_CHOICES
   return (
     <div className="fit-ask stack-tight" role="group" aria-label={q.ask !== q.title ? `${q.ask} ${q.title}` : q.title}>
       <span>{q.title}</span>

@@ -6,6 +6,7 @@ import type { FitRead, Id, Rec, ResumeLine, Section, Target } from '../../model/
 import { listRecords } from '../recordList'
 import type { Task } from '../task'
 import { dropNulls } from '../json'
+import { tierOf } from '../policy'
 
 export type ResumeInput = { target: Target; fit: FitRead; records: Rec[] }
 export type DraftLine = Omit<ResumeLine, 'id' | 'needsConfirm'>
@@ -156,7 +157,7 @@ export function checkLines(
 export const writeResume: Task<ResumeInput, WriteAnswer> = {
   name: 'writeResume',
   version: 1,
-  tier: 'complex',
+  tier: tierOf('writeResume'),
   prompt({ target, fit, records }) {
     const usable = records.filter((r) => r.prov.review !== 'rejected')
     const ids = new Set(usable.map((r) => r.id))
