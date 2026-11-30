@@ -43,6 +43,8 @@ export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
 export const NOT_YET = "I can't answer open questions yet. Try one of these instead."
+/** Once per conversation where Claude-written replies can't run (#334). */
+export const GUIDED_NOTICE = 'Claude-written replies aren’t available here, so the coach uses set replies.'
 /** Before the button for a step the router found that reads or asks Claude (#333): the person presses it to start. */
 export const ROUTE_OFFER = 'Here is the step for that.'
 export const ADD_RESUME_HOW =

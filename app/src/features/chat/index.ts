@@ -7,3 +7,4 @@ export { tickPlan, weekPlans, type WeekPlan } from './plans'
 // For Jobs' Paste many (#302): the same batch run as a conversation's, and the Batch summary that ends it.
 export { BatchSummary } from './JobCards'
 export { jobsOf, readJobsWorkflow, readOneJob } from './readJobs'
+export { coachMode, type CoachMode } from './mode'

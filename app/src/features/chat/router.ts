@@ -1,3 +1,4 @@
+import { AiError } from '../../ai/errors'
 import { runTask } from '../../ai/task'
 import { route } from '../../ai/tasks/route'
 import type { Message, ReplyId } from '../../model/types'
@@ -54,9 +55,14 @@ const ownWords = (m: Message) =>
  * Routes a message the engine didn't understand: the guided engine's answer to the action the router picks, an offer
  * button for an action that reads or calls Claude, or the engine's own fixed reply on "none" or any error.
  */
-export async function routed(rt: Runtime, message: Message, fixed: Turn, ctx: EngineContext): Promise<Turn> {
+export async function routed(
+  rt: Runtime,
+  message: Message,
+  fixed: Turn,
+  ctx: EngineContext
+): Promise<{ turn: Turn; unavailable?: true }> {
   const words = ownWords(message)
-  if (!words || message.blocks.some((b) => b.kind === 'pasted')) return fixed
+  if (!words || message.blocks.some((b) => b.kind === 'pasted')) return { turn: fixed }
   const offered = [...new Set([...guidedEngine.suggestions(ctx), ...ROUTABLE])]
   let action: string
   try {
@@ -66,18 +72,21 @@ export async function routed(rt: Runtime, message: Message, fixed: Turn, ctx: En
       jobs: [...(ctx.targets?.values() ?? [])].map((t) => ({ id: t.id, name: `${t.role} at ${t.company}` }))
     })
     action = out.action
-  } catch {
-    return fixed
+  } catch (e) {
+    // Claude went away mid-conversation: this turn is the guided answer, and the store says so (#334).
+    return e instanceof AiError && e.code === 'unavailable' ? { turn: fixed, unavailable: true } : { turn: fixed }
   }
-  if (action === 'none' || !offered.includes(action as ReplyId)) return fixed
+  if (action === 'none' || !offered.includes(action as ReplyId)) return { turn: fixed }
   const id = action as ReplyId
   if (OFFER_ONLY.has(id))
     return {
-      kind: 'say',
-      blocks: [
-        { kind: 'sentences', items: [{ text: ROUTE_OFFER, facts: [] }], leftOut: [], checkedAgainst: [] },
-        { kind: 'replies', options: [id] }
-      ]
+      turn: {
+        kind: 'say',
+        blocks: [
+          { kind: 'sentences', items: [{ text: ROUTE_OFFER, facts: [] }], leftOut: [], checkedAgainst: [] },
+          { kind: 'replies', options: [id] }
+        ]
+      }
     }
-  return guidedEngine.pick(id, undefined, ctx)
+  return { turn: guidedEngine.pick(id, undefined, ctx) }
 }

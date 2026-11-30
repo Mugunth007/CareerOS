@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Message } from '../../model/types'
 import { aConversation, aCoachMessage, fakeRuntime, seededRepo } from '../../test/builders'
+import { AiError } from '../../ai/errors'
 import { createChatStore } from './chatStore'
 import { CAREER_HELLO, NOT_YET, PASTE_A_JOB, ROUTE_OFFER } from './copy'
 import { guidedEngine } from './engine'
@@ -11,8 +12,9 @@ const ctx = { coach: 'career' as const, records: [], conv: aConversation({ id: '
 const typed = (text: string): Message => ({ id: 'm', at: '', from: 'person', blocks: [{ kind: 'words', text }] })
 const texts = (blocks: unknown) => JSON.stringify(blocks)
 
-async function storeWith(route: unknown, chat = true) {
-  const rt = fakeRuntime({ ai: { route } })
+async function storeWith(route: unknown, chat = true, chatTurns: unknown[] | null = []) {
+  // A runtime with chat turns reports chat available; one without them is a surface with no chat (#334).
+  const rt = fakeRuntime({ ai: { route }, ...(chatTurns ? { chat: chatTurns } : {}) } as never)
   const repo = await seededRepo(rt, {
     conversations: [aConversation({ id: 'c1', messages: [aCoachMessage([CAREER_HELLO], 'h')] })]
   })
@@ -26,7 +28,7 @@ describe('the router, with a scripted answer', () => {
     const rt = fakeRuntime({ ai: { route: { action: 'look-at-job' } } })
     const fixed = guidedEngine.answer(typed('can you read this job for me'), ctx)
     expect(notUnderstood(fixed)).toBe(true)
-    const turn = await routed(rt, typed('can you read this job for me'), fixed, ctx)
+    const { turn } = await routed(rt, typed('can you read this job for me'), fixed, ctx)
     expect(turn).toEqual(guidedEngine.pick('look-at-job', undefined, ctx))
     expect(texts(turn)).toContain(PASTE_A_JOB)
     // Only the person's words and the offered actions are in the prompt.
@@ -37,12 +39,12 @@ describe('the router, with a scripted answer', () => {
   it('an action not in the offered list is treated as none: the fixed reply', async () => {
     const rt = fakeRuntime({ ai: { route: { action: 'delete-everything' } } })
     const fixed = guidedEngine.answer(typed('wipe it all'), ctx)
-    expect(await routed(rt, typed('wipe it all'), fixed, ctx)).toBe(fixed)
+    expect((await routed(rt, typed('wipe it all'), fixed, ctx)).turn).toBe(fixed)
   })
 
   it('an action that reads or calls Claude is offered as its button, not run', async () => {
     const rt = fakeRuntime({ ai: { route: { action: 'add-resume' } } })
-    const turn = await routed(rt, typed('here is my cv'), guidedEngine.answer(typed('here is my cv'), ctx), ctx)
+    const { turn } = await routed(rt, typed('here is my cv'), guidedEngine.answer(typed('here is my cv'), ctx), ctx)
     expect(turn).toMatchObject({
       kind: 'say',
       blocks: [{ items: [{ text: ROUTE_OFFER }] }, { kind: 'replies', options: ['add-resume'] }]
@@ -52,7 +54,36 @@ describe('the router, with a scripted answer', () => {
   it('an error gives the fixed reply', async () => {
     const rt = fakeRuntime()
     const fixed = guidedEngine.answer(typed('what now'), ctx)
-    expect(await routed(rt, typed('what now'), fixed, ctx)).toBe(fixed)
+    expect(await routed(rt, typed('what now'), fixed, ctx)).toEqual({ turn: fixed, unavailable: true })
+  })
+})
+
+describe('guided where chat can’t run (#334)', () => {
+  it('flag on with no chat here: the guided engine, and the notice', async () => {
+    const { rt, store, said } = await storeWith({ action: 'look-at-job' }, true, null)
+    expect(store.getState()).toMatchObject({ mode: 'guided', modeNotice: true })
+    await store.getState().send([{ kind: 'words', text: 'can you read this job for me' }])
+    expect(rt.asked.route).toHaveLength(0)
+    expect(said()).toContain(NOT_YET)
+  })
+
+  it('flag on with chat here: the chat engine, and no notice', async () => {
+    const { store } = await storeWith({ action: 'look-at-job' })
+    expect(store.getState()).toMatchObject({ mode: 'chat', modeNotice: false })
+  })
+
+  it('unavailable mid-turn: the guided answer, the message kept, and the notice', async () => {
+    const { store, said } = await storeWith(new AiError('unavailable'))
+    await store.getState().send([{ kind: 'words', text: 'can you read this job for me' }])
+    const msgs = store.getState().conv!.messages
+    expect(JSON.stringify(msgs.at(-2))).toContain('can you read this job for me')
+    expect(said()).toContain(NOT_YET)
+    expect(store.getState()).toMatchObject({ mode: 'guided', modeNotice: true })
+  })
+
+  it('with the flag off: guided, and no notice', async () => {
+    const { store } = await storeWith({ action: 'look-at-job' }, false)
+    expect(store.getState()).toMatchObject({ mode: 'guided', modeNotice: false })
   })
 })
 

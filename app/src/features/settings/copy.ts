@@ -122,6 +122,12 @@ export const SEND_WITH_HINT = 'With Ctrl+Enter (Cmd+Enter on a Mac), Enter start
 export const HEAR = 'With a screen reader, hear a reply'
 export const HEAR_COMPLETE = 'When it is complete'
 export const HEAR_AS_IT_ARRIVES = 'As it arrives'
+/** Which way the coach answers here (#334). */
+export const COACH_REPLIES = 'Coach replies'
+export const MODE_WORDS = {
+  chat: 'Written by Claude, each sentence checked against your facts',
+  guided: 'Set replies: Claude-written replies aren’t available here'
+} as const
 export const HEAR_HINT = 'Replies arrive whole for now, so both work the same until replies are written as they arrive.'
 export const SHOW_SHORTCUTS = 'Show keyboard shortcuts'
 

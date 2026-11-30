@@ -5,6 +5,7 @@ import { RestoreError, checkBackup, exportBackup, importBackup } from '../../mod
 import { SHARDED, type Repo, type Sharded } from '../../model/repo'
 import type { BackupHead, Diagnostic, Prefs, Searching, Theme } from '../../model/types'
 import { keepWhere } from '../fit'
+import { coachMode, type CoachMode } from '../chat'
 import { CAPS, NEAR_FULL } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
@@ -96,6 +97,8 @@ import {
   HEAR_AS_IT_ARRIVES,
   HEAR_COMPLETE,
   HEAR_HINT,
+  COACH_REPLIES,
+  MODE_WORDS,
   SEND_CTRL_ENTER,
   SEND_ENTER,
   SEND_WITH,
@@ -170,6 +173,15 @@ export function SettingsScreen({
   const [install, setInstall] = useState<'available' | 'installed' | 'unavailable'>('unavailable')
   const [browser, setBrowser] = useState(true)
   const [prefs, setPrefsShown] = useState<Prefs | null>(null)
+  // Which way the coach answers here, as a conversation would choose it (#334).
+  const [mode, setMode] = useState<CoachMode>('guided')
+  useEffect(() => {
+    let live = true
+    void coachMode(rt).then((m) => live && setMode(m))
+    return () => {
+      live = false
+    }
+  }, [rt])
   const [keymap, setKeymap] = useState(false)
   const [convs, setConvs] = useState<number | null>(null)
   const [confirmAll, setConfirmAll] = useState(false)
@@ -497,6 +509,10 @@ export function SettingsScreen({
                 onChange={(k) => void choose({ sendKey: k })}
               />
               <p className="hint">{SEND_WITH_HINT}</p>
+            </div>
+            <div className="stack-tight">
+              <p className="settings-label">{COACH_REPLIES}</p>
+              <p className="hint">{MODE_WORDS[mode]}</p>
             </div>
             <div className="stack-tight">
               <p className="settings-label">{HEAR}</p>
