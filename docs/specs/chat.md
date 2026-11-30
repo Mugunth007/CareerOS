@@ -249,6 +249,16 @@ Claude-written text (behind `__CHAT__`, not shown in a conversation yet: #335, #
 
 It never sends a deal-breaker answer, a contact, a career break, a source document, a rejected fact (nor a marker that names one), or a crisis or distress turn and the coach's reply to it, in the recent turns or the summary. A turn over `maxPromptBytes` drops older turns first, then the lowest-ranked facts, and if it still does not fit it is refused as `too-long`. `refit` builds it again with a tool round's messages, for the chat loop to call before each round. It returns the ids it sent, for the claim check's marker rule.
 
+## The chat loop (2.0b, #327)
+
+`runTurn(rt, request, { signal, onSentence, onStatus })` in `app/src/ai/chat.ts` runs one coach turn, only behind `__CHAT__`:
+1. It builds the turn (`ai/context.ts`) and calls `runtime.ai.chat` at the `chatTurn` tier with the conversation's tools (`toolsFor`).
+2. It splits the streamed text into sentences and checks each with `checkChatSentence` (honesty.md). Only passing sentences reach `onSentence`; a failed one keeps its rule, never its words.
+3. It runs the tool calls through the registry, and fits the turn again (`refit`) before each round. A record a tool gives back may be cited after that round. A propose tool's card is returned for the person to act on.
+4. It returns the sentences shown, the cards, the rules of the dropped sentences, `truncated`, and why it ended.
+
+Limits (PRD 10): at most 16 tools offered; at most 8 tool calls in a message; at most 2 calls of each generating tool. Past a limit the tool returns `{ limit: true }`, Claude writes once more with no tools, and the message ends with Continue. The same tool with the same arguments twice in one message stops the loop. `batchRead` starts a workflow run and doesn't count. Stop aborts through the signal and keeps the sentences already checked; `rate-limited` stops at once, keeps what it has, and is never retried here. Each Claude call writes one diagnostics entry with no text. `chat.test.ts` also holds the phase 0 budget: a median of 3 or fewer calls per turn, each within the size limit.
+
 ## Tools (2.0b, #326)
 
 In 2.0b Claude calls page functions as tools (PRD v2.1 section 10). Each tool is one file in `app/src/ai/tools/` that wraps one capability from `workflows/capabilities.ts` and holds no logic of its own. It has a name, a kind, a description, a Claude-facing input schema (the person's data comes from the turn's context, never from Claude), an output schema, the checks its output has been through, and `run(ctx, input)`.

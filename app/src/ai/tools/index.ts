@@ -35,7 +35,7 @@ import { writeLinkedInEdits } from './writeLinkedInEdits'
 import { writeResume } from './writeResume'
 import type { Tool } from './types'
 
-export type { Tool, ToolContext } from './types'
+export type { CardRef, Tool, ToolContext } from './types'
 
 // The tool registry for 2.0b (PRD v2.1 section 10, #326): every tool Claude may call in a chat turn. Each wraps one
 // capability (workflows/capabilities.ts) and holds no logic of its own; none writes a record.

@@ -1,0 +1,223 @@
+// The chat loop (#327), on the scripted chat runtime: limits, Stop, the claim check, rate limits, diagnostics and the
+// call budget.
+import { afterEach, describe, expect, it } from 'vitest'
+import assessFitJson from '../../fixtures/ai/assessFit.acme.json'
+import type { Diagnostic, Rec } from '../model/types'
+import type { ChatStep, ChatTurn } from '../runtime/local'
+import { aRecord, aTarget, fakeRuntime, AT } from '../test/builders'
+import { FIT, RESUME_RECORDS, TARGET } from '../test/fixtures/resumeFixtures'
+import { LIMITS, runTurn, type TurnRequest } from './chat'
+import type { CoachDefinition } from './context'
+import { setDiagnosticsSink } from './diagnostics'
+
+const COACH: CoachDefinition = { id: 'career', role: 'Career coach', voice: 'Plain.', rules: [], tools: [], hash: 'h' }
+const sql = RESUME_RECORDS.find((r) => r.kind === 'skill' && r.name === 'SQL')!
+const OTHER = aTarget({
+  id: 'tgt_other',
+  company: 'Globex',
+  role: 'Product Manager',
+  requirements: TARGET.requirements
+})
+
+function request(over: Partial<TurnRequest> = {}, records: Rec[] = RESUME_RECORDS): TurnRequest {
+  return {
+    coach: COACH,
+    records,
+    direction: null,
+    messages: [],
+    message: { words: 'What should I do next?' },
+    maxBytes: 262_144,
+    conversationType: 'topic',
+    tools: {
+      records,
+      sources: [],
+      targets: [TARGET, OTHER],
+      fits: new Map([[TARGET.id, FIT]]),
+      answers: [],
+      direction: null,
+      contacts: [],
+      breaks: [],
+      resumes: [],
+      plans: [],
+      today: new Date('2026-11-28T12:00:00Z'),
+      where: { searching: 'us' }
+    },
+    ...over
+  }
+}
+const tool = (name: string, input: Record<string, unknown> = {}): ChatStep => ({ toolCall: { name, input } })
+const runtime = (chat: ChatTurn[]) => fakeRuntime({ chat, ai: { assessFit: assessFitJson } })
+const run = (chat: ChatTurn[], over: Partial<TurnRequest> = {}, opts: Parameters<typeof runTurn>[2] = {}) => {
+  const rt = runtime(chat)
+  return { rt, outcome: runTurn(rt, request(over), { enabled: true, ...opts }) }
+}
+const toolResults = (rt: ReturnType<typeof runtime>, call: number) =>
+  rt.chatCalls[call].messages.flatMap((m) =>
+    typeof m.content === 'string' ? [] : m.content.flatMap((p) => (p.type === 'tool_result' ? [p.content] : []))
+  )
+
+afterEach(() => setDiagnosticsSink(null))
+
+describe('the limits', () => {
+  it('never offers more than 16 tools', async () => {
+    for (const conversationType of ['topic', 'job'] as const) {
+      const { rt, outcome } = run([[{ text: 'Hello.' }]], { conversationType })
+      await outcome
+      expect(rt.chatCalls[0].tools.length).toBeLessThanOrEqual(16)
+    }
+  })
+
+  it('the 9th tool call in a message returns { limit: true }, and the message ends with Continue', async () => {
+    const nine = Array.from({ length: 9 }, (_, i) => tool('listFacts', { words: `w${i}` }))
+    const { rt, outcome } = run([nine, [{ text: 'Here is what I found.' }]])
+    const out = await outcome
+    expect(out.end).toBe('limit')
+    const results = toolResults(rt, 1)
+    expect(results).toHaveLength(9)
+    expect(results.slice(0, 8).every((r) => !r.includes('"limit"'))).toBe(true)
+    expect(results[8]).toBe('{"limit":true}')
+    // The last call offers no tools: Claude finishes its words, and nothing more runs.
+    expect(rt.chatCalls[1].tools).toEqual([])
+    expect(LIMITS.toolCalls).toBe(8)
+  })
+
+  it('a third call of a generating tool is refused', async () => {
+    const third = aTarget({ id: 'tgt_third', company: 'Initech', role: 'PM', requirements: TARGET.requirements })
+    const r = request({ conversationType: 'job' })
+    r.tools.targets.push(third)
+    const rt = runtime([
+      [
+        tool('assessFit', { targetId: TARGET.id }),
+        tool('assessFit', { targetId: OTHER.id }),
+        tool('assessFit', { targetId: third.id })
+      ],
+      [{ text: 'Done.' }]
+    ])
+    const out = await runTurn(rt, r, { enabled: true })
+    const results = toolResults(rt, 1)
+    expect(results[2]).toBe('{"limit":true}')
+    expect(results[0]).not.toContain('"limit"')
+    expect(out.end).toBe('limit')
+  })
+
+  it('the same tool with the same arguments twice in one message stops the loop', async () => {
+    const { rt, outcome } = run([
+      [tool('listFacts', { words: 'sql' })],
+      [tool('listFacts', { words: 'sql' })],
+      [{ text: 'never reached' }]
+    ])
+    const out = await outcome
+    expect(out.end).toBe('repeat')
+    expect(rt.chatCalls).toHaveLength(2)
+  })
+
+  it('batchRead starts a run and does not count against the limits', async () => {
+    const started: string[] = []
+    const calls = [
+      tool('batchRead', { text: 'https://a.example/1' }),
+      ...Array.from({ length: 8 }, (_, i) => tool('listFacts', { words: `w${i}` }))
+    ]
+    const { rt, outcome } = run([calls, [{ text: 'Reading them now.' }]], {}, { startRun: (t) => started.push(t) })
+    const out = await outcome
+    expect(started).toEqual(['https://a.example/1'])
+    expect(out.end).toBe('end')
+    expect(toolResults(rt, 1).some((r) => r.includes('"limit"'))).toBe(false)
+  })
+})
+
+describe('the claim check and Stop', () => {
+  it('a failing sentence never reaches onSentence; its rule is kept, never its words', async () => {
+    const said: string[] = []
+    const { outcome } = run(
+      [[{ text: `You know SQL [f:${sql.id}]. You led 400 engineers. ` }]],
+      {},
+      { onSentence: (s) => said.push(s.text) }
+    )
+    const out = await outcome
+    expect(said).toEqual(['You know SQL.'])
+    expect(out.leftOut).toEqual([{ rule: 'number-not-in-records' }])
+    expect(JSON.stringify(out)).not.toContain('400 engineers')
+  })
+
+  it('Stop mid-stream keeps the sentences already checked', async () => {
+    const stop = new AbortController()
+    const said: string[] = []
+    const { outcome } = run(
+      [[{ text: `You know SQL [f:${sql.id}]. ` }, { delayMs: 30 }, { text: 'More about pricing here. ' }]],
+      {},
+      {
+        signal: stop.signal,
+        onSentence: (s) => {
+          said.push(s.text)
+          stop.abort()
+        }
+      }
+    )
+    const out = await outcome
+    expect(out.end).toBe('cancelled')
+    expect(out.shown.map((s) => s.text)).toEqual(['You know SQL.'])
+    expect(said).toEqual(['You know SQL.'])
+  })
+
+  it('a record a tool gave back may be cited after that round', async () => {
+    const rec = aRecord('skill', { id: 'rec_hidden', name: 'Tableau' })
+    const many: Rec[] = [
+      ...RESUME_RECORDS,
+      ...Array.from({ length: 40 }, (_, i) => aRecord('skill', { id: `rec_x${i}`, name: `Zeta ${i}` })),
+      rec
+    ]
+    const rt = runtime([[tool('listFacts', { words: 'Tableau' })], [{ text: 'You know Tableau [f:rec_hidden]. ' }]])
+    const out = await runTurn(rt, request({}, many), { enabled: true })
+    expect(out.shown.map((s) => s.text)).toEqual(['You know Tableau.'])
+  })
+})
+
+describe('errors', () => {
+  it('rate-limited makes one call, keeps what it has, and never retries', async () => {
+    const { rt, outcome } = run([[{ error: 'rate-limited' }], [{ text: 'never' }]])
+    const out = await outcome
+    expect(rt.chatCalls).toHaveLength(1)
+    expect(out).toMatchObject({ end: 'error', error: 'rate-limited' })
+  })
+
+  it('runs only behind the chat flag', async () => {
+    const rt = runtime([[{ text: 'Hello.' }]])
+    await expect(runTurn(rt, request(), { enabled: false })).rejects.toMatchObject({ code: 'unavailable' })
+    expect(rt.chatCalls).toHaveLength(0)
+  })
+})
+
+describe('diagnostics and the budget', () => {
+  it('each Claude call writes one diagnostics entry, with no text in it', async () => {
+    const seen: Diagnostic[] = []
+    setDiagnosticsSink((d) => seen.push(d))
+    const { rt, outcome } = run([[tool('listFacts', { words: 'SQL' })], [{ text: `You know SQL [f:${sql.id}]. ` }]])
+    await outcome
+    expect(seen).toHaveLength(rt.chatCalls.length)
+    for (const d of seen) {
+      expect(d).toMatchObject({ task: 'chatTurn', tier: 'default', attempt: 1, code: 'ok' })
+      expect(JSON.stringify(d)).not.toMatch(/SQL|know|next/)
+    }
+  })
+
+  it('stays within the phase 0 budget: a median of 3 or fewer calls per turn, every request within the size limit', async () => {
+    // Five scripted turns, as the phase 0 report counted them (docs/proofs/PHASE-0.md, V5).
+    const conversations: ChatTurn[][] = [
+      [[{ text: 'Start with one job.' }]],
+      [[tool('listFacts', { words: 'SQL' })], [{ text: `You know SQL [f:${sql.id}]. ` }]],
+      [[tool('listJobs')], [tool('shortlist')], [{ text: 'Acme comes first.' }]],
+      [[tool('profileStatus')], [{ text: 'Add a job next.' }]],
+      [[{ text: 'Two things to do this week.' }]]
+    ]
+    const counts: number[] = []
+    for (const chat of conversations) {
+      const { outcome } = run(chat)
+      const out = await outcome
+      counts.push(out.calls.length)
+      for (const c of out.calls) expect(c.bytes).toBeLessThanOrEqual(262_144)
+    }
+    const median = [...counts].sort((a, b) => a - b)[Math.floor(counts.length / 2)]
+    expect(median).toBeLessThanOrEqual(3)
+    expect(AT).toBeTruthy()
+  })
+})
