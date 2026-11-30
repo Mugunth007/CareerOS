@@ -62,7 +62,7 @@ describe('reading the fit', () => {
     mount()
     await readFit()
     expect(screen.queryByText(/Statement|Senior Product Manager, Monetization at Northwind Labs/)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'What supports 5 or more years in product management' }))
+    fireEvent.click(screen.getByRole('button', { name: 'What supports this: 5 or more years in product management' }))
     const list = screen.getByRole('list', { name: 'Facts behind 5 or more years in product management' })
     expect(within(list).getByText(/Position: Senior Product Manager, Monetization at Northwind Labs/)).toBeTruthy()
     expect(within(list).getAllByRole('listitem')).toHaveLength(3)
@@ -82,7 +82,7 @@ describe('reading the fit', () => {
     const core = within(screen.getByRole('region', { name: 'Core' }))
     expect(core.getByText('New to you')).toBeTruthy()
     expect(core.getByText('Nothing in your profile shows payments software.')).toBeTruthy()
-    expect(core.queryByRole('button', { name: /What supports Experience shipping/ })).toBeNull()
+    expect(core.queryByRole('button', { name: /What supports this: Experience shipping/ })).toBeNull()
   })
 
   it('lists at most three gaps under "Work on these", core first, never a must-have', async () => {

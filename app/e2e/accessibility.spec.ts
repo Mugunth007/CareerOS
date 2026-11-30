@@ -1,0 +1,106 @@
+// The axe check on each main screen (#269), at desktop and phone widths, with Today and a conversation in both
+// themes. The seeded answers (seed.ts) give the screens real content: a read resume and a job with a fit read.
+import { expect, test, type Page } from '@playwright/test'
+import { expectAccessible } from './axe'
+import { fixture, fixturePath, seedScript } from './seed'
+
+const POSTING = fixture('postings/acme-senior-pm.txt')
+const JOB = 'Acme · Senior Product Manager, Payments'
+const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
+const log = (page: Page) => page.getByRole('log', { name: 'Conversation' })
+const reply = (page: Page, name: string) => log(page).getByRole('button', { name, exact: true }).last()
+
+/**
+ * Runs the check in light and then dark, and leaves the page in light. Motion is reduced so colours switch at once:
+ * axe reads contrast as it is that moment, and a colour still fading to the new theme is not one a person settles on.
+ */
+async function inBothThemes(page: Page, name: string) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    await expectAccessible(page, `${name} (${colorScheme})`)
+  }
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+}
+
+/**
+ * From the First-week plan, reads the Acme posting in its own conversation and answers its deal-breakers, so the job
+ * has a fit read.
+ */
+async function readAcme(page: Page) {
+  await page.goto('/#/c/conv_start')
+  await page.getByRole('list', { name: 'First-week plan' }).getByRole('button', { name: 'Look at a job' }).click()
+  await expect(log(page).getByText("Paste the job's link or the posting text here.")).toBeVisible()
+  const box = page.getByRole('textbox', { name: 'Message' })
+  await box.focus()
+  await page.evaluate((text) => {
+    const data = new DataTransfer()
+    data.setData('text/plain', text)
+    document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
+  }, POSTING)
+  await box.fill(POSTING)
+  await box.press('Enter')
+  await expect(h1(page, JOB)).toBeVisible()
+  const asks = log(page).getByRole('group', { name: 'What Acme asks first' })
+  await asks.getByRole('button', { name: 'No: Will you need them to sponsor you?' }).click()
+  for (const ask of [
+    'Legally authorized to work in the United States without sponsorship',
+    'Acme lists this: Chicago, IL (hybrid, 2 days in office)',
+    'Acme pays $150,000 - $180,000 plus bonus'
+  ])
+    await asks.getByRole('button', { name: `Yes: ${ask}`, exact: true }).click()
+  await expect(log(page).getByText('Apply, with a referral')).toBeVisible()
+}
+
+for (const [label, viewport] of [
+  ['desktop', { width: 1280, height: 800 }],
+  ['phone', { width: 375, height: 812 }]
+] as const) {
+  test(`the main screens pass the axe check at ${label} width`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    await page.addInitScript({ content: seedScript('good') })
+
+    await page.goto('/#/start')
+    await expect(h1(page, 'Getting started')).toBeVisible()
+    await expect(log(page).getByText('Before anything else, how are things right now?')).toBeVisible()
+    await expectAccessible(page, 'Getting started')
+
+    // A coach message with a card: Facts found, after the resume is read.
+    await reply(page, 'Laid off or made redundant').click()
+    await reply(page, 'United States').click()
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), reply(page, 'Add my resume').click()])
+    await chooser.setFiles(fixturePath('jordan/resume.pdf'))
+    await expect(log(page).getByText('Facts found')).toBeVisible()
+    await inBothThemes(page, 'The conversation with Facts found')
+
+    // Details, opened from a fact in the card.
+    await log(page)
+      .getByRole('button', { name: /^Edit .* in Details$/ })
+      .first()
+      .click()
+    await expect(page.getByRole(viewport.width < 1200 ? 'dialog' : 'complementary', { name: 'Fact' })).toBeVisible()
+    await expectAccessible(page, 'Details open')
+    await page.getByRole('button', { name: 'Close Details' }).click()
+
+    await page.goto('/#/today')
+    await expect(h1(page, 'Today')).toBeVisible()
+    await inBothThemes(page, 'Today')
+
+    await readAcme(page)
+    await page.goto('/#/targets')
+    await expect(h1(page, 'Jobs')).toBeVisible()
+    await expectAccessible(page, 'Jobs')
+
+    await page.locator('#content').getByRole('link', { name: JOB }).first().click()
+    await expect(h1(page, JOB)).toBeVisible()
+    await expectAccessible(page, 'A job with a fit read')
+
+    await page.goto('/#/profile')
+    await expect(h1(page, 'Profile')).toBeVisible()
+    await expectAccessible(page, 'Profile')
+
+    await page.goto('/#/settings')
+    await expect(h1(page, 'Settings')).toBeVisible()
+    await expectAccessible(page, 'Settings')
+  })
+}

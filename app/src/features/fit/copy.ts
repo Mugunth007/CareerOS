@@ -50,9 +50,10 @@ export const forgetLabel = (asked: string) => `Forget your answer: ${asked}`
 export const youSaid = (answer: string) => `You said: ${answer}`
 
 // FitPanel
-export const whatSupports = (req: string) => `What supports ${req}`
 export const HIDE_SUPPORTS = 'Hide what supports this'
 export const SHOW_SUPPORTS = 'What supports this'
+/** Starts with the words on the button, so a voice user can say what they see (WCAG 2.5.3). */
+export const whatSupports = (req: string, open: boolean) => `${open ? HIDE_SUPPORTS : SHOW_SUPPORTS}: ${req}`
 export const recordsBehind = (req: string) => `Facts behind ${req}`
 export const VERDICT = 'Verdict'
 export const claudesRead = (reason: string) => `Claude's read: ${reason}`

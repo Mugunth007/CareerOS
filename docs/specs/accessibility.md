@@ -26,7 +26,18 @@ What a screen reader hears, and when. PRD 2.1 §12.1 and D7: no phase ships with
 - **PDF:** tagged. The catalog says `MarkInfo /Marked true`, sets `/Lang` and asks viewers to show the title. The structure tree is Document, then H1 (the name), P (contact), H2 for each section, H3 for each role with P for its employer and dates, and bullets as L, LI and LBody, in the order they are read. Bullet glyphs are artifacts. Each page has `StructParents` and `Tabs /S`.
 - Both files still need a real screen-reader user to confirm them before release (PRD 12.1).
 
+## The axe check (#269)
+
+`app/e2e/accessibility.spec.ts` runs axe (`@axe-core/playwright`, through `expectAccessible` in `app/e2e/axe.ts`) with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, as part of `npm run e2e`. With the seeded answers it checks:
+
+- Getting started (`#/start`) before anything is chosen.
+- The conversation with a coach message and the Facts found card, after the resume is read.
+- Details open on a fact from that card (a side panel at desktop width, a dialog at phone width).
+- Today, Jobs, the Acme job with its fit read, Profile and Settings.
+
+Each screen is checked at 1280 by 800 and at 375 by 812. Today and the conversation are checked in the light and the dark theme, with motion reduced so colours have finished changing. A failure lists each rule's id, impact, the elements it found, why, and its help link. No rule is turned off. A rule turned off on a screen must name the open issue that tracks it.
+
 ## Still to come
 
 - **Hear replies as they arrive, or when complete.** This setting matters once Claude streams text (2.0b). Until then every message arrives whole.
-- **The keyboard map** (Design 27, #215) and the **axe check in the end-to-end tests** are separate issues.
+- **The keyboard map** (Design 27, #215) is a separate issue.
