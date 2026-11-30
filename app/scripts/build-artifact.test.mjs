@@ -96,3 +96,17 @@ test('the plugin page is a small shell page, and the release holds app.js, app.c
   assert.match(css, /font-family:\s*["']?Fraunces Variable/, 'app.css lacks the bundled Fraunces face')
   assert.match(css, /src:\s*url\(["']?data:font\/woff2/, 'the fonts are not inlined as data URIs')
 })
+
+test('the build writes the contract block in SKILL.md from contract.json', () => {
+  // Runs after the build test above, which rewrote SKILL.md's blocks.
+  const skill = readFileSync(join(repo, 'plugin/careeros/skills/careeros/SKILL.md'), 'utf8')
+  const contract = JSON.parse(readFileSync(join(app, 'src/runtime/contract.json'), 'utf8'))
+  assert.deepEqual(Object.keys(contract), ['version'])
+  assert.match(contract.version, /^\d+\.\d+\.\d+$/, 'contract.json must name one exact version')
+  const block = skill.match(/<!-- contract:start -->\n```json\n([\s\S]*?)\n```\n<!-- contract:end -->/)
+  assert.ok(block, 'SKILL.md has no contract block')
+  assert.deepEqual(JSON.parse(block[1]), contract)
+  assert.equal(skill.split('<!-- contract:start -->').length, 2, 'exactly one contract block')
+  // The number lives only in contract.json and the block written from it.
+  assert.equal(skill.split(contract.version).length, 2, 'the version appears in SKILL.md only inside the block')
+})

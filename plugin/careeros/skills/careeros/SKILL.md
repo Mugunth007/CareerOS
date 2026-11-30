@@ -66,6 +66,16 @@ Release: https://claude.ai/artifact/9aFnj3BDiNiX5o4WrH1m4M
 ```
 <!-- capabilities:end -->
 
+- **Runtime contract:** the exact version of the artifact runtime CareerOS is built and tested against. Every publish of the page, first time and update alike, passes `contract` with exactly the `version` value in this block, so the page keeps running on that version until a new plugin version pins another one. Never pass `"latest"`, and never leave `contract` out.
+
+<!-- contract:start -->
+```json
+{
+  "version": "0.2.99"
+}
+```
+<!-- contract:end -->
+
 ## How to tell a CareerOS page
 
 A CareerOS page is titled exactly "CareerOS" and its page contains `<meta name="careeros-version"`. A page titled CareerOS without that tag is not ours: never publish over it, and do not treat it as CareerOS. The release artifact (the Release URL above) is never the person's CareerOS, even if it is in their list.
@@ -81,6 +91,7 @@ A CareerOS page is titled exactly "CareerOS" and its page contains `<meta name="
    - `description`: `Your job search in one private place.`
    - `capabilities`: exactly the object in the capabilities block above
    - `files`: the files map above
+   - `contract`: the `version` in the contract block above
    - no `url`
    Then follow "Checking the app files", then "After publishing".
 4. If the publish fails, and copying the files into your scratchpad (see the files map) does not help, give the exact error text and stop. Tell the person: "I couldn't set CareerOS up. Please tell the makers at https://github.com/kmanicka/CareerOS/issues, with the error above." Do not try any other way of hosting or fetching the app files.
@@ -95,6 +106,7 @@ A CareerOS page is titled exactly "CareerOS" and its page contains `<meta name="
    - `file_path`: `${CLAUDE_PLUGIN_ROOT}/app/careeros.html`
    - `url`: the copy's URL
    - `files`: the files map above
+   - `contract`: the `version` in the contract block above
    - `capabilities`: pass the block above only if the stored declaration shown by your read of the copy differs from it. If the read does not show the stored declaration, pass the block. If it shows the same declaration, leave `capabilities` out.
    - Leave out `icon` and `description`, so they stay as they are.
 6. If the publish is refused because the copy's `app.js` or `app.css` are files you have not read, list the copy's files (Artifact tool, `action: "list"`, `scope: "files"`, its URL) and publish again: they are the older app files this update replaces. If it fails for any other reason, and copying the files into your scratchpad does not help, give the exact error text and stop.

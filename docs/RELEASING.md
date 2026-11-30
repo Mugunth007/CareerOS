@@ -30,10 +30,11 @@ A release is made in a release PR: its own issue, and a branch named `release/<i
 6. The old release artifact (the `Release:` line in SKILL.md) is no longer needed for setup. Keep it as it is, shared and with its 0.1.2 files, so nobody's list shows a broken page, and never publish `careeros.html` to it.
 7. Never open the release page's URL as your own CareerOS. Open your own copy by saying "open CareerOS" in a chat, like anyone else.
 
-Three rules for every release:
+Four rules for every release:
 
 - Every app change needs a new plugin version. The plugin's page pins the SHA-256 of the `app.js` and `app.css` it was built with (`integrity` attributes, written by `npm run build:artifact`), and the browser refuses to run any other files. Nothing outside the plugin can change what runs. The plugin ships the files the page pins, so a page and its files always come from the same build. `node plugin/check.mjs` fails if the page's hashes differ from `release/`, and `npm run e2e:release` checks that a changed `app.js` does not run.
 - A release must not need capabilities beyond those the plugin of the same version passes.
+- The runtime contract changes only in a release PR, after the release candidate passes in staging. `app/src/runtime/contract.json` is the only place its version lives (`{ "version": "<exact version>" }`). `npm run build:artifact` writes it into the contract block in SKILL.md, and the skill passes that exact `contract` on every publish of the page, first time and update, so each person's page stays on the version it was tested with. `node plugin/check.mjs` fails if the block and `contract.json` differ, so a feature PR that changes `contract.json` fails CI. To move to a new version: in the release PR, change `contract.json`, rebuild, run the release candidate in staging on that version (the tester steps above), and merge only when it passes. The contract tests in `app/src/runtime/artifact.test.ts` (one `contract: <capability>` block per capability, with the platform calls each relies on, typed in `app/src/runtime/platform.ts`) are the first check that the new version still has what the app uses.
 - A release must never be rolled back to an older data format. Once a newer app has stored data in someone's CareerOS, an older `app.js` may not read it.
 
 ## Generated files in the repository
@@ -47,10 +48,11 @@ Three rules for every release:
 | `plugin/careeros/app/careeros.html` | The plugin ships it. The skill publishes it as each person's own page. It pins the SHA-256 of `app.js` and `app.css` |
 | `plugin/careeros/app/app.js`, `plugin/careeros/app/app.css` | The plugin ships them, and the skill publishes them beside the page. Identical to `release/` (`plugin/check.mjs` checks) |
 | The capabilities block in `plugin/careeros/skills/careeros/SKILL.md` | The skill tells Claude which capabilities to declare |
+| The contract block in `plugin/careeros/skills/careeros/SKILL.md` | The skill tells Claude which runtime contract version to pin on every publish. Written from `app/src/runtime/contract.json` |
 
 Feature PRs never commit build output. Change `app/src` and leave these files as they are on `main`; only a release PR (`release/<issue>-<version>`, see "Publishing a release") rebuilds and commits them. CI builds the app on every branch, so every PR still proves it builds, then:
 
-- On a branch other than `main` or `release/*`, it fails if the branch changes any of these files compared with `main` (for SKILL.md, only the capabilities block; the rest of the skill is edited by hand). The message is "Generated files change only in a release PR. See docs/RELEASING.md." The check is `app/scripts/check-generated.mjs`. If you ran `npm run build:artifact` locally, undo its output before you commit: `git checkout origin/main -- release plugin/careeros/app plugin/careeros/skills/careeros/SKILL.md` (this also undoes hand edits to SKILL.md, so redo those).
+- On a branch other than `main` or `release/*`, it fails if the branch changes any of these files compared with `main` (for SKILL.md, only the capabilities and contract blocks; the rest of the skill is edited by hand). A block that `main` does not have yet may be added once by a feature PR, exactly as the build writes it from its source file; that is how #271 added the contract block. The message is "Generated files change only in a release PR. See docs/RELEASING.md." The check is `app/scripts/check-generated.mjs`. If you ran `npm run build:artifact` locally, undo its output before you commit: `git checkout origin/main -- release plugin/careeros/app plugin/careeros/skills/careeros/SKILL.md` (this also undoes hand edits to SKILL.md, so redo those).
 - On a `release/*` branch, it fails if the committed pages, styles or skill block differ from what it builds.
 
 Between releases the committed files are the last released build, so `npm run e2e:release` on a feature branch tests that build, not the branch's source. `.gitattributes` marks these files as generated, so PR diffs collapse them. `app/out/` and `app/test-results/` are build scratch and are ignored.
