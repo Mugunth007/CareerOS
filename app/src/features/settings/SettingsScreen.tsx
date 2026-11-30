@@ -70,6 +70,8 @@ import {
   INSTALL_ELSEWHERE,
   KEEP_OPEN,
   NEEDS_APP,
+  NEVER_SENT_LEAD,
+  NEVER_SENT_LIST,
   PRIVACY,
   PRIVACY_HEADING,
   REFUSED,
@@ -719,6 +721,12 @@ export function SettingsScreen({
 
       <Section title={PRIVACY_HEADING}>
         <p>{PRIVACY}</p>
+        <p className="hint">{NEVER_SENT_LEAD}</p>
+        <ul className="settings-lines" aria-label={NEVER_SENT_LEAD}>
+          {NEVER_SENT_LIST.map((k) => (
+            <li key={k}>{k}</li>
+          ))}
+        </ul>
         <div className="row-start">
           <a href="#/permissions">{WHAT_IT_CAN_DO}</a>
           <a href="#/sample">{SEE_SAMPLE}</a>

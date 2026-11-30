@@ -290,7 +290,8 @@ export const WHAT_SURVIVES = `Deleting a message removes only its words from thi
 export const DONE_DELETING = 'Done'
 export const HINT_CTRL = 'Ctrl+Enter to send · Enter for a new line'
 /** Beside the composer when the person types about a visa, their health or a patient (PRD 6.3). */
-export const SENSITIVE_LINE = "What you type here is sent to Claude. Deal-breaker answers aren't."
+export const SENSITIVE_LINE =
+  'What you type here is sent to Claude only if you have it read as a job or a resume. Deal-breaker answers never are.'
 /** The words that show it: fixed, checked by code. */
 export const SENSITIVE_WORDS =
   /\b(?:visa|sponsor\w*|immigration|green card|work permit|h-?1b|opt|patient|diagnos\w*|medical|health|disab\w*|pregnan\w*)\b/i

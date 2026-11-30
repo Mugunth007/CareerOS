@@ -6,13 +6,16 @@ import {
   supportLines
 } from '../messages'
 import { DOWNLOAD_PRE_UPDATE as PRE_UPDATE, ENGLISH_PHRASES, KIND_WORDS } from '../messages'
-import { DELETE_KEEPS, KEPT } from '../messages'
+import { DELETE_KEEPS, KEPT, NEVER_SENT } from '../messages'
 import { CAPS } from '../../runtime/limits'
 
 // Every user-facing string the settings screen shows.
 
 export const PRIVACY =
-  "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."
+  "Your data is kept in your own Claude account. When you ask CareerOS to read or write something, the text that task needs is sent to Claude, under Claude's own privacy terms."
+/** The fixed "never sent" list (features/messages.ts), the same words as PRIVACY.md. */
+export const NEVER_SENT_LEAD = 'These are never sent to Claude:'
+export const NEVER_SENT_LIST = NEVER_SENT
 export const RESTORE_WARNING = 'Restoring replaces everything here with the backup.'
 export const KEEP_OPEN = 'Keep this window open until it finishes.'
 export const DELETE_FAILED = 'Not everything was deleted. Check your connection and press Delete everything again.'

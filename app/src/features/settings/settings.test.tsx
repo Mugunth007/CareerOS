@@ -16,7 +16,7 @@ const T = '2026-11-01T00:00:00.000Z'
 const KEPT_LINE =
   'Your facts, jobs, fit reads, resumes, plans, drafts, contacts, credentials, other spellings and career breaks are kept.'
 const PRIVACY =
-  "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."
+  "Your data is kept in your own Claude account. When you ask CareerOS to read or write something, the text that task needs is sent to Claude, under Claude's own privacy terms."
 
 async function fill(repo: Repo) {
   await repo.sources.put({ id: 's1', kind: 'resume', name: 'Resume', text: 'Jordan Rivera SQL', addedAt: T })

@@ -506,3 +506,12 @@ export const SHORTLIST_NOTE =
   'Sorted by code from the jobs you still have to apply for: tier first, then the newest fit read. It changes as you read and answer.'
 /** With nothing read yet: where the shortlist comes from. */
 export const SHORTLIST_EMPTY = 'The shortlist comes from fit reads. Read the fit of a job you want, and it shows here.'
+// What is never sent to Claude (PRIVACY.md, #313): one fixed list. Settings shows it, and settings/privacy.test.ts
+// checks that PRIVACY.md names each item in these exact words.
+export const NEVER_SENT = [
+  'Your answers to deal-breaker and must-have questions',
+  'Your notice period',
+  'Your contacts: their names, companies, roles and private notes',
+  'The reason for a career break',
+  'A message where you write words of crisis'
+] as const
