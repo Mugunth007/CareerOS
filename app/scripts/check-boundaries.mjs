@@ -51,6 +51,9 @@ for (const file of files) {
   const from = where(file)
   if (from.layer === 'test') continue
   const src = readFileSync(file, 'utf8')
+  // Only ai/ calls runtime.ai.chat (runtime/ implements it).
+  if (from.layer !== 'ai' && from.layer !== 'runtime' && /\.ai\.chat\s*\(/.test(src))
+    problems.push(`${relative(SRC, file)}: calls ai.chat; only ai/ may`)
   for (const m of src.matchAll(/(?:from\s+|import\s*\()\s*['"](\.[^'"]+)['"]/g)) {
     const target = resolve(dirname(file), m[1])
     if (!target.startsWith(SRC)) continue

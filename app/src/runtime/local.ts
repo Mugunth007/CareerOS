@@ -55,6 +55,11 @@ export function localRuntime(seed: LocalSeed = {}): LocalRuntime {
         const entry = seed.ai[task]
         if (entry instanceof AiError) throw entry
         return typeof entry === 'function' ? (entry as (p: string) => unknown)(prompt) : entry
+      },
+      // Scripted chat answers come with #273.
+      chatAvailable: async () => false,
+      async chat() {
+        throw new AiError('unavailable', 'no chat in the local runtime')
       }
     },
     store: {

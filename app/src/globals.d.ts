@@ -1,6 +1,8 @@
 declare const __APP_VERSION__: string
 /** True only in the release build (npm run build:artifact): no local stand-in runtime, no test seed, no gallery. */
 declare const __RELEASE__: boolean
+/** Claude-written chat (runtime.ai.chat, #272). False in every build for now; callers check it before calling chat. */
+declare const __CHAT__: boolean
 
 // pdf.js ships types only for its package root; the build files share the same API.
 declare module 'pdfjs-dist/build/pdf.mjs' {

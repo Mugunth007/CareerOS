@@ -1,7 +1,17 @@
 import { afterEach, describe, expect, it, test, vi } from 'vitest'
 import { artifactRuntime } from './artifact'
 import { listFull, LIST_LIMIT, resetListFull } from './limits'
-import type { Capabilities, Claude, CollectionRef, DbCap, DocRef, McpCap, SampleCap } from './platform'
+import type {
+  Capabilities,
+  ChatSample,
+  Claude,
+  CollectionRef,
+  DbCap,
+  DocRef,
+  McpCap,
+  SampleCall,
+  SampleCap
+} from './platform'
 
 type Caps = Partial<Record<keyof Capabilities, unknown>>
 const fake = (caps: Caps): Claude => ({ use: async (n: string) => (n in caps ? caps[n as keyof Capabilities] : null) })
@@ -243,6 +253,205 @@ describe('contract: sample', () => {
     const signal = new AbortController().signal
     expect(await rt.ai.json('t', 'éé', { signal })).toEqual({ ok: true })
     expect(json).toHaveBeenCalledWith('éé', { modelTier: 'default', signal, cache: false })
+  })
+})
+
+describe('contract: sample chat', () => {
+  // Relies on (sample.d.ts, contract 0.2.99): sample(turns, { modelTier, signal, cache: false, onText, tools }) ->
+  // { text, truncated }; onText({ text, delta }) in order; tools run through execute(input, { signal }); an abort rejects
+  // { code: 'cancelled', text? } with what had streamed; limits().tools is present only where tools can run.
+  type Opts = Parameters<SampleCall>[1]
+  type Script = (turns: Parameters<SampleCall>[0], opts: Opts) => Promise<{ text: string; truncated: boolean }>
+  const chatSample = (
+    script: Script,
+    limits: Awaited<ReturnType<SampleCap['limits']>> = { maxPromptBytes: 1000, tools: { maxCount: 16 } }
+  ) => {
+    const call = vi.fn(script)
+    const sample: ChatSample = Object.assign(call, { limits: async () => limits, json: async () => ({}) })
+    return { sample, call }
+  }
+  const user = (content: string) => ({ role: 'user' as const, content })
+  const reply = (text: string) => async () => ({ text, truncated: false })
+  // Streams the pieces, then waits for the signal and rejects as the platform does.
+  const streamThenWait: (pieces: string[]) => Script = (pieces) => (_t, opts) =>
+    new Promise((resolve, reject) => {
+      let text = ''
+      for (const delta of pieces) opts.onText?.({ text: (text += delta), delta })
+      opts.signal?.addEventListener('abort', () => reject({ code: 'cancelled', message: 'stopped', text }))
+      void resolve
+    })
+
+  it('sends the system turn first, then the messages, with tools and cache: false, tier default', async () => {
+    const { sample, call } = chatSample(reply('hi'))
+    const rt = await artifactRuntime(fake({ sample }))
+    const tool = { name: 'getJob', description: 'Gets the job.', inputSchema: { type: 'object' as const } }
+    const res = await rt.ai.chat({
+      system: 'Rules.',
+      messages: [user('Hello'), { role: 'assistant', content: 'Hi.' }, user('Help')],
+      tools: [tool]
+    })
+    expect(res).toEqual({ text: 'hi', toolCalls: [], stop: 'end' })
+    const [turns, opts] = call.mock.calls[0]
+    expect(turns).toEqual([user('Rules.'), user('Hello'), { role: 'assistant', content: 'Hi.' }, user('Help')])
+    expect(opts).toMatchObject({ modelTier: 'default', cache: false })
+    expect(opts.tools?.map((t) => [t.name, t.description, t.inputSchema])).toEqual([
+      ['getJob', 'Gets the job.', { type: 'object' }]
+    ])
+  })
+
+  it('passes the tier, and sends no tools when there are none', async () => {
+    const { sample, call } = chatSample(reply('ok'))
+    const rt = await artifactRuntime(fake({ sample }))
+    await rt.ai.chat({ messages: [user('x')], tier: 'quick', tools: [] })
+    expect(call.mock.calls[0][1]).toMatchObject({ modelTier: 'quick' })
+    expect(call.mock.calls[0][1]).not.toHaveProperty('tools')
+  })
+
+  it('writes tool calls and results into the turn text', async () => {
+    const { sample, call } = chatSample(reply('ok'))
+    const rt = await artifactRuntime(fake({ sample }))
+    await rt.ai.chat({
+      messages: [
+        user('Fit?'),
+        {
+          role: 'assistant',
+          content: [
+            { type: 'text', text: 'Looking.' },
+            { type: 'tool_call', id: 'c1', name: 'getJob', input: { id: 'j1' } }
+          ]
+        },
+        { role: 'user', content: [{ type: 'tool_result', id: 'c1', content: '{"title":"PM"}' }] }
+      ]
+    })
+    expect(call.mock.calls[0][0]).toEqual([
+      user('Fit?'),
+      { role: 'assistant', content: 'Looking.\n\n[Tool call c1: getJob {"id":"j1"}]' },
+      user('[Tool result c1]\n{"title":"PM"}')
+    ])
+  })
+
+  it('hands each delta to onText in order', async () => {
+    const { sample } = chatSample(async (_t, opts) => {
+      let text = ''
+      for (const delta of ['One. ', 'Two. ', 'Three.']) opts.onText?.({ text: (text += delta), delta })
+      return { text, truncated: false }
+    })
+    const rt = await artifactRuntime(fake({ sample }))
+    const deltas: string[] = []
+    const res = await rt.ai.chat({ messages: [user('x')], onText: (d) => deltas.push(d) })
+    expect(deltas).toEqual(['One. ', 'Two. ', 'Three.'])
+    expect(res.text).toBe('One. Two. Three.')
+  })
+
+  it('resolves cancelled with the text so far when the signal aborts', async () => {
+    const { sample } = chatSample(streamThenWait(['First sentence. ', 'Sec']))
+    const rt = await artifactRuntime(fake({ sample }))
+    const ctl = new AbortController()
+    const done = rt.ai.chat({ messages: [user('x')], signal: ctl.signal })
+    await Promise.resolve()
+    ctl.abort()
+    expect(await done).toEqual({ text: 'First sentence. Sec', toolCalls: [], stop: 'cancelled' })
+  })
+
+  it('resolves cancelled with no text when the signal is already aborted', async () => {
+    const { sample } = chatSample((_t, opts) =>
+      opts.signal?.aborted ? Promise.reject({ code: 'cancelled', message: 'already' }) : reply('no')()
+    )
+    const rt = await artifactRuntime(fake({ sample }))
+    const ctl = new AbortController()
+    ctl.abort()
+    expect(await rt.ai.chat({ messages: [user('x')], signal: ctl.signal })).toEqual({
+      text: '',
+      toolCalls: [],
+      stop: 'cancelled'
+    })
+  })
+
+  it('stops at the first tool round and returns its calls', async () => {
+    const { sample } = chatSample(
+      (_t, opts) =>
+        new Promise((_resolve, reject) => {
+          opts.onText?.({ text: 'Let me look.', delta: 'Let me look.' })
+          const ctx = { signal: opts.signal! }
+          const ran = [opts.tools![0].execute({ id: 'j1' }, ctx), opts.tools![0].execute({ id: 'j2' }, ctx)]
+          for (const r of ran) void (r as Promise<unknown>).catch(() => undefined)
+          opts.signal?.addEventListener('abort', () =>
+            reject({ code: 'cancelled', message: 'stopped', text: 'Let me look.' })
+          )
+        })
+    )
+    const rt = await artifactRuntime(fake({ sample }))
+    const tool = { name: 'getJob', description: 'Gets the job.', inputSchema: { type: 'object' as const } }
+    const res = await rt.ai.chat({ messages: [user('x')], tools: [tool] })
+    expect(res).toEqual({
+      text: 'Let me look.',
+      toolCalls: [
+        { id: 'call_1', name: 'getJob', input: { id: 'j1' } },
+        { id: 'call_2', name: 'getJob', input: { id: 'j2' } }
+      ],
+      stop: 'tool'
+    })
+  })
+
+  it('reports truncated', async () => {
+    const { sample } = chatSample(async () => ({ text: 'Cut', truncated: true }))
+    const rt = await artifactRuntime(fake({ sample }))
+    expect(await rt.ai.chat({ messages: [user('x')] })).toEqual({ text: 'Cut', toolCalls: [], stop: 'truncated' })
+  })
+
+  it('fails too-long on the whole request in UTF-8 bytes, before sample is called', async () => {
+    const { sample, call } = chatSample(reply('no'), { maxPromptBytes: 10, tools: { maxCount: 16 } })
+    const rt = await artifactRuntime(fake({ sample }))
+    // 6 + 5 bytes: each part fits, the request does not.
+    await expect(rt.ai.chat({ system: 'ééé', messages: [user('éé!')] })).rejects.toMatchObject({ code: 'too-long' })
+    expect(call).not.toHaveBeenCalled()
+    await expect(rt.ai.chat({ messages: [user('éé!')] })).resolves.toMatchObject({ stop: 'end' })
+  })
+
+  it('maps platform error codes as json does', async () => {
+    const cases: [string, string][] = [
+      ['not_granted', 'declined'],
+      ['sampling_disabled', 'unavailable'],
+      ['not_declared', 'unavailable'],
+      ['capability_disabled', 'unavailable'],
+      ['capability_removed', 'unavailable'],
+      ['tools_unavailable', 'unavailable'],
+      ['rate_limited', 'rate-limited'],
+      ['prompt_too_large', 'too-long'],
+      ['upstream_error', 'failed'],
+      ['something_new', 'failed']
+    ]
+    for (const [platform, app] of cases) {
+      const { sample } = chatSample(() => Promise.reject({ code: platform, message: 'x', text: 'part' }))
+      const rt = await artifactRuntime(fake({ sample }))
+      await expect(rt.ai.chat({ messages: [user('x')] })).rejects.toMatchObject({ code: app })
+    }
+  })
+
+  it('is unavailable without sample, and chatAvailable needs a callable sample with tools', async () => {
+    const none = await artifactRuntime(fake({}))
+    expect(await none.ai.chatAvailable()).toBe(false)
+    await expect(none.ai.chat({ messages: [user('x')] })).rejects.toMatchObject({ code: 'unavailable' })
+
+    const jsonOnly = await artifactRuntime(
+      fake({
+        sample: { limits: async () => ({ maxPromptBytes: 1000, tools: { maxCount: 16 } }), json: async () => ({}) }
+      })
+    )
+    expect(await jsonOnly.ai.chatAvailable()).toBe(false)
+    await expect(jsonOnly.ai.chat({ messages: [user('x')] })).rejects.toMatchObject({ code: 'unavailable' })
+
+    const noTools = await artifactRuntime(fake({ sample: chatSample(reply('x'), { maxPromptBytes: 1000 }).sample }))
+    expect(await noTools.ai.chatAvailable()).toBe(false)
+
+    const broken = chatSample(reply('x')).sample
+    broken.limits = async () => {
+      throw { code: 'upstream_error' }
+    }
+    expect(await (await artifactRuntime(fake({ sample: broken }))).ai.chatAvailable()).toBe(false)
+
+    const full = await artifactRuntime(fake({ sample: chatSample(reply('x')).sample }))
+    expect(await full.ai.chatAvailable()).toBe(true)
   })
 })
 
