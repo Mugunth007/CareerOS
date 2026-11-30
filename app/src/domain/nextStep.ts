@@ -33,6 +33,8 @@ export type NextStep =
   | { kind: 'skip' }
   /** A deal-breaker is still unknown: answer it before any verdict. */
   | { kind: 'deal-breaker' }
+  /** The person needs sponsorship and the posting doesn't say: ask the recruiter before spending time on it (#431). */
+  | { kind: 'ask-sponsor' }
   /** No fit read yet. */
   | { kind: 'read' }
   /** The read asks about must-haves: answer them first. */
@@ -52,7 +54,7 @@ export interface NextStepInput {
   /** The job's latest fit read, if any. */
   fit: Pick<FitRead, 'asks'> | null | undefined
   /** The one verdict for the job (domain/dealBreakers.ts jobVerdict). */
-  verdict: Pick<JobVerdict, 'verdict' | 'unknown'>
+  verdict: Pick<JobVerdict, 'verdict' | 'unknown' | 'askSponsor'>
   /** The contacts the person added; one at the job's company is the way in. */
   contacts?: Contact[]
   /** The records give the names the person saved for one company, so a contact matches through them. */
@@ -96,6 +98,7 @@ export function nextStep({ target: t, fit, verdict: v, contacts = [], records = 
   }
   if (v.verdict === 'skip') return { kind: 'skip' }
   if (v.unknown) return { kind: 'deal-breaker' }
+  if (v.askSponsor) return { kind: 'ask-sponsor' }
   if (!fit) return { kind: 'read' }
   if (fit.asks?.length) return { kind: 'answer', asks: fit.asks.length }
   const apply = v.verdict === 'apply'

@@ -449,6 +449,8 @@ export function nextStepWords(step: NextStep, t: Pick<Target, 'company' | 'role'
       return 'Put this time into a better-fit job. Your answers are kept for the others.'
     case 'deal-breaker':
       return `Answer the question about a deal-breaker at ${c} first`
+    case 'ask-sponsor':
+      return `Not stated: ask the recruiter at ${c} whether they sponsor before you spend time on this`
     case 'read':
       return `Read the fit for ${t.role} at ${c}`
     case 'answer':

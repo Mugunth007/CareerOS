@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { EligibilityAnswer, Requirement } from '../model/types'
 import { aRecord, aTarget, AT } from '../test/builders'
-import { SPONSOR_KEY, WORK_KEY, batchQuestions, countYears, dealBreakers, payFloor, yearsWanted } from './dealBreakers'
+import {
+  SPONSOR_KEY,
+  WORK_KEY,
+  batchQuestions,
+  countYears,
+  dealBreakers,
+  jobVerdict,
+  payFloor,
+  yearsWanted
+} from './dealBreakers'
+import { nextStep } from './nextStep'
+import { nextStepWords } from '../features/messages'
 
 const TODAY = new Date('2026-11-28T12:00:00Z')
 const req = (id: string, text: string, tier: Requirement['tier'] = 'gate'): Requirement => ({
@@ -76,6 +87,28 @@ describe('the deal-breakers, checked by code before any verdict (PRD 9.9)', () =
     // "With sponsorship", from before sponsorship had its own question, still counts as needing it.
     const old = dealBreakers(no, [], [said('work-authorization', 'with-sponsorship')], null, TODAY)
     expect(old.map((d) => d.state)).toEqual(['not-met', 'not-met'])
+  })
+
+  it('a posting silent on sponsorship stays Met for someone who needs it, with "ask the recruiter" as the next step (#431)', () => {
+    const silent = aTarget({ company: 'Acme', requirements: [req('r_auth', 'Authorized to work in the US')] })
+    const v = jobVerdict(silent, { verdict: 'apply' }, [], [said(SPONSOR_KEY, 'yes')], null, TODAY)
+    expect(v.dealBreakers.find((d) => d.check === 'sponsor')).toMatchObject({ state: 'met', says: 'unknown' })
+    expect(v.askSponsor).toBe(true)
+    const step = nextStep({ target: silent, fit: { asks: [] }, verdict: v })
+    expect(step).toEqual({ kind: 'ask-sponsor' })
+    expect(nextStepWords(step, silent)).toMatch(/^Not stated: ask the recruiter/)
+    // Someone who doesn't need sponsorship, or a posting that says it sponsors, gets no such step.
+    expect(
+      jobVerdict(silent, { verdict: 'apply' }, [], [said(SPONSOR_KEY, 'no'), said(WORK_KEY, 'yes')], null, TODAY)
+        .askSponsor
+    ).toBeUndefined()
+    const sponsors = aTarget({
+      requirements: [
+        req('r_auth', 'Authorized to work in the US'),
+        req('r_v', 'Visa sponsorship is available', 'listed')
+      ]
+    })
+    expect(jobVerdict(sponsors, null, [], [said(SPONSOR_KEY, 'yes')], null, TODAY).askSponsor).toBeUndefined()
   })
 
   it('keeps "Yes, with adjustments" for the one job it was given for', () => {
