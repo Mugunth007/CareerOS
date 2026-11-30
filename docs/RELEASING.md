@@ -20,6 +20,8 @@ Manual check, done by a person after each release:
 
 For the maintainer. A release is a new plugin version: the plugin carries the page and both app files, and the skill publishes them from the plugin (#116). Copying the app files from a shared release artifact, as versions up to 0.1.2 did, fails for other accounts.
 
+A release is made in a release PR: its own issue, and a branch named `release/<issue>-<version>` from `main`, for example `release/270-0.2.0`. It is the only kind of PR that commits build output (see "Generated files in the repository"). Steps 1 to 4 happen on that branch; commit what they write and open the PR.
+
 1. Raise `version` in `app/package.json` and in `plugin/careeros/.claude-plugin/plugin.json` together.
 2. In `app`, run `npm run build:artifact`. It writes `release/app.js`, `release/app.css`, `release/app.js.sha256` and `release/release.html`, and writes the personal page, `app.js` and `app.css` to `plugin/careeros/app/`.
 3. Check it locally: `npm run preview:release` serves the release at http://localhost:5199, and `npm run e2e:release` tests it (no network needed; CI runs it too).
@@ -46,4 +48,9 @@ Three rules for every release:
 | `plugin/careeros/app/app.js`, `plugin/careeros/app/app.css` | The plugin ships them, and the skill publishes them beside the page. Identical to `release/` (`plugin/check.mjs` checks) |
 | The capabilities block in `plugin/careeros/skills/careeros/SKILL.md` | The skill tells Claude which capabilities to declare |
 
-After any change in `app/src`, run `npm run build:artifact` and commit its output with the change. CI rebuilds and fails if the committed pages, styles or skill block differ from what it builds. `.gitattributes` marks these files as generated, so PR diffs collapse them. `app/out/` and `app/test-results/` are build scratch and are ignored.
+Feature PRs never commit build output. Change `app/src` and leave these files as they are on `main`; only a release PR (`release/<issue>-<version>`, see "Publishing a release") rebuilds and commits them. CI builds the app on every branch, so every PR still proves it builds, then:
+
+- On a branch other than `main` or `release/*`, it fails if the branch changes any of these files compared with `main` (for SKILL.md, only the capabilities block; the rest of the skill is edited by hand). The message is "Generated files change only in a release PR. See docs/RELEASING.md." The check is `app/scripts/check-generated.mjs`. If you ran `npm run build:artifact` locally, undo its output before you commit: `git checkout origin/main -- release plugin/careeros/app plugin/careeros/skills/careeros/SKILL.md` (this also undoes hand edits to SKILL.md, so redo those).
+- On a `release/*` branch, it fails if the committed pages, styles or skill block differ from what it builds.
+
+Between releases the committed files are the last released build, so `npm run e2e:release` on a feature branch tests that build, not the branch's source. `.gitattributes` marks these files as generated, so PR diffs collapse them. `app/out/` and `app/test-results/` are build scratch and are ignored.

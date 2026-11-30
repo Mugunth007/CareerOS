@@ -26,10 +26,23 @@ commands:
 
 jobs:
   # Everything except the unit tests: plugin checks, typecheck, the artifact build and the release checks.
+  # Every branch builds the app. Build output is committed only in release PRs (release/<issue>-<version>,
+  # docs/RELEASING.md), so only those must match a fresh build, and other branches must not change it.
   checks:
     executor: node
     steps:
       - install
+      - unless:
+          condition:
+            or:
+              - equal: [main, << pipeline.git.branch >>]
+              - matches: { pattern: "^release/.*", value: << pipeline.git.branch >> }
+          steps:
+            - run:
+                name: Generated files change only in a release PR
+                command: |
+                  git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
+                  node app/scripts/check-generated.mjs origin/main
       # Before building: the committed bundle must match the SHA-256 its build recorded.
       - run:
           name: Plugin checks (before build)
@@ -50,16 +63,21 @@ jobs:
           name: Build tests
           working_directory: app
           command: npm run test:build
-      # release/app.js is left out: its bytes come from native bundler builds that are not proven
-      # identical across macOS and Linux. The build test checks its contents instead.
-      - run:
-          name: The committed release must match a fresh build
-          command: git diff --exit-code release/release.html release/app.css plugin/careeros/app/careeros.html plugin/careeros/skills/careeros/SKILL.md
-      # On the same system a fresh build gives the same app.js, so its recorded SHA-256 must not change.
-      - run:
-          name: A bundle built on Linux must match a fresh build
-          command: |
-            if git show HEAD:release/app.js.sha256 | grep -q "built-on linux"; then git diff --exit-code release/app.js.sha256; else echo "release/app.js was built on another system; its SHA-256 was checked before the build"; fi
+      # Only a release PR commits build output, so only there must it match a fresh build.
+      - when:
+          condition:
+            matches: { pattern: "^release/.*", value: << pipeline.git.branch >> }
+          steps:
+            # release/app.js is left out: its bytes come from native bundler builds that are not proven
+            # identical across macOS and Linux. The build test checks its contents instead.
+            - run:
+                name: The committed release must match a fresh build
+                command: git diff --exit-code release/release.html release/app.css plugin/careeros/app/careeros.html plugin/careeros/skills/careeros/SKILL.md
+            # On the same system a fresh build gives the same app.js, so its recorded SHA-256 must not change.
+            - run:
+                name: A bundle built on Linux must match a fresh build
+                command: |
+                  if git show HEAD:release/app.js.sha256 | grep -q "built-on linux"; then git diff --exit-code release/app.js.sha256; else echo "release/app.js was built on another system; its SHA-256 was checked before the build"; fi
       - run:
           name: Plugin checks (after build)
           command: node plugin/check.mjs
@@ -92,6 +110,8 @@ jobs:
   # must match the @playwright/test version in app/package-lock.json, so its browsers are the ones that
   # version expects. e2e:release then tests the committed release (release/ and the plugin page), the files people
   # get; it needs no network, since the release bundles its fonts and libraries and its tests block every other host.
+  # Only release PRs commit build output, so on a feature branch e2e:release tests the last released build, not the
+  # branch's own source; a release/* branch tests the build it commits.
   e2e:
     docker:
       - image: mcr.microsoft.com/playwright:v1.65.1-noble

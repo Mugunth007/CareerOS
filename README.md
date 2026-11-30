@@ -83,7 +83,7 @@ The app is React and TypeScript. The release build is three files in [release/](
 cd app && npm install && npm run dev    # http://localhost:5188
 npm test                                # unit tests, run in app/
 npm run e2e                             # end-to-end test, run in app/
-npm run build:artifact                  # writes release/ and plugin/careeros/app/
+npm run build:artifact                  # writes release/ and plugin/careeros/app/ (committed only in release PRs)
 npm run preview:release                 # serves the built release at http://localhost:5199
 npm run e2e:release                     # browser test of the built release (no network needed)
 npm run package:plugin                  # writes plugin/dist/careeros.plugin
