@@ -2,6 +2,7 @@ import { CAPS, PAGE_BYTES, SHARDS, SHARD_CAP } from '../runtime/limits'
 import type { Runtime } from '../runtime/types'
 import { ConflictError, FullError } from './errors'
 import { newId } from './ids'
+import { ENDED } from './types'
 import type {
   Alias,
   BackupHead,
@@ -21,6 +22,7 @@ import type {
   Rec,
   Review,
   ResumeDoc,
+  Run,
   Source,
   Target
 } from './types'
@@ -80,6 +82,11 @@ export interface Repo {
   drafts: Col<Draft>
   /** Other names for organisations, schools and products that are not a record's own (PRD 11.1). */
   aliases: Col<Alias>
+  /**
+   * Multi-step workflows, so a reload resumes one (docs/specs/model.md, Runs; model/runs.ts). Working state: Delete
+   * everything removes them, and backups never hold them.
+   */
+  runs: Col<Run> & { /** Those not ended: pending, running, waiting or paused. */ unfinished(): Promise<Run[]> }
   /** Small single documents the app keeps by name (the LinkedIn snapshot and its edits). */
   meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<number>; remove(id: Id): Promise<void> }
   chats: Chats
@@ -156,6 +163,7 @@ export const COLLECTIONS: readonly string[] = [
   'plans',
   'drafts',
   'aliases',
+  'runs',
   'conversations',
   'messages',
   'keptPlans',
@@ -306,6 +314,11 @@ export function createRepo(store: Runtime['store']): Repo {
   const plans = col<Plan>('plans')
   const drafts = col<Draft>('drafts')
   const aliases = col<Alias>('aliases')
+  const runCol = col<Run>('runs')
+  const runs: Repo['runs'] = {
+    ...runCol,
+    unfinished: async () => (await runCol.all()).filter((r) => !ENDED.includes(r.status))
+  }
   const chats: Chats = {
     async list() {
       const heads = await store.list<StoredHead>('conversations')
@@ -412,6 +425,7 @@ export function createRepo(store: Runtime['store']): Repo {
     plans,
     drafts,
     aliases,
+    runs,
     chats,
     backups,
     keptPlans,

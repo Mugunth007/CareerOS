@@ -47,3 +47,7 @@ export const SHARD_CAP = 900
 export const CAPS = { records: 5000, sources: 500, targets: 2000, fitReads: 5000, resumes: 5000 } as const
 /** Settings shows the counts once any kind reaches this share of its cap. */
 export const NEAR_FULL = 0.8
+
+// Runs (docs/specs/model.md, "Runs"). A lock whose heartbeat is older than `stale` ms is taken as gone; ended runs are
+// kept `keepDays` days, and at most `keep` of them.
+export const RUNS = { stale: 60_000, keepDays: 30, keep: 50 } as const
