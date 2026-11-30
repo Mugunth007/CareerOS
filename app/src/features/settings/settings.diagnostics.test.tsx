@@ -112,3 +112,35 @@ describe('Settings > Diagnostics', () => {
     expect(await region.findByText('No calls to Claude in the last 7 days.')).toBeTruthy()
   })
 })
+
+describe('Settings > Diagnostics: the Claude-written replies (#349)', () => {
+  const T1 = Date.parse('2026-11-25T10:00:00.000Z')
+  const T2 = Date.parse('2026-11-25T11:00:00.000Z')
+  const turns = [
+    entry('2026-11-25T10:00:00.000Z', { task: 'chatTurn', promptBytes: 4000, ms: 1500, turn: T1 }),
+    entry('2026-11-25T10:00:01.500Z', { task: 'chatTurn', promptBytes: 5000, ms: 1000, turn: T1 }),
+    entry('2026-11-25T10:00:02.500Z', { task: 'secondOpinion', promptBytes: 1000, ms: 500, turn: T1 }),
+    entry('2026-11-25T11:00:00.000Z', { task: 'chatTurn', promptBytes: 3000, ms: 2000, turn: T2 }),
+    entry('2026-11-25T11:00:02.000Z', { task: 'chatTurn', promptBytes: 0, ms: 0, turn: T2, code: 'refused' })
+  ]
+
+  it('counts calls, bytes and time per reply, with no text, and copies the numbers only', async () => {
+    const { region } = await open([...week, ...turns])
+    expect(region.getByText('2 replies: usually 2 calls to Claude each, 3 at most')).toBeTruthy()
+    expect(region.getByText('Usually 6.5 KB sent and 2.5 seconds per reply')).toBeTruthy()
+    fireEvent.click(region.getByRole('button', { name: 'Copy the reply summary' }))
+    const shown = (region.getByLabelText('This is exactly what will be copied.') as HTMLTextAreaElement).value
+    expect(JSON.parse(shown)).toEqual({
+      turns: 2,
+      medianCalls: 2,
+      maxCalls: 3,
+      medianPromptBytes: 6500,
+      medianMs: 2500
+    })
+  })
+
+  it('shows nothing about replies when the log has none', async () => {
+    const { region } = await open(week)
+    expect(region.queryByRole('button', { name: 'Copy the reply summary' })).toBeNull()
+  })
+})

@@ -508,7 +508,7 @@ export function DirectionCard({ a }: { a: MessageActions }) {
 }
 
 /**
- * The routes back in after a break (#339, PRD 9.7, D6): three routes in fixed words for where the person is searching,
+ * The routes back in after a break (#339, PRD 9.7, D6): four routes in fixed words for where the person is searching,
  * each with "What does this mean?". No programme, employer or figure is named. Somewhere the words aren't written for,
  * they are general, and the card says help is limited.
  */

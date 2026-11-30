@@ -897,6 +897,8 @@ export interface Diagnostic {
   answerBytes: number
   ms: number
   code: DiagnosticCode
+  /** The chat turn the call was part of, as the turn's start time in ms: a number, never text (#349). */
+  turn?: number
 }
 /** The entries of one day (collection `diagnostics`), id 'YYYY-MM-DD' (the UTC day of `at`). Not in backups. */
 export interface DiagnosticDay {

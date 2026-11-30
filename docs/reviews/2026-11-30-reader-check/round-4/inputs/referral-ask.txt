@@ -1,0 +1,12 @@
+Hi Priya,
+
+I’m applying for the Senior Product Manager, Payments role at Acme: https://careers.acme.example/jobs/4012. Would you be willing to refer me for it?
+
+A summary you can forward: “I’m a Senior Product Manager, Monetization at Northwind Labs, with almost 6 years of experience. Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn. Shipped usage-based billing and invoicing for 3,000 self-serve accounts, with card payments through Stripe.”
+
+I can send my resume, and the posting is linked above.
+
+If now isn’t a good time, that’s completely fine.
+
+Thanks,
+Jordan

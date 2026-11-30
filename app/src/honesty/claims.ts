@@ -2,9 +2,11 @@ import type { Id, Rec } from '../model/types'
 import { checkLine, checkProse, numbersIn, properTerms } from './checks'
 import { hasFiller } from './draftRules'
 import { isCommon } from './rules/properTerms'
+import { rolesOf } from './rules/roleWords'
 import type { LineProblem } from './rules'
 import { claimsTargetJob } from './targetClaim'
-import { foldName, plain } from './text'
+import { otherForms } from './shortForms'
+import { foldName, plain, recordText } from './text'
 
 export type { LineProblem }
 
@@ -14,6 +16,8 @@ export interface Claim {
   facts: Id[]
   /** The posting's words a template put in it, such as a requirement's text (#435). */
   posting?: string
+  /** About the person, with no marker: the second opinion reads it beside every record (#452). */
+  unmarked?: true
 }
 
 // Words that make a slotted posting text speak about the person: it is the job's, never theirs (#435).
@@ -101,6 +105,10 @@ export type ChatRule =
   /** A distress reply (#342) may never push more applications or promise an outcome. */
   | 'pushes'
   | 'promises'
+  /** A pay figure that is in neither the posting nor anything the person wrote: pay from memory (PRD 9.2, #347). */
+  | 'pay'
+  /** A visa or immigration rule with a figure, a deadline or odds, stated from memory (#454). */
+  | 'visa'
 
 /** What kind of reply the sentence is part of. A distress reply's comfort is exempt; drafts and pitches carry no filler. */
 export type ReplyMode = 'ordinary' | 'distress' | 'draft' | 'pitch'
@@ -115,11 +123,13 @@ export interface ChatCheckContext {
   /** The conversation's job: its company may be named; its title at its company is never the person's. */
   job?: { company: string; role: string; posting?: string }
   mode?: ReplyMode
-  /** What the person typed or pasted in this conversation: a link is kept only if its exact URL is in here. */
+  /** What the person typed, or pasted as a link, in this conversation: a link is kept only if its exact URL is in here. */
   personText?: string[]
+  /** Text the person pasted, such as a posting: a pay figure in it may be repeated, a link may not (#347). */
+  pastedText?: string[]
 }
 
-export type ChatChecked = { ok: true; text: string; facts: Id[] } | { ok: false; rule: ChatRule }
+export type ChatChecked = { ok: true; text: string; facts: Id[]; unmarked?: true } | { ok: false; rule: ChatRule }
 
 const MARKER = /\s*\[f:([\w-]+)\]/g
 const BROKEN_MARKER = /\[\s*f(?=[\s:\]]|$)/i
@@ -144,7 +154,29 @@ const NOT_NAMES = new Set([
   'anyone',
   'someone',
   'nobody',
-  'nothing'
+  'nothing',
+  // Number and quantity words: "in one year", "for two quarters" (#347).
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'twelve',
+  'first',
+  'second',
+  'third',
+  'half',
+  'each',
+  'every',
+  'both',
+  'several',
+  'many',
+  'few'
 ])
 // In a distress reply: a push to apply more, and a promise of how it will turn out (#342).
 const PUSHES =
@@ -154,6 +186,37 @@ const RELIEVES =
   /\b(?:don['’]t (?:have|need) to|doesn['’]t have to|no need to|needn['’]t|can wait|isn['’]t urgent|aren['’]t urgent|it['’]s ok(?:ay)? (?:not )?to)\b/i
 const PROMISES =
   /\b(?:you['’]ll (?:get|find|land|be (?:fine|okay|ok|alright)|get through)|you will (?:get|find|land|be (?:fine|okay|ok|alright)|get through)|(?:it|things|the right (?:job|role)|it all|everything) (?:will|is going to) (?:happen|come|work out|turn|get better|be (?:fine|okay|ok))|(?:will|is going to) all work out|it gets better|this will pass|something will turn up|better days ahead|i promise|guarantee\w*|bound to|just around the corner|any day now|soon you['’]ll|it['’]s only a matter of time)\b/i
+// A pay figure: a currency sign or word with a number, or a number in thousands ("150k"), or a salary band in lakhs.
+const MONEY =
+  /[$£€₹]\s?\d[\d,.]*\s?(?:k|m|bn|million|thousand)?\b|\b\d[\d,.]*\s?(?:k|K)\b|\b\d[\d,.]*\s?(?:dollars|pounds|euros|rupees|lakhs?|lpa|ctc|per (?:hour|year|annum))\b/gi
+/** A figure as its digits, with "k" read as thousands: "$150k" and "$150,000" are the same figure. */
+const figureOf = (s: string) => {
+  const d = (/\d[\d,.]*/.exec(s)?.[0] ?? '').replace(/[,.](?=\d{3}\b)/g, '').replace(/[^\d.]/g, '')
+  // The scale is part of the figure: "$2M" is not the "2" in "2 teams" (#350 red team).
+  const scale = /\d\s?(?:bn|billion)\b/i.test(s)
+    ? 1e9
+    : /\d\s?(?:m|million)\b/i.test(s)
+      ? 1e6
+      : /\d\s?(?:k|thousand)\b/i.test(s)
+        ? 1e3
+        : 1
+  return String(Math.round(Number(d) * scale * 100) / 100)
+}
+const figuresIn = (s: string) =>
+  new Set(
+    [...s.matchAll(/[$£€₹]?\s?\d[\d,.]*(?:\s?(?:k|thousand|m|million|bn|billion)\b)?/gi)].map((m) => figureOf(m[0]))
+  )
+
+// A visa or immigration term with a figure, a deadline, a fee or odds: a rule Claude can't check (#454).
+const VISA_TERM =
+  /\b(?:visas?|h-?1b|cpt|green cards?|work permits?|work visas?|immigration|uscis|ircc|skilled worker|sponsorship licen[cs]e|lottery|cap-exempt|tier 2|express entry|pgwp|blue card)\b/i
+const VISA_CLAIM =
+  /\d|%|\b(?:deadline|days?|months?|years?|weeks?|odds|chance|likely|lottery|fee|costs?|takes|processing|must|allowed|eligible|guarantee\w*|always|never|percent)\b/i
+
+// In any reply: a promise of an offer or a hire.
+const OUTCOME =
+  /\b(?:you['’]ll|you will|you['’]re (?:sure|certain|bound|going) to|you are (?:sure|certain|bound|going) to)\s+(?:definitely\s+|surely\s+|certainly\s+)?(?:get|land|be offered|receive|win)\s+(?:the|this|that|a|an)\s+(?:job|role|offer|position|interview)\b|\b(?:you['’]ll|you will)\s+(?:definitely\s+)?(?:get hired|be hired)\b|\bguarantee\w*\b/i
+
 // A word after one of these, in lower case, reads as an employer or product name: "you were at google".
 const NAMED_AFTER = /\b(?:at|for|with|joined|from|using|in)\s+([a-z][\p{L}\p{N}&.'’-]*[\p{L}\p{N}])/gu
 
@@ -173,7 +236,8 @@ function namesOf(r: Rec): string[] {
               : r.kind === 'link'
                 ? [r.label]
                 : []
-  return [...own, ...('aliases' in r ? (r.aliases ?? []) : [])].filter((s) => s.trim() !== '')
+  const names = [...own, ...('aliases' in r ? (r.aliases ?? []) : [])].filter((s) => s.trim() !== '')
+  return [...names, ...otherForms(names.join('\n'))]
 }
 
 const folded = (s: string) => foldName(s).replace(/\s+/g, ' ').trim()
@@ -184,10 +248,38 @@ const hasWords = (text: string, phrase: string) => {
   return t.includes(` ${p.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `)
 }
 
-/** True when a sentence is about the person (PRD 9.2 item 2). */
-function aboutPerson(text: string, live: Rec[]): boolean {
-  if (SECOND_PERSON.test(plain(text))) return true
-  return live.some((r) => namesOf(r).some((n) => n.trim().length >= 2 && hasWords(text, n)))
+const FIRST_PERSON = /\b(?:i|me|my|mine|myself|i['’](?:m|ve|ll|d))\b/i
+
+/**
+ * True when a sentence is about the person (PRD 9.2 item 2). Saying "you" or naming a record is not the only way: a
+ * sentence with a marker, any part of the person's name, or, in a draft or a pitch, "I" is about them; and so is one
+ * with a figure, a name or a role word that is not the job's own (#452: "Spearheaded the Kafka migration across 12
+ * teams." and "Jordan led 40 engineers." are claims about the person even without "you"). Only a sentence whose
+ * figures, names and role words all come from the job is about the job alone.
+ */
+function aboutPerson(text: string, live: Rec[], facts: Id[], ctx: ChatCheckContext, mode: ReplyMode): boolean {
+  const p = plain(text)
+  if (SECOND_PERSON.test(p) || facts.length > 0) return true
+  if ((mode === 'draft' || mode === 'pitch') && FIRST_PERSON.test(p)) return true
+  if (live.some((r) => namesOf(r).some((n) => n.trim().length >= 2 && hasWords(text, n)))) return true
+  const person = live.find((r) => r.kind === 'person')
+  if (person?.kind === 'person')
+    for (const part of person.name.split(/\s+/))
+      if (part.length >= 3 && !isCommon(part.toLowerCase()) && hasWords(text, part)) return true
+  // Comfort in a distress reply keeps its own rules (10 and 12); only a claim's markers make it about the person.
+  if (mode === 'distress') return false
+  // The job's words and the person's own are not claims about them; a link's digits are not figures.
+  const own = [
+    ...(ctx.job ? [ctx.job.company, ctx.job.role, ctx.job.posting ?? ''] : []),
+    ...(ctx.personText ?? []),
+    ...(ctx.pastedText ?? [])
+  ].join('\n')
+  const bare = text.replace(URL, ' ')
+  const ownNumbers = new Set(numbersIn(own))
+  if (numbersIn(bare).some((n) => !ownNumbers.has(n))) return true
+  if (properTerms(bare).some((t) => !hasWords(own, t))) return true
+  const ownRoles = new Set(rolesOf(own))
+  return rolesOf(bare).some((r) => !ownRoles.has(r))
 }
 
 /**
@@ -221,6 +313,29 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     if (!(ctx.personText ?? []).some((t) => t.includes(url))) return { ok: false, rule: 'link' }
   }
 
+  // 13. A pay figure is kept only if it is in the person's facts, the posting, or something the person typed or pasted:
+  // never from memory.
+  const said = figuresIn(
+    [
+      ctx.job?.posting ?? '',
+      ...(ctx.personText ?? []),
+      ...(ctx.pastedText ?? []),
+      ...ctx.records.filter((r) => r.prov.review !== 'rejected').map(recordText)
+    ].join('\n')
+  )
+  for (const m of text.matchAll(MONEY)) if (!said.has(figureOf(m[0]))) return { ok: false, rule: 'pay' }
+
+  // 14. A visa or immigration rule, deadline, fee or odds is never stated from memory (#454), unless the person typed
+  // or pasted those very words.
+  if (
+    (VISA_TERM.test(text) || /\b(?:STEM )?OPT\b/.test(text)) &&
+    VISA_CLAIM.test(plain(text).replace(VISA_TERM, ' '))
+  ) {
+    const own = text.replace(/[.!?]+$/, '')
+    if (![...(ctx.personText ?? []), ...(ctx.pastedText ?? [])].some((t) => t.includes(own)))
+      return { ok: false, rule: 'visa' }
+  }
+
   const live = ctx.records.filter((r) => r.prov.review !== 'rejected')
   // 9. No filler in a draft, a pitch or a LinkedIn edit.
   if ((mode === 'draft' || mode === 'pitch') && hasFiller(text)) return { ok: false, rule: 'filler' }
@@ -228,8 +343,10 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   if (mode === 'distress' && PUSHES.test(plain(text)) && !RELIEVES.test(plain(text)))
     return { ok: false, rule: 'pushes' }
   if (mode === 'distress' && PROMISES.test(plain(text))) return { ok: false, rule: 'promises' }
+  // No reply promises the outcome of an application ("you will get this job"), distress or not (#347).
+  if (OUTCOME.test(plain(text))) return { ok: false, rule: 'promises' }
 
-  const about = aboutPerson(text, live)
+  const about = aboutPerson(text, live, facts, ctx, mode)
   if (!about) {
     // A sentence about the job alone (its company and what it asks) may use the posting's words. Any other sentence
     // that says nothing about the person is general.
@@ -278,5 +395,7 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     ...(extraRec ? { extraIds: [extraRec.id] } : {})
   })
   if (!r.ok) return { ok: false, rule: r.problem }
-  return { ok: true, text, facts }
+  // An unmarked sentence about the person passed the line rules against the whole profile, which can stitch one fact's
+  // verb to another's object: the second opinion reads it beside every record (#452).
+  return facts.length ? { ok: true, text, facts } : { ok: true, text, facts, unmarked: true }
 }

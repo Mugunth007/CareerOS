@@ -155,6 +155,19 @@ export const MOST_SENT = 'Sent the most this week'
 const kb = (bytes: number) => `${(bytes / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} KB`
 export const taskSent = (task: string, bytes: number) => `${task}: ${kb(bytes)}`
 export const COPY_DIAGNOSTICS = 'Copy diagnostics'
+/** The chat turns (#349): numbers only. */
+export const CHAT_TURNS = 'Coach replies written by Claude'
+export const turnLines = (s: {
+  turns: number
+  medianCalls: number
+  maxCalls: number
+  medianPromptBytes: number
+  medianMs: number
+}) => [
+  `${n(s.turns)} replies: usually ${s.medianCalls === 1 ? '1 call' : `${s.medianCalls} calls`} to Claude each, ${s.maxCalls} at most`,
+  `Usually ${kb(s.medianPromptBytes)} sent and ${(s.medianMs / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} seconds per reply`
+]
+export const COPY_TURN_SUMMARY = 'Copy the reply summary'
 export const CLEAR_DIAGNOSTICS = 'Clear diagnostics'
 export const DIAGNOSTICS_PREVIEW = 'This is exactly what will be copied.'
 export const NO_TEXT_IN_IT = 'No text from your profile, jobs or conversations is in it.'

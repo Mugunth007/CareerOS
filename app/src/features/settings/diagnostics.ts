@@ -33,3 +33,41 @@ export function summarise(entries: readonly Diagnostic[], now: Date): WeekSummar
 
 /** What Copy diagnostics copies, exactly as the preview shows it. */
 export const diagnosticsJson = (entries: readonly Diagnostic[]) => JSON.stringify(entries, null, 2)
+
+/** The chat turns in the log (#349): numbers only, for the owner to copy next to the phase 0 report. */
+export interface TurnSummary {
+  turns: number
+  /** Claude calls per turn: the chat calls, the second opinion and any wording task in it. */
+  medianCalls: number
+  maxCalls: number
+  medianPromptBytes: number
+  /** From the first call's start to the last call's end. */
+  medianMs: number
+}
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b)
+  if (!s.length) return 0
+  const mid = Math.floor(s.length / 2)
+  return s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2)
+}
+
+export function turnSummary(entries: readonly Diagnostic[]): TurnSummary | null {
+  const byTurn = new Map<number, Diagnostic[]>()
+  for (const e of entries)
+    if (e.turn !== undefined && e.code !== 'refused') byTurn.set(e.turn, [...(byTurn.get(e.turn) ?? []), e])
+  if (byTurn.size === 0) return null
+  const turns = [...byTurn.values()]
+  const span = (t: Diagnostic[]) =>
+    Math.max(...t.map((e) => Date.parse(e.at) + e.ms)) - Math.min(...t.map((e) => Date.parse(e.at)))
+  return {
+    turns: turns.length,
+    medianCalls: median(turns.map((t) => t.length)),
+    maxCalls: Math.max(...turns.map((t) => t.length)),
+    medianPromptBytes: median(turns.map((t) => t.reduce((n, e) => n + e.promptBytes, 0))),
+    medianMs: median(turns.map(span))
+  }
+}
+
+/** What "Copy the reply summary" copies, exactly as the preview shows it. */
+export const turnSummaryJson = (s: TurnSummary) => JSON.stringify(s, null, 2)

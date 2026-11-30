@@ -33,6 +33,16 @@ const SENIORITY: Record<string, string> = {
   architects: 'architect',
   architected: 'architect',
   headed: 'head',
+  // Ownership verbs that say as much as "led" (#347: "Make this line stronger" turning "Helped" into "drove").
+  drove: 'lead',
+  driven: 'lead',
+  spearhead: 'lead',
+  spearheads: 'lead',
+  spearheaded: 'lead',
+  spearheading: 'lead',
+  championed: 'lead',
+  orchestrated: 'lead',
+  masterminded: 'lead',
   cofounded: 'cofounder',
   founded: 'founder',
   founding: 'founder'
@@ -74,8 +84,11 @@ export function roleSpellings(words: string[]): string[] {
 }
 
 // "Sales-led", "product-led" and "self-owned" describe a thing, not the person's rank.
+// "Lead with" (put first) is advice, not rank: "lead with your SQL work" (#452).
 const compounds = (text: string) =>
-  text.replace(/[-‐‑–](?:led|lead|leading|owned|founded|founding)(?![\p{L}\p{N}])/giu, ' ')
+  text
+    .replace(/[-‐‑–](?:led|lead|leading|owned|founded|founding)(?![\p{L}\p{N}])/giu, ' ')
+    .replace(/\blead(?:s|ing)?\s+with\b/giu, ' ')
 /** The title, seniority and ownership words in a text, one form each (see SENIORITY). */
 export const rolesOf = (text: string) => rolesIn(wordsOf(compounds(text)))
 

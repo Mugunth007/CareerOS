@@ -386,14 +386,6 @@ const ownWords = (message: Message) => message.blocks.flatMap((b) => (b.kind ===
 const jobOf = (ctx: EngineContext) =>
   ctx.conv?.topic.kind === 'job' ? ctx.targets?.get(ctx.conv.topic.targetId) : undefined
 
-/** The records earlier drafts in this conversation rest on, so a follow-up adds something new. */
-const usedByDrafts = (ctx: EngineContext): Id[] =>
-  (ctx.conv?.messages ?? []).flatMap((m) =>
-    m.blocks.flatMap((b) =>
-      b.kind === 'card' && b.card.type === 'draft' ? (ctx.drafts?.get(b.card.draftId)?.facts ?? []) : []
-    )
-  )
-
 /** A new draft for the job, resting on the records code chooses for its kind. */
 function draftCard(kind: DraftKind, target: Target, ctx: EngineContext, contactId?: Id): NewDoc {
   return {
@@ -403,8 +395,7 @@ function draftCard(kind: DraftKind, target: Target, ctx: EngineContext, contactI
         kind,
         targetId: target.id,
         contactId,
-        records: ctx.records,
-        used: usedByDrafts(ctx)
+        records: ctx.records
       }),
       leftOut: []
     }

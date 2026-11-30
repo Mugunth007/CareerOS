@@ -284,7 +284,7 @@ export const COUNTRY_LINES: Record<CountryKey, CountryLines> = {
     workHelp:
       'This asks whether you have the right to work there, as a British or Irish citizen, with settled or pre-settled status, or with a visa. You don’t need to say which. The employer checks your documents before you start. Sponsorship is a separate question.',
     noticeHelp:
-      'In the UK, notice is often one to three months, and NHS notice is set by how long you have worked there. Give yours as it is in your contract, including any probation terms.',
+      'In the UK, notice is often one to three months, and NHS notice is set by how long you have worked there. During probation it is often shorter, sometimes a week. Give yours as it is in your contract.',
     payHelp:
       'Check whether the figure is a yearly salary before tax in pounds, an hourly or day rate, or an NHS band, and whether it includes pension, allowances or bonus.'
   },
@@ -292,7 +292,8 @@ export const COUNTRY_LINES: Record<CountryKey, CountryLines> = {
     workQuestion: (c) => `Are you authorised to work in ${c}?`,
     workHelp:
       'This asks whether you can work there, as a citizen, a permanent resident or with a work permit. You don’t need to say which. Sponsorship is a separate question.',
-    noticeHelp: 'In Canada, two weeks’ notice is common. Give yours as it is in your contract.',
+    noticeHelp:
+      'In Canada, two weeks’ notice is common, and the minimums are set by each province. Give yours as it is in your contract, and check your province’s employment standards if you aren’t sure.',
     payHelp:
       'Check whether the figure is a yearly salary or an hourly rate, before tax, in Canadian dollars, and whether it includes bonus or benefits.'
   },

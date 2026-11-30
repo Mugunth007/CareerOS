@@ -1,3 +1,4 @@
+import { otherForms } from './shortForms'
 import type { Rec } from '../model/types'
 
 // How the honesty checks read text. None of this calls Claude.
@@ -42,7 +43,9 @@ export function recordText(r: Rec): string {
     .map((k) => rec[k])
     .filter((v): v is string => typeof v === 'string')
   if (r.kind === 'achievement') parts.push(...r.numbers)
-  return parts.join('\n')
+  // A profession's short forms count as their long forms, and the other way round (#457).
+  const more = otherForms(parts.join('\n'))
+  return [...parts, ...more].join('\n')
 }
 
 // Words as the term and number-word checks read them: lower case, possessive 's removed, dots kept inside (Node.js).

@@ -47,6 +47,17 @@ You need your own Claude account and the Claude desktop app. Nothing here touche
     - In the installed CareerOS window, it should say **Paste the text instead**.
     - Write down what happened and where.
 
+### Chat with the coach (2.0b, where chat is on)
+17a. Open the Acme job's conversation (from **Jobs**, or the conversation list). Type `What should I lead with for this job?` and press Enter.
+    - The reply should appear a sentence at a time, with a line under the composer saying what the coach is doing, and a **Stop** button.
+    - Write down the surface (desktop-app chat, installed window or web) and roughly how many seconds until the first sentence showed.
+17b. When the reply finishes, check three things and write down what you see:
+    - **Fact chips:** sentences about you have small tags naming the fact each rests on. Press one: it should open that fact.
+    - **The checked line:** under the reply, "Checked against N of your facts" (and, if anything was left out, a line saying how many sentences were left out and why, never the sentence itself). Press **Show checks** and note what it shows.
+    - **The footer:** the message should say Claude wrote it and CareerOS checked it.
+17c. Ask a question it can't answer from your facts, such as `What salary should I ask for?`. It should not give a pay figure from memory. Write down what it says.
+17d. Where chat is not on (for example the installed window, if the release notes say so), the coach should give set replies and say once, in a notice, that replies here are set replies. Write down which surfaces showed the notice.
+
 ### Upgrade from 1.x (one tester, once per release)
 18. On an account that has never had CareerOS (or after Delete everything and removing the CareerOS page from your artifacts), install the **1.x** plugin and open CareerOS.
 19. Add `resume.pdf`, add the job text, and confirm a fact or two on Profile. Write down how many facts and jobs you have.

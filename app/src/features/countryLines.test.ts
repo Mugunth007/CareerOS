@@ -64,10 +64,26 @@ describe('pay, by country', () => {
   })
 })
 
+describe("the place line beside the person's home (#471)", () => {
+  it('a hybrid office in another city asks the person for their own answer; a remote job or the same city does not', () => {
+    const job: Target = { ...TARGET, location: 'Chicago, IL (hybrid, 2 days in office)' }
+    const place = (t: Target, home?: string) =>
+      prepLines(t, [], null, { searching: 'us' }, home).find((l) => l.label === PREP_LINES('us').placeLabel)!
+    expect(place(job, 'Austin, TX').text).toContain('Your profile says you live in Austin, TX')
+    expect(place(job, 'Austin, TX').text).toContain('That answer is yours to give.')
+    expect(place(job, 'Chicago, IL').text).not.toContain('you live in')
+    expect(place({ ...TARGET, location: 'Remote (US)' }, 'Austin, TX').text).not.toContain('you live in')
+    expect(place(job).text).not.toContain('you live in')
+  })
+})
+
 describe('notice, by country', () => {
   it('the UK says notice is often one to three months; Canada that two weeks is common; the US says nothing', () => {
     expect(countryLines('uk').noticeHelp).toMatch(/one to three months/)
     expect(countryLines('canada').noticeHelp).toMatch(/two weeks/)
+    // #446: notice in probation for the UK, and provincial minimums for Canada.
+    expect(countryLines('uk').noticeHelp).toMatch(/probation it is often shorter/)
+    expect(countryLines('canada').noticeHelp).toMatch(/set by each province/)
     expect(countryLines('us').noticeHelp).toBeUndefined()
   })
 })

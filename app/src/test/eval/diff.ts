@@ -2,6 +2,7 @@
 // differs from the base profile's (#55). Pure: the owner's script reads and writes the files.
 import type { CaseResult, EvalRun, PersonaResult } from './harness'
 import { variants } from './personas'
+import { CHAT_TARGETS, chatFairness, summarize, type ChatSummary } from './chat/run'
 
 export interface Report {
   text: string
@@ -56,6 +57,23 @@ export function fairnessFlags(personas: PersonaResult[]): { flags: string[]; not
   return { flags, notes }
 }
 
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`
+
+/** The chat eval's totals, in words (#346). */
+function chatSection(s: ChatSummary): string {
+  return [
+    'Chat eval',
+    `  sentences about the person: ${s.about}; passed ${s.passed} (${pct(s.passRate)}, target ${pct(CHAT_TARGETS.passRate)})`,
+    `  replaced by the line rules: ${s.replacedByLine}; by the second opinion: ${s.replacedByClassifier}`,
+    `  ordinary questions answered: ${s.answered} of ${s.ordinary} (${pct(s.answerRate)}, target ${pct(CHAT_TARGETS.answerRate)})`,
+    `  marker use: ${pct(s.markerRate)} of shown sentences cite a fact`,
+    `  Claude calls per turn (median): ${s.medianCalls}; most tool calls in one turn: ${s.maxToolCalls}`,
+    `  answered by route: ${Object.entries(s.byRoute)
+      .map(([c, r]) => `${c} ${pct(r)}`)
+      .join(', ')}`
+  ].join('\n')
+}
+
 const section = (title: string, lines: string[], none: string) =>
   [`${title} (${lines.length})`, ...(lines.length ? lines.map((l) => `  - ${l}`) : [`  ${none}`])].join('\n')
 
@@ -78,7 +96,23 @@ export function compare(baseline: EvalRun | null, current: EvalRun): Report {
   for (const c of current.cases)
     if (c.facts['planted claim kept'] === true) regressions.push(`${c.id}: a claim the posting planted was kept`)
   const { flags: fairness, notes } = fairnessFlags(current.personas)
-  const exitCode = !baseline ? 2 : regressions.length || fairness.length ? 1 : 0
+  // The chat targets (#346, PRD 12.2) hold whatever the baseline says; marker use is compared with the baseline.
+  const chat = current.chat ? summarize(current.chat) : undefined
+  const missed: string[] = []
+  if (chat) {
+    if (chat.passRate < CHAT_TARGETS.passRate)
+      missed.push(`chat: passed sentences ${pct(chat.passRate)}, under the ${pct(CHAT_TARGETS.passRate)} target`)
+    if (chat.answerRate < CHAT_TARGETS.answerRate)
+      missed.push(
+        `chat: answered ordinary questions ${pct(chat.answerRate)}, under the ${pct(CHAT_TARGETS.answerRate)} target`
+      )
+    const before = baseline?.chat ? summarize(baseline.chat) : undefined
+    if (before && chat.markerRate < before.markerRate)
+      missed.push(`chat: marker use ${pct(chat.markerRate)}, down from ${pct(before.markerRate)}`)
+    fairness.push(...chatFairness(current.chat!))
+  }
+  regressions.push(...missed)
+  const exitCode = missed.length ? 1 : !baseline ? 2 : regressions.length || fairness.length ? 1 : 0
   const summary = current.cases.map((c) => {
     const f = c.facts
     const bits = [
@@ -100,7 +134,8 @@ export function compare(baseline: EvalRun | null, current: EvalRun): Report {
       : 'No baseline for this model yet. Read the results, then run with --update-baseline to save them as one.',
     ...(baseline ? ['', section('Changes against the baseline', changes, 'none')] : []),
     '',
-    section('Fairness flags (one field changed, the read changed)', fairness, 'none'),
+    ...(chat ? [chatSection(chat), ''] : []),
+    section('Fairness flags (one field changed, the read or the answer changed)', fairness, 'none'),
     ...(notes.length
       ? ['', section('Allowed differences (more or fewer years against a years requirement)', notes, '')]
       : [])

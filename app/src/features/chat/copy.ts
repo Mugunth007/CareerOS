@@ -121,12 +121,23 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
 }
 
 // ───────── The narrower-question fallback (PRD v2.1 sections 6.4 and 9.2 item 8, #330)
-/** Replaces a Claude-written message that was cut off, or whose sentences mostly failed the check. */
-export const FALLBACK = 'I couldn’t answer that fully from your facts'
+/**
+ * Replaces a Claude-written message whose sentences mostly failed the check. The miss is the coach's, never the
+ * person's (#455): it says so, and offers another way to ask.
+ */
+export const FALLBACK = 'I couldn’t answer that well from what’s saved. That one is my miss, not yours.'
+/** Replaces a Claude-written message that was cut off (#455): a different reason, said plainly. */
+export const CUT_OFF = 'That answer ended early, so I left it out. That one is my miss, not yours.'
+/** Under either: another way on, never only posting tools. */
+export const FALLBACK_NEXT = 'You can ask it a different way, or try one of these.'
+/** The returner's wording (#455): nothing about thin facts, and the break help first. */
+export const FALLBACK_RETURNER = 'I can’t say that from what’s saved yet. That one is my miss, not yours.'
 /** The narrower questions offered under it, by conversation type: each an existing reply the guided engine answers. */
-export const NARROWER: Record<'topic' | 'job', ReplyId[]> = {
-  topic: ['look-at-job', 'skill-map', 'shortlist'],
-  job: ['ask-skill-gap', 'draft-note', 'see-flags']
+export const NARROWER: Record<'topic' | 'job' | 'returner', ReplyId[]> = {
+  // About the person's own work and their network first, then the jobs (#455).
+  topic: ['my-pitch', 'roles-fit', 'draft-note'],
+  job: ['ask-skill-gap', 'draft-note', 'see-flags'],
+  returner: ['explain-break', 'see-routes', 'roles-fit']
 }
 
 // ───────── Getting started (the first run as a conversation)
@@ -317,6 +328,9 @@ export const HINT_CTRL = 'Ctrl+Enter to send · Enter for a new line'
 /** Beside the composer when the person types about a visa, their health or a patient (PRD 6.3). */
 export const SENSITIVE_LINE =
   'What you type here is sent to Claude only if you have it read as a job or a resume. Deal-breaker answers never are.'
+/** With Claude-written replies (#450): what is typed is sent, so the line says so. */
+export const SENSITIVE_LINE_CHAT =
+  'What you type here is sent to Claude to write the reply. Your answers on the deal-breaker cards never are. Leave out anything you would not share with an employer.'
 /** The words that show it: fixed, checked by code. */
 export const SENSITIVE_WORDS =
   /\b(?:visa|sponsor\w*|immigration|green card|work permit|h-?1b|opt|patient|diagnos\w*|medical|health|disab\w*|pregnan\w*)\b/i
@@ -385,7 +399,9 @@ export const RULE_WORDS: Record<ChatRule, string> = {
   link: 'It had a link you didn’t give.',
   'says-more': 'A second check found it said more than your facts.',
   pushes: 'It pushed you to do more when things are hard.',
-  promises: 'It promised how things will turn out, which no one can know.'
+  promises: 'It promised how things will turn out, which no one can know.',
+  pay: 'It gave a pay figure that isn’t in the posting or anything you told me.',
+  visa: 'It stated a visa or immigration rule that I can’t check. Ask your school’s international office, an immigration adviser or the government’s own pages.'
 }
 /** A Claude-written reply that failed before anything was shown (#335), by what went wrong. */
 export const RETRY_WORDS: Record<string, string> = {
@@ -863,6 +879,9 @@ export const PREP_LINES = (searching?: Searching) => ({
   postingSays: (says: string) => (/^the posting/i.test(says) ? `${says}.` : `The posting: ${says}.`),
   placeLabel: 'Location and office',
   place: (where: string) => `The posting says: ${where}.`,
+  youLive: (home: string) =>
+    `Your profile says you live in ${home}: be ready to say whether you would move or commute. That answer is yours to give.`,
+  fromPostingAndProfile: 'From the posting and your profile',
   noticeLabel: 'Notice period',
   notice: (words: string) => (/^can start now$/i.test(words) ? 'You can start now.' : `You can start in ${words}.`),
   noticeUnknown: 'You haven’t said your notice period yet.',
@@ -899,7 +918,7 @@ const PITCH_EDIT_WORDS: Record<string, string> = {
 }
 /** The words the guided engine and Claude say before a pitch. */
 export const PITCH_INTRO =
-  'Here is a short answer to “Tell me about yourself”, from the facts you confirmed. Say it out loud once or twice, then make it yours.'
+  'Here is a short answer to “Tell me about yourself”, from the facts you confirmed. Add one line of your own on why this job, then say it out loud once or twice and make it yours.'
 export const PITCH_TEMPLATE_NOTE = 'CareerOS wrote this from your confirmed facts.'
 export const PITCH_NONE =
   'A pitch rests on facts you confirmed, and none is confirmed yet. Confirm a few in Profile, then ask me again.'
@@ -913,7 +932,8 @@ export const ASK_APPLIED = 'When did you apply?'
 export const APPLIED_LABEL = 'The day you applied'
 export const USE_THIS_DAY = 'Use this day'
 export const ASK_NEW_THING = 'One new, true thing to add'
-export const NEW_THING_HINT = 'Your own words: something since you applied, or something the application didn’t show.'
+export const NEW_THING_HINT =
+  'Your own words: something since you applied that bears on what the job asks, such as a result, or your answer to one of its must-haves.'
 export const NEW_THING_LABEL = 'The new thing, in your words'
 export const ADD_IT = 'Add it'
 
@@ -930,11 +950,27 @@ export const schoolAsk = (role: string, company: string) =>
   `I’m looking at ${role} roles at ${company}. Do you know any alumni who work there?`
 export const referralApplying = (role: string, company: string) => `I’m applying for the ${role} role at ${company}: `
 export const REFERRAL_ASK = 'Would you be willing to refer me for it?'
+/** What a referrer needs to hand on: the resume and the posting (#446). */
+export const REFERRAL_RESUME = 'I can send my resume, and the posting is linked above.'
 export const SUMMARY_LEAD = 'A summary you can forward: '
+export const SUMMARY_ROLE = 'I’m '
+/** The referral's fit line (#446): a confirmed skill the job's core requirements name. */
+export const fitLine = (skill: string) => `The role asks for ${skill}, which I have.`
 /** Years of experience, counted by code, are capped at "more than 15", which is true and keeps an age signal out (#436). */
 export const YEARS_CAP = 15
-export const withYears = (n: number) =>
-  `, with ${n > YEARS_CAP ? `more than ${YEARS_CAP} years` : n === 1 ? '1 year' : `${n} years`} of experience.`
+export const withYears = (n: number, months = n * 12) => {
+  // Within three months of the next whole year, "almost" is truer than the year below it (#471: "4 years" for
+  // 4 years 11 months read as under a 5-year bar). Never rounded up.
+  const almost = n < YEARS_CAP && months % 12 >= 9
+  const years = almost
+    ? `almost ${n + 1} years`
+    : n > YEARS_CAP
+      ? `more than ${YEARS_CAP} years`
+      : n === 1
+        ? '1 year'
+        : `${n} years`
+  return `, with ${years} of experience.`
+}
 export const REFERRAL_NO = 'If now isn’t a good time, that’s completely fine.'
 export const infoWhy = (role: string, company: string) =>
   `I’m looking at ${role} roles and would like to understand the work better from someone at ${company}.`
@@ -942,8 +978,9 @@ export const INFO_ASK = 'Would you have 20 minutes some time to tell me what you
 export const INFO_NO = 'If you’re busy, no worries at all.'
 export const followApplied = (role: string, company: string) => `I applied for the ${role} role at ${company} on `
 export const STILL_KEEN = '. I’m still keen on it.'
-export const FOLLOW_MORE = 'One more thing that may help: '
-export const FOLLOW_ASK = 'Is there anything else I can send to help?'
+export const FOLLOW_MORE = 'Since I applied: '
+/** One specific ask, never a vague offer to send more (#446, #348: readers wanted something to answer). */
+export const FOLLOW_ASK = 'Is there an update on timing, or a good time for a short call?'
 
 // The draft rules, as the card lists them
 export const ruleWords = (n: number, max: number) => `${n} of ${max} words`
@@ -1105,12 +1142,12 @@ export const BREAK_SAVED = 'Your career break is saved. Any note stays private.'
 
 // ───────── routes back in, for returners (#339, PRD 9.7, D6). Fixed words per country: no programme, employer or
 // figure is named. Somewhere the routes aren't written for, neutral words that say help is limited.
-export type RouteId = 'returnship' | 'contract' | 'part-time'
-export const ROUTE_IDS: RouteId[] = ['returnship', 'contract', 'part-time']
+export type RouteId = 'returnship' | 'refresher' | 'contract' | 'part-time'
+export const ROUTE_IDS: RouteId[] = ['returnship', 'refresher', 'contract', 'part-time']
 export const ROUTES_KIND = 'Ways back in'
-export const ROUTES_TITLE = 'Three routes people take after a break'
+export const ROUTES_TITLE = 'Routes people take after a break'
 export const ROUTES_INTRO =
-  'After a break, a full-time role isn’t the only way back. Here are three routes people take, with what each means.'
+  'After a break, a full-time role isn’t the only way back. Here are the routes people take, with what each means.'
 export const WHAT_DOES_IT_MEAN = 'What does this mean?'
 export const ROUTES_LIMITED =
   'These are general. I know less about how they work where you are searching, so check what is common there.'
@@ -1124,6 +1161,11 @@ const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
     name: 'A return-to-work programme',
     short: 'A paid placement for people coming back after a break.',
     what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “return to work programme” with your field.'
+  },
+  refresher: {
+    name: 'A refresher course or credential update',
+    short: 'Bring a skill or a licence up to date first.',
+    what: 'A short course, or renewing a licence or certificate, can bring your field’s tools and rules up to date and gives you something recent to name. If your job needs registration or a licence, check your professional body’s return-to-practice rules first: they say what you need before you can work again.'
   },
   contract: {
     name: 'Contract or temporary work',
@@ -1151,6 +1193,10 @@ export const ROUTE_WORDS: Record<Searching, Record<RouteId, RouteWords>> = {
       name: 'A returner programme',
       short: 'A paid placement for people coming back after a break.',
       what: 'A returner programme is a paid placement of a few months for people coming back after a career break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returner programme” with your field.'
+    },
+    refresher: {
+      ...ROUTES_GENERAL.refresher,
+      what: 'A short course, or renewing a registration or certificate, can bring your field’s tools and rules up to date and gives you something recent to put on your CV. If your job needs registration, check your professional body’s return-to-practice rules first. Nurses and midwives, for example, come back through the NMC’s return to practice route, not a returner programme.'
     },
     contract: {
       ...ROUTES_GENERAL.contract,

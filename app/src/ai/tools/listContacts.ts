@@ -1,18 +1,21 @@
 import { z } from 'zod'
 import { tool } from './types'
-import { HOW_KNOWN, coachSees } from '../../domain/contacts'
+import { sameCompany } from '../../domain/contacts'
 
+// What the coach may know about contacts (#451): that the person has them, and which saved jobs each is at, matched
+// by code. Never a name, a note, a company or how the person knows them: data about a third party who didn't choose to
+// be here.
 export const listContacts = tool({
   name: 'listContacts',
   kind: 'read',
-  description: 'The contacts the person added: id, company and how they know them. Never a name or a note.',
+  description:
+    'The contacts the person added, as ids only, each with the ids of saved jobs at the same company. Never a name, a note, a company or how they know them.',
   input: z.object({}),
-  output: z.array(z.object({ id: z.string(), company: z.string(), how: z.string().optional() })),
-  checks: ['no contact names', 'no private notes'],
+  output: z.array(z.object({ id: z.string(), atJobs: z.array(z.string()) })),
+  checks: ['no contact names', 'no private notes', 'no companies'],
   run: (ctx) =>
     ctx.contacts.map((c) => ({
-      ...coachSees(c),
-      // Only a value from the fixed list: an older contact's own words could hold more than how they know them.
-      ...(c.how && (HOW_KNOWN as readonly string[]).includes(c.how) ? { how: c.how } : {})
+      id: c.id,
+      atJobs: ctx.targets.filter((t) => sameCompany(c.company, t.company, [])).map((t) => t.id)
     }))
 })

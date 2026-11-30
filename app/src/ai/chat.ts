@@ -5,7 +5,7 @@ import type { ChatMessage, ChatResult, Runtime, ToolCall } from '../runtime/type
 import { classifierGate } from '../honesty/classifierGate'
 import { recordText } from '../honesty/checks'
 import { refit, type TurnInput } from './context'
-import { report } from './diagnostics'
+import { inTurn, report } from './diagnostics'
 import { AiError } from './errors'
 import { tierOf } from './policy'
 import { sentenceSplitter } from './sentences'
@@ -51,8 +51,10 @@ export interface TurnOptions {
   mode?: ReplyMode
   /** Words the person saved for their roles or accepted from the word map (honesty/claims.ts rule 7). */
   bridgeTerms?: string[]
-  /** What the person typed or pasted in this conversation, for the link rule. */
+  /** What the person typed, or pasted as a link, in this conversation, for the link rule. */
   personText?: string[]
+  /** Text the person pasted (a posting, an email): its pay figures may be repeated, never its links (#347). */
+  pastedText?: string[]
   /** A sentence already shown that the second opinion failed: it moves into the left-out line (#329). */
   onRetract?(s: Claim): void
   /** Starts a batch read as a workflow run (#286), outside this message's limits. */
@@ -101,7 +103,12 @@ export function needsFallback(o: Pick<TurnOutcome, 'shown' | 'leftOut' | 'trunca
 }
 
 /** Runs one coach turn: Claude's text, checked sentence by sentence, and its tool calls, within the limits. */
-export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {}): Promise<TurnOutcome> {
+export function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {}): Promise<TurnOutcome> {
+  // Every call this turn makes, the second opinion and any wording task included, is logged under one turn (#349).
+  return inTurn(() => turnCalls(rt, input, opts))
+}
+
+async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
   if (!(opts.enabled ?? __CHAT__)) throw new AiError('unavailable')
   // A pasted turn (#331): the new message holds pasted text, or a tool in this turn returned fetched or pasted text.
   // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
@@ -129,9 +136,30 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
       records: input.records,
       sent,
       ...(opts.bridgeTerms ? { bridgeTerms: opts.bridgeTerms } : {}),
-      ...(input.job ? { job: { company: input.job.target.company, role: input.job.target.role } } : {}),
+      // The job's own words (#452): a figure or name from the posting is about the job, and pay from it may be repeated.
+      ...(input.job
+        ? {
+            job: {
+              company: input.job.target.company,
+              role: input.job.target.role,
+              posting: [
+                input.job.target.location ?? '',
+                input.job.target.pay ?? '',
+                ...input.job.target.requirements.flatMap((q) => [q.text, q.quote])
+              ].join('\n')
+            }
+          }
+        : {}),
       ...(opts.mode ? { mode: opts.mode } : {}),
-      personText: [...(opts.personText ?? []), input.message.words, ...(input.message.pasted ?? []).map((p) => p.text)]
+      personText: [
+        ...(opts.personText ?? []),
+        input.message.words,
+        ...(input.message.pasted ?? []).flatMap((p) => (p.as === 'link' ? [p.text] : []))
+      ],
+      pastedText: [
+        ...(opts.pastedText ?? []),
+        ...(input.message.pasted ?? []).flatMap((p) => (p.as === 'text' ? [p.text] : []))
+      ]
     }
     const split = sentenceSplitter()
     const take = (sentences: string[]) => {
@@ -140,7 +168,7 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
         const r = checkChatSentence(s, check)
         if (!r.ok) out.leftOut.push({ rule: r.rule })
         else if (r.text) {
-          const claim = { text: r.text, facts: r.facts }
+          const claim = { text: r.text, facts: r.facts, ...(r.unmarked ? { unmarked: true as const } : {}) }
           out.shown.push(claim)
           opts.onSentence?.(claim)
         }
@@ -264,12 +292,17 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
  */
 async function secondLook(rt: Runtime, out: TurnOutcome, input: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
   if (opts.mode === 'distress') return out
-  const cited = out.shown.map((s, i) => ({ s, i })).filter(({ s }) => s.facts.length > 0)
+  // Sentences that cite records, and unmarked sentences about the person, beside every record (#452).
+  const cited = out.shown.map((s, i) => ({ s, i })).filter(({ s }) => s.facts.length > 0 || s.unmarked)
   if (cited.length === 0) return out
   const byId = new Map(input.records.map((r) => [r.id, r]))
+  const everyRecord = input.records
+    .filter((r) => r.prov.review !== 'rejected' && r.kind !== 'person')
+    .slice(0, 40)
+    .map((r) => r.id)
   const sentences = cited.map(({ s }) => ({
     text: s.text,
-    records: s.facts.flatMap((id) => {
+    records: (s.facts.length ? s.facts : everyRecord).flatMap((id) => {
       const r = byId.get(id)
       return r ? [{ id, kind: r.kind, text: recordText(r) }] : []
     })

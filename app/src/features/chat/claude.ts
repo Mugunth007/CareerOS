@@ -56,10 +56,20 @@ const ownWords = (m: Message) =>
     .trim()
 const pastedOf = (m: Message) => m.blocks.flatMap((b) => (b.kind === 'pasted' ? [{ as: b.as, text: b.text }] : []))
 
-/** Everything the person typed or pasted in this conversation, for the link rule: a link shows only if it is here. */
+/**
+ * What the person typed, or pasted as a link, in this conversation, for the link rule: a link shows only if it is here.
+ * A link inside pasted text (a posting, an email) is the text's, not the person's, so it never counts (#347).
+ */
 const personText = (conv: Conversation) =>
   conv.messages.flatMap((m) =>
-    m.from === 'person' ? m.blocks.flatMap((b) => (b.kind === 'words' || b.kind === 'pasted' ? [b.text] : [])) : []
+    m.from === 'person'
+      ? m.blocks.flatMap((b) => (b.kind === 'words' || (b.kind === 'pasted' && b.as === 'link') ? [b.text] : []))
+      : []
+  )
+/** Text the person pasted in this conversation: a pay figure in it may be repeated, never a link (#347). */
+const pastedText = (conv: Conversation) =>
+  conv.messages.flatMap((m) =>
+    m.from === 'person' ? m.blocks.flatMap((b) => (b.kind === 'pasted' && b.as === 'text' ? [b.text] : [])) : []
   )
 
 /** True for a message the wellbeing check flags: it, and the reply to it, are never sent (ai/context.ts). */
@@ -73,8 +83,9 @@ export const DISTRESS_RULES = [
   'The person said something that sounds hard. Code has already acknowledged it. Add two or three short, warm sentences.',
   'Don’t repeat the acknowledgement or the long-search line: go straight to one smaller step for today, or none at all.',
   'Never push more applications or more effort. Never promise how things will turn out.',
-  'If it sounds like it has gone on a while, suggest talking to someone they trust or a professional.',
-  'Say nothing about their facts, jobs or numbers. Don’t label how they feel, compare them with others, or tell them what they should do.'
+  'Only if it sounds like it has gone on a while, suggest talking to someone they trust or a professional, once at most.',
+  'Say nothing about their facts, jobs or numbers. Don’t label how they feel, compare them with others, or tell them what they should do.',
+  'Don’t say “at least” or look on the bright side, and ask no questions about what happened or how they feel.'
 ]
 /** Quieter mode and Take a break, as rules for the coach (#343). The honesty, wellbeing and fairness rules stay. */
 export const QUIET_RULES = [
@@ -120,6 +131,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
         enabled: hooks.enabled,
         bridgeTerms: input.bridgeTerms,
         personText: personText(conv),
+        pastedText: pastedText(conv),
         ...(input.mode ? { mode: input.mode } : {}),
         ...(hooks.signal ? { signal: hooks.signal } : {}),
         ...(hooks.onSentence ? { onSentence: hooks.onSentence } : {}),
@@ -142,7 +154,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
     const [block] = storedBlocks(outcome, 'topic', 'distress')
     return { blocks: [{ ...block, ...(block.kind === 'sentences' ? { by: 'claude' as const } : {}) }], outcome }
   }
-  const text = storedBlocks(outcome, job ? 'job' : 'topic', input.mode).map((b) =>
+  const text = storedBlocks(outcome, job ? 'job' : 'topic', input.mode, input.tools.breaks.length > 0).map((b) =>
     b.kind === 'sentences' && b.items.length ? { ...b, by: 'claude' as const } : b
   )
   const shown = text.filter((b) => b.kind !== 'sentences' || b.items.length > 0 || b.leftOut.length > 0)

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Rec, Target } from '../../model/types'
 import { RECORDS, TARGET } from '../../test/fixtures/fitFixtures'
+import { withYears } from './copy'
 import {
   buildDraft,
   checkEdit,
@@ -71,9 +72,8 @@ describe('choosing the facts a draft rests on', () => {
     expect(draftFacts('informational', ALL_OK)).toEqual([])
   })
 
-  it('a follow-up adds a confirmed achievement no earlier draft used, or none', () => {
-    expect(draftFacts('follow-up', ALL_OK, ['rec_ach_conv'])).toEqual(['rec_ach_pricing'])
-    expect(draftFacts('follow-up', ALL_OK, ['rec_ach_conv', 'rec_ach_pricing'])).toEqual([])
+  it('a follow-up rests on no achievement: it asks the person for a real update since they applied (#446)', () => {
+    expect(draftFacts('follow-up', ALL_OK)).toEqual([])
   })
 })
 
@@ -103,12 +103,44 @@ describe('the referral ask', () => {
     expect(r.text).toContain('Hi Priya,')
     expect(r.text).toContain('https://boards.acme.example/jobs/4012. Would you be willing to refer me for it?')
     expect(r.text).toContain(
-      'A summary you can forward: “Jordan Rivera, Senior Product Manager, Monetization at Northwind Labs, with 4 years of experience. Raised trial-to-active conversion by 18%. Led the migration to usage-based pricing.”'
+      'A summary you can forward: “I’m a Senior Product Manager, Monetization at Northwind Labs, with almost 5 years of experience. Raised trial-to-active conversion by 18%. Led the migration to usage-based pricing.”'
     )
+    expect(r.text).toContain('I can send my resume, and the posting is linked above.')
     expect(r.text).toContain('If now isn’t a good time, that’s completely fine.')
     expect(r.text).toMatch(/Thanks,\nJordan$/)
     expect(failing(rules)).toEqual([])
     expect(rules[0].text).toMatch(/^\d+ of 100 words$/)
+  })
+
+  it('says why the person fits, resting on a confirmed skill a core requirement names (#446)', () => {
+    const sql: Rec = {
+      id: 'rec_skill_sql2',
+      kind: 'skill',
+      name: 'Looker',
+      prov: { sourceId: 'src_resume', quote: 'Looker', review: 'confirmed' },
+      updatedAt: ''
+    } as Rec
+    const job: Target = {
+      ...JOB,
+      requirements: [
+        ...JOB.requirements,
+        { id: 'req_looker', text: 'Builds Looker dashboards', tier: 'core', quote: 'Looker' }
+      ]
+    }
+    const { r, rules } = draft(c, [...ALL_OK, sql], job)
+    expect(r.text).toContain('The role asks for Looker, which I have.')
+    expect(r.facts).toContain('rec_skill_sql2')
+    expect(failing(rules)).toEqual([])
+    // An unconfirmed skill is never the fit line.
+    const unconfirmed = { ...sql, prov: { ...sql.prov, review: 'unreviewed' } } as Rec
+    expect(draft(c, [...ALL_OK, unconfirmed], job).r.text).not.toContain('The role asks for')
+  })
+
+  it('says "almost" within three months of the next year, and never rounds up (#471)', () => {
+    expect(withYears(4, 59)).toBe(', with almost 5 years of experience.')
+    expect(withYears(4, 56)).toBe(', with 4 years of experience.')
+    expect(withYears(1, 12)).toBe(', with 1 year of experience.')
+    expect(withYears(20, 249)).toBe(', with more than 15 years of experience.')
   })
 
   it('caps the years at "more than 15": a 30-year career never prints 30 (#436)', () => {
@@ -173,10 +205,13 @@ describe('the informational-interview request and the follow-up', () => {
   })
 
   it('a follow-up names the role and the day applied, adds one new true thing, and keeps to 80 words', () => {
-    const c = card({ kind: 'follow-up', facts: ['rec_ach_conv'], appliedOn: '2026-11-15' })
+    const c = card({ kind: 'follow-up', newThing: 'I finished a payments course', appliedOn: '2026-11-15' })
     const { r, rules } = draft(c)
     expect(r.text).toContain('I applied for the Senior Product Manager, Payments role at Acme on 15 November 2026.')
-    expect(r.text).toContain('One more thing that may help: raised trial-to-active conversion by 18%.')
+    expect(r.text).toContain('Since I applied: I finished a payments course.')
+    // One specific ask, never "anything else I can send" (#446, #348).
+    expect(r.text).toContain('Is there an update on timing, or a good time for a short call?')
+    expect(r.text).not.toMatch(/anything else/)
     expect(failing(rules)).toEqual([])
     expect(rules[0].text).toMatch(/of 80 words$/)
   })
@@ -188,7 +223,7 @@ describe('the informational-interview request and the follow-up', () => {
     const answered = draft(
       card({ kind: 'follow-up', appliedOn: '2026-11-15', newThing: 'I finished a payments course' })
     )
-    expect(answered.r.text).toContain('One more thing that may help: I finished a payments course.')
+    expect(answered.r.text).toContain('Since I applied: I finished a payments course.')
     expect(failing(answered.rules)).toEqual([])
   })
 })

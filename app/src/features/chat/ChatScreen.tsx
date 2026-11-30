@@ -48,6 +48,7 @@ import {
   SAVE,
   SEND,
   SENSITIVE_LINE,
+  SENSITIVE_LINE_CHAT,
   SENSITIVE_WORDS,
   SHOW_CHECKS,
   HIDE_CHECKS,
@@ -491,7 +492,7 @@ export function ChatScreen({
         role="log"
         // Heard as it arrives (#345), each checked sentence was said once as it came: the finished message is added with
         // the log quiet, so it isn't said a second time. Otherwise the log says the whole message once, as it is added.
-        aria-live={s.silent && last?.id === s.silent ? 'off' : 'polite'}
+        aria-live={s.hushed || (s.silent && last?.id === s.silent) ? 'off' : 'polite'}
         // While Claude writes, the log waits: the reply is announced once, when it ends (#345).
         aria-busy={s.live !== null || undefined}
         aria-label={CONVERSATION}
@@ -527,16 +528,20 @@ export function ChatScreen({
             </div>
           )}
           {s.live && s.live.length > 0 && conv && (
-            <MessageView
-              msg={{
-                id: 'live',
-                at: '',
-                from: 'coach',
-                coach: conv.coach,
-                blocks: [{ kind: 'sentences', items: s.live, leftOut: [], checkedAgainst: [], by: 'claude' }]
-              }}
-              a={a}
-            />
+            // The draft as it streams is never read out by the log: it is said once, when stored, or sentence by
+            // sentence by the announcer (#449).
+            <div aria-live="off">
+              <MessageView
+                msg={{
+                  id: 'live',
+                  at: '',
+                  from: 'coach',
+                  coach: conv.coach,
+                  blocks: [{ kind: 'sentences', items: s.live, leftOut: [], checkedAgainst: [], by: 'claude' }]
+                }}
+                a={a}
+              />
+            </div>
           )}
           {s.step && (
             <StatusLine onStop={s.stoppable ? s.stop : undefined} stopLabel={STOP} slowHint={TAKES_A_MINUTE}>
@@ -585,7 +590,15 @@ export function ChatScreen({
               onAttach={() => file.current?.click()}
               attachLabel={ATTACH}
               // The sensitive-content line replaces the keys hint while the person types about a visa or health.
-              hint={SENSITIVE_WORDS.test(draft) ? SENSITIVE_LINE : s.sendKey === 'ctrl-enter' ? HINT_CTRL : HINT}
+              hint={
+                SENSITIVE_WORDS.test(draft)
+                  ? s.mode === 'chat'
+                    ? SENSITIVE_LINE_CHAT
+                    : SENSITIVE_LINE
+                  : s.sendKey === 'ctrl-enter'
+                    ? HINT_CTRL
+                    : HINT
+              }
               sendWith={s.sendKey}
               // No coach picker in 2.0: one coach covers it all, and the picker returns with more coaches in 2.1.
             />

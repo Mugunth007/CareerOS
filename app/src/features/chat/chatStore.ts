@@ -144,7 +144,7 @@ import { toolStep } from './toolSteps'
 import { announce } from '../../ui'
 import { chatFlag, coachMode, type CoachMode } from './mode'
 import { BREAK_RULES, DISTRESS_RULES, LONG_SEARCH_RULE, QUIET_RULES, cardBlocks, claudeReply } from './claude'
-import { onBreak } from '../../domain/pace'
+import { countsThings, onBreak } from '../../domain/pace'
 import { longSearch, wellbeingOf } from './wellbeing'
 import { TOOLS, type CardRef } from '../../ai/tools'
 import { wordingFor } from '../../ai/tools/draftMessage'
@@ -179,6 +179,11 @@ export interface ChatState extends AsyncSlice {
    * The Claude-written message whose sentences were each said as they arrived (#345): the log doesn't say it again.
    */
   silent: Id | null
+  /**
+   * While a reply heard as it arrives is being written and stored (#449): the log says nothing, so the stored message
+   * is never read a second time in the moment before `silent` names it.
+   */
+  hushed: boolean
   /** Quieter mode, and whether a break is on (#343). */
   quiet: boolean
   onBreak: boolean
@@ -894,12 +899,16 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (!conv || fixed.kind !== 'say') return playGuided(fixed)
       const ctl = new AbortController()
       claudeRun = ctl
-      set({ step: WRITING, stoppable: true, live: [] })
-      // Heard as it arrives (#345): the fixed acknowledgement is said first, as it comes first, and the stored reply
-      // is not said again.
+      // The fixed acknowledgement is stored, shown and said before Claude is asked, in both modes (#449): someone who
+      // has just said they feel hopeless hears it at once. Heard as it arrives, the log stays quiet and it is said here.
       const asItArrives = get().hear === 'as-it-arrives'
+      if (asItArrives) set({ hushed: true })
+      await playGuided(fixed)
+      const ack = get().conv?.messages.at(-1)
       if (asItArrives)
         announce(fixed.blocks.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : [])).join(' '))
+      set({ step: WRITING, stoppable: true, live: [] })
+      held = []
       let reply
       try {
         reply = await claudeReply(
@@ -929,15 +938,21 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         set({ step: null, stoppable: false, live: null })
       }
       const comfort = reply?.blocks.filter((b) => b.kind === 'sentences') ?? []
-      // Code's acknowledgement first, then Claude's sentences, then the support lines' button.
+      // Code's acknowledgement first, then Claude's sentences, then the support lines' button, in the one message the
+      // acknowledgement started, so the whole reply stays out of later prompts.
       const at = fixed.blocks.findIndex((b) => b.kind === 'sentences') + 1
-      await playGuided(
-        comfort.length
-          ? { ...fixed, blocks: [...fixed.blocks.slice(0, at), ...comfort, ...fixed.blocks.slice(at)] }
-          : fixed
-      )
+      const now_ = get().conv
+      if (comfort.length && now_ && ack?.from === 'coach')
+        await commit({
+          ...now_,
+          messages: now_.messages.map((m) =>
+            m.id === ack.id ? { ...m, blocks: [...m.blocks.slice(0, at), ...comfort, ...m.blocks.slice(at)] } : m
+          ),
+          updatedAt: now()
+        })
       const last = get().conv?.messages.at(-1)
       if (asItArrives && last?.from === 'coach') set({ silent: last.id })
+      set({ hushed: false })
     }
 
     /** Words the person saved for their roles: allowed as words in a Claude-written sentence, never as evidence. */
@@ -956,7 +971,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (!conv) return false
       const ctl = new AbortController()
       claudeRun = ctl
-      set({ step: WRITING, stoppable: true, live: [] })
+      set({ step: WRITING, stoppable: true, live: [], hushed: get().hear === 'as-it-arrives' })
+      held = []
       let reply
       try {
         const { sources, breaks, resumes } = await toolData()
@@ -986,7 +1002,11 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             enabled: get().mode === 'chat',
             signal: ctl.signal,
             onSentence: heard,
-            onRetract: (c) => set({ live: (get().live ?? []).filter((x) => x !== c) }),
+            // A sentence the second opinion takes back was never said: it was held (#448).
+            onRetract: (c) => {
+              held = held.filter((x) => x !== c)
+              set({ live: (get().live ?? []).filter((x) => x !== c) })
+            },
             onStatus: (t) => set({ step: t ? toolStep(t) : WRITING })
           }
         )
@@ -994,6 +1014,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         claudeRun = null
         set({ step: null, stoppable: false, live: null })
       }
+      // Heard as it arrives: the held sentences that survived the second opinion are said now, in order (#448). A reply
+      // that fell back says only its fallback, in afterHeard.
+      const fellBack = reply.blocks.some((b) => b.kind === 'sentences' && b.quiet)
+      if (get().hear === 'as-it-arrives' && !fellBack) for (const c of held) announce(c.text)
+      held = []
+      if (!reply.blocks.length || reply.error === 'rate-limited') set({ hushed: false })
       if (reply.error === 'rate-limited' && !again) {
         const now_ = get().conv
         if (now_) await commit({ ...now_, messages: now_.messages.filter((m) => m.id !== msg.id), updatedAt: now() })
@@ -1012,10 +1038,21 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       return true
     }
 
-    /** A checked sentence as it streams (#345): shown at once, and said at once when the person hears replies as they arrive. */
+    /** The sentences waiting for the second opinion before they are said (#448). */
+    let held: Claim[] = []
+
+    /**
+     * A checked sentence as it streams (#345): shown at once. Heard as it arrives, a sentence that rests on no fact is
+     * said at once; one that cites a fact, or is about the person with no marker, waits for the second opinion, which
+     * may take it back (#448), and so does every sentence after it, to keep the order. A sentence quieter mode hides
+     * is never said (#343).
+     */
     function heard(c: Claim): void {
       set({ live: [...(get().live ?? []), c] })
-      if (get().hear === 'as-it-arrives') announce(c.text)
+      if (get().hear !== 'as-it-arrives') return
+      if (get().quiet && countsThings(c.text)) return
+      if (held.length || c.facts.length || c.unmarked) held.push(c)
+      else announce(c.text)
     }
 
     /**
@@ -1023,12 +1060,15 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
      * line is said once, as the line. Heard complete: the log says the whole message once, as it is added.
      */
     function afterHeard(): void {
-      if (get().hear !== 'as-it-arrives') return
+      if (get().hear !== 'as-it-arrives') return set({ hushed: false })
       const last = get().conv?.messages.at(-1)
-      if (!last || last.from !== 'coach') return
-      set({ silent: last.id })
+      if (!last || last.from !== 'coach') return set({ hushed: false })
+      set({ silent: last.id, hushed: false })
       const block = last.blocks.find((b) => b.kind === 'sentences')
-      if (block?.kind === 'sentences' && block.leftOut.length && !block.quiet) announce(leftOut(block.leftOut.length))
+      if (block?.kind !== 'sentences') return
+      // A fallback replaces what was written: it is said once, as it is (#449).
+      if (block.quiet) announce(block.items.map((i) => i.text).join(' '))
+      else if (block.leftOut.length) announce(leftOut(block.leftOut.length))
     }
     /** What was removed with a job, kept in memory so Undo can put it all back. */
     const removed = new Map<Id, { target: Target; source: Source | null; fits: FitRead[]; resumes: ResumeDoc[] }>()
@@ -1272,6 +1312,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       onBreak: false,
       hear: 'complete',
       silent: null,
+      hushed: false,
       direction: null,
       where: {},
       targets: new Map(),

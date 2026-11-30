@@ -586,7 +586,8 @@ export const DiagnosticSchema = z
     promptBytes: count,
     answerBytes: count,
     ms: count,
-    code: z.enum(DIAGNOSTIC_CODES)
+    code: z.enum(DIAGNOSTIC_CODES),
+    turn: count.optional()
   })
   .strict()
 

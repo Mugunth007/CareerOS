@@ -1,0 +1,30 @@
+Jordan Rivera
+Austin, TX · jordan.rivera@example.com · +1 512 555 0147 · https://jordanrivera.example.com · https://github.example.com/jordanrivera
+
+PROFESSIONAL SUMMARY
+Product manager who moved customers to usage-based pricing and raised self-serve conversion.
+
+WORK EXPERIENCE
+Senior Product Manager, Monetization
+Northwind Labs
+Jan 2025 - Present
+- Led the migration to usage-based pricing and added $2.4M ARR in two quarters.
+- Shipped usage-based billing and invoicing for 3,000 self-serve accounts, with card payments through Stripe.
+Product Manager, Growth
+Northwind Labs
+Mar 2023 - Dec 2024
+- Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign.
+Product Manager, Dashboards
+Acme Analytics
+Jan 2021 - Feb 2023
+- Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.
+
+SKILLS
+SQL, Pricing and packaging, Stakeholder management
+
+EDUCATION
+Master of Business Administration, Lakeshore University, 2023
+BSc, Economics, Lakeshore University, 2018
+
+CERTIFICATIONS
+Certified Product Owner, Product Practice Council, 2025

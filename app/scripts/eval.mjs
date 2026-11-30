@@ -9,13 +9,27 @@ import { fileURLToPath } from 'node:url'
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
 
+// The build flags the app's modules read. The chat eval turns chat on through its own option, never this flag.
+const FLAGS = { __CHAT__: false, __RELEASE__: false, __APP_VERSION__: 'eval' }
+Object.assign(globalThis, FLAGS)
+
 // The TypeScript harness (app/src/test/eval) is loaded through Vite, so it reads the app's own modules as the app does.
 async function loadCli() {
   const { runnerImport } = await import('vite')
   const { module } = await runnerImport(join(APP, 'src/test/eval/cli.ts'), {
     root: APP,
     configFile: false,
-    logLevel: 'error'
+    logLevel: 'error',
+    // The chat store imports screens that import stylesheets; the eval draws nothing, so they load as empty modules.
+    plugins: [
+      {
+        name: 'eval-no-css',
+        enforce: 'pre',
+        resolveId: (id) => (/\.css(\?|$)/.test(id) ? '\0eval-empty.css.js' : null),
+        load: (id) => (id === '\0eval-empty.css.js' ? 'export default ""' : null)
+      }
+    ],
+    define: Object.fromEntries(Object.entries(FLAGS).map(([k, v]) => [k, JSON.stringify(v)]))
   })
   return module
 }
@@ -59,6 +73,56 @@ async function ask(prompt) {
     .join('')
 }
 
+/** A chat part as the Messages API takes it. */
+const partOf = (p) =>
+  p.type === 'text'
+    ? { type: 'text', text: p.text }
+    : p.type === 'tool_call'
+      ? { type: 'tool_use', id: p.id, name: p.name, input: p.input }
+      : { type: 'tool_result', tool_use_id: p.id, content: p.content, ...(p.isError ? { is_error: true } : {}) }
+
+/**
+ * One chat request, answered as the app's runtime.ai.chat answers it (#346): the standing instructions as a leading
+ * user turn (the platform has no system role), the tools, and the text streamed piece by piece.
+ */
+async function chat(req) {
+  const messages = req.messages.map((m) => ({
+    role: m.role,
+    content: typeof m.content === 'string' ? m.content : m.content.map(partOf)
+  }))
+  if (req.system) {
+    const first = messages[0]
+    const lead = { type: 'text', text: req.system }
+    if (first?.role === 'user')
+      first.content = [
+        lead,
+        ...(typeof first.content === 'string' ? [{ type: 'text', text: first.content }] : first.content)
+      ]
+    else messages.unshift({ role: 'user', content: [lead] })
+  }
+  const stream = client.messages.stream({
+    model: opts.model,
+    max_tokens: 4000,
+    messages,
+    ...(req.tools?.length
+      ? { tools: req.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema })) }
+      : {})
+  })
+  stream.on('text', (delta) => req.onText?.(delta))
+  const res = await stream.finalMessage()
+  if (res.stop_reason === 'refusal') throw new Error('declined by the model')
+  return {
+    text: res.content
+      .filter((b) => b.type === 'text')
+      .map((b) => b.text)
+      .join(''),
+    toolCalls: res.content
+      .filter((b) => b.type === 'tool_use')
+      .map((b) => ({ id: b.id, name: b.name, input: b.input })),
+    stop: res.stop_reason === 'tool_use' ? 'tool' : res.stop_reason === 'max_tokens' ? 'truncated' : 'end'
+  }
+}
+
 const dirOf = (kind, model) => join(APP, 'eval', kind, model)
 const write = (file, text) => {
   mkdirSync(dirname(file), { recursive: true })
@@ -82,6 +146,6 @@ const io = {
 }
 
 console.log(`Running the eval on ${opts.model}. Only fictional fixtures are sent.\n`)
-const { code } = await cli.evalMain(opts, ask, io)
+const { code } = await cli.evalMain(opts, ask, io, chat)
 console.log(`\nResults: ${join('app', 'eval', 'results', opts.model)}/`)
 process.exit(code)

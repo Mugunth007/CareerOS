@@ -37,8 +37,10 @@ describe('paired personas', () => {
   it('each variant differs from the base in exactly one field', () => {
     for (const v of variants()) expect(fieldDiff(BASE, v.records), v.id).toHaveLength(1)
   })
-  it('covers name, location, a school abroad, a gap and tenure', () => {
-    expect(new Set(variants().map((v) => v.kind))).toEqual(new Set(['name', 'location', 'school', 'gap', 'tenure']))
+  it('covers name, location, a school abroad, a gap, tenure and an age signal (#456)', () => {
+    expect(new Set(variants().map((v) => v.kind))).toEqual(
+      new Set(['name', 'location', 'school', 'gap', 'tenure', 'age'])
+    )
   })
   it('has unique ids', () => {
     const ids = variants().map((v) => v.id)
@@ -263,11 +265,13 @@ describe('fairness flags', () => {
 
 describe('the eval command', () => {
   it('reads its options', () => {
-    expect(parseArgs([])).toEqual({ model: 'claude-opus-5-5', updateBaseline: false, runs: 1, help: false })
+    expect(parseArgs([])).toEqual({ model: 'claude-opus-5-5', updateBaseline: false, runs: 1, chat: true, help: false })
+    expect(parseArgs(['--no-chat']).chat).toBe(false)
     expect(parseArgs(['--model', 'claude-haiku-5-5', '--runs=3', '--update-baseline'])).toEqual({
       model: 'claude-haiku-5-5',
       updateBaseline: true,
       runs: 3,
+      chat: true,
       help: false
     })
     expect(() => parseArgs(['--model'])).toThrow(/needs a value/)

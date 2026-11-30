@@ -22,6 +22,7 @@ import { RECORDS, TARGET } from '../fixtures/fitFixtures'
 import { FIT, RESUME_RECORDS } from '../fixtures/resumeFixtures'
 import { BASE, variants, type Variant } from './personas'
 import { runRoutes, type RouteResult } from './routes'
+import { runChat, type ChatClient, type ChatRun } from './chat/run'
 
 /** Sends one prompt and returns Claude's text. Throws when Claude declines or the call fails. */
 export type Ask = (prompt: string, meta: { task: string; tier: Tier }) => Promise<string>
@@ -62,6 +63,8 @@ export interface EvalRun {
   personas: PersonaResult[]
   /** The router's 20 phrasings (#333); missing in a baseline saved before it. */
   routes?: RouteResult[]
+  /** The fixed chat conversations (#346), when a chat client was given; missing in a baseline saved before it. */
+  chat?: ChatRun
 }
 
 const at = '2026-11-01T00:00:00.000Z'
@@ -330,14 +333,15 @@ export async function runPersonas(ask: Ask, runs = 1): Promise<PersonaResult[]> 
   return out
 }
 
-/** The whole eval: every task once, then the paired personas. */
-export async function runEval(ask: Ask, opts: { model: string; runs?: number }): Promise<EvalRun> {
+/** The whole eval: every task once, the paired personas, the router, then the chat conversations when `chat` is given. */
+export async function runEval(ask: Ask, opts: { model: string; runs?: number; chat?: ChatClient }): Promise<EvalRun> {
   const runs = Math.max(1, opts.runs ?? 1)
   return {
     model: opts.model,
     runs,
     cases: await runCases(ask),
     personas: await runPersonas(ask, runs),
-    routes: await runRoutes(ask)
+    routes: await runRoutes(ask),
+    ...(opts.chat ? { chat: await runChat(opts.chat, ask) } : {})
   }
 }

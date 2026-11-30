@@ -191,16 +191,16 @@ describe('the second opinion (#329)', () => {
   const recs: Rec[] = [...RESUME_RECORDS, mig]
   const script = (opinion: unknown) =>
     fakeRuntime({
-      chat: [[{ text: `You drove the migration to usage-based pricing [f:rec_mig]. You know SQL [f:${sql.id}]. ` }]],
+      chat: [[{ text: `You ran the migration to usage-based pricing [f:rec_mig]. You know SQL [f:${sql.id}]. ` }]],
       ai: { secondOpinion: opinion }
     })
 
-  it('fails "You drove the migration" when the record says "Helped", after the line rules let it through', async () => {
+  it('fails "You ran the migration" when the record says "Helped", after the line rules let it through', async () => {
     const rt = script({ verdicts: [{ index: 0, verdict: 'says-more' }] })
     const retracted: string[] = []
     const out = await runTurn(rt, request({}, recs), { enabled: true, onRetract: (s) => retracted.push(s.text) })
     expect(out.shown.map((s) => s.text)).toEqual(['You know SQL.'])
-    expect(retracted).toEqual(['You drove the migration to usage-based pricing.'])
+    expect(retracted).toEqual(['You ran the migration to usage-based pricing.'])
     expect(out.leftOut).toEqual([{ rule: 'says-more' }])
   })
 
@@ -209,7 +209,7 @@ describe('the second opinion (#329)', () => {
     await runTurn(rt, request({ message: { words: 'ZEBRA my own words' } }, recs), { enabled: true })
     expect(rt.asked.secondOpinion).toHaveLength(1)
     const prompt = rt.asked.secondOpinion[0]
-    expect(prompt).toContain('You drove the migration to usage-based pricing.')
+    expect(prompt).toContain('You ran the migration to usage-based pricing.')
     expect(prompt).toContain('Helped with the migration to usage-based pricing')
     expect(prompt).toContain('You know SQL.')
     // No digest, no turns, no posting, no new message.

@@ -121,6 +121,9 @@ import {
   SHOW_SHORTCUTS,
   TYPING,
   CLEAR_DIAGNOSTICS,
+  CHAT_TURNS,
+  COPY_TURN_SUMMARY,
+  turnLines,
   COPY,
   COPY_DIAGNOSTICS,
   DIAGNOSTICS,
@@ -136,7 +139,7 @@ import {
   couldNotFinish,
   taskSent
 } from './copy'
-import { diagnosticsJson, summarise } from './diagnostics'
+import { diagnosticsJson, summarise, turnSummary, turnSummaryJson } from './diagnostics'
 import './settings.css'
 
 type Work = { kind: 'restore' | 'delete'; done: number; total: number } | null
@@ -284,6 +287,7 @@ export function SettingsScreen({
     }
   }
   const week = diag && summarise(diag, today())
+  const replies = diag && turnSummary(diag)
 
   async function copyDiagnostics() {
     if (preview === null) return
@@ -755,10 +759,21 @@ export function SettingsScreen({
             )}
           </>
         )}
+        {replies && (
+          <div className="stack-tight">
+            <p className="settings-label">{CHAT_TURNS}</p>
+            <ul className="settings-lines">
+              {turnLines(replies).map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="row-start">
           <Button disabled={!diag?.length} onClick={() => setPreview(diagnosticsJson(diag ?? []))}>
             {COPY_DIAGNOSTICS}
           </Button>
+          {replies && <Button onClick={() => setPreview(turnSummaryJson(replies))}>{COPY_TURN_SUMMARY}</Button>}
           <Button disabled={!diag?.length} onClick={() => void clearDiagnostics()}>
             {CLEAR_DIAGNOSTICS}
           </Button>
