@@ -139,7 +139,8 @@ export const CODE_WORDS = {
   'rate-limited': 'rate limited',
   'too-long': 'too long',
   failed: 'failed',
-  cancelled: 'stopped'
+  cancelled: 'stopped',
+  refused: 'a tool refused because the message held pasted text'
 } as const
 export const couldNotFinish = (count: number, code: keyof typeof CODE_WORDS) =>
   `${n(count)} couldn't finish: ${CODE_WORDS[code]}`

@@ -42,6 +42,7 @@ CareerOS calls Claude only for the six tasks below, and only when you ask for on
 | `assessFit` | A fit read for one job, including each job in a batch | Your facts, except ones you rejected, one line each: your name, headline and location; each role's organisation, title, place and dates; each school, degree and field; each credential's name and issuer; skills; link labels; achievements. Then the job's role, company, location, pay and requirements, and what you want next and won't accept, if you answered |
 | `writeResume` | You ask for a resume for a job | Your facts, as for `assessFit`, and which achievement belongs to which role. Then the job's role, company and requirements, and which facts the fit read matched to each requirement |
 | `writeLinkedInEdits` | You ask for LinkedIn edits | Your facts, as for `assessFit`. Your current LinkedIn headline, About and role descriptions. The role, company and requirements of your tier 1 jobs, or of every job if none is tier 1 |
+| `secondOpinion` | 2.0b only, not in 2.0a: after a coach reply Claude wrote, once per reply | Only the reply's sentences about you that cite your facts, each with the facts it cites. Never your profile, the conversation, a posting or anything you keep private |
 
 Before you add a resume or a file, leave out your date of birth, photo, nationality, health details, patient details, ID numbers and anything you would not share with an employer. The coach says so before the first upload, the same on every route.
 

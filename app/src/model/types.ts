@@ -803,7 +803,9 @@ export const DIAGNOSTIC_CODES = [
   'rate-limited',
   'too-long',
   'failed',
-  'cancelled'
+  'cancelled',
+  /** A tool call refused because the turn holds pasted or fetched text (#331). */
+  'refused'
 ] as const
 export type DiagnosticCode = (typeof DIAGNOSTIC_CODES)[number]
 /**

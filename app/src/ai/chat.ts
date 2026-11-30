@@ -57,6 +57,8 @@ export interface TurnOptions {
   onRetract?(s: Claim): void
   /** Starts a batch read as a workflow run (#286), outside this message's limits. */
   startRun?(text: string): void
+  /** The tool named by the button the person pressed ("Read this job"): the one tool a pasted turn may run beyond reads. */
+  pressedTool?: string
   /** The flag the loop runs behind; tests set it, the app passes `__CHAT__`. */
   enabled?: boolean
 }
@@ -101,7 +103,12 @@ export function needsFallback(o: Pick<TurnOutcome, 'shown' | 'leftOut' | 'trunca
 /** Runs one coach turn: Claude's text, checked sentence by sentence, and its tool calls, within the limits. */
 export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {}): Promise<TurnOutcome> {
   if (!(opts.enabled ?? __CHAT__)) throw new AiError('unavailable')
-  const offered: Tool[] = toolsFor(input.conversationType)
+  const all: Tool[] = toolsFor(input.conversationType)
+  // A pasted turn (#331): the new message holds pasted text, or a tool in this turn returned fetched or pasted text.
+  // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
+  let pasted = (input.message.pasted ?? []).length > 0
+  const allowed = (t: Tool) => !pasted || t.kind === 'read' || t.name === opts.pressedTool
+  const ownWords = input.message.words
   const out: TurnOutcome = { shown: [], cards: [], leftOut: [], truncated: false, end: 'end', calls: [] }
   const rounds: ChatMessage[] = []
   const ctx: ToolContext = { ...input.tools, rt, ...(opts.signal ? { signal: opts.signal } : {}) }
@@ -139,7 +146,7 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
     }
     const request = {
       ...turn.request,
-      ...(finalRound ? {} : { tools: toSampleTools(offered) }),
+      ...(finalRound ? {} : { tools: toSampleTools(all.filter(allowed)) }),
       tier: tierOf('chatTurn'),
       ...(opts.signal ? { signal: opts.signal } : {})
     }
@@ -171,9 +178,18 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
         break
       }
       seen.add(key)
-      const t = offered.find((x) => x.name === call.name)
+      const t = all.find((x) => x.name === call.name)
       if (!t) {
-        results.push({ call, content: JSON.stringify({ error: 'not-offered' }), isError: true })
+        // In a pasted turn, a call for any tool not allowed is a refusal, whether or not this conversation has it.
+        if (pasted) {
+          refuse()
+          results.push({ call, content: JSON.stringify({ refused: 'pasted' }) })
+        } else results.push({ call, content: JSON.stringify({ error: 'not-offered' }), isError: true })
+        continue
+      }
+      if (!allowed(t) || !mayFetch(t, call.input, ownWords, opts.pressedTool)) {
+        refuse()
+        results.push({ call, content: JSON.stringify({ refused: 'pasted' }) })
         continue
       }
       if (t.name === 'batchRead') {
@@ -199,6 +215,7 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
       opts.onStatus?.(t.name)
       try {
         const value = await t.run(ctx, parsed.data)
+        if (FETCHES.has(t.name)) pasted = true
         // A record a tool gave back may be cited after this round, as one in the digest may.
         for (const id of idsIn(value, known)) sent.add(id)
         if (t.kind === 'propose' && value && (value as CardRef).card !== 'none') out.cards.push(value as CardRef)
@@ -271,6 +288,37 @@ async function secondLook(rt: Runtime, out: TurnOutcome, input: TurnRequest, opt
     shown: out.shown.filter((_, i) => !drop.has(i)),
     leftOut: [...out.leftOut, ...[...drop].map(() => ({ rule: 'says-more' as const }))]
   }
+}
+
+/** The tools whose results carry fetched or pasted text: after one, the turn is a pasted turn (#331). */
+const FETCHES = new Set(['readLink', 'readPosting', 'batchRead', 'readResume'])
+
+/**
+ * readLink and readPosting run only after the person pressed their offer, and readLink only on a URL in the person's
+ * own words, never one that is only in pasted text (#331).
+ */
+function mayFetch(t: Tool, input: unknown, ownWords: string, pressed?: string): boolean {
+  if (t.name !== 'readLink' && t.name !== 'readPosting') return true
+  if (pressed !== t.name) return false
+  if (t.name === 'readLink') {
+    const url = (input as { url?: unknown })?.url
+    return typeof url === 'string' && url.trim() !== '' && ownWords.includes(url.trim())
+  }
+  return true
+}
+
+/** A refused call is one diagnostics entry with a code and no content (#331). */
+function refuse(): void {
+  report({
+    at: new Date().toISOString(),
+    task: 'chatTurn',
+    tier: tierOf('chatTurn'),
+    attempt: 1,
+    promptBytes: 0,
+    answerBytes: 0,
+    ms: 0,
+    code: 'refused'
+  })
 }
 
 /** The live record ids a tool's result names, anywhere in it. */
