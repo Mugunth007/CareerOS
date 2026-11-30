@@ -27,6 +27,7 @@ function setup(refresh: () => Promise<void> = async () => {}) {
     },
     saveFailed: 'Not saved.',
     changedElsewhere: 'Changed elsewhere.',
+    full: (c: string) => `Full: ${c}.`,
     aiNotice: (code: AiErrorCode) => (code === 'cancelled' ? null : `AI: ${code}`)
   }
   return { store, changes, ctx }

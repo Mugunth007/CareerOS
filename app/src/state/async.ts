@@ -1,4 +1,4 @@
-import { ConflictError } from '../model/errors'
+import { ConflictError, FullError } from '../model/errors'
 import { AiError, type AiErrorCode } from '../runtime/types'
 
 /** The fields every feature store shares: whether it has read, whether an action is running, and what went wrong. */
@@ -21,6 +21,8 @@ export interface Ctx<S> {
   saveFailed: string
   /** What `saveError` says when a write found the document changed in another window (ConflictError). */
   changedElsewhere: string
+  /** What `saveError` says when a new item would pass the most CareerOS keeps of its kind (FullError). */
+  full: (collection: string) => string
 }
 
 /** For `runClaude`: turns an `AiError` code into words, or null when there is nothing to say. */
@@ -58,7 +60,7 @@ export interface SaveOptions<S> {
  * Runs a write, then reads everything again so the screen matches what is stored. `busy` is always cleared.
  * True when it saved. `fn` may return false to say it stopped and has already said why: nothing more is set then.
  * A ConflictError (the document was saved in another window first) says `changedElsewhere`; what was read again then
- * shows that newer version, and the person makes their change again.
+ * shows that newer version, and the person makes their change again. A FullError says `full` for its kind.
  */
 export async function runSave<S>(ctx: Ctx<S>, fn: () => Promise<unknown>, opts: SaveOptions<S> = {}): Promise<boolean> {
   const set = ctx.set as Set<Pick<AsyncSlice, 'busy' | 'saveError'>>
@@ -69,6 +71,7 @@ export async function runSave<S>(ctx: Ctx<S>, fn: () => Promise<unknown>, opts: 
     return true
   } catch (e) {
     if (e instanceof ConflictError) set({ saveError: ctx.changedElsewhere })
+    else if (e instanceof FullError) set({ saveError: ctx.full(e.collection) })
     else if (!opts.handle?.(e)) set({ saveError: ctx.saveFailed })
     return false
   } finally {

@@ -1,4 +1,5 @@
 import { requestBytes } from './chatTurns'
+import { LIST_LIMIT, markListFull } from './limits'
 import {
   AiError,
   type AiErrorCode,
@@ -42,6 +43,8 @@ export interface LocalSeed {
   trees?: Record<string, string>
   /** Also offer saved files as browser downloads. Set by the app itself; tests read `saved` instead. */
   download?: boolean
+  /** A list returns at most LIST_LIMIT documents and then calls markListFull, as the artifact's store does. */
+  capList?: boolean
 }
 
 export type LocalRuntime = Runtime & {
@@ -158,7 +161,10 @@ export function localRuntime(seed: LocalSeed = {}): LocalRuntime {
         col(c).delete(id)
       },
       async list<T>(c: string) {
-        return [...col(c).values()].map((v) => clone(v) as T)
+        const all = [...col(c).values()]
+        const docs = seed.capList ? all.slice(0, LIST_LIMIT) : all
+        if (seed.capList && docs.length >= LIST_LIMIT) markListFull(c)
+        return docs.map((v) => clone(v) as T)
       }
     },
     browser: {

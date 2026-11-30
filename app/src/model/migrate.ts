@@ -1,12 +1,16 @@
 import type { Runtime } from '../runtime/types'
 import { exportBackup } from './backup'
 import { STEPS, currentSchema, type Step } from './migrations'
-import { COLLECTIONS, type Repo } from './repo'
+import { COLLECTIONS, baseOf, type Repo } from './repo'
 import { SCHEMA_VERSION, type Id, type SchemaDoc } from './types'
 
 type Store = Runtime['store']
 
-/** The collections whose documents a step's `doc` sees. Meta documents change in `after`; backups never change. */
+/**
+ * The collections whose documents a step's `doc` sees, by the kind's name (`records` for each of its buckets). Each is
+ * read with one list: a bucket holds at most SHARD_CAP, under LIST_LIMIT. Meta documents change in `after`; backups
+ * never change.
+ */
 const MIGRATED = COLLECTIONS.filter((c) => c !== 'meta' && c !== 'backups' && c !== 'backupPages')
 
 /** The version of data with these steps applied: just below the first step still to run, if any. */
@@ -65,7 +69,7 @@ export async function migrateStore(
       for (const name of MIGRATED)
         for (const d of await store.list<{ id?: Id }>(name)) {
           if (!d.id) continue
-          const next = step.doc(name, d)
+          const next = step.doc(baseOf(name), d)
           if (next !== null) await store.put(name, d.id, next)
         }
     await step.after?.(repo)

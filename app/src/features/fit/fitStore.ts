@@ -5,7 +5,7 @@ import type { DealBreaker } from '../../domain/dealBreakers'
 import type { Direction, EligibilityAnswer, FitRead, GateAnswer, Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runClaude, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { CHANGED_ELSEWHERE, READING, SAVE_FAILED, STEP_FAILED } from '../messages'
+import { CHANGED_ELSEWHERE, FULL, READING, SAVE_FAILED, STEP_FAILED } from '../messages'
 import { announceStep } from '../../ui'
 import { FIT_READ_DONE, POSTING_READ_DONE } from './copy'
 import { FitError, usable } from '../../domain/profile'
@@ -54,7 +54,7 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
       })
     }
 
-    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, aiNotice }
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL, aiNotice }
     const write = (fn: () => Promise<void>) =>
       runClaude(ctx, async () => {
         set({ reading: true })

@@ -2,7 +2,7 @@ import { createStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Direction, EligibilityAnswer, GateAnswer } from '../../model/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { CHANGED_ELSEWHERE, SAVE_FAILED } from '../messages'
+import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED } from '../messages'
 import { forgetAnswer, keepAnswer, settleTarget } from './fit'
 
 export interface AnswersState extends AsyncSlice {
@@ -25,7 +25,7 @@ export function createAnswersStore(repo: Repo) {
       const [answers, direction] = await Promise.all([repo.answers(), repo.direction()])
       set({ answers, direction: direction ?? null, loaded: true, loadError: false })
     }
-    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE }
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
     return {
       ...asyncSlice(set),
       loadError: false,

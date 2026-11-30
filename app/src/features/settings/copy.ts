@@ -1,5 +1,6 @@
 import { BROWSER_UNAVAILABLE, SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
-import { DOWNLOAD_PRE_UPDATE as PRE_UPDATE, ENGLISH_PHRASES } from '../messages'
+import { DOWNLOAD_PRE_UPDATE as PRE_UPDATE, ENGLISH_PHRASES, KIND_WORDS } from '../messages'
+import { CAPS } from '../../runtime/limits'
 
 // Every user-facing string the settings screen shows.
 
@@ -28,6 +29,12 @@ export const workProgress = (restoring: boolean, done: number, total: number) =>
 
 export const SETTINGS = 'Settings'
 export const YOUR_DATA = 'Your data'
+/** Shown in Your data once one kind of item reaches 80% of the most CareerOS keeps. */
+export const NEAR_FULL_NOTE =
+  "You're getting close to the most CareerOS can keep. Removing old items you no longer need leaves room for new ones."
+const n = (x: number) => x.toLocaleString('en-US')
+export const itemCount = (kind: keyof typeof CAPS, count: number) =>
+  `${n(count)} of ${n(CAPS[kind])} ${KIND_WORDS[kind]}`
 export const BACKUP_HINT = 'A backup is one file with everything you have added. Keep it somewhere safe.'
 export const EXPORT_BACKUP = 'Export backup'
 export const RESTORE_BACKUP = 'Restore backup'

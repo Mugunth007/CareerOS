@@ -2,7 +2,7 @@ import type React from 'react'
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AiError } from '../ai/errors'
-import { createRepo, type Repo } from '../model/repo'
+import { baseOf, createRepo, type Repo } from '../model/repo'
 import type { Runtime } from '../runtime/types'
 import { localRuntime } from '../runtime/local'
 import { getRuntime } from '../runtime'
@@ -135,12 +135,12 @@ describe('the sidebar reads only what it needs once past first run (review B, fi
     await repo.targets.put({ ...TARGET, id: 't1' })
     listeners.forEach((fn) => fn())
     await waitFor(() => expect(result.current.targets).toBe(1))
-    expect(list.mock.calls.map(([c]) => c)).not.toContain('sources')
+    expect(list.mock.calls.map(([c]) => baseOf(c))).not.toContain('sources')
     await repo.wipe()
     list.mockClear()
     listeners.forEach((fn) => fn())
     await waitFor(() => expect(result.current.first).toBe(true))
-    expect(list.mock.calls.map(([c]) => c)).toContain('sources')
+    expect(list.mock.calls.map(([c]) => baseOf(c))).toContain('sources')
   })
 })
 

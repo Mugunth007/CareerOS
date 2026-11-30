@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { FullError } from '../../model/errors'
 import type { FitRead } from '../../model/types'
 import { SAVE_FAILED, aSource, countPuts, failPuts } from '../../test/builders'
 import { ACME_URL, addLink, openRow, seed, setup } from '../../test/screens/targets'
@@ -103,6 +104,22 @@ describe('editing in place', () => {
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
     expect(await repo.targets.all()).toEqual([])
     expect(await repo.sources.all()).toEqual([])
+  })
+})
+
+describe('the most jobs CareerOS keeps (#283)', () => {
+  // The repo refuses a new job past the cap (model/repo.shards.test.ts); here the screen says why.
+  it('says so in plain words when a new job would pass the cap, and adds nothing', async () => {
+    const { repo } = setup()
+    repo.targets.put = async () => {
+      throw new FullError('targets')
+    }
+    await addLink(ACME_URL)
+    expect(
+      await screen.findByText("You've saved 2,000 jobs, the most CareerOS can keep. Remove old jobs to add more.")
+    ).toBeTruthy()
+    expect(screen.queryByText(SAVE_FAILED)).toBeNull()
+    expect(await repo.targets.all()).toEqual([])
   })
 })
 

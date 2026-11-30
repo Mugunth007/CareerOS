@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { deleteAllConversations } from '../../domain/conversations'
 import { RestoreError, checkBackup, exportBackup, importBackup } from '../../model/backup'
-import type { Repo } from '../../model/repo'
+import { SHARDED, type Repo, type Sharded } from '../../model/repo'
 import type { BackupHead, Prefs, Theme } from '../../model/types'
+import { CAPS, NEAR_FULL } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
 import {
@@ -73,6 +74,8 @@ import {
   SEE_SAMPLE,
   WHAT_IT_CAN_DO,
   YOUR_DATA,
+  NEAR_FULL_NOTE,
+  itemCount,
   savedAs,
   version,
   workProgress,
@@ -132,6 +135,8 @@ export function SettingsScreen({
   const [deletingAll, setDeletingAll] = useState(false)
   // The latest backup kept in the account before an update (App.tsx), if there is one.
   const [preUpdate, setPreUpdate] = useState<BackupHead | null>(null)
+  // How many of each split kind are kept, shown only once one of them is near its cap (runtime/limits.ts).
+  const [counts, setCounts] = useState<Partial<Record<Sharded, number>>>({})
   const pick = useRef<HTMLInputElement>(null)
   const convCard = useRef<HTMLElement>(null)
   const alive = useRef(true)
@@ -166,6 +171,7 @@ export function SettingsScreen({
       }
     )
     void countConversations()
+    void countItems()
     void repo.backups.list().then(
       ([latest]) => {
         if (alive.current) setPreUpdate(latest ?? null)
@@ -184,6 +190,16 @@ export function SettingsScreen({
       /* the count is left out; Delete all conversations stays off */
     }
   }
+
+  async function countItems() {
+    try {
+      await Promise.all(SHARDED.map((k) => repo[k].all()))
+      if (alive.current) setCounts(repo.counts())
+    } catch {
+      /* the counts are left out */
+    }
+  }
+  const nearFull = SHARDED.some((k) => (counts[k] ?? 0) >= CAPS[k] * NEAR_FULL)
 
   /** Shows a choice at once and saves it; if the save fails, the choice goes back and the page says so. */
   async function choose(next: Partial<Prefs>) {
@@ -451,6 +467,16 @@ export function SettingsScreen({
 
       <Section title={YOUR_DATA}>
         <p className="hint">{BACKUP_HINT}</p>
+        {nearFull && (
+          <div className="settings-counts">
+            <p className="hint">{NEAR_FULL_NOTE}</p>
+            <ul>
+              {SHARDED.map((k) => (
+                <li key={k}>{itemCount(k, counts[k] ?? 0)}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="row-start">
           <Button disabled={busy} onClick={() => void exportNow()}>
             {EXPORT_BACKUP}

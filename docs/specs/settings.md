@@ -20,6 +20,7 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 - "The coaches are Claude, following CareerOS's instructions in roles such as Career coach and Skill coach. They aren't people."
 
 ## Your data
+- When it opens it reads the records, sources, jobs, fit reads and resumes. Once any of them reaches 80% of the most CareerOS keeps (`CAPS` and `NEAR_FULL` in `runtime/limits.ts`), it says "You're getting close to the most CareerOS can keep. Removing old items you no longer need leaves room for new ones." and lists each count, for example "400 of 500 sources". Below that it shows no counts.
 - "Export backup" saves `careeros-backup-YYYY-MM-DD.json` with everything the person has added.
 - "Download the backup from before the update" shows when an update at start-up kept a backup in the account (shell.md, Start-up). It saves the latest one in `backups` as `careeros-backup-before-update-YYYY-MM-DD.json`, dated the day it was taken, and says "Saved <name>" (or "The backup didn't save. Try again."). "Restore backup" restores that file like any other. After Delete everything there is none, so it goes.
 - "Restore backup" takes a backup file and checks it as soon as it is picked, without touching stored data. A file that is not a CareerOS backup says "That file isn't a CareerOS backup."; one from a newer version says "That backup is from a newer version of CareerOS. Update the app first."; one that cannot be read says "That file couldn't be read." No confirm appears for these.

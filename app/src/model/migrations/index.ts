@@ -51,7 +51,9 @@ async function moveUpgradeBackup(repo: Repo): Promise<void> {
 export const STEPS: Step[] = [
   // Schema 2 changes no document: it starts the stored version, so the framework runs once before real steps need it.
   { id: '2-schema', to: 2 },
-  { id: '2-upgrade-backup', to: 2, after: moveUpgradeBackup }
+  { id: '2-upgrade-backup', to: 2, after: moveUpgradeBackup },
+  // Records, sources, jobs, fit reads and resumes move into their buckets (repo.ts, splitFlat).
+  { id: '2-shards', to: 2, after: (repo) => repo.splitFlat() }
 ]
 
 /** The schema document for data that every step has run on. */
