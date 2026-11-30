@@ -2,10 +2,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { careerCoach, section, toolNames } from '../../../scripts/build-coaches.mjs'
+import { careerCoach, section, skillCoach, toolNames } from '../../../scripts/build-coaches.mjs'
 import { TOOLS } from '../../ai/tools'
 import { COACHES_NOT_PEOPLE } from '../settings/copy'
 import { CAREER_COACH } from './career'
+import { SKILL_COACH } from './skill'
 import { DEFINITIONS } from './index'
 
 const persona = (f: string) => readFileSync(join(__dirname, '../../../../.claude/agents/careers', f), 'utf8')
@@ -48,5 +49,27 @@ describe('the Career coach definition', () => {
       expect(copy).not.toMatch(new RegExp(`\\b${n}\\b`))
     }
     expect(COACHES_NOT_PEOPLE).toBeTruthy()
+  })
+})
+
+describe('the Skill coach definition (#444)', () => {
+  const skillMd = persona('skill-coach.md')
+  it('is the checked-in file a fresh build makes, and is in DEFINITIONS', () => {
+    expect(SKILL_COACH).toEqual(skillCoach(skillMd, toolNames()))
+    expect(DEFINITIONS.skill).toBe(SKILL_COACH)
+    expect(SKILL_COACH.role).toBe('Skill coach')
+  })
+  it('has the persona file’s sections, keeps no blind spot, and has the rule against it', () => {
+    for (const s of ['What you care about', 'How you talk', 'Your blind spot', 'How you work'])
+      expect(section(skillMd, s).length).toBeGreaterThan(20)
+    expect(JSON.stringify(SKILL_COACH)).not.toMatch(/blind spot/i)
+    expect(SKILL_COACH.rules[0]).toMatch(/search step in every week/)
+    expect(SKILL_COACH.rules.some((r) => r.startsWith('Fairness'))).toBe(true)
+  })
+  it('names only registry tools, a narrower list than the Career coach, and no personal name', () => {
+    for (const t of SKILL_COACH.tools) expect(TOOLS, t).toHaveProperty(t)
+    expect(SKILL_COACH.tools).toContain('skillMap')
+    expect(SKILL_COACH.tools).not.toContain('writeResume')
+    for (const n of ['Hana', 'Lindqvist']) expect(JSON.stringify(SKILL_COACH)).not.toMatch(new RegExp(`\\b${n}\\b`))
   })
 })
