@@ -716,7 +716,8 @@ export const DISMISS_ROLES = 'Dismiss these suggestions'
 
 // The Learning plan card
 export const PLAN_KIND = 'Learning plan'
-export const planTitle = (gap: string) => `Three weeks toward ${gap}`
+const WEEK_WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six']
+export const planTitle = (gap: string, weeks = 3) => `${WEEK_WORDS[weeks] ?? 'Three'} weeks toward ${gap}`
 export const planFor = (companies: string) => `For the jobs that ask for it: ${companies}.`
 export const PLAN_LABEL = 'Learning plan steps'
 export const MEANWHILE = 'Meanwhile:'
@@ -726,6 +727,7 @@ export const planRead = (companies: string, one: boolean, gap: string) =>
 export const THOSE_JOBS = 'the jobs that ask for it'
 export const PLAN_DO =
   'Do one small piece of hands-on work that uses it, and note what you did and what got in the way.'
+export const PLAN_DO_MORE = 'Take that work one step further, and note what you can do now that you couldn’t before.'
 export const PLAN_WRITE =
   'Write down what you did in your own words, so you can add it to your profile and talk about it in an interview.'
 export const meanwhileApply = (title: string) => `apply to ${title}.`

@@ -145,7 +145,14 @@ export type NewDoc =
       kind: 'new-plan'
       plan:
         | { kind: 'first-week'; targetIds: Id[]; done: FirstWeekItem[] }
-        | { kind: 'learning'; gap: string; targetIds: Id[]; done: number[] }
+        | {
+            kind: 'learning'
+            gap: string
+            targetIds: Id[]
+            done: number[]
+            weeks?: number
+            wording?: (string | null)[]
+          }
     }
   | { kind: 'new-draft'; draft: Omit<Draft, 'id' | 'madeIn' | 'createdAt' | 'updatedAt' | 'rev'> }
 /** A block of a coach's turn: one to store as it is, or a new plan or draft. */

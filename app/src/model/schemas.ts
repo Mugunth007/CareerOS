@@ -454,7 +454,14 @@ const planBase = {
 }
 const PlanSchema = z.discriminatedUnion('kind', [
   z.object({ ...planBase, kind: z.literal('first-week'), done: z.array(z.enum(FIRST_WEEK_ITEMS)) }),
-  z.object({ ...planBase, kind: z.literal('learning'), gap: str, done: doneSteps })
+  z.object({
+    ...planBase,
+    kind: z.literal('learning'),
+    gap: str,
+    done: doneSteps,
+    weeks: z.number().int().min(2).max(6).optional(),
+    wording: z.array(z.string().min(1).max(300).nullable()).max(6).optional()
+  })
 ])
 const DraftSchema = z
   .object({ id: str, ...draftFields, madeIn, createdAt: str, updatedAt: str, rev })

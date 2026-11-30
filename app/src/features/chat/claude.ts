@@ -149,6 +149,9 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
     }
     case 'break':
       return { kind: 'card', card: { type: 'career-break' } }
+    case 'offer':
+      // A plan for a gap usually learned in a role is refused; "Look at other roles" is offered instead (#341).
+      return c.reply === 'roles-fit' ? { kind: 'replies', options: ['roles-fit'] } : null
     case 'routes':
       return { kind: 'card', card: { type: 'routes' } }
     case 'credential':
@@ -225,7 +228,19 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
       const gap = str('gap')
       if (!gap) return null
       const targetIds = Array.isArray(c.targetIds) ? (c.targetIds as unknown[]).filter(isText) : []
-      return { kind: 'new-plan', plan: { kind: 'learning', gap, targetIds, done: [] } }
+      const weeks = typeof c.weeks === 'number' ? c.weeks : undefined
+      const wording = Array.isArray(c.wording) ? (c.wording as unknown[]).map((w) => (isText(w) ? w : null)) : undefined
+      return {
+        kind: 'new-plan',
+        plan: {
+          kind: 'learning',
+          gap,
+          targetIds,
+          done: [],
+          ...(weeks ? { weeks } : {}),
+          ...(wording?.some((w) => w !== null) ? { wording } : {})
+        }
+      }
     }
     default:
       return null

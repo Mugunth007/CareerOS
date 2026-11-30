@@ -514,7 +514,7 @@ export function PlanCard({
       </div>
     )
   const { companies, weeks } = planItems(card, a)
-  const title = planTitle(card.gap)
+  const title = planTitle(card.gap, weeks.length)
   const meanwhile = (m: string) => (
     <>
       <b>{MEANWHILE}</b> {m}

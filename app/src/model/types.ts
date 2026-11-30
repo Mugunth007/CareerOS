@@ -582,7 +582,21 @@ export type Plan = {
   updatedAt: string
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
-} & ({ kind: 'first-week'; done: FirstWeekItem[] } | { kind: 'learning'; gap: string; done: number[] })
+} & (
+  | { kind: 'first-week'; done: FirstWeekItem[] }
+  | {
+      kind: 'learning'
+      gap: string
+      done: number[]
+      /** How many weeks, 2 to 6, chosen by code from what the person asked; 3 when it isn't set (#341). */
+      weeks?: number
+      /**
+       * Claude's wording of each week's step, checked (#341): no course, provider, link or figure. A week with none,
+       * or whose wording failed, uses the fixed step.
+       */
+      wording?: (string | null)[]
+    }
+)
 
 /**
  * A draft message for one job (PRD 9.10, 11.1), built by code from fixed templates and the records in `facts`, drawn

@@ -12,24 +12,36 @@ import {
   proudDone,
   week
 } from './copy'
-import { meanwhileSteps, planSteps } from './skill'
+import { meanwhileFor, planSteps } from './skill'
 
 // The plans (the First-week plan and learning plans), each its own document that a card in a conversation points at,
 // so Today shows the same steps and ticks as the conversation, and a tick in either place is the same saved change.
 
-/** A learning plan's companies and its three weeks, each with its search step, from the person's own jobs. */
-export function planWeeks(card: { gap: string; targetIds: Id[] }, targets: Target[]) {
+/**
+ * A learning plan's companies and its weeks (3 unless the plan says 2 to 6), each with its search step from the
+ * person's own jobs: learning never replaces the search (#341). A week Claude worded, and code checked, uses that
+ * wording; the rest use the fixed steps.
+ */
+export function planWeeks(
+  card: { gap: string; targetIds: Id[]; weeks?: number; wording?: (string | null)[] },
+  targets: Target[]
+) {
   const byId = new Map(targets.map((t) => [t.id, t]))
   const companies = card.targetIds.flatMap((id) => {
     const t = byId.get(id)
     return t ? [t.company] : []
   })
-  const meanwhile = meanwhileSteps(targets)
+  const steps = planSteps(card.gap, companies, card.weeks ?? 3)
+  const meanwhile = meanwhileFor(targets, steps.length)
   return {
     companies,
-    weeks: planSteps(card.gap, companies).map((step, i) => ({ step: week(i + 1, step), meanwhile: meanwhile[i] }))
+    weeks: steps.map((step, i) => ({ step: week(i + 1, card.wording?.[i] ?? step), meanwhile: meanwhile[i] }))
   }
 }
+
+/** A plan holds only if every week has its search step (#341): learning never replaces the search. */
+export const keepsSearching = (weeks: { meanwhile?: string }[]) =>
+  weeks.length > 0 && weeks.every((w) => !!w.meanwhile?.trim())
 
 /**
  * The First-week plan's items in words, as the card and Today show them: "proud" names the most recent employer, "money"
@@ -86,7 +98,7 @@ export function weekPlans(plans: Plan[], heads: ConversationHead[], data: PlanDa
       return {
         ...at,
         kind: PLAN_KIND,
-        title: planTitle(plan.gap),
+        title: planTitle(plan.gap, plan.weeks),
         items: planWeeks(plan, targets).weeks.map((w, i) => ({
           id: String(i),
           label: w.step,
