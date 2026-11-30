@@ -2,6 +2,8 @@
 
 A conversation with the coaches (PRD §6). The coach runtime is not built yet (PRD phase 0), so every coach message is built by code from fixed templates and the person's records, through a `CoachEngine`. The guided engine in `features/chat/engine.ts` is the only one for now.
 
+Claude-written chat (`runtime.ai.chat()`, #272) is behind the `__CHAT__` build flag, which is off in every build: nothing in a conversation calls Claude to write a reply yet.
+
 ## Addresses
 
 - `#/start` opens Getting started, the first run (below). Once it is saved it lives at `#/c/conv_start`, and `#/start` goes there.

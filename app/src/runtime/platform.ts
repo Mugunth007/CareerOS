@@ -10,9 +10,44 @@ export interface ContentBlock {
 
 /** `sample`: Claude calls. */
 export interface SampleCap {
-  limits(): Promise<{ maxPromptBytes: number }>
+  /** `tools` is present only where this view can run page tools. */
+  limits(): Promise<{ maxPromptBytes: number; tools?: { maxCount: number } }>
   json(prompt: string, opts: { modelTier: string; signal?: AbortSignal; cache: false }): Promise<unknown>
 }
+
+/** One turn of a `sample(...)` conversation: plain text only, starting and ending on `user`. */
+export interface SampleTurn {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+/** A page function offered to Claude. `execute` runs in the page; what it returns or throws goes back to Claude. */
+export interface SampleTool {
+  name: string
+  description: string
+  inputSchema?: Record<string, unknown>
+  execute(input: Record<string, unknown>, context: { signal: AbortSignal }): unknown
+}
+
+/**
+ * `sample` itself is callable: `sample(input, opts)` streams through `onText` and runs `tools`. It rejects with
+ * `{ code, message, text? }`, where `text` is what had streamed. A runtime whose `sample` is not a function cannot
+ * chat.
+ */
+export interface SampleCall {
+  (
+    input: string | SampleTurn[],
+    opts: {
+      modelTier: string
+      signal?: AbortSignal
+      cache: false
+      onText?: (u: { text: string; delta: string }) => void
+      tools?: SampleTool[]
+    }
+  ): Promise<{ text: string; truncated: boolean }>
+}
+
+export type ChatSample = SampleCap & SampleCall
 
 interface DocSnapshot {
   exists?: boolean

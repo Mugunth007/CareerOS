@@ -18,6 +18,14 @@ test('local ai answers by task name and throws seeded errors', async () => {
   await expect(rt.ai.json('unknown', 'x')).rejects.toMatchObject({ code: 'unavailable' })
 })
 
+test('local ai has no chat yet', async () => {
+  const rt = localRuntime()
+  expect(await rt.ai.chatAvailable()).toBe(false)
+  await expect(rt.ai.chat({ messages: [{ role: 'user', content: 'x' }] })).rejects.toMatchObject({
+    code: 'unavailable'
+  })
+})
+
 test('local ai calls function seeds with the prompt', async () => {
   const rt = localRuntime({ ai: { echo: (p: string) => ({ p }) } })
   expect(await rt.ai.json('echo', 'hi')).toEqual({ p: 'hi' })

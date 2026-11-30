@@ -1,6 +1,6 @@
 import { LIST_LIMIT, markListFull } from './limits'
-import type { Capabilities, CapabilityName, Claude, ContentBlock } from './platform'
-import { AiError, type Runtime } from './types'
+import type { Capabilities, CapabilityName, ChatSample, Claude, ContentBlock, SampleTool, SampleTurn } from './platform'
+import { AiError, type ChatMessage, type ChatRequest, type ChatResult, type Runtime, type ToolCall } from './types'
 
 const code = (e: unknown): string | undefined =>
   e && typeof e === 'object' ? (e as { code?: string }).code : undefined
@@ -50,6 +50,7 @@ function mapAiError(e: unknown): AiError {
       return new AiError('declined')
     case 'sampling_disabled':
     case 'not_declared':
+    case 'tools_unavailable':
     case 'capability_disabled':
     case 'capability_removed':
       return new AiError('unavailable')
@@ -61,6 +62,89 @@ function mapAiError(e: unknown): AiError {
       return new AiError('too-long')
     default:
       return new AiError('failed', e instanceof Error ? e.message : undefined)
+  }
+}
+
+const bytes = (s: string) => new TextEncoder().encode(s).length
+
+/**
+ * The platform's turns are plain text, with no tool turns (sample.d.ts, contract 0.2.99): tool calls and results the
+ * app keeps are written into the turn's text. This wording is our own assumption, not a platform format.
+ */
+function turnText(m: ChatMessage): string {
+  if (typeof m.content === 'string') return m.content
+  return m.content
+    .map((p) => {
+      if (p.type === 'text') return p.text
+      if (p.type === 'tool_call') return `[Tool call ${p.id}: ${p.name} ${JSON.stringify(p.input)}]`
+      return `[Tool result ${p.id}${p.isError ? ', error' : ''}]\n${p.content}`
+    })
+    .join('\n\n')
+}
+
+function turnsOf(req: ChatRequest): SampleTurn[] {
+  const turns = req.messages.map((m) => ({ role: m.role, content: turnText(m) }))
+  return req.system ? [{ role: 'user', content: req.system }, ...turns] : turns
+}
+
+/**
+ * `sample` runs page tools itself and keeps going until it answers. The app runs its own tool rounds, so the first
+ * round that calls a tool ends the call: each `execute` records its call and waits, and once that round's calls are in
+ * (a task later), the call is stopped and resolves `stop: 'tool'`. Claude is never sent a result from here.
+ */
+async function chatOver(sample: ChatSample, req: ChatRequest, nextId: () => string): Promise<ChatResult> {
+  const turns = turnsOf(req)
+  const { maxPromptBytes } = await sample.limits()
+  if (turns.reduce((n, t) => n + bytes(t.content), 0) > maxPromptBytes) throw new AiError('too-long')
+
+  const inner = new AbortController()
+  let stopped = false
+  const stop = () => {
+    stopped = true
+    inner.abort()
+  }
+  if (req.signal?.aborted) stop()
+  else req.signal?.addEventListener('abort', stop, { once: true })
+
+  const toolCalls: ToolCall[] = []
+  let text = ''
+  const tools: SampleTool[] | undefined = req.tools?.length
+    ? req.tools.map((t) => ({
+        name: t.name,
+        description: t.description,
+        inputSchema: t.inputSchema,
+        execute(input, context) {
+          if (!toolCalls.length) setTimeout(() => inner.abort(), 0)
+          toolCalls.push({ id: nextId(), name: t.name, input: { ...input } })
+          return new Promise((_, reject) =>
+            context.signal.addEventListener('abort', () => reject(new Error('stopped')), { once: true })
+          )
+        }
+      }))
+    : undefined
+
+  try {
+    const res = await sample(turns, {
+      modelTier: req.tier ?? 'default',
+      signal: inner.signal,
+      cache: false,
+      onText: ({ delta }) => {
+        text += delta
+        req.onText?.(delta)
+      },
+      ...(tools ? { tools } : {})
+    })
+    if (toolCalls.length) return { text: res.text, toolCalls, stop: 'tool' }
+    return { text: res.text, toolCalls: [], stop: res.truncated ? 'truncated' : 'end' }
+  } catch (e) {
+    if (code(e) === 'cancelled') {
+      const partial = (e as { text?: string }).text ?? text
+      if (stopped) return { text: partial, toolCalls: [], stop: 'cancelled' }
+      if (toolCalls.length) return { text: partial, toolCalls, stop: 'tool' }
+    }
+    throw mapAiError(e)
+  } finally {
+    req.signal?.removeEventListener('abort', stop)
   }
 }
 
@@ -89,6 +173,10 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
     ask('downloads'),
     ask('mcp')
   ])
+  // Turns, streaming and tools come with the callable sample(input, opts); a runtime with only sample.json cannot chat.
+  const chatSample = typeof sample === 'function' ? (sample as ChatSample) : null
+  let calls = 0
+  const nextId = () => `call_${++calls}`
   const uid: string | null = user ? ((await Promise.resolve(user.id()).catch(() => null)) ?? null) : null
 
   const collection = (col: string) => {
@@ -153,8 +241,24 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
         if (!sample) throw new AiError('unavailable')
         try {
           const { maxPromptBytes } = await sample.limits()
-          if (new TextEncoder().encode(prompt).length > maxPromptBytes) throw new AiError('too-long')
+          if (bytes(prompt) > maxPromptBytes) throw new AiError('too-long')
           return await sample.json(prompt, { modelTier: opts?.tier ?? 'default', signal: opts?.signal, cache: false })
+        } catch (e) {
+          throw mapAiError(e)
+        }
+      },
+      async chatAvailable() {
+        if (!chatSample) return false
+        try {
+          return !!(await chatSample.limits()).tools
+        } catch {
+          return false
+        }
+      },
+      async chat(req) {
+        if (!chatSample) throw new AiError('unavailable')
+        try {
+          return await chatOver(chatSample, req, nextId)
         } catch (e) {
           throw mapAiError(e)
         }
