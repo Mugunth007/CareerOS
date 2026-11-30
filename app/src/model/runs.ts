@@ -1,5 +1,5 @@
 // Runs (docs/specs/model.md, "Runs"): the recovery rule at load, and compaction when a run ends. The runner that
-// starts, steps and continues runs is #286.
+// starts, steps and continues runs is workflows/runner.ts.
 import { RUNS } from '../runtime/limits'
 import { ConflictError } from './errors'
 import type { Repo } from './repo'

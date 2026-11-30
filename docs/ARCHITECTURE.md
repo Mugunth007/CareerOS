@@ -9,7 +9,7 @@ Code may import from its own layer or from a layer below it. Never from a layer 
 ```
 features/*            screens, their stores and their copy      (top)
 ui/                   design system: no knowledge of CareerOS data
-ai/  honesty/  export/  ingest/     domain services
+ai/  honesty/  export/  ingest/  workflows/     domain services
 domain/               shared domain logic (profile usability, labels, titles)
 state/                helpers for feature stores (loading, saving, Claude calls)
 model/                types, zod schemas, repo and migrate (the only code that reads and writes the store)
@@ -22,6 +22,7 @@ Rules:
 - A feature never imports another feature's files. If two features need the same thing, it moves down to `domain/` (logic), `ui/` (a generic component) or `features/messages.ts` (shared copy). The one exception is composition through the other feature's `index.ts` (for example, Profile shows `AddLink` from `features/links`).
 - Only `model/repo.ts` and `model/migrate.ts` talk to `runtime.store`. Only `ai/task.ts` talks to `runtime.ai`. Only `ingest/` talks to `runtime.browser`.
 - Only `ai/` calls `runtime.ai.chat()`, and only when `__CHAT__` is on. The flag is off in every build for now.
+- `workflows/` holds the workflow contract and the runner (fixed flows as code state machines, each keeping a run document). A workflow that needs a feature's code, such as `readJobs@1`, is defined in that feature and handed to the runner.
 - `honesty/` is pure functions with no imports above `model/`. It decides what may be shown or saved. Claude never decides that.
 - The import-boundary lint rule (`npm run lint`) enforces these rules.
 

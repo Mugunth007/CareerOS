@@ -14,6 +14,7 @@ import type {
   Plan,
   Rec,
   ReplyId,
+  Run,
   Target
 } from '../../model/types'
 
@@ -63,6 +64,10 @@ export interface MessageActions {
   onTailor(targetId: Id): void
   onRemoveJob(targetId: Id): void
   onUndoRemove(targetId: Id): void
+  /** The runs the Continue cards draw, and their Continue and Leave it. */
+  runs: Map<Id, Run>
+  onContinueRun(runId: Id): void
+  onLeaveRun(runId: Id): void
   /** The Skill coach's cards: a hand-over pick, an action on a gap, your words, and a learning plan's steps. */
   onHandover(messageId: Id, choice: 'switch' | 'stay'): void
   onGap(action: 'describe' | 'plan', key: string): void

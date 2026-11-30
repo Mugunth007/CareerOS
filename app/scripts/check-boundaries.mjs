@@ -15,6 +15,7 @@ const RANK = {
   honesty: 6,
   export: 6,
   ingest: 6,
+  workflows: 6,
   domain: 5,
   routing: 5,
   state: 4,

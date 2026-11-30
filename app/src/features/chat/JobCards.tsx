@@ -80,8 +80,18 @@ import {
   NEXT_LEAD,
   TOP_GAP,
   jobsGone,
-  openJobIn
+  openJobIn,
+  CONTINUE,
+  LEAVE_IT,
+  RUN_KIND,
+  RUN_OUTDATED,
+  START_AGAIN,
+  runFinished,
+  runGoing,
+  runLeft,
+  runPaused
 } from './copy'
+import { READ_JOBS } from './readJobs'
 import { nextStepOf, readRestsOn } from './job'
 
 /** A control inside this card, found again after the screen is drawn. Keys are made from ids and fixed words. */
@@ -607,6 +617,49 @@ export function BatchCard({
       {gone.length > 0 && <p className="chat-meta">{jobsGone(gone.length)}</p>}
       {notRead > 0 && <p className="chat-meta">{batchNotRead(notRead)}</p>}
       {card.stopped && left > 0 && <p className="chat-meta">{batchLeft(left)}</p>}
+    </Card>
+  )
+}
+
+/**
+ * A batch that stopped partway when its tab closed (docs/specs/chat.md, "Continue"), drawn live from its run: how many
+ * are done, with Continue (or Start again, for a run of an older version) and Leave it. Once going or ended, it says so.
+ */
+export function RunCard({ runId, a }: { runId: Id; a: MessageActions }) {
+  const run = a.runs.get(runId)
+  if (!run) return null
+  const open = run.status === 'paused' || run.status === 'waiting'
+  const outdated = run.version !== READ_JOBS.version
+  const line =
+    run.status === 'done'
+      ? runFinished(run.done, run.total)
+      : run.status === 'stopped' || run.status === 'failed'
+        ? runLeft(run.done, run.total)
+        : open
+          ? runPaused(run.done, run.total)
+          : runGoing(run.done, run.total)
+  return (
+    <Card
+      kind={RUN_KIND}
+      actions={
+        open ? (
+          <>
+            <Button
+              variant="primary"
+              aria-disabled={a.busy || undefined}
+              onClick={() => !a.busy && a.onContinueRun(runId)}
+            >
+              {outdated ? START_AGAIN : CONTINUE}
+            </Button>
+            <Button aria-disabled={a.busy || undefined} onClick={() => !a.busy && a.onLeaveRun(runId)}>
+              {LEAVE_IT}
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      <p>{line}</p>
+      {open && outdated && <p className="chat-meta">{RUN_OUTDATED}</p>}
     </Card>
   )
 }
