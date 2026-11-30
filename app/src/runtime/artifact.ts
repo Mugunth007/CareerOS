@@ -1,6 +1,7 @@
 import { LIST_LIMIT, markListFull } from './limits'
-import type { Capabilities, CapabilityName, ChatSample, Claude, ContentBlock, SampleTool, SampleTurn } from './platform'
-import { AiError, type ChatMessage, type ChatRequest, type ChatResult, type Runtime, type ToolCall } from './types'
+import { bytes, requestBytes, turnsOf } from './chatTurns'
+import type { Capabilities, CapabilityName, ChatSample, Claude, ContentBlock, SampleTool } from './platform'
+import { AiError, type ChatRequest, type ChatResult, type Runtime, type ToolCall } from './types'
 
 const code = (e: unknown): string | undefined =>
   e && typeof e === 'object' ? (e as { code?: string }).code : undefined
@@ -65,28 +66,6 @@ function mapAiError(e: unknown): AiError {
   }
 }
 
-const bytes = (s: string) => new TextEncoder().encode(s).length
-
-/**
- * The platform's turns are plain text, with no tool turns (sample.d.ts, contract 0.2.99): tool calls and results the
- * app keeps are written into the turn's text. This wording is our own assumption, not a platform format.
- */
-function turnText(m: ChatMessage): string {
-  if (typeof m.content === 'string') return m.content
-  return m.content
-    .map((p) => {
-      if (p.type === 'text') return p.text
-      if (p.type === 'tool_call') return `[Tool call ${p.id}: ${p.name} ${JSON.stringify(p.input)}]`
-      return `[Tool result ${p.id}${p.isError ? ', error' : ''}]\n${p.content}`
-    })
-    .join('\n\n')
-}
-
-function turnsOf(req: ChatRequest): SampleTurn[] {
-  const turns = req.messages.map((m) => ({ role: m.role, content: turnText(m) }))
-  return req.system ? [{ role: 'user', content: req.system }, ...turns] : turns
-}
-
 /**
  * `sample` runs page tools itself and keeps going until it answers. The app runs its own tool rounds, so the first
  * round that calls a tool ends the call: each `execute` records its call and waits, and once that round's calls are in
@@ -95,7 +74,7 @@ function turnsOf(req: ChatRequest): SampleTurn[] {
 async function chatOver(sample: ChatSample, req: ChatRequest, nextId: () => string): Promise<ChatResult> {
   const turns = turnsOf(req)
   const { maxPromptBytes } = await sample.limits()
-  if (turns.reduce((n, t) => n + bytes(t.content), 0) > maxPromptBytes) throw new AiError('too-long')
+  if (requestBytes(req) > maxPromptBytes) throw new AiError('too-long')
 
   const inner = new AbortController()
   let stopped = false
