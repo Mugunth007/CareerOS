@@ -63,6 +63,21 @@ A requirement's text is Claude's paraphrase of its quote from the posting, and c
 ## Sentences in a conversation
 - Before a coach message is stored, each sentence that cites records runs through the line rules against those records, with the person's skills and name as context (`checkClaims` in `honesty/claims.ts`). One that fails is dropped and only the problem code is kept, never the sentence. A sentence that cites nothing is general and is kept as it is. See [chat.md](chat.md).
 
+## Claude's sentences in a coach turn (2.0b, #328)
+`checkChatSentence` in `honesty/claims.ts` checks each finished sentence Claude streams in a coach turn (PRD v2.1 section 9.2). It is given the records, the ids the turn sent (`ai/context.ts`), saved bridge and word-map terms, the conversation's job, the reply's mode (ordinary, distress, draft or pitch) and what the person typed or pasted. A fail keeps only the rule's code, never the text; a pass gives the text with its markers removed and the ids it cites. In order:
+1. **Markers are real** (`marker`, `unsent-record`, `rejected-record`): each `[f:<id>]` is well formed, was sent this turn, and is not rejected.
+2. **Links** (`link`): a URL is kept only if its exact text is in something the person typed or pasted.
+3. **Filler** (`filler`): in a draft, a pitch or a LinkedIn edit, the filler words above fail.
+4. **About the person**: a sentence in the second person, naming the person, or naming any employer, school, title, skill or product in their records (or a saved other spelling). Any other sentence is general and passes; that is how a sentence about the job alone ("Acme asks for Stripe experience") may use the posting's words.
+5. **The target job** (`claims-target-job`): the job's title at the job's company is never the person's (#222).
+6. **"Confirmed", "verified" or "checked"** (`claims-confirmed`) about the person fails.
+7. **Counts** (`count`): "4 of your 6 jobs", "your three roles" in prose fail.
+8. **Negation** (`negation`): a "never", "not", "haven't"… in a sentence that names something a record shows fails.
+9. **Lower-case names** (`name`): a word after "at", "for", "with", "joined", "from", "using" or "in" that is not an ordinary word must be a record's name, a saved other spelling or the job's company ("you were at google" fails).
+10. **Comfort**: in a distress reply, a sentence with no marker, no name and no figure passes.
+11. **The line rules**, against the records the sentence marks, or the whole profile when it marks none. Names are compared after NFKC, without accents, ignoring case, and through saved other spellings. The job's company and bridge and word-map terms are allowed as words, never as evidence for a figure.
+`claims.chat.test.ts` holds a passing and a failing case for each.
+
 ## Draft messages
 - A draft (a "who do you know?" note, a referral ask, an informational-interview request, a follow-up) is built by code from fixed templates; each sentence about the person rests on its records and runs through every line rule (`checkLine`) against them, with its position as extra wording. One that fails is left out, and the draft says a sentence was left out, never which. A draft leaves the app, so a sentence resting on a fact that isn't confirmed waits for the person ("Confirm this first") and is not in the text until it is confirmed or left out. See [chat.md](chat.md).
 - The draft rules (`honesty/draftRules.ts`) read the text as it is, the built draft or the person's edit: words are counted as a reader counts them (a link is one word); a referral ask is at most 100 words and a follow-up at most 80; a referral ask has the job's link (with or without "https://" and "www.") or a requisition ID ("Req 4821", "requisition ID is R-48213", "#4821"), the summary under its fixed lead, a question asking to refer and an easy way to say no; a "who do you know?" note is a question that asks for nothing but a name; a cold note is a question about the reader's work or team that asks for no job and no referral. Words of the job's own title are not read as an ask. A filler phrase fails any draft: the resume list below, and "passionate", "spearheaded", "leverage", "excited to", "hope this finds you well", "thrilled" and "delve".
@@ -88,8 +103,8 @@ Group G, the guided engine of 2.0a (#315), has no `it.fails` case. It holds the 
 - A fit read's reason and notes may use the job's own words and figures as well as the records', so a note can repeat a figure from the posting ("5 years") as if the person had it. The person sees the records behind every item.
 - The target-job rule reads words, so it misses a shortened title ("Senior PM at Acme") and refuses a sentence that both applies and names another past role ("Applying for the Senior Product Manager role at Acme, I worked at Globex"); the person can split the sentence.
 - A draft's checks read words, not meaning: "Could you pass my name along?" asks for a referral without a word the rules know. The person reads every draft before sending it.
-- The checks cannot see negation or scope: "led" versus "helped", or "did not", read the same to them. The person reads every line before sending.
-- A name written entirely in lower case ("at google") is not recognised as a name by these checks; Claude is told not to write names that are not in the profile, and the person sees every line before downloading.
+- The line rules cannot see scope: "led" versus "helped" read the same to them; a coach's chat sentence that negates something a record shows is caught (#328), and the second opinion (#329) can fail a sentence that says more than its fact. The person reads every line before sending.
+- In resume lines, a name written entirely in lower case ("at google") is not recognised as a name; Claude is told not to write names that are not in the profile, and the person sees every line before downloading. In a coach's chat sentences it is caught after "at", "for", "with" and the like (#328).
 - A one-word product or company whose name is an ordinary word on the common-word list (such as "Scale" or "Drive") is not recognised as a name at the start of a sentence.
 
 ## Untrusted text

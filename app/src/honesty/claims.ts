@@ -1,6 +1,10 @@
 import type { Id, Rec } from '../model/types'
-import { checkLine } from './checks'
+import { checkLine, numbersIn, properTerms } from './checks'
+import { hasFiller } from './draftRules'
+import { isCommon } from './rules/properTerms'
 import type { LineProblem } from './rules'
+import { claimsTargetJob } from './targetClaim'
+import { foldName, plain } from './text'
 
 export type { LineProblem }
 
@@ -46,4 +50,169 @@ export function checkClaims(claims: Claim[], records: Rec[]): CheckedClaims {
     else leftOut.push({ rule: r.problem })
   }
   return { items, leftOut, checkedAgainst: [...new Set(items.flatMap((i) => i.facts))] }
+}
+
+// ───────── The chat claim check for Claude's streamed sentences (PRD v2.1 section 9.2, #328)
+
+/** Why a streamed sentence failed: a line rule, or one of the chat rules below. Only the code is kept, never the text. */
+export type ChatRule =
+  | LineProblem
+  | 'marker'
+  | 'unsent-record'
+  | 'claims-confirmed'
+  | 'negation'
+  | 'claims-target-job'
+  | 'name'
+  | 'count'
+  | 'filler'
+  | 'link'
+
+/** What kind of reply the sentence is part of. A distress reply's comfort is exempt; drafts and pitches carry no filler. */
+export type ReplyMode = 'ordinary' | 'distress' | 'draft' | 'pitch'
+
+export interface ChatCheckContext {
+  /** Every record, rejected ones included (a marker naming one fails). */
+  records: Rec[]
+  /** The record ids this turn sent to Claude, in the digest or in tool results (ai/context.ts). */
+  sent: ReadonlySet<Id>
+  /** Words the person saved for their roles or accepted from the word map: allowed as words, never as evidence. */
+  bridgeTerms?: string[]
+  /** The conversation's job: its company may be named; its title at its company is never the person's. */
+  job?: { company: string; role: string; posting?: string }
+  mode?: ReplyMode
+  /** What the person typed or pasted in this conversation: a link is kept only if its exact URL is in here. */
+  personText?: string[]
+}
+
+export type ChatChecked = { ok: true; text: string; facts: Id[] } | { ok: false; rule: ChatRule }
+
+const MARKER = /\s*\[f:([\w-]+)\]/g
+const BROKEN_MARKER = /\[\s*f(?=[\s:\]]|$)/i
+const SECOND_PERSON = /\b(?:you|your|yours|yourself|you['’](?:re|ve|ll|d))\b/i
+const CONFIRMED = /\b(?:confirmed|verified|checked)\b/i
+const NEGATED = /\b(?:never|not|no|haven['’]t|hasn['’]t|didn['’]t|don['’]t|doesn['’]t|without|lack(?:s|ing)?)\b/i
+const COUNTED =
+  /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|all|most|half)\s+(?:of|out of)\s+(?:your|the)\s+(?:\d+\s+)?(?:jobs?|roles?|positions?|facts?|skills?|achievements?|applications?)\b|\byour\s+(?:\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?:jobs?|roles?|positions?|facts?|skills?|applications?)\b/i
+const URL = /\bhttps?:\/\/[^\s)\]>"']+/gi
+// A word after one of these, in lower case, reads as an employer or product name: "you were at google".
+const NAMED_AFTER = /\b(?:at|for|with|joined|from|using|in)\s+([a-z][\p{L}\p{N}&.'’-]*[\p{L}\p{N}])/gu
+
+/** The words a record is known by: its name, title, organisation, school, skill, and every saved other spelling. */
+function namesOf(r: Rec): string[] {
+  const own =
+    r.kind === 'position'
+      ? [r.organization, r.title, r.plainTitle ?? '']
+      : r.kind === 'education'
+        ? [r.school, r.degree ?? '', r.field ?? '']
+        : r.kind === 'credential'
+          ? [r.name, r.issuer ?? '']
+          : r.kind === 'skill'
+            ? [r.name]
+            : r.kind === 'person'
+              ? [r.name]
+              : r.kind === 'link'
+                ? [r.label]
+                : []
+  return [...own, ...('aliases' in r ? (r.aliases ?? []) : [])].filter((s) => s.trim() !== '')
+}
+
+const folded = (s: string) => foldName(s).replace(/\s+/g, ' ').trim()
+const hasWords = (text: string, phrase: string) => {
+  const p = folded(phrase)
+  if (!p) return false
+  const t = ` ${folded(text).replace(/[^\p{L}\p{N}]+/gu, ' ')} `
+  return t.includes(` ${p.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `)
+}
+
+/** True when a sentence is about the person (PRD 9.2 item 2). */
+function aboutPerson(text: string, live: Rec[]): boolean {
+  if (SECOND_PERSON.test(plain(text))) return true
+  return live.some((r) => namesOf(r).some((n) => n.trim().length >= 2 && hasWords(text, n)))
+}
+
+/**
+ * Checks one finished sentence Claude wrote in a coach turn (PRD v2.1 section 9.2), in order: its markers are real;
+ * links come from the person; a sentence about the person runs the line rules against the records it marks, or the
+ * whole profile when it marks none; then "confirmed", negation, the target job, lower-case names, counts and filler.
+ * Comfort in a distress reply that claims nothing passes. A pass gives the text without markers and the ids it cites;
+ * a fail gives only the rule.
+ */
+export function checkChatSentence(sentence: string, ctx: ChatCheckContext): ChatChecked {
+  const mode = ctx.mode ?? 'ordinary'
+  // 1. Markers are real: well formed, sent this turn, and not rejected.
+  const facts = [...new Set([...sentence.matchAll(MARKER)].map((m) => m[1]))]
+  const rest = sentence.replace(MARKER, '')
+  if (BROKEN_MARKER.test(rest)) return { ok: false, rule: 'marker' }
+  const byId = new Map(ctx.records.map((r) => [r.id, r]))
+  for (const id of facts) {
+    const r = byId.get(id)
+    if (!r || !ctx.sent.has(id)) return { ok: false, rule: 'unsent-record' }
+    if (r.prov.review === 'rejected') return { ok: false, rule: 'rejected-record' }
+  }
+  const text = rest
+    .replace(/\s+([.!?,;:])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim()
+  if (!text) return { ok: true, text, facts }
+
+  // 11. A link is kept only if its exact URL is in something the person typed or pasted.
+  for (const m of text.matchAll(URL)) {
+    const url = m[0].replace(/[.,;:!?]+$/, '')
+    if (!(ctx.personText ?? []).some((t) => t.includes(url))) return { ok: false, rule: 'link' }
+  }
+
+  const live = ctx.records.filter((r) => r.prov.review !== 'rejected')
+  // 9. No filler in a draft, a pitch or a LinkedIn edit.
+  if ((mode === 'draft' || mode === 'pitch') && hasFiller(text)) return { ok: false, rule: 'filler' }
+
+  const about = aboutPerson(text, live)
+  if (!about) {
+    // A sentence about the job alone (its company and what it asks) may use the posting's words. Any other sentence
+    // that says nothing about the person is general.
+    return { ok: true, text, facts }
+  }
+
+  // 5. The job's title at the job's company is never the person's (#222).
+  if (ctx.job && claimsTargetJob(text, ctx.job, live)) return { ok: false, rule: 'claims-target-job' }
+  // 3. "Confirmed", "verified" or "checked" about the person's facts.
+  if (CONFIRMED.test(text)) return { ok: false, rule: 'claims-confirmed' }
+  // 8. Counts and lists of the person's things in prose.
+  if (COUNTED.test(plain(text))) return { ok: false, rule: 'count' }
+  // 4. Negation: "you've never used X" when a record shows X.
+  if (NEGATED.test(plain(text)) && live.some((r) => namesOf(r).some((n) => n.trim().length >= 2 && hasWords(text, n))))
+    return { ok: false, rule: 'negation' }
+  // 6. A lower-case name after "at", "for", "with"… must be a record's name, an alias or the job's company.
+  const known = [...live.flatMap(namesOf), ...(ctx.job ? [ctx.job.company] : []), ...(ctx.bridgeTerms ?? [])]
+  for (const m of plain(text).matchAll(NAMED_AFTER)) {
+    const w = m[1].replace(/['’]s$/, '')
+    if (isCommon(w.toLowerCase()) || w.length < 3) continue
+    if (!known.some((k) => hasWords(k, w))) return { ok: false, rule: 'name' }
+  }
+
+  // 10. Comfort in a distress reply that names nothing and counts nothing passes without markers.
+  if (mode === 'distress' && facts.length === 0 && properTerms(text).length === 0 && numbersIn(text).length === 0)
+    return { ok: true, text, facts }
+
+  // 2. The line rules, against the marked records, or the whole profile when none is marked. The job's company and the
+  // bridge and word-map terms are allowed as words (7), never as evidence for a figure.
+  const restsOn = facts.length ? facts : live.map((r) => r.id)
+  const words = [...(ctx.job ? [ctx.job.company] : []), ...(ctx.bridgeTerms ?? [])].join('\n')
+  const extraRec = words
+    ? ({
+        id: 'chat:words',
+        kind: 'skill',
+        name: words,
+        prov: { sourceId: 'chat', quote: words, review: 'confirmed' },
+        updatedAt: ''
+      } as Rec)
+    : null
+  const map = extraRec ? new Map([...byId, [extraRec.id, extraRec]]) : byId
+  const person = live.find((r) => r.kind === 'person')
+  const r = checkLine({ text, restsOn }, map, {
+    skills: live.flatMap((x) => (x.kind === 'skill' ? [x.name] : [])),
+    ...(person?.kind === 'person' ? { personName: person.name } : {}),
+    ...(extraRec ? { extraIds: [extraRec.id] } : {})
+  })
+  if (!r.ok) return { ok: false, rule: r.problem }
+  return { ok: true, text, facts }
 }
