@@ -108,6 +108,11 @@
   letter-spacing: 0;
   font-weight: 500;
 }
+.chat-facts-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
 .chat-facts-group {
   display: grid;
   gap: var(--space-2);

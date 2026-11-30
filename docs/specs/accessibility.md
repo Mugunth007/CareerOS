@@ -10,7 +10,7 @@ What a screen reader hears, and when. PRD 2.1 §12.1 and D7: no phase ships with
 
 ## The conversation
 
-- **The log.** The conversation is `role="log"` with `aria-live="polite"`, named "Conversation". A new message is announced once, when it is added whole.
+- **The log.** The conversation is `role="log"` with `aria-live="polite"`, named "Conversation". A new message is announced once, when it is added whole. A large card is announced by its heading, not its body: the Facts found card's groups and facts sit in an `aria-live="off"` part, so its arrival reads the coach's sentence and "N facts, N waiting for you", and the facts are read as the person moves through them (#423). To confirm with VoiceOver and NVDA in the real screen-reader pass (#318).
 - **Messages.** Each coach message is an `article` named by its coach ("Career coach"), so a screen reader can move from message to message.
 - **The status line.** It is `role="status"`. It is announced politely, and only when its step changes ("Reading your resume…", "Reading job 2 of 4…"). The pulsing dot isn't announced.
 - **Cards** arrive inside a message and are reached by their heading. Every card has one.

@@ -172,63 +172,67 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
         title={factsTitle(live.length, waiting)}
         {...explainOf('facts')}
       >
-        {groups.map((g) => {
-          const title = g.credentials
-            ? CREDENTIALS_GROUP
-            : (g.role ?? (groups.length > 1 ? moreFrom(name) : allFrom(name)))
-          const shown = g.recs.filter((r) => r.prov.review !== 'rejected')
-          const rejected = g.recs.filter((r) => r.prov.review === 'rejected')
-          const bulk = bulkConfirmable(shown).map((r) => r.id)
-          const oneByOne = reworded(shown).length
-          return (
-            <section key={g.key} className="chat-facts-group" aria-label={title}>
-              <div className="chat-facts-head">
-                <h4 data-focus={`group:${g.key}`}>
-                  {title} <span className="chat-meta">{groupCount(shown.length)}</span>
-                </h4>
-                {bulk.length > 0 ? (
-                  <Button
-                    size="sm"
-                    aria-label={confirmGroup(title)}
-                    onClick={() => {
-                      a.onConfirm(bulk)
-                      focusSoon(inCard(root(), `group:${g.key}`))
-                    }}
-                  >
-                    {CONFIRM_GROUP}
-                  </Button>
-                ) : shown.length > 0 && oneByOne === 0 ? (
-                  <FactStatus state="confirmed">{ALL_CONFIRMED}</FactStatus>
-                ) : null}
-              </div>
-              {oneByOne > 0 && <p className="chat-meta">{rewordedNote(oneByOne)}</p>}
-              {shown.length > 0 && (
-                <Rows label={title}>
-                  {shown.map((r) => (
-                    <FactRow key={r.id} r={r} a={a} root={root} group={g.key} />
-                  ))}
-                </Rows>
-              )}
-              {rejected.length > 0 && (
-                <p className="chat-rejected">
-                  {rejectedCount(rejected.length)} ·{' '}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    data-focus={`undo:${g.key}`}
-                    aria-label={undoGroup(rejected.length, title)}
-                    onClick={() => {
-                      a.onBringBack(rejected.map((r) => r.id))
-                      focusSoon(inCard(root(), `group:${g.key}`))
-                    }}
-                  >
-                    {UNDO}
-                  </Button>
-                </p>
-              )}
-            </section>
-          )
-        })}
+        {/* The conversation log announces a new message once. Its card heading says how many facts there are; the facts
+            themselves are read when the person moves through them, never all at once as the card arrives (#423). */}
+        <div aria-live="off" className="chat-facts-body">
+          {groups.map((g) => {
+            const title = g.credentials
+              ? CREDENTIALS_GROUP
+              : (g.role ?? (groups.length > 1 ? moreFrom(name) : allFrom(name)))
+            const shown = g.recs.filter((r) => r.prov.review !== 'rejected')
+            const rejected = g.recs.filter((r) => r.prov.review === 'rejected')
+            const bulk = bulkConfirmable(shown).map((r) => r.id)
+            const oneByOne = reworded(shown).length
+            return (
+              <section key={g.key} className="chat-facts-group" aria-label={title}>
+                <div className="chat-facts-head">
+                  <h4 data-focus={`group:${g.key}`}>
+                    {title} <span className="chat-meta">{groupCount(shown.length)}</span>
+                  </h4>
+                  {bulk.length > 0 ? (
+                    <Button
+                      size="sm"
+                      aria-label={confirmGroup(title)}
+                      onClick={() => {
+                        a.onConfirm(bulk)
+                        focusSoon(inCard(root(), `group:${g.key}`))
+                      }}
+                    >
+                      {CONFIRM_GROUP}
+                    </Button>
+                  ) : shown.length > 0 && oneByOne === 0 ? (
+                    <FactStatus state="confirmed">{ALL_CONFIRMED}</FactStatus>
+                  ) : null}
+                </div>
+                {oneByOne > 0 && <p className="chat-meta">{rewordedNote(oneByOne)}</p>}
+                {shown.length > 0 && (
+                  <Rows label={title}>
+                    {shown.map((r) => (
+                      <FactRow key={r.id} r={r} a={a} root={root} group={g.key} />
+                    ))}
+                  </Rows>
+                )}
+                {rejected.length > 0 && (
+                  <p className="chat-rejected">
+                    {rejectedCount(rejected.length)} ·{' '}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      data-focus={`undo:${g.key}`}
+                      aria-label={undoGroup(rejected.length, title)}
+                      onClick={() => {
+                        a.onBringBack(rejected.map((r) => r.id))
+                        focusSoon(inCard(root(), `group:${g.key}`))
+                      }}
+                    >
+                      {UNDO}
+                    </Button>
+                  </p>
+                )}
+              </section>
+            )
+          })}
+        </div>
       </Card>
     </div>
   )

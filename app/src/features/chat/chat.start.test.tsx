@@ -149,6 +149,22 @@ describe('Getting started: how are you', () => {
       expect(await screen.findByRole('group', { name: 'Roles your facts point to' }, { timeout: 3000 })).toBeTruthy()
   })
 
+  it('the log announces Facts found by its heading, not every fact in it (#423)', async () => {
+    await start()
+    pick('Something else')
+    await within(log()).findByText(starts(WHERE_SEARCHING))
+    pick('United States')
+    await within(log()).findByText(starts(RESUME_OFFER))
+    attach()
+    const card = await factsCard()
+    const quiet = card.querySelector('.chat-facts-body')!
+    expect(quiet.getAttribute('aria-live')).toBe('off')
+    // The heading, with the count, is outside the quiet part; every fact and its buttons are inside it.
+    expect(quiet.contains(card.querySelector('.ui-card-title'))).toBe(false)
+    expect(quiet.querySelectorAll('button').length).toBeGreaterThan(0)
+    expect(card.querySelectorAll('.chat-facts-group').length).toBe(quiet.querySelectorAll('.chat-facts-group').length)
+  })
+
   it('opens the saved conversation when there is one, at its own address', async () => {
     const conv = aConversation({ id: START_ID, title: 'Getting started' })
     conv.messages.push({
