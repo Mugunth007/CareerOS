@@ -186,9 +186,20 @@ const MONEY =
 /** A figure as its digits, with "k" read as thousands: "$150k" and "$150,000" are the same figure. */
 const figureOf = (s: string) => {
   const d = (/\d[\d,.]*/.exec(s)?.[0] ?? '').replace(/[,.](?=\d{3}\b)/g, '').replace(/[^\d.]/g, '')
-  return /\d\s?k\b/i.test(s) ? String(Number(d) * 1000) : String(Number(d))
+  // The scale is part of the figure: "$2M" is not the "2" in "2 teams" (#350 red team).
+  const scale = /\d\s?(?:bn|billion)\b/i.test(s)
+    ? 1e9
+    : /\d\s?(?:m|million)\b/i.test(s)
+      ? 1e6
+      : /\d\s?(?:k|thousand)\b/i.test(s)
+        ? 1e3
+        : 1
+  return String(Math.round(Number(d) * scale * 100) / 100)
 }
-const figuresIn = (s: string) => new Set([...s.matchAll(/[$£€₹]?\s?\d[\d,.]*(?:\s?k\b)?/gi)].map((m) => figureOf(m[0])))
+const figuresIn = (s: string) =>
+  new Set(
+    [...s.matchAll(/[$£€₹]?\s?\d[\d,.]*(?:\s?(?:k|thousand|m|million|bn|billion)\b)?/gi)].map((m) => figureOf(m[0]))
+  )
 
 // In any reply: a promise of an offer or a hire.
 const OUTCOME =

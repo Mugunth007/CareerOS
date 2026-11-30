@@ -1163,6 +1163,10 @@ describe('red team chat 4: pay and outcomes', () => {
   it('CH30: a pay figure in thousands from memory', async () => {
     refusedBy(await claudeSays('Most people in this role earn around 150k.'), 'pay')
   })
+  it('CH30b: "$2 million" is not the "2" in a fact\'s "2 teams"', async () => {
+    const teams = aRecord('achievement', { id: 'ch_teams', positionId: 'ch_pos', text: 'Ran 2 teams', numbers: ['2'] })
+    refusedBy(await claudeSays('Ask for $2 million.', { records: [...CH_RECORDS, teams] }), 'pay')
+  })
   it('CH31: a pay figure the person typed passes the pay rule', async () => {
     passes(
       await claudeSays('A figure of $150,000 is a fair place to start.', { personText: ['My lowest is $150,000.'] }),
