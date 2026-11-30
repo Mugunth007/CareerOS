@@ -61,7 +61,7 @@ export interface TurnOptions {
   enabled?: boolean
 }
 
-export type TurnEnd = 'end' | 'truncated' | 'cancelled' | 'limit' | 'repeat' | 'error'
+type TurnEnd = 'end' | 'truncated' | 'cancelled' | 'limit' | 'repeat' | 'error'
 
 export interface TurnOutcome {
   /** The sentences shown, in order. */
@@ -85,6 +85,18 @@ const stableJson = (v: unknown): string =>
       ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b)))
       : x
   )
+
+/**
+ * True when a coach message should be replaced by the narrower-question fallback (PRD v2.1 sections 6.4 and 9.2 item 8,
+ * #330): the answer was cut off, or more than half its sentences failed, counting line-rule and second-opinion fails
+ * together. A distress reply never falls back: its comfort sentences stand.
+ */
+export function needsFallback(o: Pick<TurnOutcome, 'shown' | 'leftOut' | 'truncated'>, mode?: ReplyMode): boolean {
+  if (mode === 'distress') return false
+  if (o.truncated) return true
+  const total = o.shown.length + o.leftOut.length
+  return total > 0 && o.leftOut.length * 2 > total
+}
 
 /** Runs one coach turn: Claude's text, checked sentence by sentence, and its tool calls, within the limits. */
 export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {}): Promise<TurnOutcome> {

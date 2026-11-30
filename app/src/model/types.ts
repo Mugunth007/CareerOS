@@ -642,7 +642,14 @@ export type Block =
   | { kind: 'pasted'; as: 'link' | 'text'; text: string }
   | { kind: 'file'; name: string; size: number }
   /** Sentences that passed the claim check, the rule each dropped one failed, and the records the kept ones cite. */
-  | { kind: 'sentences'; items: SentenceItem[]; leftOut: { rule: string }[]; checkedAgainst: Id[] }
+  | {
+      kind: 'sentences'
+      items: SentenceItem[]
+      leftOut: { rule: string }[]
+      checkedAgainst: Id[]
+      /** Rules kept but not shown: a fallback message, or a distress reply, never shows the left-out line (#330). */
+      quiet?: true
+    }
   | { kind: 'card'; card: Card }
   /** A coach joined; its words are drawn at render time. */
   | { kind: 'divider'; coach: CoachId }

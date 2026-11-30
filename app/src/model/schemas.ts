@@ -453,7 +453,8 @@ const BlockSchema = z.discriminatedUnion('kind', [
     kind: z.literal('sentences'),
     items: z.array(z.object({ text: z.string().min(1), facts: z.array(str), posting: opt })),
     leftOut: z.array(z.object({ rule: str })),
-    checkedAgainst: z.array(str)
+    checkedAgainst: z.array(str),
+    quiet: z.literal(true).optional()
   }),
   z.object({ kind: z.literal('card'), card: z.union([CardSchema, OldCardSchema]) }),
   z.object({ kind: z.literal('divider'), coach }),

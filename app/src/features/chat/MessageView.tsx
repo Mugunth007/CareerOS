@@ -100,7 +100,7 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
               </p>
             </Bubble>
           )}
-          {leftOutRules.length > 0 && (
+          {leftOutRules.length > 0 && !block.quiet && (
             <LeftOutLine summary={leftOut(leftOutRules.length)}>
               <ul>
                 {leftOutRules.map((l, i) => (

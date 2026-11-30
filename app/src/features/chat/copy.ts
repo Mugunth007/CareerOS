@@ -112,6 +112,15 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'paste-instead': 'Paste the text instead'
 }
 
+// ───────── The narrower-question fallback (PRD v2.1 sections 6.4 and 9.2 item 8, #330)
+/** Replaces a Claude-written message that was cut off, or whose sentences mostly failed the check. */
+export const FALLBACK = 'I couldn’t answer that fully from your records'
+/** The narrower questions offered under it, by conversation type: each an existing reply the guided engine answers. */
+export const NARROWER: Record<'topic' | 'job', ReplyId[]> = {
+  topic: ['look-at-job', 'skill-map', 'shortlist'],
+  job: ['ask-skill-gap', 'draft-note', 'see-flags']
+}
+
 // ───────── Getting started (the first run as a conversation)
 export const GETTING_STARTED = 'Getting started'
 export const START_HELLO = 'I’m the Career coach.'
