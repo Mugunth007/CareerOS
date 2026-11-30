@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { deleteAllConversations } from '../../domain/conversations'
 import { RestoreError, checkBackup, exportBackup, importBackup } from '../../model/backup'
 import { SHARDED, type Repo, type Sharded } from '../../model/repo'
-import type { BackupHead, Prefs, Theme } from '../../model/types'
+import type { BackupHead, Diagnostic, Prefs, Theme } from '../../model/types'
 import { CAPS, NEAR_FULL } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
@@ -88,8 +88,24 @@ import {
   SEND_WITH,
   SEND_WITH_HINT,
   SHOW_SHORTCUTS,
-  TYPING
+  TYPING,
+  CLEAR_DIAGNOSTICS,
+  COPY,
+  COPY_DIAGNOSTICS,
+  DIAGNOSTICS,
+  DIAGNOSTICS_CLEARED,
+  DIAGNOSTICS_COPIED,
+  DIAGNOSTICS_LEAD,
+  DIAGNOSTICS_NOT_CLEARED,
+  DIAGNOSTICS_NOT_COPIED,
+  DIAGNOSTICS_PREVIEW,
+  MOST_SENT,
+  NO_TEXT_IN_IT,
+  callsThisWeek,
+  couldNotFinish,
+  taskSent
 } from './copy'
+import { diagnosticsJson, summarise } from './diagnostics'
 import './settings.css'
 
 type Work = { kind: 'restore' | 'delete'; done: number; total: number } | null
@@ -108,8 +124,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * Appearance, the conversations, the support lines, backup, restore, delete everything, the coaches, install, version
- * and the privacy note (docs/specs/settings.md).
+ * Appearance, the conversations, the support lines, backup, restore, delete everything, the coaches, install, version,
+ * the diagnostics log and the privacy note (docs/specs/settings.md).
  */
 export function SettingsScreen({
   repo,
@@ -137,6 +153,9 @@ export function SettingsScreen({
   const [preUpdate, setPreUpdate] = useState<BackupHead | null>(null)
   // How many of each split kind are kept, shown only once one of them is near its cap (runtime/limits.ts).
   const [counts, setCounts] = useState<Partial<Record<Sharded, number>>>({})
+  // The diagnostics log (#289), read on opening; null until read, and when it can't be read.
+  const [diag, setDiag] = useState<Diagnostic[] | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
   const pick = useRef<HTMLInputElement>(null)
   const convCard = useRef<HTMLElement>(null)
   const alive = useRef(true)
@@ -172,6 +191,7 @@ export function SettingsScreen({
     )
     void countConversations()
     void countItems()
+    void readDiagnostics()
     void repo.backups.list().then(
       ([latest]) => {
         if (alive.current) setPreUpdate(latest ?? null)
@@ -199,6 +219,45 @@ export function SettingsScreen({
       /* the counts are left out */
     }
   }
+  async function readDiagnostics() {
+    try {
+      const all = await repo.diagnostics.all()
+      if (alive.current) setDiag(all)
+    } catch {
+      /* the section shows no counts */
+    }
+  }
+  const week = diag && summarise(diag, today())
+
+  async function copyDiagnostics() {
+    if (preview === null) return
+    try {
+      if (!navigator.clipboard) throw new Error('no clipboard')
+      await navigator.clipboard.writeText(preview)
+      if (!alive.current) return
+      setPreview(null)
+      setMessage({ tone: 'info', text: DIAGNOSTICS_COPIED })
+      announce(DIAGNOSTICS_COPIED)
+    } catch {
+      // The preview stays, so the text can be selected and copied by hand.
+      if (alive.current) setMessage({ tone: 'error', text: DIAGNOSTICS_NOT_COPIED })
+    }
+  }
+
+  async function clearDiagnostics() {
+    setMessage(null)
+    setPreview(null)
+    try {
+      await repo.diagnostics.clear()
+      if (!alive.current) return
+      setMessage({ tone: 'info', text: DIAGNOSTICS_CLEARED })
+      announce(DIAGNOSTICS_CLEARED)
+    } catch {
+      if (alive.current) setMessage({ tone: 'error', text: DIAGNOSTICS_NOT_CLEARED })
+    }
+    await readDiagnostics()
+  }
+
   const nearFull = SHARDED.some((k) => (counts[k] ?? 0) >= CAPS[k] * NEAR_FULL)
 
   /** Shows a choice at once and saves it; if the save fails, the choice goes back and the page says so. */
@@ -545,6 +604,61 @@ export function SettingsScreen({
         {install === 'unavailable' && <p>{INSTALL_ELSEWHERE}</p>}
         {rt.kind === 'artifact' && !browser && <p>{NEEDS_APP}</p>}
         <p className="hint">{version(__APP_VERSION__)}</p>
+      </Section>
+
+      <Section title={DIAGNOSTICS}>
+        <p className="hint">{DIAGNOSTICS_LEAD}</p>
+        {week && (
+          <>
+            <p>{callsThisWeek(week.calls)}</p>
+            {week.failed.length > 0 && (
+              <ul className="settings-lines">
+                {week.failed.map((f) => (
+                  <li key={f.code}>{couldNotFinish(f.count, f.code)}</li>
+                ))}
+              </ul>
+            )}
+            {week.top.length > 0 && (
+              <div className="stack-tight">
+                <p className="settings-label">{MOST_SENT}</p>
+                <ul className="settings-lines">
+                  {week.top.map((t) => (
+                    <li key={t.task}>{taskSent(t.task, t.bytes)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+        <div className="row-start">
+          <Button disabled={!diag?.length} onClick={() => setPreview(diagnosticsJson(diag ?? []))}>
+            {COPY_DIAGNOSTICS}
+          </Button>
+          <Button disabled={!diag?.length} onClick={() => void clearDiagnostics()}>
+            {CLEAR_DIAGNOSTICS}
+          </Button>
+        </div>
+        {preview !== null && (
+          <div className="stack-tight" role="group" aria-label={COPY_DIAGNOSTICS}>
+            <p>{DIAGNOSTICS_PREVIEW}</p>
+            <p>{NO_TEXT_IN_IT}</p>
+            <textarea
+              className="settings-preview"
+              readOnly
+              rows={12}
+              value={preview}
+              aria-label={DIAGNOSTICS_PREVIEW}
+            />
+            <div className="row-start">
+              <Button variant="primary" onClick={() => void copyDiagnostics()}>
+                {COPY}
+              </Button>
+              <Button variant="ghost" onClick={() => setPreview(null)}>
+                {CANCEL}
+              </Button>
+            </div>
+          </div>
+        )}
       </Section>
 
       <Section title={PRIVACY_HEADING}>

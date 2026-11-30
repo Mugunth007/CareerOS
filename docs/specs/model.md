@@ -44,6 +44,12 @@ Plain-words behaviour for the cases the tests cover.
 - Migration step `2-activity-seed` writes entries, marked `seeded: true` and timed when the step runs, for what is already true: each confirmed fact, each job (`job-added`, and `job-status` to its status when past To apply), each copied draft and each ticked plan step, so Done so far's counts don't drop on upgrade. Run again, it writes only what is missing, so it adds nothing.
 - In backups as the optional field `activity` (its day documents, schema 2), and removed by Delete everything.
 
+## Diagnostics (decision A8)
+- A content-free log of calls to Claude, shown in Settings (settings.md, Diagnostics); there is no telemetry. An entry (`Diagnostic`): `at`, `task` (the task's name), `version`, `tier`, `attempt` (1, or 2 for the retry after a wrong shape), `promptBytes`, `answerBytes` (the answer as JSON, 0 when there was none), `ms` and `code`: `ok`, `schema` (an answer of the wrong shape) or the runtime's `AiErrorCode`. Numbers, fixed names and codes only, never prompt text, answer text or anything the person typed; `DiagnosticSchema` is strict and allows nothing else. Bytes stand in for tokens, which the runtime does not report.
+- `runTask` (ai/task.ts) reports one entry per `rt.ai.json` try through `report` in `ai/diagnostics.ts`; App.tsx sets the sink to `repo.diagnostics.append` once the store is open. A failed write never affects the task: nothing is thrown and nothing waits for it.
+- Collection `diagnostics`, one document a day (id `YYYY-MM-DD`, the UTC day of `at`) holding `entries`. `diagnostics.append(...entries)` adds them with the day's `rev`, reading again and trying once more on a conflict; one window's appends run one after another. A day stays under a page (200,000 bytes), its oldest entries going first. Then the oldest days are removed while more than about 2,000 entries (`DIAGNOSTICS_KEEP`) or more than 90 days (`DIAGNOSTICS_KEEP_DAYS`) are kept; the day just written stays. `all()` gives every entry, oldest first; `clear()` removes them all.
+- Not the person's data: never in a backup file, kept by a restore from a file, left out of migrations (a store holding only diagnostics counts as empty), and removed by Delete everything.
+
 ## Contacts
 - A contact (collection `contacts`: id, name, company, role and how the person knows them (from a fixed list) if given, a private note if given, addedAt, updatedAt; contacts from before 2.1 may also hold the sentence they came from) is saved only when the person adds it from a Contact card. Name and company are required; name and company at most 120 characters, role 120, how 300; at most 500 contacts (`runtime/limits.ts`). Contacts are never sent to Claude.
 - A career break (collection `careerBreaks`: id, start 'YYYY' or 'YYYY-MM', end the same or 'present' and optional, a label from a fixed list (personal, caring, health, study, relocation, other; "Personal reasons" by default), an optional private note, addedAt, updatedAt) is saved only when the person adds it in Profile. It is not a fact: resumes, drafts and Claude never read it, and the note stays in the record. It is in backups (#206).
@@ -72,7 +78,7 @@ Plain-words behaviour for the cases the tests cover.
 - Given none, then null.
 
 ## Wipe
-- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too, and so are conversations, their pages, plans, drafts, aliases, runs, the activity log, the plans kept from conversations deleted before 2-plans, the person's choices, their contacts, their career breaks, the backups kept in the account and the schema document.
+- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too, and so are conversations, their pages, plans, drafts, aliases, runs, the activity log, the diagnostics log, the plans kept from conversations deleted before 2-plans, the person's choices, their contacts, their career breaks, the backups kept in the account and the schema document.
 
 ## Backup
 - Given data in every collection, when exported and imported into an empty repo, then all data is equal, and the file says app careeros, schema 2, and an ISO exportedAt. The store is then marked schema 2 (meta `schema`).

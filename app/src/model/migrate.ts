@@ -9,9 +9,10 @@ type Store = Runtime['store']
 /**
  * The collections whose documents a step's `doc` sees, by the kind's name (`records` for each of its buckets). Each is
  * read with one list: a bucket holds at most SHARD_CAP, under LIST_LIMIT. Meta documents change in `after`; backups
- * never change.
+ * and the diagnostics log never change, and neither counts as data on its own.
  */
-const MIGRATED = COLLECTIONS.filter((c) => c !== 'meta' && c !== 'backups' && c !== 'backupPages')
+const NOT_DATA = ['backups', 'backupPages', 'diagnostics']
+const MIGRATED = COLLECTIONS.filter((c) => c !== 'meta' && !NOT_DATA.includes(c))
 
 /** The version of data with these steps applied: just below the first step still to run, if any. */
 function versionOf(applied: string[], steps: Step[]): number {
@@ -21,7 +22,7 @@ function versionOf(applied: string[], steps: Step[]): number {
 
 async function hasData(store: Store): Promise<boolean> {
   for (const name of COLLECTIONS) {
-    if (name === 'backups' || name === 'backupPages') continue
+    if (NOT_DATA.includes(name)) continue
     if ((await store.list(name)).length > 0) return true
   }
   return false

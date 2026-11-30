@@ -1,4 +1,12 @@
-import { ACTIVITY_KEEP_DAYS, CAPS, PAGE_BYTES, SHARDS, SHARD_CAP } from '../runtime/limits'
+import {
+  ACTIVITY_KEEP_DAYS,
+  CAPS,
+  DIAGNOSTICS_KEEP,
+  DIAGNOSTICS_KEEP_DAYS,
+  PAGE_BYTES,
+  SHARDS,
+  SHARD_CAP
+} from '../runtime/limits'
 import type { Runtime } from '../runtime/types'
 import { ConflictError, FullError } from './errors'
 import { newId } from './ids'
@@ -9,6 +17,8 @@ import type {
   Alias,
   BackupHead,
   CareerBreak,
+  Diagnostic,
+  DiagnosticDay,
   Contact,
   Conversation,
   ConversationHead,
@@ -82,6 +92,22 @@ interface ActivityLog {
   restoreDay(day: ActivityDay): Promise<void>
 }
 
+/**
+ * The content-free log of Claude calls shown in Settings (docs/specs/model.md, Diagnostics). Not the person's data:
+ * backups never hold it, and Delete everything removes it.
+ */
+interface DiagnosticsLog {
+  /**
+   * Adds the entries to the day of the first one's `at`, in one checked save; on a conflict it reads the day again and
+   * tries once more. Then it removes the oldest days while more than DIAGNOSTICS_KEEP entries are kept.
+   */
+  append(...entries: Diagnostic[]): Promise<void>
+  /** Every entry kept, oldest first. */
+  all(): Promise<Diagnostic[]>
+  /** Removes every entry. */
+  clear(): Promise<void>
+}
+
 /** The kinds kept in SHARDS buckets each (docs/specs/model.md, "Reading and size limits"). */
 export type Sharded = keyof typeof CAPS
 export const SHARDED: readonly Sharded[] = ['sources', 'records', 'targets', 'fitReads', 'resumes']
@@ -108,6 +134,7 @@ export interface Repo {
    */
   runs: Col<Run> & { /** Those not ended: pending, running, waiting or paused. */ unfinished(): Promise<Run[]> }
   activity: ActivityLog
+  diagnostics: DiagnosticsLog
   /** Small single documents the app keeps by name (the LinkedIn snapshot and its edits). */
   meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<number>; remove(id: Id): Promise<void> }
   chats: Chats
@@ -138,7 +165,7 @@ export interface Repo {
   /**
    * Removes everything, reading each collection again until it is empty, then checks that nothing is left (it throws
    * if anything is). `onProgress(done, total)` is called first with 0, then after each removal; `total` can grow.
-   * `keepBackups` leaves the backups kept in the account, for a restore from a file.
+   * `keepBackups` leaves the backups kept in the account and the diagnostics log, for a restore from a file.
    */
   wipe(onProgress?: (done: number, total: number) => void, opts?: { keepBackups?: boolean }): Promise<void>
   /** How many of each split kind its last full read (`all()`) found, kept up to date by its saves and removals. */
@@ -157,6 +184,8 @@ const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup', 'eligibili
 const KEEP_VERSIONS = 5
 const KEEP_BACKUPS = 2
 const BACKUP_COLLECTIONS = ['backups', 'backupPages']
+/** A restore from a file keeps these: they are not in the file. */
+const KEPT_ON_RESTORE = [...BACKUP_COLLECTIONS, 'diagnostics']
 
 /** FNV-1a (32-bit) of the id's UTF-8 bytes, mod SHARDS: the bucket an id is kept in. It never changes. */
 export function shardOf(id: Id): number {
@@ -186,6 +215,7 @@ export const COLLECTIONS: readonly string[] = [
   'aliases',
   'runs',
   'activity',
+  'diagnostics',
   'conversations',
   'messages',
   'keptPlans',
@@ -406,6 +436,58 @@ export function createRepo(store: Runtime['store']): Repo {
       await checked<ActivityDay>('activity', d.id, d)
     }
   }
+  // Like the activity log, this window's appends run one after another.
+  let diagnosing: Promise<unknown> = Promise.resolve()
+  const byDay = (a: { id: Id }, b: { id: Id }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const diagnoseNow = async (entries: Diagnostic[]) => {
+    if (entries.length === 0) return
+    const day = dayOf(entries[0].at)
+    const once = async () => {
+      const cur = await store.get<DiagnosticDay>('diagnostics', day)
+      let all = [...(cur?.entries ?? []), ...entries]
+      // A day's document stays under a page: its oldest entries go first.
+      while (all.length > 1 && bytes(all) > PAGE_BYTES) all = all.slice(Math.ceil(all.length / 10))
+      await checked<DiagnosticDay>('diagnostics', day, { ...(cur ?? { id: day }), id: day, entries: all })
+    }
+    try {
+      await once()
+    } catch (e) {
+      if (!(e instanceof ConflictError)) throw e
+      await once()
+    }
+    // The oldest days go while more than DIAGNOSTICS_KEEP entries are kept, or more than DIAGNOSTICS_KEEP_DAYS days;
+    // this day stays.
+    const days = (await store.list<DiagnosticDay>('diagnostics')).sort(byDay)
+    let total = days.reduce((n, d) => n + d.entries.length, 0)
+    for (let i = 0; i < days.length && days[i].id !== day; i++) {
+      if (total <= DIAGNOSTICS_KEEP && days.length - i <= DIAGNOSTICS_KEEP_DAYS) break
+      await store.remove('diagnostics', days[i].id)
+      total -= days[i].entries.length
+    }
+  }
+  const diagnostics: DiagnosticsLog = {
+    append(...entries) {
+      const run = diagnosing.then(() => diagnoseNow(entries))
+      diagnosing = run.catch(() => undefined)
+      return run
+    },
+    async all() {
+      const days = (await store.list<DiagnosticDay>('diagnostics')).sort(byDay)
+      return days.flatMap((d) => d.entries)
+    },
+    async clear() {
+      // At most DIAGNOSTICS_KEEP_DAYS days, so one read finds them all; it reads again to check.
+      const removed = new Set<Id>()
+      for (let days = await store.list<DiagnosticDay>('diagnostics'); days.length > 0;) {
+        for (const d of days) {
+          if (removed.has(d.id)) throw new Error(`Clear diagnostics: ${d.id} is still there after it was removed`)
+          removed.add(d.id)
+          await store.remove('diagnostics', d.id)
+        }
+        days = await store.list<DiagnosticDay>('diagnostics')
+      }
+    }
+  }
   const chats: Chats = {
     async list() {
       const heads = await store.list<StoredHead>('conversations')
@@ -514,6 +596,7 @@ export function createRepo(store: Runtime['store']): Repo {
     aliases,
     runs,
     activity,
+    diagnostics,
     chats,
     backups,
     keptPlans,
@@ -571,8 +654,7 @@ export function createRepo(store: Runtime['store']): Repo {
       await prune(resumes)
     },
     async wipe(onProgress, opts) {
-      const kept = (name: string) =>
-        name === 'meta' || (opts?.keepBackups === true && BACKUP_COLLECTIONS.includes(name))
+      const kept = (name: string) => name === 'meta' || (opts?.keepBackups === true && KEPT_ON_RESTORE.includes(name))
       // One read returns at most LIST_LIMIT items (runtime/limits.ts), so each collection is read again after its
       // items are removed, until it comes back empty. The total grows as later reads find more.
       const read = async () => {

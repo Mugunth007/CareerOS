@@ -103,3 +103,34 @@ export const HEAR_COMPLETE = 'When it is complete'
 export const HEAR_AS_IT_ARRIVES = 'As it arrives'
 export const HEAR_HINT = 'Replies arrive whole for now, so both work the same until replies are written as they arrive.'
 export const SHOW_SHORTCUTS = 'Show keyboard shortcuts'
+
+// Diagnostics (#289): a log of Claude calls kept in the person's own account, with no words in it.
+export const DIAGNOSTICS = 'Diagnostics'
+export const DIAGNOSTICS_LEAD =
+  "A log of CareerOS's calls to Claude, kept in your account: when, which task, how big, how long and how each ended. Nothing you or Claude wrote is in it."
+const times = (x: number) => (x === 1 ? '1 time' : `${n(x)} times`)
+export const callsThisWeek = (calls: number) =>
+  calls === 0 ? 'No calls to Claude in the last 7 days.' : `CareerOS asked Claude ${times(calls)} in the last 7 days.`
+export const CODE_WORDS = {
+  schema: 'answer in the wrong shape',
+  unavailable: 'Claude unavailable',
+  declined: 'declined',
+  'rate-limited': 'rate limited',
+  'too-long': 'too long',
+  failed: 'failed',
+  cancelled: 'stopped'
+} as const
+export const couldNotFinish = (count: number, code: keyof typeof CODE_WORDS) =>
+  `${n(count)} couldn't finish: ${CODE_WORDS[code]}`
+export const MOST_SENT = 'Sent the most this week'
+const kb = (bytes: number) => `${(bytes / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} KB`
+export const taskSent = (task: string, bytes: number) => `${task}: ${kb(bytes)}`
+export const COPY_DIAGNOSTICS = 'Copy diagnostics'
+export const CLEAR_DIAGNOSTICS = 'Clear diagnostics'
+export const DIAGNOSTICS_PREVIEW = 'This is exactly what will be copied.'
+export const NO_TEXT_IN_IT = 'No text from your profile, jobs or conversations is in it.'
+export const COPY = 'Copy'
+export const DIAGNOSTICS_COPIED = 'Diagnostics copied.'
+export const DIAGNOSTICS_NOT_COPIED = "That didn't copy. Select the text above and copy it yourself."
+export const DIAGNOSTICS_CLEARED = 'Diagnostics cleared.'
+export const DIAGNOSTICS_NOT_CLEARED = "The diagnostics weren't all cleared. Try again."

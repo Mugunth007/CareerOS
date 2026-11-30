@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Shell } from './Shell'
+import { setDiagnosticsSink } from './ai/diagnostics'
 import { migrateStore, pending } from './model/migrate'
 import { createRepo, type Repo } from './model/repo'
 import { tidyRuns } from './model/runs'
@@ -67,6 +68,8 @@ export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
         }
         // Housekeeping: a run left by a closed tab waits for Continue, old ended runs go. It never stops the app opening.
         await tidyRuns(repo).catch(() => undefined)
+        // Every Claude call from here on adds a content-free entry to the diagnostics log (ai/diagnostics.ts).
+        if (alive) setDiagnosticsSink((d) => repo.diagnostics.append(d))
         if (alive) setState({ status: 'ready', rt, repo })
       } catch {
         if (alive) setState({ status: 'failed' })
@@ -74,6 +77,7 @@ export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
     })()
     return () => {
       alive = false
+      setDiagnosticsSink(null)
     }
   }, [attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
