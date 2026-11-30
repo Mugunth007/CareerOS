@@ -123,9 +123,9 @@ export const ENGLISH_ONLY = 'For now I can read only postings in English.'
 export const LIMITED_HELP =
   'Country-specific help is limited outside the US, the UK and Canada, and I’ll say so when it is.'
 /** Before the first upload (PRD 6.2 step 3). */
-export const UPLOAD_WARNING = 'Leave out patient details, ID numbers and anything you’d not share with an employer.'
-export const UPLOAD_WARNING_MILITARY =
-  'If you add an evaluation or a service record, leave out your service number, anything classified and anything you’d not share with an employer.'
+export const UPLOAD_WARNING =
+  'Leave out your date of birth, photo, nationality, health, patient details, ID numbers and anything you’d not share with an employer.'
+export const UPLOAD_WARNING_MILITARY = `${UPLOAD_WARNING} If you add an evaluation or a service record, leave out your service number and anything classified too.`
 export const BREAK_OFFER =
   'If you want your time away to show, add it as a career break: dates and a label. Any reason you write stays private.'
 export const CREDENTIAL_OFFER =
@@ -227,7 +227,7 @@ export const DIRECTION_KIND = 'Questions for you'
 export const DIRECTION_TITLE = 'What you want next'
 export const WANTS_LABEL = 'What kind of role do you want next?'
 export const LIMITS_LABEL = "Anything you won't accept? (pay, location, hours)"
-export const LIMITS_HINT = "You don't need to say why."
+export const LIMITS_HINT = "You don't need to say why. This is sent to Claude with each fit read."
 export const SAVE_ANSWERS = 'Save answers'
 export const SKIP_QUESTIONS = 'Not now'
 export const CHANGE_ANSWERS = 'Change answers'
@@ -926,7 +926,7 @@ export const credentialRemoved = (name: string) => `${name} is removed from your
 export const removeCredential = (name: string) => `Remove ${name}`
 export const undoCredential = (name: string) => `Undo removing ${name}`
 // The Career break card (PRD 6.5): dates and a label, drawn live from the break. The note is the person's alone.
-export const ADD_BREAK_HOW = 'Add the dates and a label. A note is optional, and only you see it.'
+export const ADD_BREAK_HOW = 'Add the dates and a label. A note is optional, and stays private.'
 export const BREAK_KIND = 'Career break'
 export const ADD_BREAK_KIND = 'Add a career break'
 export const BREAK_FIELDS = 'The career break'
@@ -935,7 +935,8 @@ export const BREAK_END = 'To (YYYY-MM)'
 export const BREAK_ONGOING = 'I’m still on it'
 export const BREAK_LABEL = 'Label'
 export const BREAK_NOTE = 'Private note (optional)'
-export const BREAK_NOTE_HINT = 'Only you see this. It isn’t sent to Claude or put in a resume or a draft.'
+export const BREAK_NOTE_HINT =
+  'It isn’t sent to Claude or put in a resume or a draft. It is kept in your account and in any backup you export.'
 export const SAVE_BREAK = 'Save career break'
 export const BREAK_START_BAD = 'Write the start as YYYY or YYYY-MM.'
 export const BREAK_END_BAD = 'Write the end as YYYY or YYYY-MM, not before the start.'
