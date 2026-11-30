@@ -256,9 +256,72 @@ export const listedUnder = (line: string) => `Listed under “${line}”`
 /** "authorized" for the US, "authorised" for every other country: one spelling per country (#430). */
 export const authorisedWord = (country?: string) =>
   country && /\bUS\b|\bU\.S\.|United States/i.test(country) ? 'authorized' : 'authorised'
+/**
+ * The lines that depend on where the person is searching (PRD v2.1 sections 9.5, 9.9 and 14, #340), keyed by country so
+ * a later country is data, not code. The US, the UK and Canada are written; anywhere else gets the general words.
+ */
+type CountryKey = 'us' | 'uk' | 'canada' | 'general'
+interface CountryLines {
+  /** The work question, naming the country as it reads in a sentence. */
+  workQuestion: (country: string) => string
+  /** Under the work question: it asks about the right to work, not citizenship; sponsorship is its own question. */
+  workHelp: string
+  /** Under "How soon could you start?". */
+  noticeHelp?: string
+  /** Under a pay question: the period and what the figure includes, in the country's currency. */
+  payHelp: string
+}
+export const COUNTRY_LINES: Record<CountryKey, CountryLines> = {
+  us: {
+    workQuestion: (c) => `Are you authorized to work in ${c}?`,
+    workHelp:
+      'This asks whether you can work there, as a citizen, a permanent resident or with a work permit. You don’t need to say which. Sponsorship is a separate question.',
+    payHelp:
+      'Check whether the figure is a yearly salary or an hourly rate, before tax, in US dollars, and whether it includes bonus or benefits.'
+  },
+  uk: {
+    workQuestion: (c) => `Do you have the right to work in ${c}?`,
+    workHelp:
+      'This asks whether you have the right to work there, as a British or Irish citizen, with settled or pre-settled status, or with a visa. You don’t need to say which. The employer checks your documents before you start. Sponsorship is a separate question.',
+    noticeHelp:
+      'In the UK, notice is often one to three months, and NHS notice is set by how long you have worked there. Give yours as it is in your contract, including any probation terms.',
+    payHelp:
+      'Check whether the figure is a yearly salary before tax in pounds, an hourly or day rate, or an NHS band, and whether it includes pension, allowances or bonus.'
+  },
+  canada: {
+    workQuestion: (c) => `Are you authorised to work in ${c}?`,
+    workHelp:
+      'This asks whether you can work there, as a citizen, a permanent resident or with a work permit. You don’t need to say which. Sponsorship is a separate question.',
+    noticeHelp: 'In Canada, two weeks’ notice is common. Give yours as it is in your contract.',
+    payHelp:
+      'Check whether the figure is a yearly salary or an hourly rate, before tax, in Canadian dollars, and whether it includes bonus or benefits.'
+  },
+  general: {
+    workQuestion: (c) => `Are you authorised to work in ${c}?`,
+    workHelp:
+      'This asks whether you can work there, not whether you are a citizen. Sponsorship is a separate question.',
+    payHelp:
+      'Check whether the figure is a yearly salary or an hourly rate, which currency it is in, and what it includes.'
+  }
+}
+/** The lines for a country, by the person's answer to "Where are you searching?" or a country named in a sentence. */
+export function countryLines(where?: Searching | string): CountryLines {
+  if (where === 'us' || where === 'uk' || where === 'canada') return COUNTRY_LINES[where]
+  if (typeof where !== 'string') return COUNTRY_LINES.general
+  if (/\bUS\b|\bU\.S\.|United States/i.test(where)) return COUNTRY_LINES.us
+  if (/\bUK\b|United Kingdom|Britain/i.test(where)) return COUNTRY_LINES.uk
+  if (/\bCanada\b/i.test(where)) return COUNTRY_LINES.canada
+  return COUNTRY_LINES.general
+}
+/** The work question for a country named in a sentence, or for the job's country when none is known. */
+export const workQuestion = (country?: string) =>
+  country ? countryLines(country).workQuestion(country) : 'Are you authorised to work in the country of this job?'
+/** A pay range and the person's lowest figure in different currencies are never converted or compared (#340). */
+export const PAY_CURRENCIES_DIFFER =
+  'Your lowest figure and the posting’s range are in different currencies, so I haven’t compared them. Set your lowest figure in the job’s currency, or answer it yourself.'
 /** Under the sponsorship question (#430): what sponsoring means, including a need that comes later. */
 export const SPONSOR_HELP =
-  'Sponsoring means the employer applies for or renews a visa so you can work for them. Say yes if you need it now or will later, for example when OPT or another temporary permit ends.'
+  'Sponsoring means the employer applies for or renews a visa so you can work for them. Say yes if you need it now or will later, for example when a student or other temporary permit ends.'
 /** The answers a deal-breaker or must-have question offers (PRD 9.7); sponsorship is Yes or No. */
 export const CHOICES: ('yes' | 'with-adjustments' | 'no')[] = ['yes', 'with-adjustments', 'no']
 export const SPONSOR_CHOICES: ('yes' | 'no')[] = ['yes', 'no']
@@ -311,13 +374,20 @@ export const dealBreakerReason = (d: DealBreaker) =>
 /** The question an unknown deal-breaker asks, and whether "With sponsorship" is a fair answer. */
 export function dealBreakerQuestion(
   d: DealBreaker,
-  company: string
-): { title: string; sub?: string; ask: string; sponsor: boolean } {
+  company: string,
+  searching?: Searching
+): { title: string; sub?: string; help?: string; ask: string; sponsor: boolean } {
   switch (d.check) {
     case 'work': {
       // It names the country the person is searching in, and asks about authorisation, never citizenship.
-      const q = `Are you ${authorisedWord(d.country)} to work in ${d.country ?? 'the country of this job'}?`
-      return { title: q, sub: `${company} asks: ${d.asked}`, ask: q, sponsor: false }
+      const q = workQuestion(d.country)
+      return {
+        title: q,
+        sub: `${company} asks: ${d.asked}`,
+        help: countryLines(d.country).workHelp,
+        ask: q,
+        sponsor: false
+      }
     }
     case 'sponsor':
       return {
@@ -331,6 +401,8 @@ export function dealBreakerQuestion(
     case 'pay':
       return {
         title: `${company} pays ${d.asked}`,
+        ...(d.currencies === 'differ' ? { sub: PAY_CURRENCIES_DIFFER } : {}),
+        help: countryLines(searching).payHelp,
         ask: 'Is that at or above the lowest pay you’d take?',
         sponsor: false
       }
@@ -537,3 +609,23 @@ export const NEVER_SENT = [
  */
 export const COACH_WORDS =
   "words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it."
+
+// ───────── pace (#343, PRD 9.6): Take a break and quieter mode, in Settings, the conversation menu and Today
+export const PACE = 'Pace'
+export const QUIET_MODE = 'Quieter mode'
+export const QUIET_HINT =
+  'One card at a time in each answer, no counts, and one thing on Today. The support lines always stay.'
+export const QUIET_ON = 'Turn on quieter mode'
+export const QUIET_OFF = 'Turn off quieter mode'
+export const TAKE_A_BREAK = 'Take a break'
+export const BREAK_HINT =
+  'Pauses Today’s suggestions, the coach’s starter suggestions and follow-up reminders. Nothing is lost, and nothing piles up while you’re away.'
+export const BREAK_FOR = { day: 'For today', week: 'For a week', open: 'Until I pick up again' } as const
+export const PICK_UP_AGAIN = 'Pick up again'
+export const onBreakUntil = (until: string) =>
+  until === 'open' ? 'You’re taking a break.' : `You’re taking a break until ${until}.`
+export const BREAK_TODAY_LINE =
+  'Nothing here will ask anything of you while you’re on a break. Come back whenever you like.'
+export const BACK_ONE_THING = 'One thing to start with. The rest can wait.'
+export const MORE_CARDS = 'More'
+export const moreCardsLabel = 'Show the rest of this answer'

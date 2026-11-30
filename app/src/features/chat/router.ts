@@ -25,7 +25,11 @@ const ROUTABLE: ReplyId[] = [
   'open-profile',
   'open-jobs',
   'add-break',
-  'add-credential'
+  'add-credential',
+  'my-pitch',
+  'screen-prep',
+  'see-routes',
+  'explain-break'
 ]
 /** Actions that read a link or a file or call Claude: offered as a button, never run by the router. */
 const OFFER_ONLY = new Set<ReplyId>([
@@ -60,7 +64,7 @@ export async function routed(
   message: Message,
   fixed: Turn,
   ctx: EngineContext
-): Promise<{ turn: Turn; unavailable?: true }> {
+): Promise<{ turn: Turn; unavailable?: true; none?: true }> {
   const words = ownWords(message)
   if (!words || message.blocks.some((b) => b.kind === 'pasted')) return { turn: fixed }
   const offered = [...new Set([...guidedEngine.suggestions(ctx), ...ROUTABLE])]
@@ -76,7 +80,8 @@ export async function routed(
     // Claude went away mid-conversation: this turn is the guided answer, and the store says so (#334).
     return e instanceof AiError && e.code === 'unavailable' ? { turn: fixed, unavailable: true } : { turn: fixed }
   }
-  if (action === 'none' || !offered.includes(action as ReplyId)) return { turn: fixed }
+  // Nothing offered fits: with chat on, the coach answers in its own words (#335).
+  if (action === 'none' || !offered.includes(action as ReplyId)) return { turn: fixed, none: true }
   const id = action as ReplyId
   if (OFFER_ONLY.has(id))
     return {

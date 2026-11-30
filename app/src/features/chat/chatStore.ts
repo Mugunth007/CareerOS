@@ -107,7 +107,15 @@ import {
   credentialSaved,
   BREAK_END_BAD,
   BREAK_SAVED,
-  BREAK_START_BAD
+  BREAK_START_BAD,
+  RATE_LIMITED,
+  WRITING,
+  PITCH_INTRO,
+  PITCH_TEMPLATE_NOTE,
+  STOPPED,
+  leftOut,
+  PREP_INTRO,
+  ROUTES_INTRO
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany, spellingsOf } from './drafts'
@@ -132,7 +140,15 @@ import {
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { coachFrom } from './coaches'
 import { notUnderstood, routed } from './router'
+import { toolStep } from './toolSteps'
+import { announce } from '../../ui'
 import { chatFlag, coachMode, type CoachMode } from './mode'
+import { BREAK_RULES, DISTRESS_RULES, LONG_SEARCH_RULE, QUIET_RULES, cardBlocks, claudeReply } from './claude'
+import { onBreak } from '../../domain/pace'
+import { longSearch, wellbeingOf } from './wellbeing'
+import { TOOLS, type CardRef } from '../../ai/tools'
+import { wordingFor } from '../../ai/tools/draftMessage'
+import type { Claim } from '../../honesty/claims'
 import { gapsAcross } from './skill'
 import { READ_JOBS, jobsOf, readJobsWorkflow, readOneJob as readOne, type JobInput } from './readJobs'
 
@@ -157,6 +173,15 @@ export interface ChatState extends AsyncSlice {
   showChecks: boolean
   /** How the composer sends (Settings, #215). */
   sendKey: 'enter' | 'ctrl-enter'
+  /** When a screen reader hears a Claude-written reply: once it is complete, or sentence by sentence (#345). */
+  hear: 'complete' | 'as-it-arrives'
+  /**
+   * The Claude-written message whose sentences were each said as they arrived (#345): the log doesn't say it again.
+   */
+  silent: Id | null
+  /** Quieter mode, and whether a break is on (#343). */
+  quiet: boolean
+  onBreak: boolean
   /** What the person said they want and won't accept, as the fit read uses it; null until answered or skipped. */
   direction: Direction | null
   /** Where the person is searching and their notice period (prefs), as the deal-breakers and support lines read it. */
@@ -182,6 +207,8 @@ export interface ChatState extends AsyncSlice {
   missingJob: boolean
   /** The step a read is on, for the status line; null when no read is running. */
   step: string | null
+  /** The checked sentences of the Claude-written reply being written (#335), shown as they pass; null otherwise. */
+  live: Claim[] | null
   /** A read that can be stopped is running. */
   stoppable: boolean
   /** The runs started from this conversation, by id, which their cards draw live (model/runs.ts). */
@@ -291,6 +318,12 @@ export interface ChatState extends AsyncSlice {
   /** The person's own explanation of a flag, or null to remove it. */
   saveFlagNote(messageId: Id, key: string, text: string | null): Promise<void>
   stop(): void
+  /** Quieter mode on or off (#343). */
+  setQuiet(on: boolean): Promise<void>
+  /** Take a break until a day or until picked up ('open'), or null to pick up again (#343). */
+  setBreak(until: string | null): Promise<void>
+  /** "Try again" on a Claude-written reply that failed (#335): asks again for the message before it. */
+  retry(messageId: Id): Promise<void>
   /**
    * Continues a run that stopped partway (its Continue card), reading only what it hadn't. A run of an older version
    * starts again instead, over what it hadn't finished.
@@ -335,6 +368,12 @@ export interface ChatOptions {
 }
 
 const now = () => new Date().toISOString()
+/** The person's own typed words in a message, never its pasted blocks. */
+const wordsOf = (m: Message) =>
+  m.blocks
+    .flatMap((b) => (b.kind === 'words' ? [b.text] : []))
+    .join(' ')
+    .trim()
 /** The facts whose name Facts found offers other spellings for (PRD 6.5): a role's organisation, a school, a credential. */
 const OFFERS_ALIASES: Rec['kind'][] = ['position', 'education', 'credential']
 const bytes = (t: string) => new TextEncoder().encode(t).length
@@ -402,6 +441,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({
         showChecks: prefs.showChecks,
         sendKey: prefs.sendKey ?? 'enter',
+        quiet: !!prefs.quiet,
+        onBreak: onBreak(prefs, localDay(today())),
+        hear: prefs.hear ?? 'complete',
         direction,
         where: { searching: prefs.searching, notice: prefs.notice },
         contacts,
@@ -458,12 +500,22 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           if (b.kind === 'new-draft') {
             const draftId = newId('draft')
             docs.push({ ...b, id: draftId, at })
-            return [{ kind: 'card', card: { type: 'draft', draftId } }]
+            return [{ kind: 'card', card: { type: b.draft.kind === 'pitch' ? 'pitch' : 'draft', draftId } }]
           }
           if (b.kind !== 'sentences') return [b]
           const checked = checkClaims(b.items, records)
-          if (!checked.items.length && !checked.leftOut.length) return []
-          return [{ kind: 'sentences', ...checked }]
+          // A Claude-written block was checked by the chat rules already: its rules, and how it is shown, are kept.
+          const leftOut = [...b.leftOut, ...checked.leftOut]
+          if (!checked.items.length && !leftOut.length) return []
+          return [
+            {
+              kind: 'sentences',
+              ...checked,
+              leftOut,
+              ...(b.quiet ? { quiet: true as const } : {}),
+              ...(b.by ? { by: b.by } : {})
+            }
+          ]
         })
       }
       if (docs.length) unsaved.set(id, docs)
@@ -604,8 +656,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     const docIn = (messageId: Id, type: 'first-week' | 'plan' | 'draft'): Id | undefined => {
       const msg = get().conv?.messages.find((m) => m.id === messageId)
       for (const b of msg?.blocks ?? []) {
-        if (b.kind !== 'card' || b.card.type !== type) continue
-        if (b.card.type === 'draft') return b.card.draftId
+        if (b.kind !== 'card') continue
+        // A pitch is a document in the drafts collection too (#337): the draft actions reach it the same way.
+        if (type === 'draft' && (b.card.type === 'draft' || b.card.type === 'pitch')) return b.card.draftId
+        if (b.card.type !== type) continue
         if (b.card.type === 'first-week' || b.card.type === 'plan') return b.card.planId
       }
       return undefined
@@ -681,6 +735,13 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     }
 
     async function play(turn: Turn): Promise<void> {
+      // With chat on, Claude writes what the guided engine would make from a template: the pitch, screen prep.
+      const writes = get().mode === 'chat' ? claudeWrites(turn) : null
+      if (writes) return writeWithClaude(writes, turn)
+      return playGuided(get().mode === 'chat' ? await withWording(turn) : turn)
+    }
+
+    async function playGuided(turn: Turn): Promise<void> {
       const coach = speaker()
       if (turn.kind === 'go') {
         opts.go?.(turn.hash)
@@ -721,6 +782,254 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     const today = () => opts.today?.() ?? new Date()
 
     let jobRun: AbortController | null = null
+    let claudeRun: AbortController | null = null
+
+    /** What the tools read beyond the store's own state: every source, career break and resume. */
+    const toolData = async () => {
+      const [sources, breaks, resumes] = await Promise.all([
+        repo.sources.all(),
+        repo.careerBreaks.all(),
+        repo.resumes.all()
+      ])
+      return { sources, breaks, resumes }
+    }
+
+    /**
+     * The tool Claude runs instead of a guided turn, when chat is on: the pitch (#337) and screen prep (#338), which the
+     * guided engine makes from templates.
+     */
+    const claudeWrites = (turn: Turn): 'draftPitch' | 'prepSheet' | null => {
+      if (turn.kind !== 'say') return null
+      if (turn.blocks.some((b) => b.kind === 'new-draft' && b.draft.kind === 'pitch')) return 'draftPitch'
+      if (turn.blocks.some((b) => b.kind === 'card' && b.card.type === 'screen-prep')) return 'prepSheet'
+      return null
+    }
+
+    /** What a tool reads: the person's data as it is now, the runtime and Stop. */
+    const toolCtx = async (signal: AbortSignal) => ({
+      ...(await toolData()),
+      records: get().records,
+      targets: [...get().targets.values()],
+      fits: get().fits,
+      answers: get().answers,
+      direction: get().direction,
+      contacts: get().contacts,
+      plans: [...get().plans.values()],
+      today: today(),
+      where: get().where,
+      rt,
+      signal
+    })
+
+    /**
+     * With chat on, a referral ask or follow-up the guided engine drafts gets Claude's wording of its sentences about the
+     * person's work (#344), each checked; a slot that fails keeps the template's sentence.
+     */
+    async function withWording(turn: Turn): Promise<Turn> {
+      if (turn.kind !== 'say') return turn
+      const wordable = (b: OutBlock) =>
+        b.kind === 'new-draft' && (b.draft.kind === 'referral' || b.draft.kind === 'follow-up')
+      if (!turn.blocks.some(wordable)) return turn
+      const ctl = new AbortController()
+      claudeRun = ctl
+      set({ step: WRITING, stoppable: true })
+      try {
+        const ctx = await toolCtx(ctl.signal)
+        const blocks: OutBlock[] = []
+        for (const b of turn.blocks) {
+          if (b.kind !== 'new-draft' || !wordable(b)) {
+            blocks.push(b)
+            continue
+          }
+          const worded = await wordingFor(ctx, b.draft)
+          blocks.push(Object.keys(worded).length ? { ...b, draft: { ...b.draft, worded, by: 'claude' as const } } : b)
+        }
+        return { ...turn, blocks }
+      } catch {
+        return turn
+      } finally {
+        claudeRun = null
+        set({ step: null, stoppable: false })
+      }
+    }
+
+    /**
+     * A card Claude writes through its tool, checked by the tool: the pitch or screen prep. If Claude can't write it,
+     * the tool falls back to code (the pitch's template), or the card shows only what code fills (screen prep); if the
+     * tool fails outright, the guided turn plays.
+     */
+    async function writeWithClaude(name: 'draftPitch' | 'prepSheet', fallback: Turn): Promise<void> {
+      const ctl = new AbortController()
+      claudeRun = ctl
+      set({ step: WRITING, stoppable: true })
+      const conv = get().conv
+      const jobId = conv?.topic.kind === 'job' ? conv.topic.targetId : undefined
+      let card: CardRef | null = null
+      try {
+        const ctx = await toolCtx(ctl.signal)
+        card = (await (name === 'draftPitch'
+          ? TOOLS.draftPitch.run(ctx, jobId ? { targetId: jobId } : {})
+          : TOOLS.prepSheet.run(ctx, { targetId: jobId ?? '' }))) as CardRef
+      } catch {
+        card = null
+      } finally {
+        claudeRun = null
+        set({ step: null, stoppable: false })
+      }
+      const blocks = card ? cardBlocks([card], { records: get().records }, '') : []
+      if (!blocks.length || ctl.signal.aborted) return void (await playGuided(fallback))
+      const intro = name === 'draftPitch' ? PITCH_INTRO : PREP_INTRO
+      const note = name === 'draftPitch' && card?.by !== 'claude' ? [say(PITCH_TEMPLATE_NOTE)] : []
+      await coachSays(say(intro), ...blocks, ...note)
+    }
+
+    /**
+     * A distress reply (#342): the guided engine's fixed acknowledgement first, then a few Claude sentences under the
+     * wellbeing rules, in the same message, so the whole reply stays out of later prompts as a support reply does. If
+     * Claude fails, or too much of its reply failed the check, the fixed reply stands alone. The support lines' button
+     * stays; nothing Claude writes can remove it.
+     */
+    async function comfortWithClaude(msg: Message, fixed: Turn): Promise<void> {
+      const conv = get().conv
+      if (!conv || fixed.kind !== 'say') return playGuided(fixed)
+      const ctl = new AbortController()
+      claudeRun = ctl
+      set({ step: WRITING, stoppable: true, live: [] })
+      // Heard as it arrives (#345): the fixed acknowledgement is said first, as it comes first, and the stored reply
+      // is not said again.
+      const asItArrives = get().hear === 'as-it-arrives'
+      if (asItArrives)
+        announce(fixed.blocks.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : [])).join(' '))
+      let reply
+      try {
+        reply = await claudeReply(
+          rt,
+          {
+            conv,
+            message: msg,
+            records: get().records,
+            direction: get().direction,
+            targets: get().targets,
+            fits: get().fits,
+            bridgeTerms: [],
+            mode: 'distress',
+            extraRules: [...(longSearch(wordsOf(msg)) ? [LONG_SEARCH_RULE] : []), ...DISTRESS_RULES],
+            tools: { ...(await toolData()), answers: [], contacts: [], plans: [], today: today(), where: get().where }
+          },
+          {
+            enabled: true,
+            signal: ctl.signal,
+            onSentence: heard
+          }
+        )
+      } catch {
+        reply = null
+      } finally {
+        claudeRun = null
+        set({ step: null, stoppable: false, live: null })
+      }
+      const comfort = reply?.blocks.filter((b) => b.kind === 'sentences') ?? []
+      // Code's acknowledgement first, then Claude's sentences, then the support lines' button.
+      const at = fixed.blocks.findIndex((b) => b.kind === 'sentences') + 1
+      await playGuided(
+        comfort.length
+          ? { ...fixed, blocks: [...fixed.blocks.slice(0, at), ...comfort, ...fixed.blocks.slice(at)] }
+          : fixed
+      )
+      const last = get().conv?.messages.at(-1)
+      if (asItArrives && last?.from === 'coach') set({ silent: last.id })
+    }
+
+    /** Words the person saved for their roles: allowed as words in a Claude-written sentence, never as evidence. */
+    const bridgeTerms = () =>
+      get().records.flatMap((r) =>
+        r.kind === 'achievement' && r.bridgeOf ? [r.text] : r.kind === 'position' && r.plainTitle ? [r.plainTitle] : []
+      )
+
+    /**
+     * The Career coach answers a message in its own words (#335): checked sentences show as they pass, cards come only
+     * from tool results, and an error is a card with "Try again". A rate limit takes the person's message back out, so
+     * it stays in the box. `again` is "Try again", whose message is already in the conversation either way.
+     */
+    async function answerWithClaude(msg: Message, again = false): Promise<boolean> {
+      const conv = get().conv
+      if (!conv) return false
+      const ctl = new AbortController()
+      claudeRun = ctl
+      set({ step: WRITING, stoppable: true, live: [] })
+      let reply
+      try {
+        const { sources, breaks, resumes } = await toolData()
+        reply = await claudeReply(
+          rt,
+          {
+            conv,
+            message: msg,
+            records: get().records,
+            direction: get().direction,
+            targets: get().targets,
+            fits: get().fits,
+            bridgeTerms: bridgeTerms(),
+            extraRules: [...(get().quiet ? QUIET_RULES : []), ...(get().onBreak ? BREAK_RULES : [])],
+            tools: {
+              sources,
+              answers: get().answers,
+              contacts: get().contacts,
+              breaks,
+              resumes,
+              plans: [...get().plans.values()],
+              today: today(),
+              where: get().where
+            }
+          },
+          {
+            enabled: get().mode === 'chat',
+            signal: ctl.signal,
+            onSentence: heard,
+            onRetract: (c) => set({ live: (get().live ?? []).filter((x) => x !== c) }),
+            onStatus: (t) => set({ step: t ? toolStep(t) : WRITING })
+          }
+        )
+      } finally {
+        claudeRun = null
+        set({ step: null, stoppable: false, live: null })
+      }
+      if (reply.error === 'rate-limited' && !again) {
+        const now_ = get().conv
+        if (now_) await commit({ ...now_, messages: now_.messages.filter((m) => m.id !== msg.id), updatedAt: now() })
+        set({ notice: RATE_LIMITED })
+        return false
+      }
+      if (reply.error === 'unavailable') set({ mode: 'guided', modeNotice: true })
+      if (!reply.blocks.length) {
+        // Stopped before anything was said: nothing to keep.
+        if (reply.error === 'cancelled' || reply.outcome?.end === 'cancelled') return true
+        await coachSays(card({ type: 'retry', code: reply.error ?? 'failed' }))
+        return true
+      }
+      await coachSays(...reply.blocks)
+      afterHeard()
+      return true
+    }
+
+    /** A checked sentence as it streams (#345): shown at once, and said at once when the person hears replies as they arrive. */
+    function heard(c: Claim): void {
+      set({ live: [...(get().live ?? []), c] })
+      if (get().hear === 'as-it-arrives') announce(c.text)
+    }
+
+    /**
+     * After a streamed reply is stored (#345). Heard as it arrived: the log doesn't say the message again, and a left-out
+     * line is said once, as the line. Heard complete: the log says the whole message once, as it is added.
+     */
+    function afterHeard(): void {
+      if (get().hear !== 'as-it-arrives') return
+      const last = get().conv?.messages.at(-1)
+      if (!last || last.from !== 'coach') return
+      set({ silent: last.id })
+      const block = last.blocks.find((b) => b.kind === 'sentences')
+      if (block?.kind === 'sentences' && block.leftOut.length && !block.quiet) announce(leftOut(block.leftOut.length))
+    }
     /** What was removed with a job, kept in memory so Undo can put it all back. */
     const removed = new Map<Id, { target: Target; source: Source | null; fits: FitRead[]; resumes: ResumeDoc[] }>()
 
@@ -959,6 +1268,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       sourceKinds: [],
       showChecks: false,
       sendKey: 'enter',
+      quiet: false,
+      onBreak: false,
+      hear: 'complete',
+      silent: null,
       direction: null,
       where: {},
       targets: new Map(),
@@ -974,6 +1287,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       removedBreaks: new Map(),
       missingJob: false,
       step: null,
+      live: null,
       stoppable: false,
       runs: new Map(),
       load: withLoad({
@@ -1037,6 +1351,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const msg = fromPerson(blocks)
         if (!(await append(msg))) return false
         const turn = engine.answer(msg, engineCtx())
+        // Distress, with chat on: the fixed acknowledgement, then a short Claude reply under the wellbeing rules
+        // (#342). A crisis is never sent to Claude: the engine answers it alone.
+        if (get().mode === 'chat' && wellbeingOf(wordsOf(msg)) === 'distress') {
+          await comfortWithClaude(msg, turn)
+          return true
+        }
         if (get().mode !== 'chat' || !notUnderstood(turn)) {
           await play(turn)
           return true
@@ -1044,8 +1364,32 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const r = await routed(rt, msg, turn, engineCtx())
         // Claude went away mid-conversation: this turn is the guided answer, the message stays, and the notice shows.
         if (r.unavailable) set({ mode: 'guided', modeNotice: true })
+        // Nothing the guided engine has fits: the Career coach answers in its own words (#335).
+        if (r.none) return answerWithClaude(msg)
         await play(r.turn)
         return true
+      },
+      async setQuiet(on) {
+        if (await runSave(ctx, () => repo.setPrefs({ quiet: on }))) set({ quiet: on })
+      },
+      async setBreak(until) {
+        const day = localDay(today())
+        const next = until ? { breakUntil: until } : { breakUntil: undefined, backFrom: day }
+        if (await runSave(ctx, () => repo.setPrefs(next))) set({ onBreak: !!until })
+      },
+      async retry(messageId) {
+        const conv = get().conv
+        if (!conv || get().busy || get().step) return
+        const at = conv.messages.findIndex((m) => m.id === messageId)
+        const person = conv.messages
+          .slice(0, at)
+          .reverse()
+          .find((m) => m.from === 'person')
+        if (at < 0 || !person) return
+        // The failed reply's card goes; the new answer takes its place.
+        if (!(await commit({ ...conv, messages: conv.messages.filter((m) => m.id !== messageId), updatedAt: now() })))
+          return
+        await answerWithClaude(person, true)
       },
       async ask(id) {
         if (get().busy || get().step) return
@@ -1555,7 +1899,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         await changeCard(messageId, (x) =>
           x.card.type === 'career-break' ? { kind: 'card', card: { type: 'career-break', breakId: b.id } } : null
         )
-        await coachSays(say(BREAK_SAVED))
+        // A returner gets the routes back in next (#339): resume, then the break, then the routes.
+        const returning = (get().welcomeAnswer ?? welcomeOf(get().conv)) === 'mood-returning'
+        const shown = get().conv?.messages.some((m) =>
+          m.blocks.some((x) => x.kind === 'card' && x.card.type === 'routes')
+        )
+        await coachSays(say(BREAK_SAVED), ...(returning && !shown ? [say(ROUTES_INTRO), card({ type: 'routes' })] : []))
         return null
       },
       async updateBreak(bid, f) {
@@ -1651,6 +2000,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       stop() {
         reader?.getState().cancelImport()
         jobRun?.abort()
+        // Stop on a Claude-written reply is said once (#345).
+        if (claudeRun && !claudeRun.signal.aborted) announce(STOPPED)
+        claudeRun?.abort()
         if (running) runner.stop(running)
       },
       async continueRun(runId) {

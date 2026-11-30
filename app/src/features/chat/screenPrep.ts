@@ -1,0 +1,69 @@
+import { countryOf, type Where } from '../../domain/country'
+import { payFloor, SPONSOR_KEY, WORK_KEY } from '../../domain/dealBreakers'
+import { answerIn, sponsorshipOf } from '../../domain/eligibility'
+import type { Direction, EligibilityAnswer, Target } from '../../model/types'
+import { NOTICE_WORDS, PAY_CURRENCIES_DIFFER, SPONSOR_SAYS } from '../messages'
+import { PREP_LINES } from './copy'
+
+// The Screen prep card's code-filled lines (#338): work authorisation, sponsorship, place, notice period and pay, from
+// the person's stored answers and the posting, in fixed words. They are drawn live, so they change when an answer does,
+// and none of these answers is ever sent to Claude (PRD 16 D3).
+
+export interface PrepLine {
+  /** What the line is about. */
+  label: string
+  text: string
+  /** Where each figure or answer came from, in words. */
+  from: string
+}
+
+/** The lines for one job, in the order a recruiter asks them (PRD 9.9). */
+export function prepLines(
+  target: Target,
+  answers: EligibilityAnswer[],
+  direction: Direction | null,
+  where: Where
+): PrepLine[] {
+  const words = PREP_LINES(where.searching)
+  const country = countryOf(where.searching).name
+  const out: PrepLine[] = []
+  const work = answerIn(answers, WORK_KEY, target.id)?.answer
+  out.push({
+    label: words.workLabel,
+    text: work === 'yes' ? words.workYes(country) : work === 'no' ? words.workNo(country) : words.workUnknown,
+    from: work ? words.fromYourAnswer : words.notAnswered
+  })
+  const sponsor = answerIn(answers, SPONSOR_KEY, target.id)?.answer
+  const says = sponsorshipOf(target).says
+  out.push({
+    label: words.sponsorLabel,
+    text: `${sponsor === 'yes' ? words.sponsorYes : sponsor === 'no' ? words.sponsorNo : words.sponsorUnknown} ${words.postingSays(SPONSOR_SAYS[says])}`,
+    from: sponsor ? words.fromYourAnswer : words.notAnswered
+  })
+  if (target.location?.trim())
+    out.push({ label: words.placeLabel, text: words.place(target.location.trim()), from: words.fromPosting })
+  out.push({
+    label: words.noticeLabel,
+    text: where.notice ? words.notice(NOTICE_WORDS[where.notice]) : words.noticeUnknown,
+    from: where.notice ? words.fromYourAnswer : words.notAnswered
+  })
+  const floor = payFloor(direction, where.searching)
+  const range = target.pay?.trim()
+  // Figures in two currencies are never converted or compared (#340).
+  const mark = (t?: string) => t?.match(/[$£€₹]/)?.[0]
+  const differ = !!floor && !!mark(range) && !!mark(floor.text) && mark(range) !== mark(floor.text)
+  out.push({
+    label: words.payLabel,
+    text: [
+      floor ? words.yourFloor(floor.text) : words.noFloor,
+      range ? words.theirRange(range) : words.noRange,
+      differ ? PAY_CURRENCIES_DIFFER : ''
+    ]
+      .filter(Boolean)
+      .join(' '),
+    from:
+      [floor ? words.fromYourLimits : '', range ? words.fromPosting : ''].filter(Boolean).join('; ') ||
+      words.notAnswered
+  })
+  return out
+}

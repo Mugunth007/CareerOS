@@ -1,8 +1,8 @@
 import type { ReplyId, Searching } from '../../model/types'
-import type { LineProblem } from '../../honesty/claims'
+import type { ChatRule } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
-import { COACH_WORDS, KEPT, authorisedWord } from '../messages'
+import { COACH_WORDS, KEPT, authorisedWord, workQuestion } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -93,6 +93,10 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'add-break': 'Add a career break',
   'add-credential': 'Add a credential',
   'add-clearance': 'Add a clearance',
+  'my-pitch': 'Help with “Tell me about yourself”',
+  'screen-prep': 'Prepare for the recruiter screen',
+  'see-routes': 'Ways back in after a break',
+  'explain-break': 'How do I explain my break?',
   'show-lines': 'Show the support lines',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
@@ -153,7 +157,7 @@ export const WORK_QUESTIONS_INTRO =
   'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again.'
 export const WORK_QUESTIONS_KIND = 'Work permits'
 export const authorisedIn = (country?: string) =>
-  `Are you ${authorisedWord(country)} to work in ${country ?? 'the country you’re searching in'}?`
+  country ? workQuestion(country) : 'Are you authorised to work in the country you’re searching in?'
 /** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
 export const MOOD_ACK = {
   'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
@@ -219,7 +223,7 @@ export const proudAt = (organization: string) => `Note three pieces of work at $
 export const FIRST_WEEK_MONEY: Record<Searching, string> = {
   us: 'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim.',
   uk: 'If money is a worry, look up Universal Credit on GOV.UK to see whether you can claim it.',
-  canada: 'If money is a worry, look up Employment Insurance with Service Canada to see whether you can claim it.',
+  canada: 'If money is a worry, look up Employment Insurance (EI) with Service Canada to see whether you can claim it.',
   india:
     'If money is a worry, ask HR when your final settlement will be paid, and note the dates for your provident fund.',
   australia: 'If money is a worry, look up what Services Australia offers people looking for work.',
@@ -362,14 +366,44 @@ export const UNCONFIRMED_NOTE =
 export const leftOut = (n: number) =>
   n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
 /** Why a sentence was left out: the rule it failed, never the sentence. */
-export const RULE_WORDS: Record<LineProblem, string> = {
+export const RULE_WORDS: Record<ChatRule, string> = {
   'no-basis': "It didn't rest on any of your facts.",
   'unknown-record': "It cited a fact that isn't in your profile.",
   'rejected-record': 'It cited a fact you rejected.',
   'number-not-in-records': "A figure in it isn't in the facts it cited.",
   'term-not-in-records': "A name or word in it isn't in the facts it cited.",
-  'not-held': "It said a credential is held, and you haven't marked that credential active."
+  'not-held': "It said a credential is held, and you haven't marked that credential active.",
+  // The chat rules (#328): a Claude-written sentence is shown only if it passes all of these.
+  marker: "It didn't say which of your facts it rests on.",
+  'unsent-record': 'It cited a fact the coach wasn’t given.',
+  'claims-confirmed': 'It said one of your facts was confirmed or checked.',
+  negation: 'It said something about you that none of your facts say.',
+  'claims-target-job': 'It gave you the job’s title as if you held it.',
+  name: 'It named a person or company not in your facts.',
+  count: 'It gave a count or a total that your facts don’t give.',
+  filler: 'It used a stock phrase instead of what you did.',
+  link: 'It had a link you didn’t give.',
+  'says-more': 'A second check found it said more than your facts.',
+  pushes: 'It pushed you to do more when things are hard.',
+  promises: 'It promised how things will turn out, which no one can know.'
 }
+/** A Claude-written reply that failed before anything was shown (#335), by what went wrong. */
+export const RETRY_WORDS: Record<string, string> = {
+  unavailable: 'Claude isn’t answering right now.',
+  'rate-limited': 'Claude is busy. Wait a minute, then try again.',
+  'too-long': 'This conversation is too long for one answer. Try a shorter question, or start a new conversation.',
+  failed: 'Something went wrong with that answer.',
+  declined: 'Claude didn’t answer that.'
+}
+export const RETRY_KIND = 'No answer'
+export const TRY_AGAIN = 'Try again'
+/** A rate limit keeps the person's message in the box (#335). */
+export const RATE_LIMITED = 'Claude is busy. Your message is still in the box: send it again in a minute.'
+/** The status line while Claude writes, and while a tool runs. */
+export const WRITING = 'Writing…'
+/** Said once when the person stops a Claude-written reply (#345). */
+export const STOPPED = 'Stopped.'
+export const usingTool = (what: string) => `Looking at ${what}…`
 export const RULE_UNKNOWN = "It didn't pass the check against your facts."
 export const GENERAL = 'general'
 export const UNCONFIRMED = 'needs your OK'
@@ -637,6 +671,12 @@ export const BRIDGE_GONE = 'That fact is no longer in your profile.'
 export const SAVED_YOURS = 'Saved as your words. A resume tailored for these roles can use them.'
 export const SUGGESTIONS_LABEL = 'Words the new field often uses'
 export const SUGGESTION_TAG = 'Suggestion'
+/** Wordings Claude suggested for a fact, each checked against it (#336). */
+export const SUGGESTED_LABEL = 'Suggested wordings'
+export const SUGGESTED_TAG = 'Suggested'
+export const SUGGESTED_NOTE =
+  'Claude suggested these, and code checked each keeps to your fact. Pick one to edit it, or write your own. Nothing is saved until you save it.'
+export const wordingLabel = (w: string) => `Use this wording: ${w}`
 export const SUGGESTIONS_NOTE =
   'Suggestions from a fixed word list, not facts. They change the words, never what you did.'
 export const swapWord = (from: string, to: string) => `“${to}” for “${from}”`
@@ -680,7 +720,8 @@ export const DISMISS_ROLES = 'Dismiss these suggestions'
 
 // The Learning plan card
 export const PLAN_KIND = 'Learning plan'
-export const planTitle = (gap: string) => `Three weeks toward ${gap}`
+const WEEK_WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six']
+export const planTitle = (gap: string, weeks = 3) => `${WEEK_WORDS[weeks] ?? 'Three'} weeks toward ${gap}`
 export const planFor = (companies: string) => `For the jobs that ask for it: ${companies}.`
 export const PLAN_LABEL = 'Learning plan steps'
 export const MEANWHILE = 'Meanwhile:'
@@ -690,6 +731,7 @@ export const planRead = (companies: string, one: boolean, gap: string) =>
 export const THOSE_JOBS = 'the jobs that ask for it'
 export const PLAN_DO =
   'Do one small piece of hands-on work that uses it, and note what you did and what got in the way.'
+export const PLAN_DO_MORE = 'Take that work one step further, and note what you can do now that you couldn’t before.'
 export const PLAN_WRITE =
   'Write down what you did in your own words, so you can add it to your profile and talk about it in an interview.'
 export const meanwhileApply = (title: string) => `apply to ${title}.`
@@ -759,6 +801,108 @@ export const EDIT_HINT = 'Edit the words, then press Done. The checks run again 
 export const DRAFT_GONE = 'This job is no longer in your list, so its draft is gone.'
 export const CONTACT_GONE_DRAFT = 'The contact this draft was for is no longer saved.'
 export const CONFIRM_THIS_FIRST = 'Confirm this first'
+/** Under a draft Claude worded (#344): which sentences are Claude's and which are CareerOS's. */
+export const DRAFT_WORDED =
+  'Claude worded the sentences about your work, and code checked each against your facts. The greeting, the ask, the easy no and the sign-off are CareerOS’s.'
+// ───────── recruiter-screen prep (#338)
+export const PREP_KIND = 'Screen prep'
+export const prepTitle = (role: string, company: string) => `Recruiter screen: ${role} at ${company}`
+export const PREP_INTRO =
+  'Here is a sheet for a first call with the recruiter. The answers about work, place, notice and pay are yours, filled in from what you told me.'
+export const PREP_NO_JOB = 'Screen prep is for one job. Open that job’s conversation, or look at a job first.'
+export const PREP_QUESTIONS = 'What they’ll likely ask'
+export const PREP_YOURS = 'Your answers on the deal-breakers'
+export const PREP_NO_QUESTIONS = 'These general questions come up in most first screens.'
+/** The fixed questions a first screen usually asks, when Claude doesn't write the sheet's own. */
+export const PREP_GENERAL = [
+  'Tell me about yourself.',
+  'Why are you interested in this role?',
+  'Why are you looking to leave, or why did you leave, your last role?',
+  'What are you looking for in your next role?',
+  'What are your salary expectations? Your pay line above has your own figure and the posting’s range.',
+  'Where are you in your search? Any other interviews or offers?',
+  'Do you have any questions for me?'
+]
+export const PREP_NOTE =
+  'The answers about work, place, notice and pay come from what you told CareerOS. They are never sent to Claude. No market pay figures are used.'
+export const prepRule = (rule: 'pay' | 'facts') =>
+  rule === 'pay'
+    ? 'Pay uses only your own figure and the posting’s range.'
+    : 'Every outline sentence about you rests on a fact you confirmed.'
+// ───────── searching outside the US (#340, PRD 7 and 9.8): fixed general lines, never advice, with who to ask.
+export const CANADIAN_EXPERIENCE = [
+  '“Canadian experience” usually means employers want to see that you know the words, tools and standards used in your field in Canada.',
+  'Work you did elsewhere counts. Describe it in the words Canadian postings use, and add anything you have done in Canada, paid or volunteer.',
+  'If your field is regulated, such as engineering or nursing, your provincial regulator says how your licence and degree are recognised. A credential assessment can help in other fields.',
+  'In some provinces, such as Ontario, employers may not require Canadian experience. This is general information, not advice: a settlement agency or an employment lawyer can tell you what applies where you live.'
+]
+export const UK_CV = [
+  'A UK CV is often two pages, unless the employer says otherwise: your contact details, a short profile, your experience with the newest first, then education and skills.',
+  'Most UK employers don’t expect a photo, your date of birth, marital status or nationality. Say whether you have the right to work in the UK if a posting asks. Equal opportunities forms are separate and optional.',
+  'If your job needs registration, such as with the NMC for nurses, put your registration number on the CV.',
+  'For the NHS and other public jobs, the supporting statement matters as much as the CV: give a real example for each essential point of the person specification, because what you don’t show can’t be shortlisted.',
+  'For visas or your right to work, this is general information, not advice: check GOV.UK or ask a regulated immigration adviser.'
+]
+
+/** The fixed words of the code-filled lines, by where the person is searching (#340: the UK and Canada). */
+export const PREP_LINES = (searching?: Searching) => ({
+  workLabel: searching === 'uk' ? 'Right to work' : searching === 'us' ? 'Work authorization' : 'Work authorisation',
+  workYes: (country?: string) =>
+    searching === 'uk'
+      ? `You said you have the right to work in ${country ?? 'the UK'}.`
+      : `You said you are ${authorisedWord(country)} to work in ${country ?? 'the country of this job'}.`,
+  workNo: (country?: string) =>
+    searching === 'uk'
+      ? `You said you don’t have the right to work in ${country ?? 'the UK'} yet.`
+      : `You said you are not ${authorisedWord(country)} to work in ${country ?? 'the country of this job'} yet.`,
+  workUnknown: 'You haven’t said yet. Answer it once, and it is used for every job.',
+  sponsorLabel: 'Sponsorship',
+  sponsorYes: 'You said you will need them to sponsor you.',
+  sponsorNo: 'You said you won’t need sponsorship.',
+  sponsorUnknown: 'You haven’t said whether you will need sponsorship.',
+  postingSays: (says: string) => (/^the posting/i.test(says) ? `${says}.` : `The posting: ${says}.`),
+  placeLabel: 'Location and office',
+  place: (where: string) => `The posting says: ${where}.`,
+  noticeLabel: 'Notice period',
+  notice: (words: string) => (/^can start now$/i.test(words) ? 'You can start now.' : `You can start in ${words}.`),
+  noticeUnknown: 'You haven’t said your notice period yet.',
+  payLabel: 'Pay',
+  yourFloor: (figure: string) =>
+    `Your walk-away figure: ${figure}. It is the lowest you’d take, not what you ask for: keep it to yourself.`,
+  noFloor: 'You haven’t given a lowest figure.',
+  theirRange: (range: string) => `The posting’s range: ${range}.`,
+  noRange: 'The posting gives no range.',
+  fromYourAnswer: 'From your answer',
+  fromYourLimits: 'Your figure: from what you said you won’t accept',
+  fromPosting: 'From the posting',
+  notAnswered: 'Not answered yet'
+})
+// ───────── the pitch (#337)
+export const PITCH_KIND = 'Your pitch'
+export const PITCH_TITLE = '“Tell me about yourself”'
+export const pitchFor = (role: string, company: string) => `“Tell me about yourself”, for ${role} at ${company}`
+export const PITCH_CHECKS = 'What this pitch is held to'
+export const PITCH_EMPTY = 'Nothing is left to say from your confirmed facts. Confirm a fact, or write your own.'
+export const PITCH_GONE = 'The job this pitch was for is no longer saved.'
+/** The pitch's rules, in words, each as it stands. */
+export function pitchRule(rule: 'words' | 'facts' | 'edit', n: number, problem?: string): string {
+  if (rule === 'words') return `At most 120 words. This is ${n}.`
+  if (rule === 'facts') return 'Every sentence about you rests on a fact you confirmed.'
+  return PITCH_EDIT_WORDS[problem ?? ''] ?? 'A sentence you wrote says more than your facts.'
+}
+const PITCH_EDIT_WORDS: Record<string, string> = {
+  'over-limit': 'Your edit is over 120 words.',
+  years: 'Your edit gives a total of years your facts don’t give.',
+  'not-own': 'A sentence in your edit says what a team did, not you.',
+  filler: 'Your edit uses a stock phrase instead of what you did.',
+  'claims-target-job': 'Your edit gives you the job’s title as if you held it.'
+}
+/** The words the guided engine and Claude say before a pitch. */
+export const PITCH_INTRO =
+  'Here is a short answer to “Tell me about yourself”, from the facts you confirmed. Say it out loud once or twice, then make it yours.'
+export const PITCH_TEMPLATE_NOTE = 'CareerOS wrote this from your confirmed facts.'
+export const PITCH_NONE =
+  'A pitch rests on facts you confirmed, and none is confirmed yet. Confirm a few in Profile, then ask me again.'
 export const restsOnUnconfirmed = (labels: string[]) =>
   `A sentence here rests on ${labels.map((l) => `“${l}”`).join(' and ')}, which you haven’t confirmed.`
 export const CONFIRM_THE_FACT = 'Confirm the fact'
@@ -958,6 +1102,82 @@ export const BREAK_END_BAD = 'Write the end as YYYY or YYYY-MM, not before the s
 export const BREAK_DISMISSED = 'No career break added. You can add one any time on Profile.'
 export const BREAK_GONE = 'This career break isn’t in your profile any more.'
 export const BREAK_SAVED = 'Your career break is saved. Any note stays private.'
+
+// ───────── routes back in, for returners (#339, PRD 9.7, D6). Fixed words per country: no programme, employer or
+// figure is named. Somewhere the routes aren't written for, neutral words that say help is limited.
+export type RouteId = 'returnship' | 'contract' | 'part-time'
+export const ROUTE_IDS: RouteId[] = ['returnship', 'contract', 'part-time']
+export const ROUTES_KIND = 'Ways back in'
+export const ROUTES_TITLE = 'Three routes people take after a break'
+export const ROUTES_INTRO =
+  'After a break, a full-time role isn’t the only way back. Here are three routes people take, with what each means.'
+export const WHAT_DOES_IT_MEAN = 'What does this mean?'
+export const ROUTES_LIMITED =
+  'These are general. I know less about how they work where you are searching, so check what is common there.'
+interface RouteWords {
+  name: string
+  short: string
+  what: string
+}
+const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
+  returnship: {
+    name: 'A return-to-work programme',
+    short: 'A paid placement for people coming back after a break.',
+    what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “return to work programme” with your field.'
+  },
+  contract: {
+    name: 'Contract or temporary work',
+    short: 'A fixed-term role, often through an agency.',
+    what: 'A role for a set time or project, often found through a staffing agency. It adds recent work to your resume and can lead to a permanent offer.'
+  },
+  'part-time': {
+    name: 'Part-time work',
+    short: 'Fewer hours, to build back up at your pace.',
+    what: 'A role with fewer hours a week. It can fit around other commitments while you build back up at your pace.'
+  }
+}
+export const ROUTE_WORDS: Record<Searching, Record<RouteId, RouteWords>> = {
+  us: {
+    ...ROUTES_GENERAL,
+    returnship: {
+      name: 'A returnship',
+      short: 'A paid placement for people coming back after a break.',
+      what: 'A returnship is a paid placement of a few months for people returning after a break, with training and support. Some lead to a full-time offer. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returnship” with your field.'
+    }
+  },
+  uk: {
+    ...ROUTES_GENERAL,
+    returnship: {
+      name: 'A returner programme',
+      short: 'A paid placement for people coming back after a break.',
+      what: 'A returner programme is a paid placement of a few months for people coming back after a career break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returner programme” with your field.'
+    },
+    contract: {
+      ...ROUTES_GENERAL.contract,
+      what: 'A role for a set time or project, often through a recruitment agency. It adds recent work to your CV and can lead to a permanent offer.'
+    }
+  },
+  canada: {
+    ...ROUTES_GENERAL,
+    returnship: {
+      name: 'A returnship or return-to-work programme',
+      short: 'A paid placement for people coming back after a break.',
+      what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returnship” or “return to work program” with your field.'
+    }
+  },
+  india: ROUTES_GENERAL,
+  australia: ROUTES_GENERAL,
+  elsewhere: ROUTES_GENERAL
+}
+/** Where the routes are written for; elsewhere they are general, and the card says help is limited. */
+export const ROUTES_WRITTEN_FOR: Searching[] = ['us', 'uk', 'canada']
+/** "How do I explain my break?" (#339): help to word the person's own explanation. The coach never gives the reason. */
+export const EXPLAIN_BREAK_INTRO =
+  'You don’t owe anyone the details. A short, calm line is enough, and the reason is yours to give or not. Here is a shape you can fill in:'
+export const EXPLAIN_BREAK_SHAPE =
+  '“I took time away from [when] to [when]. I’m now ready to [what you want next].” If you want to say more, add “It was for [as much as you want to share]”, or “During that time I [anything you’d like to mention]”. Both are optional.'
+export const EXPLAIN_BREAK_AFTER =
+  'Many people say it once, then move on to what they can do now. If you add the break in your profile, its dates show on a resume; any note you write stays private.'
 export const PRIVATE_NOTE = 'Private note'
 export const breakWhen = (start: string, end?: string) =>
   end === 'present' ? `${start} to now` : end ? `${start} to ${end}` : `Since ${start}`

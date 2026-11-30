@@ -4,6 +4,7 @@ import type { ChatTool } from '../../runtime/types'
 import { assessFit } from './assessFit'
 import { batchRead } from './batchRead'
 import { draftMessage } from './draftMessage'
+import { draftPitch } from './draftPitch'
 import { explainLine } from './explainLine'
 import { firstWeekPlan } from './firstWeekPlan'
 import { gapsAcrossJobs } from './gapsAcrossJobs'
@@ -13,6 +14,7 @@ import { leaveOut } from './leaveOut'
 import { listContacts } from './listContacts'
 import { listFacts } from './listFacts'
 import { listJobs } from './listJobs'
+import { prepSheet } from './prepSheet'
 import { privacyFacts } from './privacyFacts'
 import { profileStatus } from './profileStatus'
 import { proposeBridge } from './proposeBridge'
@@ -25,6 +27,7 @@ import { readLink } from './readLink'
 import { readPosting } from './readPosting'
 import { readResume } from './readResume'
 import { recruiterFlags } from './recruiterFlags'
+import { routes } from './routes'
 import { savePlan } from './savePlan'
 import { setDirection } from './setDirection'
 import { shortlist } from './shortlist'
@@ -45,6 +48,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   assessFit,
   batchRead,
   draftMessage,
+  draftPitch,
   explainLine,
   firstWeekPlan,
   gapsAcrossJobs,
@@ -54,6 +58,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   listContacts,
   listFacts,
   listJobs,
+  prepSheet,
   privacyFacts,
   profileStatus,
   proposeBridge,
@@ -66,6 +71,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   readPosting,
   readResume,
   recruiterFlags,
+  routes,
   savePlan,
   setDirection,
   shortlist,
@@ -111,7 +117,7 @@ const OFFERED: Record<ConversationType, string[]> = {
     'proposeContact',
     'draftMessage',
     'recruiterFlags',
-    'explainLine',
+    'prepSheet',
     'proposeEdit',
     'proposeBridge',
     'proposeCredential',
@@ -121,9 +127,22 @@ const OFFERED: Record<ConversationType, string[]> = {
   ]
 }
 
+/**
+ * The tools that read fetched or pasted text. `readLink`, `readPosting` and `batchRead` start from the person's paste or
+ * the button they pressed (ai/chat.ts), so a typed question with neither doesn't need them: their places go to coaching
+ * tools.
+ */
+const FETCHING = ['readResume', 'readLink', 'readPosting', 'batchRead']
+/** What a topic conversation offers in their places, when nothing was pasted or pressed (M7). */
+const COACHING: Record<ConversationType, string[]> = {
+  topic: ['draftPitch', 'savePlan', 'proposeCareerBreak', 'routes'],
+  job: []
+}
+
 /** The tools a conversation of this type offers, at most 16. */
-export function toolsFor(type: ConversationType): Tool<any, any>[] {
-  return OFFERED[type].map((n) => TOOLS[n]).slice(0, MAX_TOOLS)
+export function toolsFor(type: ConversationType, o: { fetching?: boolean } = { fetching: true }): Tool<any, any>[] {
+  const names = o.fetching ? OFFERED[type] : [...OFFERED[type].filter((n) => !FETCHING.includes(n)), ...COACHING[type]]
+  return names.map((n) => TOOLS[n]).slice(0, MAX_TOOLS)
 }
 
 /** The tools in the shape `sample` takes: name, description and the input's JSON Schema. */

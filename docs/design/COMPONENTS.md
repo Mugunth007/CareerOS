@@ -75,6 +75,8 @@ A test in `components.test.tsx` checks that every `--coach-<id>` in `tokens.css`
 | `RuleList` | The rules a draft meets | `items {state ok \| waiting, text}[]`, `label` | ok (check), waiting (dash, attention ink) | The words carry the state; the icon repeats it. |
 | `ConfirmFirst` | A draft sentence waiting on an unconfirmed fact | `title`, `actions`, children | | Dashed attention block with the caller's words and actions. |
 
+The **Pitch card** (`features/chat/PitchCard.tsx`, #337) is built from these, as a draft is: `Card` (kind "Your pitch", title "“Tell me about yourself”" or "…, for <role> at <company>"), a `Letter` with the pitch's sentences, a `ConfirmFirst` for each sentence on a fact not yet confirmed, a `RuleList` (120 words, every sentence on a confirmed fact, or the edit's problem) and the Checked line. Actions: Copy (primary, `aria-disabled` while a sentence waits or the edit breaks a rule), Open (the pitch at `--text-lg` in the side panel, to read aloud) and Edit. Design 32 (#220) may restyle it; it adds no new component.
+
 ## Layout and navigation
 
 | Component | For | Props | States | Accessibility |

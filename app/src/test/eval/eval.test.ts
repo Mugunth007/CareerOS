@@ -17,7 +17,13 @@ const CANNED: Record<string, unknown> = {
   readPosting: readPostingAnswer,
   assessFit: assessFitAnswer,
   writeResume: writeResumeAnswer,
-  writeLinkedInEdits: writeLinkedInAnswer
+  writeLinkedInEdits: writeLinkedInAnswer,
+  draftPitch: {
+    sentences: [
+      'I raised trial-to-active conversion from 31% to 37% across 14 experiments. [f:rec_ach_conv]',
+      'I am a passionate growth leader. [f:rec_ach_conv]'
+    ]
+  }
 }
 const canned =
   (over: (task: string, prompt: string) => unknown = () => undefined): Ask =>
@@ -81,7 +87,8 @@ describe('running the eval with a mocked client', () => {
       'readPosting.hostile',
       'assessFit.acme',
       'writeResume.acme',
-      'writeLinkedInEdits.jordan'
+      'writeLinkedInEdits.jordan',
+      'draftPitch.jordan'
     ])
     expect(run.cases.every((c) => c.schemaValid && !c.error)).toBe(true)
     // Every task, and the router's 20 phrasings (#333).
@@ -175,7 +182,7 @@ describe('the diff against the baseline', () => {
     const r = compare(b, c)
     expect(r.regressions).toContain('readResume.jordan: answer no longer matches the schema')
     expect(r.regressions).toContain('readResume.jordan: answer did not match the schema twice')
-    expect(r.regressions).toContain('writeLinkedInEdits.jordan: case missing from this run')
+    expect(r.regressions).toContain('draftPitch.jordan: case missing from this run')
     expect(r.exitCode).toBe(1)
   })
 

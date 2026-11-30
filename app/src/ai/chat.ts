@@ -103,10 +103,11 @@ export function needsFallback(o: Pick<TurnOutcome, 'shown' | 'leftOut' | 'trunca
 /** Runs one coach turn: Claude's text, checked sentence by sentence, and its tool calls, within the limits. */
 export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {}): Promise<TurnOutcome> {
   if (!(opts.enabled ?? __CHAT__)) throw new AiError('unavailable')
-  const all: Tool[] = toolsFor(input.conversationType)
   // A pasted turn (#331): the new message holds pasted text, or a tool in this turn returned fetched or pasted text.
   // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
   let pasted = (input.message.pasted ?? []).length > 0
+  // With nothing pasted and no button pressed, the tools that fetch can't run: coaching tools take their places.
+  const all: Tool[] = toolsFor(input.conversationType, { fetching: pasted || !!opts.pressedTool })
   const allowed = (t: Tool) => !pasted || t.kind === 'read' || t.name === opts.pressedTool
   const ownWords = input.message.words
   const out: TurnOutcome = { shown: [], cards: [], leftOut: [], truncated: false, end: 'end', calls: [] }
@@ -116,7 +117,8 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
   const perTool = new Map<string, number>()
   const seen = new Set<string>()
   let sent = refit(input, []).sent
-  let finalRound = false
+  // A distress reply (#342) is a few sentences of comfort: no tools, so no job cards, counts or nudges.
+  let finalRound = opts.mode === 'distress'
   const known = new Set(input.records.filter((r) => r.prov.review !== 'rejected').map((r) => r.id))
 
   for (let round = 0; round < LIMITS.rounds; round++) {
@@ -218,7 +220,8 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
         if (FETCHES.has(t.name)) pasted = true
         // A record a tool gave back may be cited after this round, as one in the digest may.
         for (const id of idsIn(value, known)) sent.add(id)
-        if (t.kind === 'propose' && value && (value as CardRef).card !== 'none') out.cards.push(value as CardRef)
+        // A tool's card (a propose tool's, the Pitch card #337, the Routes card #339) is drawn by code for the person.
+        if (isCard(value)) out.cards.push(value)
         results.push({ call, content: resultText(t, value) })
       } catch (e) {
         const code = e instanceof AiError ? e.code : 'failed'
@@ -289,6 +292,9 @@ async function secondLook(rt: Runtime, out: TurnOutcome, input: TurnRequest, opt
     leftOut: [...out.leftOut, ...[...drop].map(() => ({ rule: 'says-more' as const }))]
   }
 }
+
+const isCard = (v: unknown): v is CardRef =>
+  !!v && typeof v === 'object' && typeof (v as CardRef).card === 'string' && (v as CardRef).card !== 'none'
 
 /** The tools whose results carry fetched or pasted text: after one, the turn is a pasted turn (#331). */
 const FETCHES = new Set(['readLink', 'readPosting', 'batchRead', 'readResume'])

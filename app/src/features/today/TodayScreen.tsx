@@ -9,7 +9,19 @@ import { YOUR_DATA_HASH, chatHash, jobChatHash, jobFollowUpHash } from '../../ro
 import { Button, Card, Checklist, Empty, Field, PageHeader, Row, Rows, Tag } from '../../ui'
 import { tickPlan, weekPlans, type WeekPlan } from '../chat'
 import { LoadFailed } from '../LoadFailed'
-import { CHANGED_ELSEWHERE, CHECK_NAMES, SAVE_FAILED, VERDICT_WORDS, actionWords, nextStepWords } from '../messages'
+import {
+  BACK_ONE_THING,
+  BREAK_TODAY_LINE,
+  CHANGED_ELSEWHERE,
+  CHECK_NAMES,
+  PICK_UP_AGAIN,
+  SAVE_FAILED,
+  VERDICT_WORDS,
+  actionWords,
+  nextStepWords,
+  onBreakUntil
+} from '../messages'
+import { justBack, onBreak } from '../../domain/pace'
 import { SaveError } from '../SaveError'
 import { logActivity } from '../../state/activity'
 import { backupDue } from './backup'
@@ -76,7 +88,7 @@ function copiedNotes(drafts: Draft[], heads: ConversationHead[], targets: Target
   const live = new Set(heads.map((h) => h.id))
   const out: CopiedNote[] = []
   for (const d of [...drafts].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
-    if (!d.copiedOn || d.kind === 'follow-up') continue
+    if (!d.copiedOn || d.kind === 'follow-up' || d.kind === 'pitch') continue
     const t = byId.get(d.targetId)
     const days = (today.getTime() - new Date(`${d.copiedOn}T12:00:00`).getTime()) / 86_400_000
     if (t && t.status === 'To apply' && days >= COPIED_FOLLOW_UP_DAYS && !out.some((o) => o.target.id === t.id))
@@ -285,17 +297,47 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   )
   const empty =
     state && !due.length && !state.questions.length && !state.plans.length && !state.unconfirmed && !open.length
+  const day = localDay(today())
+
+  // Take a break (#343): one quiet line and "Pick up again", and nothing else asks anything of the person.
+  if (state && onBreak(state.prefs, day))
+    return (
+      <main className="page today">
+        <PageHeader title={TODAY} lede={onBreakUntil(state.prefs.breakUntil!)} />
+        <SaveError message={saveError} onDismiss={() => setSaveError(null)} />
+        <p>{BREAK_TODAY_LINE}</p>
+        <div className="ui-actions">
+          <Button onClick={() => void setPref({ breakUntil: undefined, backFrom: day })}>{PICK_UP_AGAIN}</Button>
+        </div>
+      </main>
+    )
+  // Quieter mode, or the day the person came back from a break: one thing at a time, no counts (#343).
+  const quiet = !!state?.prefs.quiet
+  const one = quiet || (!!state && justBack(state.prefs, day))
+  const firstOnly = <T,>(xs: T[]) => (one ? xs.slice(0, 1) : xs)
+  // One thing: the first section that has something, and only its first item.
+  const sections = [
+    (due.length > 0 || (state?.copied.length ?? 0) > 0) && 'due',
+    (state?.questions.length ?? 0) > 0 && 'questions',
+    (state?.plans.length ?? 0) > 0 && 'plans',
+    !!state?.unconfirmed && 'facts',
+    open.length > 0 && 'jobs'
+  ].filter(Boolean)
+  const shows = (name: string) => !one || sections[0] === name
+  const copiedShown = firstOnly(state?.copied ?? [])
+  const dueShown = one && copiedShown.length ? [] : firstOnly(due)
 
   return (
     <main className="page today">
       <PageHeader title={TODAY} lede={LEDE} />
       {failed && <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />}
       <SaveError message={saveError} onDismiss={() => setSaveError(null)} />
+      {one && state && justBack(state.prefs, day) && <p className="hint">{BACK_ONE_THING}</p>}
 
-      {(due.length > 0 || (state?.copied.length ?? 0) > 0) && (
+      {shows('due') && (due.length > 0 || (state?.copied.length ?? 0) > 0) && (
         <Section title={DUE}>
           <Rows label={DUE}>
-            {state?.copied.map(({ href, target: t }) => (
+            {copiedShown.map(({ href, target: t }) => (
               <Row
                 key={`copied-${t.id}`}
                 label={
@@ -305,7 +347,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
                 }
               />
             ))}
-            {due.map((a, i) => {
+            {dueShown.map((a, i) => {
               const t = a.targetId ? byId.get(a.targetId) : undefined
               // A follow-up on an application opens that job's conversation with the follow-up drafted.
               const draft = a.kind === 'follow-up' && t?.status === 'Applied'
@@ -328,11 +370,11 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         </Section>
       )}
 
-      {state && state.questions.length > 0 && (
+      {shows('questions') && state && state.questions.length > 0 && (
         <Section title={QUESTIONS}>
           <p className="hint">{QUESTIONS_HINT}</p>
           <Rows label={QUESTIONS}>
-            {state.questions.map(({ target: t, asks }) => (
+            {firstOnly(state.questions).map(({ target: t, asks }) => (
               <Row
                 key={t.id}
                 label={
@@ -353,9 +395,9 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         </Section>
       )}
 
-      {state && state.plans.length > 0 && (
+      {shows('plans') && state && state.plans.length > 0 && (
         <Section title={PLANS}>
-          {state.plans.map((p) => (
+          {firstOnly(state.plans).map((p) => (
             <div className="today-plan" key={p.plan.id}>
               <div className="ui-card-kind">{p.kind}</div>
               <h3 className="today-plan-title type-display">{p.title}</h3>
@@ -385,7 +427,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         </Section>
       )}
 
-      {state && (state.unconfirmed > 0 || facts.length > 0) && (
+      {shows('facts') && state && (state.unconfirmed > 0 || facts.length > 0) && (
         <Section title={FACTS}>
           {facts.length > 0 && (
             <Rows label={FACTS}>
@@ -403,10 +445,10 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         </Section>
       )}
 
-      {open.length > 0 && (
+      {shows('jobs') && open.length > 0 && (
         <Section title={NEXT_STEPS}>
           <Rows label={JOBS_LIST}>
-            {open.map((t) => {
+            {firstOnly(open).map((t) => {
               const v = state!.verdicts.get(t.id)
               const step = state!.next.get(t.id)
               return (
@@ -425,7 +467,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
             })}
           </Rows>
           {/* A no is a quiet status, not a task (PRD 9.6). */}
-          {closed.map((a) => (
+          {(one ? [] : closed).map((a) => (
             <p key={a.targetId} className="hint">
               {actionWords(a)}
             </p>
@@ -433,7 +475,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         </Section>
       )}
 
-      {state && backupDue(state.prefs, state.hasData, localDay(today())) && (
+      {!one && state && backupDue(state.prefs, state.hasData, localDay(today())) && (
         <Section title={BACKUP}>
           <p>{BACKUP_HINT}</p>
           <div className="ui-actions">
@@ -447,7 +489,9 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         </Section>
       )}
 
+      {/* Quieter mode shows no counts: "Done so far" is left out (#343). */}
       {state &&
+        !quiet &&
         (state.prefs.hideDone ? (
           <div className="ui-actions">
             <Button variant="ghost" onClick={() => void setPref({ hideDone: false })}>

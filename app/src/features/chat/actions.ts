@@ -48,6 +48,12 @@ export interface MessageActions {
   onChecks(ids: Id[]): void
   onCoach(coach: Message & { from: 'coach' }): void
   onPick(messageId: Id, reply: ReplyId): void
+  /** Quieter mode (#343): one card per answer, the rest behind More, and no counting sentences. */
+  quiet?: boolean
+  /** "Try again" on a Claude-written reply that failed (#335). */
+  onRetry(messageId: Id): void
+  /** Opens a text in the side panel to read at full width, as the Pitch card's Open does (#337). */
+  onOpenText(title: string, text: string): void
   /** Sends a suggested message, as a card's button does ("Look at a job"). */
   onAsk(reply: ReplyId): void
   onGo(hash: string): void

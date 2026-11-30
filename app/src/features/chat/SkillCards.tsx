@@ -73,6 +73,10 @@ import {
   SUGGESTIONS_LABEL,
   SUGGESTIONS_NOTE,
   SUGGESTION_TAG,
+  SUGGESTED_LABEL,
+  SUGGESTED_NOTE,
+  SUGGESTED_TAG,
+  wordingLabel,
   swapWord,
   swapWordLabel,
   AIM,
@@ -240,7 +244,7 @@ export function BridgeCard({
   a
 }: {
   msg: Message
-  card: { recordId: Id; gap?: string; savedId?: Id; dismissed?: boolean }
+  card: { recordId: Id; gap?: string; savedId?: Id; dismissed?: boolean; suggested?: string[] }
   a: MessageActions
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -337,6 +341,27 @@ export function BridgeCard({
           {fact}
           <div className="chat-bridge-side">
             <TextArea label={IN_YOUR_WORDS} minRows={2} value={text} onChange={setText} hint={BRIDGE_HINT} />
+            {card.suggested && card.suggested.length > 0 && (
+              // Claude's wordings, each already through the Bridge check (#336): picking one only fills the box.
+              <div className="chat-suggest" role="group" aria-label={SUGGESTED_LABEL}>
+                <span className="chat-bridge-label">{SUGGESTED_LABEL}</span>
+                <ul>
+                  {card.suggested.map((w) => (
+                    <li key={w}>
+                      <button
+                        type="button"
+                        className="chat-suggestion"
+                        aria-label={wordingLabel(w)}
+                        onClick={() => setText(w)}
+                      >
+                        <Tag tone="outline">{SUGGESTED_TAG}</Tag> {w}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="chat-meta">{SUGGESTED_NOTE}</p>
+              </div>
+            )}
             {suggestions.length > 0 && (
               <div className="chat-suggest" role="group" aria-label={SUGGESTIONS_LABEL}>
                 <span className="chat-bridge-label">{SUGGESTIONS_LABEL}</span>
@@ -489,7 +514,7 @@ export function PlanCard({
       </div>
     )
   const { companies, weeks } = planItems(card, a)
-  const title = planTitle(card.gap)
+  const title = planTitle(card.gap, weeks.length)
   const meanwhile = (m: string) => (
     <>
       <b>{MEANWHILE}</b> {m}

@@ -317,6 +317,12 @@ export interface Prefs {
   sendKey?: 'enter' | 'ctrl-enter'
   /** When a screen reader hears a coach's reply: once it is complete, or as it arrives (streamed text is 2.0b). */
   hear?: 'complete' | 'as-it-arrives'
+  /** Quieter mode (#343): one card per coach answer, no counts, one thing on Today. */
+  quiet?: boolean
+  /** Take a break (#343): suggestions and nudges pause until this day ('YYYY-MM-DD'), or until picked up ('open'). */
+  breakUntil?: string
+  /** The day the person picked up again after a break: that day Today shows one thing, never an overdue list. */
+  backFrom?: string
   /** The last day the app was opened, 'YYYY-MM-DD', for "Welcome back" after weeks away. */
   lastSeen?: string
   /** The backup kept before an update whose notice the person dismissed (#281); a later update's notice shows again. */
@@ -408,6 +414,13 @@ export type ReplyId =
   | 'add-credential'
   /** Leaving the military (PRD 6.2): add a clearance as a credential, in the person's own words. */
   | 'add-clearance'
+  /** "Tell me about yourself": the pitch, from confirmed facts (#337). */
+  | 'my-pitch'
+  /** In a job's conversation: a sheet for the recruiter screen (#338). */
+  | 'screen-prep'
+  /** Returners (#339): the routes back in, and help to word an explanation of a break. */
+  | 'see-routes'
+  | 'explain-break'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
@@ -468,7 +481,15 @@ type Card =
    * offer. `savedId` is the "your words" record saved through the profile's own path; `dismissed` when the person chose
    * not to.
    */
-  | { type: 'bridge'; recordId: Id; gap?: string; savedId?: Id; dismissed?: boolean }
+  | {
+      type: 'bridge'
+      recordId: Id
+      gap?: string
+      savedId?: Id
+      dismissed?: boolean
+      /** Wordings Claude suggested that passed the Bridge check (#336). Nothing is saved until "Save as my words". */
+      suggested?: string[]
+    }
   /**
    * Getting started (PRD 6.2 step 5): after the first read for changing fields, leaving the military or coming back
    * after a break, "Say this in <field> words?" for up to three of the source's roles, drawn live. `dismissed` on Not now.
@@ -483,6 +504,21 @@ type Card =
   | { type: 'plan'; planId: Id }
   /** A draft message for one job, drawn live from its Draft (PRD 9.10). */
   | { type: 'draft'; draftId: Id }
+  /** The person's "Tell me about yourself" pitch (#337), a document in the drafts collection, drawn live. */
+  | { type: 'pitch'; draftId: Id }
+  /**
+   * Recruiter-screen prep for one job (#338): the likely questions with outlines of an answer, each outline sentence
+   * with the records it rests on, Claude-written and checked or none. The lines on work, place, notice and pay are
+   * drawn live by code from the person's answers, never stored here.
+   */
+  /** The routes back in after a break (#339), drawn by code from where the person is searching. */
+  | { type: 'routes' }
+  | {
+      type: 'screen-prep'
+      targetId: Id
+      questions: { question: string; outline: SentenceItem[] }[]
+      by?: 'claude'
+    }
   /**
    * A contact proposed from the person's own typed words, which `quote` holds; the fields are what code read from them,
    * or what the person changed. Once added, only `contactId` is kept (the other fields are emptied) and the card is
@@ -521,8 +557,15 @@ type Card =
    * points at the break. `dismissed` when the person closed the form without saving.
    */
   | { type: 'career-break'; breakId?: Id; dismissed?: boolean }
+  /**
+   * A Claude-written reply that failed before anything was shown (#335): what went wrong, in place, with "Try again".
+   * `done` once the person tried again.
+   */
+  | { type: 'retry'; code: string; done?: boolean }
 /** The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name. */
-export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school'
+export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school' | 'pitch'
+/** The draft kinds that are messages to someone about one job: every kind but the pitch. */
+export type MessageKind = Exclude<DraftKind, 'pitch'>
 
 /** Where a plan or draft was made: the conversation, and its title then (shown once the conversation is deleted). */
 export interface MadeIn {
@@ -545,7 +588,21 @@ export type Plan = {
   updatedAt: string
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
-} & ({ kind: 'first-week'; done: FirstWeekItem[] } | { kind: 'learning'; gap: string; done: number[] })
+} & (
+  | { kind: 'first-week'; done: FirstWeekItem[] }
+  | {
+      kind: 'learning'
+      gap: string
+      done: number[]
+      /** How many weeks, 2 to 6, chosen by code from what the person asked; 3 when it isn't set (#341). */
+      weeks?: number
+      /**
+       * Claude's wording of each week's step, checked (#341): no course, provider, link or figure. A week with none,
+       * or whose wording failed, uses the fixed step.
+       */
+      wording?: (string | null)[]
+    }
+)
 
 /**
  * A draft message for one job (PRD 9.10, 11.1), built by code from fixed templates and the records in `facts`, drawn
@@ -556,6 +613,7 @@ export type Plan = {
 export interface Draft {
   id: Id
   kind: DraftKind
+  /** The job it is about. Empty for a pitch that is about no one job (#337). */
   targetId: Id
   contactId?: Id
   facts: Id[]
@@ -565,6 +623,18 @@ export interface Draft {
   newThing?: string
   /** The day the person copied it, 'YYYY-MM-DD': Today offers a follow-up later (#210). */
   copiedOn?: string
+  /**
+   * A pitch's sentences (#337), each with the records it rests on: written by Claude and checked, or by code from the
+   * same records. Drawn live: a sentence on a fact rejected since is dropped, one on a fact not confirmed waits.
+   */
+  sentences?: { text: string; facts: Id[] }[]
+  /** Claude wrote the pitch's sentences, or worded a message's slots (#344), and code checked them. */
+  by?: 'claude'
+  /**
+   * Claude's wording of a message's sentences about the person's work (#344), by the sentence's key: each checked
+   * against its confirmed fact. The greeting, the ask, the easy no, the job link and the sign-off stay fixed.
+   */
+  worded?: Record<string, string>
   madeIn?: MadeIn
   createdAt: string
   updatedAt: string
@@ -649,6 +719,8 @@ export type Block =
       checkedAgainst: Id[]
       /** Rules kept but not shown: a fallback message, or a distress reply, never shows the left-out line (#330). */
       quiet?: true
+      /** Claude wrote these sentences and code checked them (#335): the message's footer says so. */
+      by?: 'claude'
     }
   | { kind: 'card'; card: Card }
   /** A coach joined; its words are drawn at render time. */

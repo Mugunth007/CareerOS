@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import {
   Bubble,
   Button,
@@ -17,7 +17,7 @@ import {
 } from '../../ui'
 import type { Block, Id, Message, ReplyId } from '../../model/types'
 import type { MessageActions } from './actions'
-import { AliasesCard, DirectionCard, FactsFoundCard, FirstWeekCard, WellbeingCard } from './Cards'
+import { AliasesCard, DirectionCard, FactsFoundCard, FirstWeekCard, RoutesCard, WellbeingCard } from './Cards'
 import { BatchCard, FitCard, JobCard, QuestionCard, QuestionsCard, RunCard, WorkQuestionsCard } from './JobCards'
 import { BridgeCard, BridgeOfferCard, GapsCard, HandoverCard, PlanCard, RolesCard } from './SkillCards'
 import { ShortlistCard } from './ShortlistCard'
@@ -25,6 +25,11 @@ import { SkillMapCard } from './SkillMapCard'
 import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
 import { CredentialCard } from './CredentialCards'
 import { BreakCard } from './BreakCards'
+import { PitchCard } from './PitchCard'
+import { countsThings } from '../../domain/pace'
+import { MORE_CARDS, moreCardsLabel } from '../messages'
+import { ScreenPrepCard } from './ScreenPrepCard'
+import { isListItem, richText } from './richText'
 import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
 import { coachOf } from './coaches'
 import {
@@ -36,7 +41,10 @@ import {
   PASTED_TEXT,
   REPLIES,
   REPLY_WORDS,
+  RETRY_KIND,
+  RETRY_WORDS,
   REVIEW_IN_PROFILE,
+  TRY_AGAIN,
   RULE_UNKNOWN,
   RULE_WORDS,
   SOURCE_GONE,
@@ -70,8 +78,9 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
       // Drawn from the facts as they are now: a sentence that rests on a fact rejected or deleted since it was said
       // joins the left-out line, and its facts leave "Checked against" (design review P0 item 3).
       const gone = (id: Id) => stateOf(id, a) === 'rejected'
-      const kept = block.items.filter((s) => !s.facts.some(gone))
-      const dropped = block.items.length - kept.length
+      // Quieter mode shows no counts (#343): a sentence that counts the person's things is left out of view.
+      const kept = block.items.filter((s) => !s.facts.some(gone) && !(a.quiet && countsThings(s.text)))
+      const dropped = block.items.filter((s) => s.facts.some(gone)).length
       const leftOutRules = [...block.leftOut, ...Array.from({ length: dropped }, () => ({ rule: 'rejected-record' }))]
       const against = block.checkedAgainst.filter((id) => !gone(id))
       return (
@@ -94,7 +103,12 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
                       ) : undefined
                     }
                   >
-                    {s.text}
+                    {/* Claude's text is drawn as text: bold and list items only, never HTML (#335). */}
+                    {block.by === 'claude' ? (
+                      <span className={isListItem(s.text) ? 'chat-li' : undefined}>{richText(s.text)}</span>
+                    ) : (
+                      s.text
+                    )}
                   </Sentence>
                 ))}
               </p>
@@ -164,7 +178,17 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
         }
         case 'draft': {
           const draft = a.drafts.get(card.draftId)
-          return draft ? <DraftCard msg={msg} card={draft} a={a} /> : null
+          return draft && draft.kind !== 'pitch' ? (
+            <DraftCard msg={msg} card={{ ...draft, kind: draft.kind }} a={a} />
+          ) : null
+        }
+        case 'routes':
+          return <RoutesCard a={a} />
+        case 'screen-prep':
+          return <ScreenPrepCard msg={msg} card={card} a={a} />
+        case 'pitch': {
+          const pitch = a.drafts.get(card.draftId)
+          return pitch?.kind === 'pitch' ? <PitchCard msg={msg} pitch={pitch} a={a} /> : null
         }
         case 'contact':
           return <ContactCard msg={msg} card={card} a={a} />
@@ -178,6 +202,18 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <BreakCard msg={msg} card={card} a={a} />
         case 'work-questions':
           return <WorkQuestionsCard a={a} />
+        case 'retry':
+          return (
+            <Card
+              kind={RETRY_KIND}
+              title={RETRY_WORDS[card.code] ?? RETRY_WORDS.failed}
+              actions={
+                <Button disabled={a.busy} onClick={() => a.onRetry(msg.id)}>
+                  {TRY_AGAIN}
+                </Button>
+              }
+            />
+          )
       }
       return null
     }
@@ -208,6 +244,7 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
 
 /** One message. Dividers and notes stand on their own line; the rest of a coach's blocks sit under its name. */
 export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
+  const [more, setMore] = useState(false)
   if (msg.from === 'person') {
     return (
       <PersonMessage label={YOU}>
@@ -227,7 +264,11 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
   }
   const coach = coachOf(msg.coach)
   const standalone = (b: Block) => b.kind === 'divider'
-  const inner = msg.blocks.filter((b) => !standalone(b))
+  const all = msg.blocks.filter((b) => !standalone(b))
+  // Quieter mode (#343): the first card of an answer, the rest behind More. The Wellbeing card always shows.
+  const cards = all.filter((b) => b.kind === 'card' && b.card.type !== 'wellbeing')
+  const folded = a.quiet && !more ? new Set(cards.slice(1)) : new Set<Block>()
+  const inner = all.filter((b) => !folded.has(b))
   const out: ReactNode[] = msg.blocks.filter(standalone).map((b, i) =>
     b.kind === 'divider' ? (
       <Divider key={`d${i}`} coach={b.coach}>
@@ -245,13 +286,26 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
         onInfo={() => a.onCoach(msg)}
         infoLabel={aboutCoach(coach.name)}
         // A wellbeing reply is fixed support, not something written from facts: it has no source line (#437).
-        source={inner.some(isSupport) ? undefined : inner.some(readByClaude) ? BY_CLAUDE : BY_CAREEROS}
+        source={
+          inner.some(isSupport)
+            ? undefined
+            : inner.some((b) => readByClaude(b) || wordedByClaude(b, a))
+              ? BY_CLAUDE
+              : BY_CAREEROS
+        }
       >
         {inner.map((b, i) => (
           <Fragment key={i}>
             <CoachBlock block={b} msg={msg} a={a} />
           </Fragment>
         ))}
+        {folded.size > 0 && (
+          <div className="ui-actions">
+            <Button size="sm" aria-label={moreCardsLabel} onClick={() => setMore(true)}>
+              {MORE_CARDS}
+            </Button>
+          </div>
+        )}
       </CoachMessage>
     )
   return <>{out}</>
@@ -269,8 +323,19 @@ function questionOf(msg: Message): string | undefined {
   return last ? short(last, 120) : undefined
 }
 
-/** True when a block shows something Claude read: the facts from a resume or link, or a job and its fit read. */
-const readByClaude = (b: Block) => b.kind === 'card' && ['facts', 'source', 'job', 'fit', 'batch'].includes(b.card.type)
+/**
+ * True when a block shows something Claude read or wrote: the facts from a resume or link, a job and its fit read, or
+ * sentences Claude wrote that code checked (#335).
+ */
+const readByClaude = (b: Block) =>
+  (b.kind === 'sentences' && b.by === 'claude') ||
+  (b.kind === 'card' && ['facts', 'source', 'job', 'fit', 'batch'].includes(b.card.type))
+
+/** A draft or pitch whose sentences Claude wrote or worded, and code checked (#337, #344). */
+const wordedByClaude = (b: Block, a: MessageActions) =>
+  b.kind === 'card' &&
+  (b.card.type === 'draft' || b.card.type === 'pitch') &&
+  a.drafts?.get(b.card.draftId)?.by === 'claude'
 
 /** True for the blocks of a wellbeing reply: the support card, or the button that shows it. */
 const isSupport = (b: Block) =>

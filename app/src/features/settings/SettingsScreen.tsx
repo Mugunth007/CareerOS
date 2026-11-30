@@ -23,7 +23,22 @@ import {
   applyTheme,
   focusSoon
 } from '../../ui'
-import { KEYMAP, KEYMAP_CLOSE, KEYMAP_TITLE, SAVE_FAILED, STEP_FAILED } from '../messages'
+import {
+  BREAK_FOR,
+  BREAK_HINT,
+  KEYMAP,
+  KEYMAP_CLOSE,
+  KEYMAP_TITLE,
+  PACE,
+  PICK_UP_AGAIN,
+  QUIET_HINT,
+  QUIET_MODE,
+  SAVE_FAILED,
+  STEP_FAILED,
+  TAKE_A_BREAK,
+  onBreakUntil
+} from '../messages'
+import { breakEnd, onBreak } from '../../domain/pace'
 import {
   ABOUT_COACHES,
   APPEARANCE,
@@ -534,6 +549,42 @@ export function SettingsScreen({
         </div>
         {keymap && (
           <KeyboardMap title={KEYMAP_TITLE} closeLabel={KEYMAP_CLOSE} items={KEYMAP} onClose={() => setKeymap(false)} />
+        )}
+      </Section>
+
+      {/* Pace (#343, PRD 9.6): quieter mode and Take a break. Neither hides the support lines. */}
+      <Section title={PACE}>
+        {prefs && (
+          <>
+            <Switch
+              title={QUIET_MODE}
+              desc={QUIET_HINT}
+              checked={!!prefs.quiet}
+              onChange={(on) => void choose({ quiet: on })}
+            />
+            <div className="stack-tight">
+              <p className="settings-label">{TAKE_A_BREAK}</p>
+              {onBreak(prefs, localDay(today())) ? (
+                <>
+                  <p>{onBreakUntil(prefs.breakUntil!)}</p>
+                  <div className="row-start">
+                    <Button onClick={() => void choose({ breakUntil: undefined, backFrom: localDay(today()) })}>
+                      {PICK_UP_AGAIN}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <div className="row-start" role="group" aria-label={TAKE_A_BREAK}>
+                  <Button onClick={() => void choose({ breakUntil: localDay(today()) })}>{BREAK_FOR.day}</Button>
+                  <Button onClick={() => void choose({ breakUntil: breakEnd(localDay(today()), 7) })}>
+                    {BREAK_FOR.week}
+                  </Button>
+                  <Button onClick={() => void choose({ breakUntil: 'open' })}>{BREAK_FOR.open}</Button>
+                </div>
+              )}
+              <p className="hint">{BREAK_HINT}</p>
+            </div>
+          </>
         )}
       </Section>
 

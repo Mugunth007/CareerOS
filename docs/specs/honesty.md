@@ -75,6 +75,7 @@ A requirement's text is Claude's paraphrase of its quote from the posting, and c
 8. **Negation** (`negation`): a "never", "not", "haven't"… in a sentence that names something a record shows fails.
 9. **Lower-case names** (`name`): a word after "at", "for", "with", "joined", "from", "using" or "in" that is not an ordinary word must be a record's name, a saved other spelling or the job's company ("you were at google" fails).
 10. **Comfort**: in a distress reply, a sentence with no marker, no name and no figure passes.
+12. **No push, no promise** (#342): in a distress reply, a sentence that pushes more applications or effort, or promises how things will turn out, fails (`pushes`, `promises`), whatever it is about.
 11. **The line rules**, against the records the sentence marks, or the whole profile when it marks none. Names are compared after NFKC, without accents, ignoring case, and through saved other spellings. The job's company and bridge and word-map terms are allowed as words, never as evidence for a figure.
 `claims.chat.test.ts` holds a passing and a failing case for each.
 

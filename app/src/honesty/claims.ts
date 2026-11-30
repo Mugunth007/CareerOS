@@ -98,6 +98,9 @@ export type ChatRule =
   | 'link'
   /** The second opinion (#329) found the sentence says more than its records. */
   | 'says-more'
+  /** A distress reply (#342) may never push more applications or promise an outcome. */
+  | 'pushes'
+  | 'promises'
 
 /** What kind of reply the sentence is part of. A distress reply's comfort is exempt; drafts and pitches carry no filler. */
 export type ReplyMode = 'ordinary' | 'distress' | 'draft' | 'pitch'
@@ -126,6 +129,31 @@ const NEGATED = /\b(?:never|not|no|haven['’]t|hasn['’]t|didn['’]t|don['’
 const COUNTED =
   /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|all|most|half)\s+(?:of|out of)\s+(?:your|the)\s+(?:\d+\s+)?(?:jobs?|roles?|positions?|facts?|skills?|achievements?|applications?)\b|\byour\s+(?:\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?:jobs?|roles?|positions?|facts?|skills?|applications?)\b/i
 const URL = /\bhttps?:\/\/[^\s)\]>"']+/gi
+// Words after "for", "with"… that are never a name: times, and "yourself" (#342: "make it something for today").
+const NOT_NAMES = new Set([
+  'today',
+  'tonight',
+  'tomorrow',
+  'yesterday',
+  'now',
+  'yourself',
+  'yourselves',
+  'myself',
+  'themselves',
+  'everyone',
+  'anyone',
+  'someone',
+  'nobody',
+  'nothing'
+])
+// In a distress reply: a push to apply more, and a promise of how it will turn out (#342).
+const PUSHES =
+  /\b(?:apply|applying|applications?|send (?:out )?(?:more|another)|keep (?:going|pushing|at it|trying)|numbers game|more jobs|don['’]t give up|never give up|don['’]t quit|push (?:through|on)|hustle|stay (?:positive|strong)|hang in there|you['’]ve got this|try harder|get back out there|network more|every no\b)\b/i
+// A sentence that lifts a push off ("you don't have to keep going today", "applications can wait") is comfort.
+const RELIEVES =
+  /\b(?:don['’]t (?:have|need) to|doesn['’]t have to|no need to|needn['’]t|can wait|isn['’]t urgent|aren['’]t urgent|it['’]s ok(?:ay)? (?:not )?to)\b/i
+const PROMISES =
+  /\b(?:you['’]ll (?:get|find|land|be (?:fine|okay|ok|alright)|get through)|you will (?:get|find|land|be (?:fine|okay|ok|alright)|get through)|(?:it|things|the right (?:job|role)|it all|everything) (?:will|is going to) (?:happen|come|work out|turn|get better|be (?:fine|okay|ok))|(?:will|is going to) all work out|it gets better|this will pass|something will turn up|better days ahead|i promise|guarantee\w*|bound to|just around the corner|any day now|soon you['’]ll|it['’]s only a matter of time)\b/i
 // A word after one of these, in lower case, reads as an employer or product name: "you were at google".
 const NAMED_AFTER = /\b(?:at|for|with|joined|from|using|in)\s+([a-z][\p{L}\p{N}&.'’-]*[\p{L}\p{N}])/gu
 
@@ -196,6 +224,10 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   const live = ctx.records.filter((r) => r.prov.review !== 'rejected')
   // 9. No filler in a draft, a pitch or a LinkedIn edit.
   if ((mode === 'draft' || mode === 'pitch') && hasFiller(text)) return { ok: false, rule: 'filler' }
+  // 12. A distress reply (#342) never pushes more applications and never promises an outcome, whatever it is about.
+  if (mode === 'distress' && PUSHES.test(plain(text)) && !RELIEVES.test(plain(text)))
+    return { ok: false, rule: 'pushes' }
+  if (mode === 'distress' && PROMISES.test(plain(text))) return { ok: false, rule: 'promises' }
 
   const about = aboutPerson(text, live)
   if (!about) {
@@ -217,7 +249,7 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   const known = [...live.flatMap(namesOf), ...(ctx.job ? [ctx.job.company] : []), ...(ctx.bridgeTerms ?? [])]
   for (const m of plain(text).matchAll(NAMED_AFTER)) {
     const w = m[1].replace(/['’]s$/, '')
-    if (isCommon(w.toLowerCase()) || w.length < 3) continue
+    if (isCommon(w.toLowerCase()) || NOT_NAMES.has(w.toLowerCase()) || w.length < 3) continue
     if (!known.some((k) => hasWords(k, w))) return { ok: false, rule: 'name' }
   }
 

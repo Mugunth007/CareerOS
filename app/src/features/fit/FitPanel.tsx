@@ -33,6 +33,7 @@ import {
   NOT_MET,
   STATUS_NOT_SET,
   HOW_SOON,
+  countryLines,
   NOTICE_KEPT,
   NOTICE_WORDS,
   EMPLOYER_SKIP,
@@ -140,10 +141,22 @@ function Ask({ req, busy, onAnswer }: { req: Requirement; busy: boolean; onAnswe
 }
 
 /** The notice period, asked once at the first job with a notice must-have code can read, then used for every job. */
-function NoticeAsk({ req, busy, onNotice }: { req: Requirement; busy: boolean; onNotice: (n: Notice) => void }) {
+function NoticeAsk({
+  req,
+  busy,
+  onNotice,
+  help
+}: {
+  req: Requirement
+  busy: boolean
+  onNotice: (n: Notice) => void
+  /** Where notice periods are often longer, a line saying so (#340). */
+  help?: string
+}) {
   return (
     <div className="fit-ask stack-tight" role="group" aria-label={`${HOW_SOON} ${req.text}`}>
       <span>{HOW_SOON}</span>
+      {help && <span className="hint">{help}</span>}
       <div className="row-start">
         {NOTICES.map((n) => (
           <Button
@@ -213,7 +226,7 @@ function Line({
       )}
       {asked &&
         (asksForNotice(req, where) ? (
-          <NoticeAsk req={req} busy={busy} onNotice={onNotice} />
+          <NoticeAsk req={req} busy={busy} onNotice={onNotice} help={countryLines(where.searching).noticeHelp} />
         ) : (
           <Ask req={req} busy={busy} onAnswer={onAnswer} />
         ))}

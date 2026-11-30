@@ -22,7 +22,7 @@ import { NEVER_TO_CLAUDE, PRIVATE_NOTE } from '../messages'
 import { appliedOn } from '../../domain/followUp'
 import { labelOf } from '../../domain/labels'
 import { titleOf } from '../../domain/targets'
-import type { DraftKind, Id, Message, Rec, Target } from '../../model/types'
+import type { Id, MessageKind, Message, Rec, Target } from '../../model/types'
 import type { ContactFields, MessageActions } from './actions'
 import { Chip, needsOk } from './Chip'
 import { explainOf } from './glossary'
@@ -108,7 +108,8 @@ import {
   roleAt,
   undoContact,
   yourWordsOn,
-  FLAGS_REASSURE
+  FLAGS_REASSURE,
+  DRAFT_WORDED
 } from './copy'
 import {
   buildDraft,
@@ -166,7 +167,7 @@ function recipientOf(card: DraftCardData, t: Target, a: MessageActions): { to: R
   return { to: named ? { name: named } : null, gone: !named }
 }
 
-function draftTitle(kind: DraftKind, t: Target, to: Recipient | null): string {
+function draftTitle(kind: MessageKind, t: Target, to: Recipient | null): string {
   switch (kind) {
     case 'who':
       return WHO_TITLE
@@ -451,6 +452,10 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
         <Letter key={editing ? 'edit' : 'view'} ref={letter} editable={editing} label={draftLabel(kind, title)}>
           {editing || card.edited ? paragraphs(text) : built}
         </Letter>
+        {/* Who wrote this (#344): Claude's wording of the sentences about the person's work, checked by code. */}
+        {card.worded && Object.keys(card.worded).length > 0 && !card.edited && (
+          <p className="chat-meta">{DRAFT_WORDED}</p>
+        )}
         <RuleList label={DRAFT_CHECKS} items={rules} />
         {r.facts.length > 0 && !card.edited && (
           <CheckedLine onOpen={() => a.onChecks(r.facts)}>

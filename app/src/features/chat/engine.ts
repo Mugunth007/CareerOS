@@ -94,8 +94,20 @@ import {
   SAW_RESUME,
   SAW_TEXT,
   TALK_LATER,
+  PITCH_INTRO,
+  PITCH_NONE,
+  PREP_INTRO,
+  PREP_NO_JOB,
+  ROUTES_INTRO,
+  CANADIAN_EXPERIENCE,
+  UK_CV,
+  EXPLAIN_BREAK_INTRO,
+  EXPLAIN_BREAK_SHAPE,
+  EXPLAIN_BREAK_AFTER,
+  PITCH_TEMPLATE_NOTE,
   yourRole
 } from './copy'
+import { asksForPitch, templatePitchDoc } from './pitch'
 import { WHY_CAREEROS } from '../messages'
 import { CAPABILITIES } from '../../workflows/capabilities'
 import { contactAt, firstName, sameCompany, spellingsOf } from './drafts'
@@ -133,7 +145,14 @@ export type NewDoc =
       kind: 'new-plan'
       plan:
         | { kind: 'first-week'; targetIds: Id[]; done: FirstWeekItem[] }
-        | { kind: 'learning'; gap: string; targetIds: Id[]; done: number[] }
+        | {
+            kind: 'learning'
+            gap: string
+            targetIds: Id[]
+            done: number[]
+            weeks?: number
+            wording?: (string | null)[]
+          }
     }
   | { kind: 'new-draft'; draft: Omit<Draft, 'id' | 'madeIn' | 'createdAt' | 'updatedAt' | 'rev'> }
 /** A block of a coach's turn: one to store as it is, or a new plan or draft. */
@@ -450,6 +469,51 @@ function contactTurn(words: string, ctx: EngineContext): Turn | null {
   }
 }
 
+/** "Tell me about yourself" (#337): the pitch by code from confirmed facts, or how to get one. */
+function pitchTurn(ctx: EngineContext): Turn {
+  const doc = templatePitchDoc(ctx.records, ctx.direction ?? null, jobOf(ctx))
+  return doc
+    ? { kind: 'say', blocks: [say(PITCH_INTRO), doc, say(PITCH_TEMPLATE_NOTE)] }
+    : { kind: 'say', blocks: [say(PITCH_NONE), replies(['open-profile'])] }
+}
+
+/** Searching outside the US (#340): fixed general lines, never advice. */
+const ASKS_CANADIAN = /\bcanadian (?:work )?experience\b/i
+const ASKS_UK_CV = /\b(?:uk|british|english) (?:cv|resume)\b|\bwhat (?:goes|should go|do i put) (?:on|in) a cv\b/i
+
+/** Returners (#339): asking how to explain a break, and asking about ways back in. */
+const ASKS_EXPLAIN_BREAK =
+  /\b(?:explain|talk about|account for|cover|answer questions about)\b[^.?!]{0,40}\b(?:break|gap|time (?:off|away))\b/i
+const ASKS_ROUTES =
+  /\b(?:returnships?|return(?:er)?[- ]to[- ]work|returner programmes?|ways? back (?:in|to work)|part[- ]time (?:work|jobs?|roles?)|contract (?:work|jobs?|roles?))\b/i
+/** The routes back in (#339), drawn by code for where the person is searching. */
+const routesTurn = (): Turn => ({
+  kind: 'say',
+  blocks: [say(ROUTES_INTRO), { kind: 'card', card: { type: 'routes' } }]
+})
+/** Help to word the person's own explanation of a break: blanks to fill, never a reason from the coach. */
+const explainBreakTurn = (): Turn => ({
+  kind: 'say',
+  blocks: [say(EXPLAIN_BREAK_INTRO, EXPLAIN_BREAK_SHAPE, EXPLAIN_BREAK_AFTER), replies(['add-break'])]
+})
+
+/** A recruiter screen coming up (#338). */
+const ASKS_SCREEN =
+  /\b(?:recruiter (?:screen|call)|phone screen|screening (?:call|interview)|(?:prep|prepare) (?:for )?(?:the |a )?(?:screen|recruiter))\b/i
+
+/**
+ * Screen prep for this conversation's job (#338): the card with the lines code fills from the person's answers and the
+ * fixed general questions. Claude writes the job's own questions instead when chat is on (the store).
+ */
+function prepTurn(ctx: EngineContext): Turn {
+  const t = jobOf(ctx)
+  if (!t) return { kind: 'say', blocks: [say(PREP_NO_JOB), replies(['look-at-job'])] }
+  return {
+    kind: 'say',
+    blocks: [say(PREP_INTRO), { kind: 'card', card: { type: 'screen-prep', targetId: t.id, questions: [] } }]
+  }
+}
+
 // The person asking what a recruiter will notice in their dates.
 const ASKS_FLAGS =
   /\b(?:red flags?|(?:employment|career|work) gaps?|gaps? (?:in|on) my (?:resume|cv|work history)|what (?:will|would|do) (?:a )?recruiters? (?:notice|see|ask)|short (?:jobs|stints|tenures?))\b/i
@@ -514,7 +578,13 @@ export const guidedEngine: CoachEngine = {
     // Someone the person named, in their own words only: never from anything pasted.
     const contact = contactTurn(ownWords(message), ctx)
     if (contact) return contact
+    if (ASKS_CANADIAN.test(ownWords(message))) return { kind: 'say', blocks: [say(...CANADIAN_EXPERIENCE)] }
+    if (ASKS_UK_CV.test(ownWords(message))) return { kind: 'say', blocks: [say(...UK_CV)] }
+    if (ASKS_EXPLAIN_BREAK.test(ownWords(message))) return explainBreakTurn()
+    if (ASKS_ROUTES.test(ownWords(message))) return routesTurn()
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
+    if (asksForPitch(ownWords(message))) return pitchTurn(ctx)
+    if (ASKS_SCREEN.test(ownWords(message))) return prepTurn(ctx)
     return {
       kind: 'say',
       blocks: [say(NOT_YET, FOR_NOW), replies(guidedEngine.suggestions(ctx))]
@@ -545,6 +615,14 @@ export const guidedEngine: CoachEngine = {
         return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'wellbeing' } }] }
       case 'add-credential':
         return { kind: 'say', blocks: [say(ADD_CREDENTIAL_HOW), { kind: 'card', card: { type: 'credential' } }] }
+      case 'my-pitch':
+        return pitchTurn(ctx)
+      case 'screen-prep':
+        return prepTurn(ctx)
+      case 'see-routes':
+        return routesTurn()
+      case 'explain-break':
+        return explainBreakTurn()
       case 'add-clearance':
         return {
           kind: 'say',

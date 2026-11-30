@@ -7,6 +7,7 @@ import {
   MEANWHILE_LOOK,
   MEANWHILE_WHO,
   PLAN_DO,
+  PLAN_DO_MORE,
   PLAN_WRITE,
   THOSE_JOBS,
   meanwhileApply,
@@ -38,10 +39,16 @@ export function listOf(names: string[]): string {
   return `${u.slice(0, -1).join(', ')} and ${u[u.length - 1]}`
 }
 
-/** A learning plan's three steps, by fixed templates: read the jobs' own words, do the work, then describe it. */
-export function planSteps(gap: string, companies: string[]): string[] {
+/**
+ * A learning plan's steps, by fixed templates: read the jobs' own words, do the work (one more week of it for each week
+ * past three), then describe it. Two weeks folds the work and the writing into the last.
+ */
+export function planSteps(gap: string, companies: string[], weeks = 3): string[] {
   const names = [...new Set(companies)]
-  return [planRead(names.length ? listOf(names) : THOSE_JOBS, names.length === 1, gap), PLAN_DO, PLAN_WRITE]
+  const read = planRead(names.length ? listOf(names) : THOSE_JOBS, names.length === 1, gap)
+  const n = Math.min(6, Math.max(2, Math.round(weeks)))
+  if (n === 2) return [read, `${PLAN_DO} ${PLAN_WRITE}`]
+  return [read, PLAN_DO, ...Array.from({ length: n - 3 }, () => PLAN_DO_MORE), PLAN_WRITE]
 }
 
 const CLOSED = new Set(['Accepted', 'Declined', 'Rejected', 'Withdrawn', 'Skipped'])
@@ -51,6 +58,16 @@ const CLOSED = new Set(['Accepted', 'Declined', 'Rejected', 'Withdrawn', 'Skippe
  * contact the person added, if any), and follow up on one applied to. With no such job, a fixed step of the same kind.
  */
 export function meanwhileSteps(targets: Target[]): [string, string, string] {
+  return meanwhileFor(targets, 3) as [string, string, string]
+}
+
+/** The search step for each of `n` weeks: who you know, apply, follow up, then apply and follow up in turn (#341). */
+export function meanwhileFor(targets: Target[], n: number): string[] {
+  const [who, apply, follow] = baseMeanwhile(targets)
+  return Array.from({ length: n }, (_, i) => (i === 0 ? who : i % 2 === 1 ? apply : follow))
+}
+
+function baseMeanwhile(targets: Target[]): [string, string, string] {
   const jobs = [...targets].filter((t) => !CLOSED.has(t.status)).sort((a, b) => a.addedAt.localeCompare(b.addedAt))
   const toApply = jobs.filter((t) => t.status === 'To apply' && t.tier !== 4)
   const apply = toApply[0]

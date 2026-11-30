@@ -14,6 +14,11 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 - It deletes conversations only, never what is on that list (PRD 6.7): plans and drafts are stored on their own (model.md). Then "Deleted 3 conversations." and the kept list, said to a screen reader too, and focus goes to the section's heading. If one isn't deleted: "Not every conversation was deleted. Check your connection and press Delete all conversations again."
 - One conversation is deleted, with Undo, from its own header or the rail (chat.md).
 
+## Pace (#343, PRD 9.6)
+- **Quieter mode** (a switch, "On"/"Off"): "One card at a time in each answer, no counts, and one thing on Today. The support lines always stay."
+- **Take a break**: "For today", "For a week" or "Until I pick up again"; while on, "You’re taking a break (until <day>)." with "Pick up again". "Pauses Today’s suggestions, the coach’s starter suggestions and follow-up reminders. Nothing is lost, and nothing piles up while you’re away."
+- Both are prefs (`quiet`, `breakUntil`; `backFrom` is the day the person picked up again), saved in backups. The conversation's options menu has the same two choices ("Turn on quieter mode" / "Turn off quieter mode", "Take a break" / "Pick up again"). Neither changes the honesty, wellbeing or fairness rules, and neither hides the Wellbeing card or the support lines.
+
 ## Where you’re searching
 - The answer to "Where are you searching?" from Getting started (PRD 6.2, meta `prefs.searching`), as a "Country" list: United States, United Kingdom, Canada, India, Australia or Somewhere else, "Not answered yet" until there is one. "It sets what CareerOS says about work permits, pay, notice periods and support lines. Change it here any time."
 - A change saves at once and applies to every job again (`keepWhere` in `features/fit`): the work authorisation question names the new country, a lowest pay figure with no currency mark takes its currency, and a job's tier, reason and next step move with it when the app set them. If it doesn't save, it goes back and the page says so, as in Appearance.
