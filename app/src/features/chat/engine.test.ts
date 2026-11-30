@@ -11,6 +11,7 @@ import {
   CRISIS_REPLY,
   DIRECTION_INTRO,
   DISTRESS_REPLY,
+  LONG_SEARCH_LINE,
   FOR_NOW,
   GOT_A_JOB,
   HOW_ARE_YOU,
@@ -283,12 +284,33 @@ describe('wellbeing comes first', () => {
   })
 
   it('distress gets an acknowledgement first, no push to do more, and the support lines one press away (#214)', () => {
-    const turn = engine.answer(words("I'm exhausted after months of rejections"), ctx)
+    const turn = engine.answer(words("I'm exhausted, I can't cope"), ctx)
     const blocks = turn.kind === 'say' ? turn.blocks : []
     expect(texts(blocks)).toEqual([DISTRESS_REPLY])
     expect(repliesOf(blocks)).toEqual({ kind: 'replies', options: ['show-lines'] })
     const lines = engine.pick('show-lines', undefined, ctx)
     expect(lines.kind === 'say' && lines.blocks).toEqual([{ kind: 'card', card: { type: 'wellbeing' } }])
+  })
+
+  it('a long search gets its own first line before the acknowledgement (PRD 9.6)', () => {
+    const blocks = said(engine.answer(words("I'm exhausted after months of rejections"), ctx))
+    expect(texts(blocks)).toEqual([LONG_SEARCH_LINE, DISTRESS_REPLY])
+    expect(repliesOf(blocks)).toEqual({ kind: 'replies', options: ['show-lines'] })
+  })
+
+  it('a crisis after the card has already fired in the conversation gets the reply and the card again (#223)', () => {
+    const first = engine.answer(words('I want to end it all'), ctx)
+    const conv = aConversation({
+      messages: [
+        aPersonMessage('I want to end it all', 'm1'),
+        { id: 'm2', at: AT, from: 'coach', coach: 'career', blocks: said(first) } as Message,
+        aPersonMessage('Thanks. Can we look at a job?', 'm3')
+      ]
+    })
+    const again = said(engine.answer(aPersonMessage("I can't go on", 'm4'), { ...ctx, conv }))
+    expect(texts(again)).toEqual([CRISIS_REPLY])
+    expect(again).toContainEqual({ kind: 'card', card: { type: 'wellbeing' } })
+    expect(repliesOf(again)).toBeUndefined()
   })
 
   it('a figure of speech is not a crisis', () => {

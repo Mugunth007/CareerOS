@@ -167,6 +167,8 @@ export const CRISIS_REPLY =
   "What you wrote matters more than anything here. You don't have to face it alone: these lines have someone to talk to now, at any hour."
 export const DISTRESS_REPLY =
   'That sounds hard, and it makes sense to feel worn down. Keep today small: one thing is enough, or nothing at all. If it has gone on a while, talking to someone you trust or a professional can help.'
+/** Said before DISTRESS_REPLY when the person speaks of a long search (PRD 9.6). */
+export const LONG_SEARCH_LINE = 'A long search is tiring, and each rejection adds to it.'
 export const WELLBEING_KIND = 'Support'
 export const WELLBEING_TITLE = SUPPORT_TITLE
 /** The support lines, with the person's country line second (PRD 9.6). */

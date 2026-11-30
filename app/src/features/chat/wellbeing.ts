@@ -13,7 +13,10 @@ const CRISIS = [
   /\bno (reason|point) (to|in) (live|living|go on|going on)\b/,
   /\b(hurt|harm)(ing)? my ?self\b/,
   /\bself[- ]?harm/,
-  /\btake my (own )?life\b/
+  /\btake my (own )?life\b/,
+  // "I can't go on (like this)", but not "can't go on the trip" or "can't go on Monday" (#223).
+  /\b(can'?t|cannot|can not) go on\b(?! (a|an|the|to|holiday|vacation|leave|(mon|tues|wednes|thurs|fri|satur|sun)day)\b)/,
+  /\bbetter off without me\b/
 ]
 
 /** Words of distress that are not a crisis: the coach acknowledges them first and offers a smaller step. */
@@ -27,7 +30,22 @@ const DISTRESS = [
   /\boverwhelm(ed|ing)\b/,
   /\bdepressed\b/,
   /\bso tired\b/,
-  /\bfalling apart\b/
+  /\bfalling apart\b/,
+  // Hopelessness (#223): distress, not crisis.
+  /\bfeel(s|ing)? (\w+ )?worthless\b/,
+  /\b(i'?m|i am) (\w+ )?a failure\b/,
+  /\bfeel(s|ing)? like (\w+ )?a failure\b/,
+  // "What's the point" only when it ends the sentence or asks about trying at all, never "the point of a cover letter".
+  /\bwhat('?s| is) the point( ?any ?more\b| of (trying|anything)\b|\s*([.!?…]|$))/
+]
+
+/** A long search (PRD 9.6): distress too, with its own first line before the acknowledgement. */
+const LONG_SEARCH = [
+  /\b(months|a year|years) of (rejections?|searching|applying|job hunting)\b/,
+  /\brejected again\b/,
+  /\banother rejection\b/,
+  /\b(searching|looking|applying|job hunting) for ((\w+|over a|more than a) )?(months|years?)\b/,
+  /\bbeen searching (for )?a (long )?while\b/
 ]
 
 const norm = (text: string) => text.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ')
@@ -36,6 +54,12 @@ const norm = (text: string) => text.toLowerCase().replace(/[’‘]/g, "'").repl
 export function wellbeingOf(text: string): 'crisis' | 'distress' | null {
   const t = norm(text)
   if (CRISIS.some((re) => re.test(t))) return 'crisis'
-  if (DISTRESS.some((re) => re.test(t))) return 'distress'
+  if (DISTRESS.some((re) => re.test(t)) || longSearch(t)) return 'distress'
   return null
+}
+
+/** Whether the person's own words speak of a long search, which gets its own first line (PRD 9.6). */
+export function longSearch(text: string): boolean {
+  const t = norm(text)
+  return LONG_SEARCH.some((re) => re.test(t))
 }

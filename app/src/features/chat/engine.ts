@@ -24,6 +24,7 @@ import {
   CRISIS_REPLY,
   DIRECTION_INTRO,
   DISTRESS_REPLY,
+  LONG_SEARCH_LINE,
   FOR_NOW,
   GOT_A_JOB,
   HOW_ARE_YOU,
@@ -98,7 +99,7 @@ import { contactAt, draftFacts, firstName, sameCompany, spellingsOf } from './dr
 import { MAX_LINKS, classifyPaste, linksIn } from './paste'
 import { offerRoles } from './facts'
 import { asksAboutLearning, gapsAcross, rethinkTargets } from './skill'
-import { wellbeingOf } from './wellbeing'
+import { longSearch, wellbeingOf } from './wellbeing'
 
 /** The Getting started conversation, the first run (docs/specs/chat.md). There is only ever one. */
 export const START_ID = 'conv_start'
@@ -437,11 +438,14 @@ export const guidedEngine: CoachEngine = {
   },
 
   answer(message, ctx) {
-    // Wellbeing comes before anything else (PRD 9.6). A crisis gets the support lines and no job task in that reply.
+    // Wellbeing comes before anything else (PRD 9.6). A crisis gets the support lines and no job task in that reply,
+    // every time, even when the card has already been shown in this conversation.
     const feeling = wellbeingOf(ownWords(message))
     if (feeling === 'crisis')
       return { kind: 'say', blocks: [say(CRISIS_REPLY), { kind: 'card', card: { type: 'wellbeing' } }] }
-    const first = feeling === 'distress' ? [say(DISTRESS_REPLY)] : []
+    // A long search gets its own first line before the acknowledgement.
+    const long = longSearch(ownWords(message)) ? [LONG_SEARCH_LINE] : []
+    const first = feeling === 'distress' ? [say(...long, DISTRESS_REPLY)] : []
     const paste = message.blocks.find((b) => b.kind === 'pasted')
     // After "Look at a job": text that isn't a link is the job, read now. A link still waits for its button.
     if (askedForAJob(message, ctx.conv)) {

@@ -242,7 +242,12 @@ export const SEARCHING_WORDS: Record<Searching, string> = {
 }
 /** The support lines (PRD 9.6): fixed words, never Claude's. On the wellbeing card in a conversation and in Settings. */
 export const SUPPORT_TITLE = 'You can talk to someone now'
-/** Emergency line first, then five countries, then everywhere else (design decision 7). Re-check before each release. */
+/**
+ * Emergency line first, then five countries, then everywhere else (design decision 7). Re-check before each release.
+ * Checked 2026-11-29 against each service's own site (#309): 988lifeline.org and 988.ca (call or text 988, 24/7),
+ * samaritans.org (116 123, free, 24 hours, UK and Ireland), lifeline.org.au (13 11 14, 24/7), dghs.mohfw.gov.in
+ * (Tele-MANAS toll-free short code 14416, 24x7; telemanas.mohfw.gov.in did not load) and findahelpline.com.
+ */
 const SUPPORT_LINES = [
   'In danger right now? Call your local emergency number.',
   'US and Canada: call or text 988, at any hour.',
