@@ -653,6 +653,8 @@ export const ROLES_REASSURE_OWN =
   'These are titles from your own roles, most recent first. They are suggestions, not a judgment of you.'
 export const ROLES_NONE =
   'Your facts don’t point to a role title I can suggest. You can name the role you want in the questions below.'
+/** Beside a word-map role that only one of the person's facts points at (#441): honest about how thin it is. */
+export const ONE_FACT = 'Based on one fact'
 export const BECAUSE = 'From'
 export const AIM = 'Aim for this'
 export const aimLabel = (title: string) => `Aim for ${title}`

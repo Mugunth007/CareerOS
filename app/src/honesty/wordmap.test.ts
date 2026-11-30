@@ -13,7 +13,23 @@ describe('the word map', () => {
   it('suggests civilian words for a veteran', () => {
     expect(
       suggestionsFor('Platoon sergeant for 32 soldiers, accountable for the property book').map((x) => x.to)
-    ).toEqual(['team lead', 'staff', 'asset management'])
+    ).toEqual(['operations supervisor', 'staff', 'asset management'])
+  })
+  it('field review (#441): ranks keep their scale, grading is feedback, patients stay patients, acronyms have words', () => {
+    expect(suggestionsFor('First Sergeant of a 120-soldier company').map((x) => x.to)).toContain('operations manager')
+    expect(suggestionsFor('Squad leader for 9 soldiers').map((x) => x.to)).toContain('team lead')
+    expect(suggestionsFor('Wrote NCOERs as BN S4 NCOIC; MOS 92Y').map((x) => x.to)).toEqual(
+      expect.arrayContaining(['performance coaching', 'logistics department', 'job specialty'])
+    )
+    expect(suggestionsFor('Graded 150 essays a week').map((x) => x.to)).toEqual(['feedback on learner work'])
+    expect(suggestionsFor('Built rubrics for year 9').map((x) => x.to)).toEqual(['assessment design'])
+    expect(suggestionsFor('Cared for 6 patients a shift')).toEqual([])
+    expect(suggestionsFor('Epic super-user for the go-live; built order sets').map((x) => x.to)).toEqual([
+      'electronic health records',
+      'system champion',
+      'system implementation support',
+      'clinical decision support content'
+    ])
   })
 })
 
@@ -30,6 +46,17 @@ describe('roles that fit', () => {
     expect(roles[0]).toEqual({ title: 'Instructional designer', field: 'teaching', factIds: ['a1', 'a2'] })
     expect(roles.map((r) => r.title)).toContain('Corporate trainer')
     expect(roles.length).toBeLessThanOrEqual(4)
+  })
+  it('a nurse informatics path names the informatics nurse role (#441)', () => {
+    const roles = rolesThatFit([ach('a1', 'Epic super-user for the unit go-live')])
+    expect(roles.map((r) => r.title)).toContain('Nurse informaticist')
+  })
+  it('a senior NCO is pointed at manager-level roles, still only from the facts (#441)', () => {
+    const roles = rolesThatFit([
+      aRecord('position', { id: 'p1', organization: 'US Army', title: 'Platoon Sergeant' }),
+      ach('a1', 'Kept the property book for $4.2M of equipment')
+    ])
+    expect(roles.map((r) => r.title)).toEqual(expect.arrayContaining(['Operations manager', 'Logistics manager']))
   })
   it('never counts a rejected fact', () => {
     expect(rolesThatFit([ach('a1', 'Designed unit plans for 140 students', 'rejected')])).toEqual([])

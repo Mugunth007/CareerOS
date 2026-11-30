@@ -24,54 +24,125 @@ interface WordMapGroup {
 
 const WORD_MAP: WordMapGroup[] = [
   {
+    // Field-reviewed (#441): grading is feedback, not measured outcomes; a classroom is a facilitated session.
     field: 'teaching',
     terms: [
-      { from: ['unit plans', 'unit plan', 'lesson plans', 'lesson plan', 'schemes of work'], to: 'learning units' },
+      {
+        from: [
+          'unit plans',
+          'unit plan',
+          'lesson plans',
+          'lesson plan',
+          'lesson planning',
+          'planned lessons',
+          'schemes of work'
+        ],
+        to: 'learning units'
+      },
+      { from: ['scope and sequence', 'year-long scope and sequence'], to: 'learning program design' },
       { from: ['curriculum'], to: 'curriculum design' },
       { from: ['students', 'pupils'], to: 'learners' },
-      { from: ['assessments', 'assessment', 'rubrics', 'rubric', 'grading'], to: 'measurable outcomes' },
+      { from: ['assessments', 'assessment', 'rubrics', 'rubric'], to: 'assessment design' },
+      { from: ['grading', 'graded', 'marking', 'marked'], to: 'feedback on learner work' },
       { from: ['parent conferences', 'parents'], to: 'stakeholder communication' },
-      { from: ['mentored new teachers', 'mentored teachers', 'student teachers'], to: 'coaching and onboarding' },
-      { from: ['classroom', 'classes'], to: 'training sessions' },
+      {
+        from: [
+          'mentored new teachers',
+          'mentored teachers',
+          'student teachers',
+          'coached colleagues',
+          'trained colleagues'
+        ],
+        to: 'coaching and onboarding'
+      },
+      {
+        from: ['student data', 'analysed student data', 'analyzed student data', 'data review'],
+        to: 'learning data analysis'
+      },
+      {
+        from: ['department chair', 'department head', 'head of department', 'curriculum committee', 'led a department'],
+        to: 'team leadership'
+      },
+      { from: ['professional learning community', 'plc'], to: 'peer learning program' },
+      { from: ['classroom', 'classes'], to: 'facilitated sessions' },
       { from: ['differentiated', 'differentiation'], to: 'adapting content for different audiences' }
     ],
     roles: [
-      { title: 'Instructional designer', from: ['unit plans', 'unit plan', 'lesson plans', 'curriculum', 'rubrics'] },
+      {
+        title: 'Instructional designer',
+        from: [
+          'unit plans',
+          'unit plan',
+          'lesson plans',
+          'lesson planning',
+          'curriculum',
+          'scope and sequence',
+          'rubrics'
+        ]
+      },
       { title: 'Learning experience designer', from: ['unit plans', 'unit plan', 'curriculum', 'differentiated'] },
       { title: 'Corporate trainer', from: ['taught', 'classroom', 'classes', 'teacher', 'mentored new teachers'] },
-      { title: 'Learning and development specialist', from: ['mentored new teachers', 'professional development'] }
+      {
+        title: 'Learning and development specialist',
+        from: ['mentored new teachers', 'professional development', 'trained colleagues', 'coached colleagues']
+      }
     ]
   },
   {
+    // Field-reviewed (#441): ranks map by the size of what they led, so a platoon sergeant is not shrunk to a team
+    // lead, and the common Army words and acronyms have a plain version.
     field: 'military',
     terms: [
-      { from: ['nco', 'sergeant', 'squad leader', 'platoon sergeant', 'section commander'], to: 'team lead' },
+      { from: ['nco', 'sergeant', 'squad leader', 'team leader', 'section commander', 'corporal'], to: 'team lead' },
+      {
+        from: ['platoon sergeant', 'staff sergeant', 'sergeant first class', 'platoon leader'],
+        to: 'operations supervisor'
+      },
+      {
+        from: ['first sergeant', 'master sergeant', 'sergeant major', 'company commander', 'executive officer'],
+        to: 'operations manager'
+      },
       { from: ['soldiers', 'troops', 'marines', 'sailors', 'airmen'], to: 'staff' },
-      { from: ['logistics', 'supply'], to: 'supply chain operations' },
-      { from: ['property book', 'inventory', 'equipment accountability'], to: 'asset management' },
+      { from: ['logistics', 'supply', 'sustainment'], to: 'supply chain operations' },
+      { from: ['s4', 'g4', 'bn s4'], to: 'logistics department' },
+      {
+        from: ['property book', 'pbo', 'property book officer', 'inventory', 'equipment accountability'],
+        to: 'asset management'
+      },
       { from: ['mission', 'missions', 'operations order'], to: 'project' },
-      { from: ['counseling', 'counselled', 'counseled', 'evaluations'], to: 'performance coaching' },
+      { from: ['counseling', 'counselled', 'counseled', 'evaluations', 'ncoer', 'ncoers'], to: 'performance coaching' },
+      { from: ['mos'], to: 'job specialty' },
+      { from: ['deployment', 'deployments', 'deployed'], to: 'overseas assignment' },
       { from: ['convoy', 'convoys', 'movement control'], to: 'transport planning' }
     ],
     roles: [
-      { title: 'Operations manager', from: ['nco', 'sergeant', 'platoon sergeant', 'operations order', 'mission'] },
+      {
+        title: 'Operations manager',
+        from: ['first sergeant', 'platoon sergeant', 'platoon leader', 'company commander', 'operations order']
+      },
+      { title: 'Logistics manager', from: ['s4', 'g4', 'sustainment', 'platoon sergeant', 'first sergeant'] },
       { title: 'Logistics coordinator', from: ['logistics', 'convoy', 'convoys', 'movement control'] },
+      { title: 'Supply chain manager', from: ['property book', 'pbo', 'sustainment', 'equipment accountability'] },
       { title: 'Supply chain analyst', from: ['supply', 'property book', 'inventory'] },
       { title: 'Project manager', from: ['mission', 'missions', 'operations order'] }
     ]
   },
   {
+    // Field-reviewed (#441): "patients" stays "patients"; health IT wants the clinical words kept.
     field: 'clinical',
     terms: [
       { from: ['charge nurse'], to: 'shift lead' },
       { from: ['epic', 'cerner', 'ehr', 'emr'], to: 'electronic health records' },
       { from: ['super-user', 'superuser', 'super user'], to: 'system champion' },
+      { from: ['go-live', 'go-live support', 'go live'], to: 'system implementation support' },
+      { from: ['order sets', 'order set'], to: 'clinical decision support content' },
+      { from: ['downtime procedures', 'downtime procedure'], to: 'business continuity procedures' },
       { from: ['precepted', 'preceptor', 'trained staff', 'trained nurses'], to: 'user training' },
       { from: ['protocols', 'protocol', 'care pathways'], to: 'clinical workflows' },
-      { from: ['patients'], to: 'end users of care' },
       { from: ['quality improvement', 'audit', 'audits'], to: 'process improvement' }
     ],
     roles: [
+      { title: 'Nurse informaticist', from: ['epic', 'cerner', 'super-user', 'superuser', 'go-live', 'order sets'] },
       { title: 'Clinical informatics analyst', from: ['epic', 'cerner', 'ehr', 'emr', 'super-user', 'superuser'] },
       { title: 'Clinical applications specialist', from: ['epic', 'cerner', 'super-user', 'superuser', 'super user'] },
       { title: 'Nurse educator', from: ['precepted', 'preceptor', 'trained staff', 'trained nurses'] },
@@ -117,10 +188,13 @@ export function suggestionsFor(text: string): { from: string; to: string; field:
   const out: { from: string; to: string; field: WordMapField }[] = []
   for (const g of WORD_MAP)
     for (const t of g.terms) {
-      const hit = t.from.find((f) => hasPhrase(text, f))
+      // The longest of the term's phrases that is there: "platoon sergeant" rather than "sergeant".
+      const hit = t.from.filter((f) => hasPhrase(text, f)).sort((a, b) => b.length - a.length)[0]
       if (hit && !out.some((o) => o.to === t.to)) out.push({ from: hit, to: t.to, field: g.field })
     }
-  return out
+  // A phrase inside a longer one that also matched is the same words: "sergeant" in "platoon sergeant" is not a
+  // second, smaller rank (#441).
+  return out.filter((o) => !out.some((x) => x !== o && x.from.length > o.from.length && hasPhrase(x.from, o.from)))
 }
 
 /** A role title proposed by code, with the person's facts that point at it. */
