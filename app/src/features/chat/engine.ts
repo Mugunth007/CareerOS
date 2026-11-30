@@ -94,7 +94,7 @@ import {
 } from './copy'
 import { WHY_CAREEROS } from '../messages'
 import { proposeContact } from './contacts'
-import { contactAt, draftFacts, firstName, sameCompany } from './drafts'
+import { contactAt, draftFacts, firstName, sameCompany, spellingsOf } from './drafts'
 import { MAX_LINKS, classifyPaste, linksIn } from './paste'
 import { offerRoles } from './facts'
 import { asksAboutLearning, gapsAcross, rethinkTargets } from './skill'
@@ -362,7 +362,7 @@ function draftCard(kind: DraftKind, target: Target, ctx: EngineContext, contactI
 function wayIn(ctx: EngineContext, referral = false): Turn {
   const t = jobOf(ctx)
   if (!t) return { kind: 'say', blocks: [say(NO_JOB_FOR_DRAFT)] }
-  const at = contactAt(t, ctx.contacts ?? [])
+  const at = contactAt(t, ctx.contacts ?? [], spellingsOf(ctx.records))
   if (at)
     return {
       kind: 'say',
@@ -392,12 +392,13 @@ function draftTurn(kind: 'informational' | 'follow-up', ctx: EngineContext): Tur
 function contactTurn(words: string, ctx: EngineContext): Turn | null {
   const named = proposeContact(words)
   if (!named) return null
+  const spellings = spellingsOf(ctx.records)
   const known = (ctx.contacts ?? []).find(
-    (c) => c.name.toLowerCase() === named.name.toLowerCase() && sameCompany(c.company, named.company)
+    (c) => c.name.toLowerCase() === named.name.toLowerCase() && sameCompany(c.company, named.company, spellings)
   )
   if (known) {
     const t = jobOf(ctx)
-    const here = t && sameCompany(t.company, known.company)
+    const here = t && sameCompany(t.company, known.company, spellings)
     return {
       kind: 'say',
       blocks: [say(contactKnown(known.name, known.company)), ...(here ? [replies(['draft-referral'])] : [])]

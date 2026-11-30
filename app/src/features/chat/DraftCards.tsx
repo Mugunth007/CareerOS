@@ -116,6 +116,7 @@ import {
   firstName,
   resolveDraft,
   sameCompany,
+  spellingsOf,
   type DraftCard as DraftCardData,
   type FactPart,
   type Part,
@@ -554,7 +555,7 @@ export function ContactCard({
     )
   const shown: ContactFields = saved ?? card
   const topic = a.jobId ? a.targets.get(a.jobId) : undefined
-  const here = saved && topic && sameCompany(topic.company, saved.company)
+  const here = saved && topic && sameCompany(topic.company, saved.company, spellingsOf(a.records))
   return (
     <div ref={ref}>
       <Card

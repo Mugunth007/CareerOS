@@ -35,6 +35,23 @@ describe('checkLine proper terms and number words', () => {
     const big = { ...tcs, aliases: ['Top 10 firm'] } as Rec
     expect(run('Lead at a Top 10 firm', [big]).ok).toBe(false)
   })
+  it('matches accented and plain spellings of a name both ways', () => {
+    const accented = aRecord('position', { id: 'p1', organization: 'Nestlé', title: 'Lead' })
+    const plainName = aRecord('position', { id: 'p1', organization: 'Nestle', title: 'Lead' })
+    expect(run('Lead at Nestle', [accented]).ok).toBe(true)
+    expect(run('Lead at Nestlé', [plainName]).ok).toBe(true)
+    expect(run('Lead at Nestlé', [accented]).ok).toBe(true)
+    // Through a saved other spelling too.
+    const alias = { ...aRecord('education', { id: 'p1', school: 'Université de Montréal' }), aliases: ['UdeM'] } as Rec
+    expect(run('Studied at Universite de Montreal', [alias]).ok).toBe(true)
+    // Folding the accents doesn't let another name through.
+    expect(run('Lead at Nestor', [accented])).toMatchObject({ problem: 'term-not-in-records', term: 'Nestor' })
+  })
+  it('keeps a figure strict when an accented alias carries it', () => {
+    const tcs = aRecord('position', { id: 'p1', organization: 'Société Générale', title: 'Lead' })
+    const big = { ...tcs, aliases: ['Top 5 bank'] } as Rec
+    expect(run('Lead at Societe Generale, a Top 5 bank', [big]).ok).toBe(false)
+  })
   it('lets a term through that a record has, ignoring case, as a whole word', () => {
     expect(run('Led the migration at Acme', [a, pos()]).ok).toBe(false) // Acme is in a position the line does not rest on
     expect(

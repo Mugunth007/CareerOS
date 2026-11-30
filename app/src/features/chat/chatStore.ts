@@ -51,7 +51,7 @@ import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/asyn
 import { jobChatHash } from '../../router'
 import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, failedWhat } from '../messages'
 import { keepAnswer, keepWhere, runFit, settleTarget } from '../fit'
-import { createProfileStore } from '../profile'
+import { createProfileStore, hasAliases, nameOf } from '../profile'
 import { NeedsDetails, TargetError, addTarget, normalizeUrl, removeTarget } from '../targets'
 import {
   ALREADY_HAVE,
@@ -92,6 +92,8 @@ import {
   SAVED_YOURS,
   fieldOf,
   forGap,
+  ALIASES_HOW,
+  otherSpellingsLabel,
   sayRoleIn,
   TOO_MANY_CONVERSATIONS,
   TOO_MANY_MESSAGES,
@@ -105,7 +107,7 @@ import {
   credentialSaved
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
-import { sameCompany } from './drafts'
+import { sameCompany, spellingsOf } from './drafts'
 import { offerRoles } from './facts'
 import { labelOf } from '../../domain/labels'
 import { tickPlan } from './plans'
@@ -243,6 +245,13 @@ export interface ChatState extends AsyncSlice {
   dismissCredential(messageId: Id): Promise<void>
   removeCredential(id: Id): Promise<void>
   undoRemoveCredential(id: Id): Promise<void>
+  /**
+   * Name aliases (PRD 6.5): "Other spellings" on a role, school or credential in Facts found adds a card for that record,
+   * unless one is in the conversation already. `setAliases` saves its list through the profile store's own rules (null
+   * when saved, else why not).
+   */
+  offerAliases(recordId: Id): Promise<void>
+  setAliases(recordId: Id, aliases: string[]): Promise<string | null>
   /** A draft sentence waiting on an unconfirmed fact: the person leaves it out (by its key). */
   leaveOut(messageId: Id, key: string): Promise<void>
   /** The person's edit of a draft's whole text, or null to go back to the draft as code built it. */
@@ -298,6 +307,8 @@ export interface ChatOptions {
 }
 
 const now = () => new Date().toISOString()
+/** The facts whose name Facts found offers other spellings for (PRD 6.5): a role's organisation, a school, a credential. */
+const OFFERS_ALIASES: Rec['kind'][] = ['position', 'education', 'credential']
 const bytes = (t: string) => new TextEncoder().encode(t).length
 
 /** A title made by code from the first thing the person sent: their first words, the file's name, or the kind of paste. */
@@ -1371,7 +1382,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const topic = get().conv?.topic
         const t = topic?.kind === 'job' ? get().targets.get(topic.targetId) : undefined
         const next =
-          t && sameCompany(t.company, contact.company) ? engine.pick('draft-referral', undefined, engineCtx()) : null
+          t && sameCompany(t.company, contact.company, spellingsOf(get().records))
+            ? engine.pick('draft-referral', undefined, engineCtx())
+            : null
         await coachSays(say(contactSaved(contact.name)), ...(next?.kind === 'say' ? next.blocks : []))
         return null
       },
@@ -1434,6 +1447,24 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const ok = await createProfileStore(repo, rt).getState().reject(rid)
         if (ok) set({ removedFacts: new Map([...get().removedFacts, [rid, had.prov.review]]) })
         await get().reloadRecords()
+      },
+      async offerAliases(recordId) {
+        if (get().busy || get().step) return
+        await refresh()
+        const rec = get().records.find((r) => r.id === recordId)
+        if (!rec || rec.prov.review === 'rejected' || !OFFERS_ALIASES.includes(rec.kind) || !hasAliases(rec)) return
+        const open = get().conv?.messages.some((m) =>
+          m.blocks.some((b) => b.kind === 'card' && b.card.type === 'aliases' && b.card.recordId === recordId)
+        )
+        if (open) return
+        const words = otherSpellingsLabel(nameOf(rec)).slice(0, 400)
+        if (!(await append(fromPerson([{ kind: 'words', text: words }])))) return
+        await coachSays(say(ALIASES_HOW), card({ type: 'aliases', recordId }))
+      },
+      async setAliases(recordId, aliases) {
+        const why = await createProfileStore(repo, rt).getState().setAliases(recordId, aliases)
+        await get().reloadRecords()
+        return why
       },
       async undoRemoveCredential(rid) {
         const review = get().removedFacts.get(rid)

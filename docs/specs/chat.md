@@ -55,6 +55,7 @@ The 1.x step-by-step first run is now one conversation with the Career coach, ti
 - "Confirm group" confirms the group's facts that are in the source's own words, as Confirm all does on Profile; a fact Claude reworded is confirmed one by one, and the group says how many. A group with everything confirmed says "All confirmed".
 - Rejected facts collapse into "Rejected (n) · Undo"; Undo brings them back as unconfirmed.
 - Focus never drops to the page: after Confirm it moves to that fact's Edit, after Reject to Undo, after Confirm group or Undo to the group heading.
+- A role, school or credential also has "Other spellings" (named "Other spellings for <fact>"). It sends "Other spellings of <name>" as the person's words, and the coach says "Add the other ways you write this name, such as a short form or a former name. Each one counts as this name when your words are checked, never as proof of a number." with the **Other spellings card** for that record (below). A second press while that record's card is in the conversation adds nothing.
 - A read in any conversation now ends with this card. Conversations saved before it keep their "Added to your profile" card.
 
 ## First-week plan
@@ -206,6 +207,10 @@ Every word of a draft is a fixed template in `copy.ts`, filled by code from the 
 ## Credentials (PRD 6.5, #297)
 - "Add a credential" (reply `add-credential`; offered under a licence or clearance that isn't met on the Fit read card) says "Add a licence, certification, clearance or degree recognition. Write its name exactly as it reads, such as “RN”, not “Registered Nurse”." with the form: "Name, exactly as written", Type (Licence, Certification, Clearance, Degree recognition), Issuer, "Where it holds (state, province or country)" and Status (Active, In progress, Lapsed, Expired), with "Only you set this. A credential in progress is never shown as held." "Save credential" needs a name ("Add its name first, as it reads on the credential."). It saves through the profile store (profile.md) as a confirmed record whose quote is the name, then the card points at the record and the coach says "<name> is in your profile now." Cancel closes it: "No credential added. You can add one any time on Profile."
 - **The Credential card** is drawn live from the record: its name, type · issuer · region, its status or "Status not set", "Needs your OK" while unreviewed, and its quote. "Confirm" (only while it needs the person's OK), "Edit" (opens it in Details, in the side panel) and "Remove", which rejects it and says "<name> is removed from your profile." with "Undo" (back to the review it had). A credential rejected or deleted elsewhere says "This credential isn’t in your profile any more."
+
+## Other spellings (PRD 6.5, #298)
+- The card (`aliases`) is drawn live from one record: the name as its title, each saved spelling with "Remove the spelling <x>", and "Another spelling" with "Add" (Enter adds too). It saves through the profile store, so Profile's rules hold (profile.md): not the name itself, no repeats and at most 10, compared without case or accents. A refusal shows under the box. A record rejected or deleted elsewhere says "This fact isn’t in your profile any more."
+- A saved spelling of a role's organisation or a school also counts when a contact's company is matched to a job's: a contact at "IBM" is the way in to a job at "International Business Machines" once the person saved "IBM" as a spelling of it. Company names match ignoring case, accents, punctuation and "Inc" and the like (`sameCompany` in `domain/contacts.ts`, given `spellingsOf(records)`).
 
 ## Things a reader may ask about (PRD 6.5, 9.10)
 

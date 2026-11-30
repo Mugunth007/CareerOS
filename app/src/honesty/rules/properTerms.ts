@@ -1,5 +1,5 @@
 import { COMMON } from '../words/commonWords'
-import { bare, plain, recordText, WORD, wordsOf } from '../text'
+import { bare, foldName, plain, recordText, WORD, wordsOf } from '../text'
 import { roleSpellings } from './roleWords'
 import type { LineRule } from './rule'
 import type { Rec } from '../../model/types'
@@ -112,21 +112,25 @@ function hasRun(words: string[], run: string[]): boolean {
   return false
 }
 
+/** The words of a text as names are compared: accents removed, lower case (see foldName). */
+const nameWords = (text: string) => wordsOf(text).map(foldName)
+
 /**
  * Every proper term in a line (see properTerms) is a word of the records it rests on, of its extra records (its position),
  * or of a skill or the person's name that stands whole in the line. Other spellings of a role count as the same word,
- * and so do the other spellings the person saved for a name.
+ * and so do the other spellings the person saved for a name. Names are compared without accents, so "Nestle" and
+ * "Nestlé" match both ways.
  */
 export const termsRule: LineRule = (line, recs, extra, context) => {
   // The person's saved other spellings of a name count as that name, and only as a name: never as evidence for a figure.
   const textOf = (r: Rec) => [recordText(r), ...('aliases' in r ? (r.aliases ?? []) : [])].join('\n')
-  const words = new Set(recs.flatMap((r) => wordsOf(textOf(r))))
+  const words = new Set(recs.flatMap((r) => nameWords(textOf(r))))
   // A skill or the person's name lends its words only when the whole phrase stands in the line as a run of words.
-  const lineWords = wordsOf(line.text)
+  const lineWords = nameWords(line.text)
   const phrases = [...(context?.skills ?? []), context?.personName ?? '']
-    .map(wordsOf)
+    .map(nameWords)
     .filter((p) => p.length > 0 && hasRun(lineWords, p))
-  const known = new Set(roleSpellings([...words, ...extra.flatMap((r) => wordsOf(textOf(r))), ...phrases.flat()]))
-  const unknown = properTerms(line.text).find((t) => !known.has(t.toLowerCase()))
+  const known = new Set(roleSpellings([...words, ...extra.flatMap((r) => nameWords(textOf(r))), ...phrases.flat()]))
+  const unknown = properTerms(line.text).find((t) => !known.has(foldName(t)))
   if (unknown) return { problem: 'term-not-in-records', term: unknown }
 }

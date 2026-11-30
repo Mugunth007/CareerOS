@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
-import { contactNameAt } from '../../domain/contacts'
+import { contactNameAt, spellingsOf } from '../../domain/contacts'
 import { jobVerdict, type JobVerdict } from '../../domain/dealBreakers'
 import type { Id, Verdict } from '../../model/types'
 import { Button, Empty, PageHeader, Segmented, focusSoon } from '../../ui'
@@ -79,6 +79,8 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
     s.targets.map((t) => [t.id, jobVerdict(t, s.fits.get(t.id), s.records, s.answers, s.direction, now, s.where)])
   )
   const verdictOf = (id: Id) => verdicts.get(id)!
+  // The names the person saved for one company, so a contact at "IBM" is the way in to a job at its other name.
+  const spellings = spellingsOf(s.records)
   const count = (k: Filter) => s.targets.filter((t) => kindOf(verdictOf(t.id)) === k).length
   const stillToApply = s.targets.filter((t) => t.status === 'To apply')
   const toApply = stillToApply.filter((t) =>
@@ -168,7 +170,7 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
                     key={t.id}
                     target={t}
                     verdict={verdictOf(t.id)}
-                    contact={contactNameAt(t, s.contacts)}
+                    contact={contactNameAt(t, s.contacts, spellings)}
                     today={now}
                     saving={s.savingId === t.id}
                     onEdit={(edit) => void s.edit(t.id, edit)}

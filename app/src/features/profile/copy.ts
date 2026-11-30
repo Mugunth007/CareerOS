@@ -1,4 +1,5 @@
 // Every user-facing string the profile screen shows.
+import { otherSpellingsLabel } from '../messages'
 
 // Reading a resume, a link or a LinkedIn profile
 const COULD_NOT_READ = "We couldn't read text from this file"
@@ -69,17 +70,12 @@ export const FIELD_LABELS = {
 // Credentials and other spellings (PRD 6.5)
 export { STATUS_WORD, STATUS_NOT_SET, TYPE_WORD } from '../messages'
 export const OTHER_SPELLINGS = 'Other spellings'
-export const otherSpellingsLabel = (what: string) => `Other spellings of ${what}`
+export { ADD_SPELLING, SPELLINGS_HINT, SPELLING_LABEL, otherSpellingsLabel, removeSpellingLabel } from '../messages'
 /** Unique on the page: two roles at one company each have their own button. */
 export const spellingsButtonLabel = (name: string, who: string) =>
   name === who ? otherSpellingsLabel(name) : `Other spellings of ${name}, for ${who}`
 export const alsoWritten = (xs: string[]) => `Also written as ${xs.join(', ')}`
-export const SPELLINGS_HINT =
-  'A short form, a former name or another script, as you write it. Each one counts as this name when your words are checked.'
-export const SPELLING_LABEL = 'Another spelling'
-export const ADD_SPELLING = 'Add'
 export const DONE = 'Done'
-export const removeSpellingLabel = (x: string) => `Remove the spelling ${x}`
 export const SPELLING_SAME = 'That is already how this name is written.'
 export const SPELLING_TWICE = 'That spelling is already in the list.'
 export const SPELLING_FULL = 'Up to 10 spellings can be kept.'

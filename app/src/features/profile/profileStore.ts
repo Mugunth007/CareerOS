@@ -14,6 +14,7 @@ import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { MAX_ALIASES, fieldsOf, hasAliases, lineOf, nameOf, type Kind, type Values } from './recordFields'
 import { checkBridge, checkPlainTitle } from '../../honesty/bridge'
+import { foldName } from '../../honesty/text'
 import { PROBLEM_WORDS, wordsFor } from '../../export/resumeModel'
 import {
   LINKEDIN_NEEDS_APP,
@@ -421,8 +422,9 @@ export function createProfileStore(
         for (const a of aliases) {
           const t = a.replace(/\s+/g, ' ').trim()
           if (!t) continue
-          if (t.toLowerCase() === nameOf(rec).toLowerCase()) return SPELLING_SAME
-          if (kept.some((k) => k.toLowerCase() === t.toLowerCase())) return SPELLING_TWICE
+          // Compared as the name check compares names: "Nestle" is already how "Nestlé" is written.
+          if (foldName(t) === foldName(nameOf(rec))) return SPELLING_SAME
+          if (kept.some((k) => foldName(k) === foldName(t))) return SPELLING_TWICE
           kept.push(t)
         }
         if (kept.length > MAX_ALIASES) return SPELLING_FULL

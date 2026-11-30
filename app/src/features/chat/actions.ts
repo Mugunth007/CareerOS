@@ -111,6 +111,9 @@ export interface MessageActions {
   onDismissCredential(messageId: Id): void
   onRemoveCredential(id: Id): void
   onUndoCredential(id: Id): void
+  /** Name aliases: "Other spellings" on a fact in Facts found, and the card's saved list (null when saved, else why not). */
+  onOfferAliases(recordId: Id): void
+  onAliases(recordId: Id, aliases: string[]): Promise<string | null>
   /** A draft: leave out a sentence, the person's edit (null undoes it), and what only the person can say. */
   onLeaveOut(messageId: Id, key: string): void
   onEditDraft(messageId: Id, text: string | null): void

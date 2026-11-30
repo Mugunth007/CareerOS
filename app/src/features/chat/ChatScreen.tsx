@@ -354,6 +354,8 @@ export function ChatScreen({
     onDismissCredential: (mid) => void s.dismissCredential(mid),
     onRemoveCredential: (rid) => void s.removeCredential(rid),
     onUndoCredential: (rid) => void s.undoRemoveCredential(rid),
+    onOfferAliases: (rid) => void s.offerAliases(rid),
+    onAliases: (rid, list) => s.setAliases(rid, list),
     onUpdateContact: (cid, f) => s.updateContact(cid, f),
     onRemoveContact: (cid) => void s.removeContact(cid),
     onUndoContact: (cid) => void s.undoRemoveContact(cid),

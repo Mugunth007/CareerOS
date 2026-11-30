@@ -906,3 +906,13 @@ export const removeCredential = (name: string) => `Remove ${name}`
 export const undoCredential = (name: string) => `Undo removing ${name}`
 /** The Fit read card's rows for licence and clearance must-haves, read against the credential's status. */
 export const CREDENTIAL_CHECKS = 'Licences and clearances'
+
+// Name aliases (PRD 6.5): the other spellings of one name, drawn live from its record
+export { ADD_SPELLING, SPELLINGS_HINT, SPELLING_LABEL, otherSpellingsLabel, removeSpellingLabel } from '../messages'
+export const OTHER_SPELLINGS = 'Other spellings'
+/** Unique in Facts found: two roles at one company each have their own button. */
+export const spellingsFor = (label: string) => `Other spellings for ${label}`
+export const ALIASES_KIND = 'Other spellings'
+export const ALIASES_HOW =
+  'Add the other ways you write this name, such as a short form or a former name. Each one counts as this name when your words are checked, never as proof of a number.'
+export const ALIASES_GONE = 'This fact isn’t in your profile any more.'

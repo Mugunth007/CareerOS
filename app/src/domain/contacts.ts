@@ -1,4 +1,4 @@
-import type { Contact, Target } from '../model/types'
+import type { Contact, Rec, Target } from '../model/types'
 import { CONTACT_LIMITS } from '../runtime/limits'
 
 /** What the person can change about a contact. */
@@ -40,20 +40,60 @@ export function cleanContact(f: ContactFields): ContactFields | null {
   return { name, company, ...(role ? { role } : {}), ...(how ? { how } : {}), ...(note ? { note } : {}) }
 }
 
-const norm = (s: string) =>
+/**
+ * A name without accents or case, the same fold as foldName in honesty/text.ts (domain/ sits below honesty/, so it can't
+ * import it): "Nestlé" and "Nestle" are one name.
+ */
+const fold = (s: string) =>
   s
+    .normalize('NFKD')
+    .replace(/[\p{M}\p{Cf}]/gu, '')
     .toLowerCase()
+const norm = (s: string) =>
+  fold(s)
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .replace(/\b(?:inc|ltd|llc|plc|corp|corporation|co|gmbh|limited)\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-/** Two company names name the same company: the same words, ignoring case, punctuation and "Inc", "Ltd" and the like. */
-export const sameCompany = (a: string, b: string) => norm(a) !== '' && norm(a) === norm(b)
+
+/**
+ * The groups of names the person saved for one organisation: each role's organisation and each school, with the other
+ * spellings saved on it (PRD 6.5). Only records with other spellings make a group; rejected records make none.
+ */
+export function spellingsOf(records: Rec[]): string[][] {
+  const out: string[][] = []
+  for (const r of records) {
+    if (r.prov.review === 'rejected') continue
+    if (r.kind !== 'position' && r.kind !== 'education') continue
+    if (!r.aliases?.length) continue
+    out.push([r.kind === 'position' ? r.organization : r.school, ...r.aliases])
+  }
+  return out
+}
+
+/**
+ * Two company names name the same company: the same words, ignoring case, accents, punctuation and "Inc", "Ltd" and the
+ * like, or two names in one group of `spellings` the person saved (see spellingsOf): "IBM" and "International Business
+ * Machines" once the person saved one as a spelling of the other.
+ */
+export function sameCompany(a: string, b: string, spellings: string[][]): boolean {
+  const x = norm(a)
+  const y = norm(b)
+  if (x === '' || y === '') return false
+  if (x === y) return true
+  return spellings.some((group) => {
+    const names = group.map(norm)
+    return names.includes(x) && names.includes(y)
+  })
+}
 
 /**
  * The name of the person's contact at this job's company, if they added one: a saved contact first, then the name on
  * the job. Jobs and the job conversation use this, so they name the same person.
  */
-export function contactNameAt(target: Target, contacts: Contact[]): string | undefined {
-  return contacts.find((x) => sameCompany(x.company, target.company))?.name ?? (target.contact?.trim() || undefined)
+export function contactNameAt(target: Target, contacts: Contact[], spellings: string[][]): string | undefined {
+  return (
+    contacts.find((x) => sameCompany(x.company, target.company, spellings))?.name ??
+    (target.contact?.trim() || undefined)
+  )
 }

@@ -1,4 +1,4 @@
-import { sameCompany } from '../../domain/contacts'
+import { sameCompany, spellingsOf } from '../../domain/contacts'
 import { countYears } from '../../domain/dealBreakers'
 import { currentRole } from '../../domain/profile'
 import { checkLine, checkProse } from '../../honesty/checks'
@@ -474,13 +474,20 @@ export function draftRules(
   return out
 }
 
-/** The contact at this job's company, if the person added one: their saved contacts first, then the name on the job. */
-export function contactAt(target: Target, contacts: Contact[]): { contact?: Contact; to: Recipient } | null {
-  const c = contacts.find((x) => sameCompany(x.company, target.company))
+/**
+ * The contact at this job's company, if the person added one: their saved contacts first, then the name on the job.
+ * `spellings` are the names the person saved for one organisation (spellingsOf).
+ */
+export function contactAt(
+  target: Target,
+  contacts: Contact[],
+  spellings: string[][]
+): { contact?: Contact; to: Recipient } | null {
+  const c = contacts.find((x) => sameCompany(x.company, target.company, spellings))
   if (c) return { contact: c, to: { name: c.name } }
   const named = target.contact?.trim()
   return named ? { to: { name: named } } : null
 }
 
-export { sameCompany }
+export { sameCompany, spellingsOf }
 export { first as firstName }

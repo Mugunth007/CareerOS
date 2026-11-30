@@ -23,7 +23,7 @@ import {
   restsOnSkill,
   restsOnWork
 } from './copy'
-import { contactAt } from './drafts'
+import { contactAt, spellingsOf } from './drafts'
 
 // The job conversation (docs/specs/chat.md): one per job, its cards drawn live from the job, the answers and the
 // latest fit read. Everything here is code; Claude's only part is the fit read itself, which its task checks.
@@ -58,7 +58,8 @@ export function nextStepOf(
   target: Target,
   v: JobVerdict,
   fit: FitRead | null,
-  o: { contacts?: Contact[]; today?: Date } = {}
+  /** `records` give the names the person saved for one company (spellingsOf), so a contact matches through them. */
+  o: { contacts?: Contact[]; records?: Rec[]; today?: Date } = {}
 ): { text: string; draft?: ReplyId } {
   // An application waiting on a reply comes first: a follow-up, once a week has passed or the day set has come.
   if (o.today && followUpDue(target, localDay(o.today))) return { text: NEXT_FOLLOW_UP, draft: 'draft-follow-up' }
@@ -68,7 +69,7 @@ export function nextStepOf(
   if (fit.asks?.length) return { text: NEXT_ANSWER }
   // The way in (principle 7), and Apply and Apply with a referral differ (#211): a referral is the next step for one, a
   // quick word from someone inside, then applying, for the other.
-  const at = contactAt(target, o.contacts ?? [])
+  const at = contactAt(target, o.contacts ?? [], spellingsOf(o.records ?? []))
   const apply = v.verdict === 'apply'
   return at
     ? {

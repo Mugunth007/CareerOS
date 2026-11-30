@@ -463,6 +463,11 @@ type Card =
    */
   | { type: 'credential'; recordId?: Id; dismissed?: boolean; credType?: CredentialType }
   /**
+   * Name aliases (PRD 6.5): the other spellings of one role's organisation, school or credential, drawn live from its
+   * record, with Add and Remove through the profile's own rules.
+   */
+  | { type: 'aliases'; recordId: Id }
+  /**
    * Getting started, for a new graduate or someone new to the country (PRD 6.2, 9.9): work authorisation in the country
    * they are searching in and "Will you need them to sponsor you?", asked once and kept for every job. Drawn live.
    */

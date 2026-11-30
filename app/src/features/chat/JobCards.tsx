@@ -709,7 +709,7 @@ export function FitCard({ targetId, first = true, a }: { targetId: Id; first?: b
       : []
   const live = verdict && verdict !== 'skip'
   const employer = employerCaused(failed)
-  const next = nextStepOf(t, v, fit, { contacts: a.contacts, today: a.today })
+  const next = nextStepOf(t, v, fit, { contacts: a.contacts, records: a.records, today: a.today })
   const draft = next.draft === 'draft-follow-up' || live ? next.draft : undefined
   return (
     <Card
@@ -902,7 +902,14 @@ export function BatchCard({
       : fit?.gaps
           .map((g) => t.requirements.find((r) => r.id === g))
           .find((r) => r && !mayNotBeNeeded(r) && !acceptedInstead(r, a.answers, t.id))
-    return { id, group, t, v, gap, next: nextStepOf(t, v, fit, { contacts: a.contacts, today: a.today }).text }
+    return {
+      id,
+      group,
+      t,
+      v,
+      gap,
+      next: nextStepOf(t, v, fit, { contacts: a.contacts, records: a.records, today: a.today }).text
+    }
   })
   const gone = rows.filter((r) => !r.t)
   return (

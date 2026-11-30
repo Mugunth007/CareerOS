@@ -300,3 +300,11 @@ export const KEYMAP = [
 ]
 /** What "Show checks" is called, in a conversation's header and in Settings. */
 export const SHOW_CHECKS = 'Show checks'
+
+// Name aliases (PRD 6.5): the other spellings of a name, on Profile and in the conversation's card.
+export const otherSpellingsLabel = (what: string) => `Other spellings of ${what}`
+export const SPELLINGS_HINT =
+  'A short form, a former name or another script, as you write it. Each one counts as this name when your words are checked.'
+export const SPELLING_LABEL = 'Another spelling'
+export const ADD_SPELLING = 'Add'
+export const removeSpellingLabel = (x: string) => `Remove the spelling ${x}`

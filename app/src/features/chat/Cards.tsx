@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Card, Checklist, FactStatus, Field, Redline, Row, Rows, Tag, focusSoon } from '../../ui'
+import { Button, Card, Checklist, FactStatus, Field, Redline, Row, Rows, Spellings, Tag, focusSoon } from '../../ui'
 import { labelOf } from '../../domain/labels'
 import { firstWeekPlan } from '../../domain/firstWeek'
 import type { FirstWeekItem, Id, Message, Rec } from '../../model/types'
-import { bulkConfirmable, reworded } from '../profile'
+import { bulkConfirmable, hasAliases, nameOf, reworded } from '../profile'
 import type { MessageActions } from './actions'
 import {
   ALL_CONFIRMED,
@@ -57,7 +57,16 @@ import {
   CREDENTIALS_GROUP,
   REMOVED_WORDS,
   REWORDED,
-  REWORDED_DIFF
+  REWORDED_DIFF,
+  ADD_SPELLING,
+  ALIASES_GONE,
+  ALIASES_KIND,
+  OTHER_SPELLINGS,
+  SPELLINGS_HINT,
+  SPELLING_LABEL,
+  otherSpellingsLabel,
+  removeSpellingLabel,
+  spellingsFor
 } from './copy'
 import { groupFacts } from './facts'
 import { Chip } from './Chip'
@@ -69,6 +78,9 @@ import { firstWeekItems } from './plans'
  */
 const inCard = (root: HTMLElement | null, key: string) => () =>
   [...(root?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find((el) => el.dataset.focus === key)
+
+/** The facts whose name can have other spellings offered from Facts found: a role, a school and a credential (PRD 6.5). */
+const SPELLED: Rec['kind'][] = ['position', 'education', 'credential']
 
 function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () => HTMLElement | null; group: Id }) {
   const label = labelOf(r)
@@ -99,6 +111,11 @@ function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () =>
           <Button size="sm" data-focus={`edit:${r.id}`} aria-label={editOne(label)} onClick={() => a.onFact(r.id)}>
             {EDIT}
           </Button>
+          {SPELLED.includes(r.kind) && (
+            <Button size="sm" disabled={a.busy} aria-label={spellingsFor(label)} onClick={() => a.onOfferAliases(r.id)}>
+              {OTHER_SPELLINGS}
+            </Button>
+          )}
           {!confirmed && (
             <Button
               size="sm"
@@ -218,6 +235,42 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
         })}
       </Card>
     </div>
+  )
+}
+
+/**
+ * Name aliases (PRD 6.5): the other spellings of one role's organisation, school or credential, drawn live from its
+ * record. Add and Remove save through the profile store, so its rules hold here: no repeats, not the name itself, at
+ * most 10. Each refusal shows under the box.
+ */
+export function AliasesCard({ recordId, a }: { recordId: Id; a: MessageActions }) {
+  const rec = a.byId.get(recordId)
+  if (!rec || rec.prov.review === 'rejected' || !hasAliases(rec))
+    return (
+      <Card kind={ALIASES_KIND}>
+        <p>{ALIASES_GONE}</p>
+      </Card>
+    )
+  const name = nameOf(rec)
+  const aliases = rec.aliases ?? []
+  return (
+    <Card kind={ALIASES_KIND} title={name}>
+      <Spellings
+        title={otherSpellingsLabel(name)}
+        items={aliases}
+        hint={SPELLINGS_HINT}
+        fieldLabel={SPELLING_LABEL}
+        addLabel={ADD_SPELLING}
+        removeLabel={removeSpellingLabel}
+        onAdd={(x) => a.onAliases(rec.id, [...aliases, x])}
+        onRemove={(x) =>
+          void a.onAliases(
+            rec.id,
+            aliases.filter((y) => y !== x)
+          )
+        }
+      />
+    </Card>
   )
 }
 
