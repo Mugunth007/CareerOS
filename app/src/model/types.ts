@@ -571,3 +571,50 @@ export interface BackupHead {
   schema: number
   pages: number
 }
+
+/** Where a run is (docs/specs/model.md, Runs). `waiting` needs the person, for example to answer a question card. */
+export const RUN_STATUSES = ['pending', 'running', 'waiting', 'paused', 'done', 'stopped', 'failed'] as const
+export type RunStatus = (typeof RUN_STATUSES)[number]
+/** A run in one of these has ended; one in any other is unfinished. */
+export const ENDED: readonly RunStatus[] = ['done', 'stopped', 'failed']
+export const STEP_STATUSES = ['pending', 'running', 'done', 'failed', 'skipped'] as const
+type StepStatus = (typeof STEP_STATUSES)[number]
+/**
+ * What a step works on, kept small: a link, or where pasted text is (a message and the place of its block), never the
+ * text itself.
+ */
+type StepInput = { url: string } | { messageId: Id; block: number }
+interface RunStep {
+  /** The step's idempotency key, unique in its run: what it works on and what it does, e.g. `<hash>:readPosting@1`. */
+  key: string
+  status: StepStatus
+  /** Dropped once the run ends (see `ended` in model/runs.ts). */
+  input?: StepInput
+  /** The documents the step made, by id (a job, a fit read). */
+  resultIds: Id[]
+  /** Why it failed: an AiErrorCode (runtime/types.ts) or another short code, never words for the person. */
+  error?: string
+}
+/**
+ * A multi-step workflow that can outlive one Claude call (decision A6), such as reading several pasted jobs. It keeps
+ * each step's status, so a reload or a crash resumes it instead of starting again. Working state, never in a backup.
+ */
+export interface Run {
+  id: Id
+  /** Which workflow it is, and the version of that workflow it was started with. */
+  workflow: string
+  version: number
+  status: RunStatus
+  steps: RunStep[]
+  /** How many steps are done, of `total`. */
+  done: number
+  total: number
+  /** The conversation it was started from, where its cards go. */
+  conversationId?: Id
+  /** The tab running it and when that tab last said so. A lock older than RUNS.stale is taken as gone. */
+  lock?: { tab: string; heartbeatAt: string }
+  createdAt: string
+  updatedAt: string
+  /** How many times it was saved (model/repo.ts): a save checks it first, so two tabs can't both take a run. */
+  rev?: number
+}

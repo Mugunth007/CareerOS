@@ -1,6 +1,14 @@
 import { z } from 'zod'
 import { CONTACT_LIMITS } from '../runtime/limits'
-import { ALIAS_KINDS, BREAK_LABELS, FIRST_WEEK_ITEMS, MAX_OWN_WORDS, SCHEMA_VERSION } from './types'
+import {
+  ALIAS_KINDS,
+  BREAK_LABELS,
+  FIRST_WEEK_ITEMS,
+  MAX_OWN_WORDS,
+  RUN_STATUSES,
+  SCHEMA_VERSION,
+  STEP_STATUSES
+} from './types'
 
 const str = z.string()
 const opt = z.string().optional()
@@ -420,6 +428,36 @@ const ConversationHeadSchema = z.object({
   rev
 })
 export const ConversationSchema = ConversationHeadSchema.extend({ messages: z.array(MessageSchema) })
+
+/** A run (docs/specs/model.md, Runs): working state, so never in a backup. */
+export const RunSchema = z.object({
+  id: str,
+  workflow: z.string().min(1).max(80),
+  version: z.number().int().min(1),
+  status: z.enum(RUN_STATUSES),
+  steps: z.array(
+    z.object({
+      key: z.string().min(1).max(200),
+      status: z.enum(STEP_STATUSES),
+      input: z
+        .union([z.object({ url: z.string().max(2000) }), z.object({ messageId: str, block: z.number().int().min(0) })])
+        .optional(),
+      resultIds: z.array(str),
+      // A code such as `rate-limited`, never words.
+      error: z
+        .string()
+        .regex(/^[a-z0-9-]{1,40}$/)
+        .optional()
+    })
+  ),
+  done: z.number().int().min(0),
+  total: z.number().int().min(0),
+  conversationId: opt,
+  lock: z.object({ tab: str, heartbeatAt: str }).optional(),
+  createdAt: str,
+  updatedAt: str,
+  rev
+})
 
 export const BackupSchema = z.object({
   app: z.literal('careeros'),

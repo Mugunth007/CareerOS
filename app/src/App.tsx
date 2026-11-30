@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Shell } from './Shell'
 import { migrateStore, pending } from './model/migrate'
 import { createRepo, type Repo } from './model/repo'
+import { tidyRuns } from './model/runs'
 import { getRuntime, type Runtime } from './runtime'
 import { Announcer, Button, Empty, ToastHost, announce } from './ui'
 import { watchStore } from './watchStore'
@@ -25,6 +26,7 @@ type Boot =
  * Opens the runtime once for the whole app. If it, or the store behind it, cannot be reached, says so and offers
  * another try. Before any screen reads data, it brings older stored data up to this version (model/migrate.ts),
  * showing how far it is; if that does not finish, the app does not open on half-updated data, and Try again resumes.
+ * Then it recovers runs left by a closed tab (model/runs.ts).
  */
 export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
   const [state, setState] = useState<Boot>({ status: 'loading' })
@@ -63,6 +65,8 @@ export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
           }
           announce(UPDATE_DONE)
         }
+        // Housekeeping: a run left by a closed tab waits for Continue, old ended runs go. It never stops the app opening.
+        await tidyRuns(repo).catch(() => undefined)
         if (alive) setState({ status: 'ready', rt, repo })
       } catch {
         if (alive) setState({ status: 'failed' })
