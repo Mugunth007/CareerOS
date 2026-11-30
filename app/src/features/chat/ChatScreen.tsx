@@ -16,7 +16,19 @@ import {
   useLayout,
   useToast
 } from '../../ui'
-import { KEYMAP, KEYMAP_CLOSE, KEYMAP_TITLE, PICK_UP_AGAIN, QUIET_OFF, QUIET_ON, TAKE_A_BREAK } from '../messages'
+import {
+  BREAK_STARTED,
+  KEYMAP,
+  KEYMAP_CLOSE,
+  KEYMAP_TITLE,
+  PICKED_UP,
+  PICK_UP_AGAIN,
+  QUIET_NOW_OFF,
+  QUIET_NOW_ON,
+  QUIET_OFF,
+  QUIET_ON,
+  TAKE_A_BREAK
+} from '../messages'
 import type { Repo } from '../../model/repo'
 import type { CoachId, Conversation, Id, Message, ReplyId } from '../../model/types'
 import { jobVerdict } from '../../domain/dealBreakers'
@@ -201,6 +213,7 @@ export function ChatScreen({
   }, [count, step, last])
 
   // The keyboard map (PRD 12.1, #215): move between messages and cards, reach the box, hear the latest again.
+  const lastWords = useRef<() => string>(() => '')
   const [keymap, setKeymap] = useState(false)
   // Choosing a message to delete (PRD 6.7): each message gets its own Delete until Done.
   const [pruning, setPruning] = useState(false)
@@ -214,9 +227,9 @@ export function ChatScreen({
       if (!e.altKey || e.ctrlKey || e.metaKey) return
       const root = log.current
       if (!root) return
-      const go = (el: Element | undefined) => {
+      const go = (el: Element | undefined, toHeading = true) => {
         if (!(el instanceof HTMLElement)) return
-        const target = el.querySelector<HTMLElement>('h2, h3, h4') ?? el
+        const target = (toHeading && el.querySelector<HTMLElement>('h2, h3, h4')) || el
         if (!target.hasAttribute('tabindex')) target.tabIndex = -1
         target.focus()
         target.scrollIntoView?.({ block: 'nearest' })
@@ -225,14 +238,16 @@ export function ChatScreen({
       const msgs = [...root.querySelectorAll('.ui-coach-msg, .ui-user-msg')]
       const at = cards.findIndex((c) => c.contains(document.activeElement))
       const handled: Record<string, () => void> = {
-        KeyL: () => go(msgs.at(-1)),
+        // The message itself, never a card heading inside it (#463).
+        KeyL: () => go(msgs.at(-1), false),
         KeyC: () => go(cards.at(-1)),
         KeyN: () => go(cards[at < 0 ? 0 : Math.min(at + 1, cards.length - 1)]),
         KeyP: () => go(cards[at < 0 ? cards.length - 1 : Math.max(at - 1, 0)]),
         KeyM: () => composer.current?.focus(),
+        // The reply's words, sentence by sentence, without the tags' text (#463).
         KeyR: () => {
-          const last = [...root.querySelectorAll('.ui-coach-msg .ui-msg-content')].at(-1)
-          if (last?.textContent) announce(last.textContent)
+          const said = lastWords.current()
+          if (said) announce(said)
         }
       }
       const run = handled[e.code]
@@ -246,6 +261,17 @@ export function ChatScreen({
   }, [])
 
   const byId = useMemo(() => new Map(s.records.map((r) => [r.id, r])), [s.records])
+  // What Alt+R says: the latest coach reply's sentences, joined with spaces, as they are now (#463).
+  lastWords.current = () => {
+    const m = [...(s.conv?.messages ?? [])].reverse().find((x) => x.from === 'coach')
+    if (!m) return ''
+    return m.blocks.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : [])).join(' ')
+  }
+  /** Stop keeps the person in the box they were typing in, since the Stop button goes away (#463). */
+  const stop = () => {
+    s.stop()
+    focusSoon(() => composer.current)
+  }
   const welcome = conv && !s.saved && !conv.messages.length ? s.welcome() : []
 
   if (s.loadError) return <LoadFailed onRetry={() => void s.load()} />
@@ -474,8 +500,20 @@ export function ChatScreen({
                   <MenuItem onSelect={() => setPruning(true)}>{DELETE_A_MESSAGE}</MenuItem>
                 )}
                 {/* Pace (#343): the same choices as Settings. */}
-                <MenuItem onSelect={() => void s.setQuiet(!s.quiet)}>{s.quiet ? QUIET_OFF : QUIET_ON}</MenuItem>
-                <MenuItem onSelect={() => void s.setBreak(s.onBreak ? null : 'open')}>
+                <MenuItem
+                  onSelect={() => {
+                    announce(s.quiet ? QUIET_NOW_OFF : QUIET_NOW_ON)
+                    void s.setQuiet(!s.quiet)
+                  }}
+                >
+                  {s.quiet ? QUIET_OFF : QUIET_ON}
+                </MenuItem>
+                <MenuItem
+                  onSelect={() => {
+                    announce(s.onBreak ? PICKED_UP : BREAK_STARTED)
+                    void s.setBreak(s.onBreak ? null : 'open')
+                  }}
+                >
                   {s.onBreak ? PICK_UP_AGAIN : TAKE_A_BREAK}
                 </MenuItem>
               </>
@@ -553,7 +591,7 @@ export function ChatScreen({
             </div>
           )}
           {s.step && (
-            <StatusLine onStop={s.stoppable ? s.stop : undefined} stopLabel={STOP} slowHint={TAKES_A_MINUTE}>
+            <StatusLine onStop={s.stoppable ? stop : undefined} stopLabel={STOP} slowHint={TAKES_A_MINUTE}>
               {s.step}
             </StatusLine>
           )}
@@ -593,7 +631,7 @@ export function ChatScreen({
               onSend={(t) => void send(t)}
               placeholder={PLACEHOLDER}
               busy={busy}
-              onStop={s.stoppable ? s.stop : undefined}
+              onStop={s.stoppable ? stop : undefined}
               sendLabel={SEND}
               stopLabel={STOP}
               onAttach={() => file.current?.click()}

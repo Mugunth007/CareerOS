@@ -13,11 +13,32 @@ const subscribe = (l: () => void) => {
 }
 const snapshot = () => said
 
+// Messages said in one burst (the same task, such as held sentences released together) are joined into one, so a
+// screen reader hears all of them rather than only the last (#463).
+let burst = false
+
 /** Says a message to screen readers, politely: after what they are reading now. */
 export function announce(message: string): void {
-  if (!message) return
-  said = { id: ++seq, message }
+  const m = spoken(message)
+  if (!m) return
+  said = { id: ++seq, message: burst && said ? `${said.message} ${m}` : m }
+  if (!burst) {
+    burst = true
+    queueMicrotask(() => {
+      burst = false
+    })
+  }
   listeners.forEach((l) => l())
+}
+
+/** Text as a screen reader should hear it: no markdown marks, no list bullets (#463). */
+export function spoken(text: string): string {
+  return text
+    .replace(/\*\*|__/g, '')
+    .replace(/(^|\s)[*_](?=\S)|(?<=\S)[*_](?=\s|$)/g, '$1')
+    .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 /** What a long step says when it starts, when it is done and when it did not finish. */

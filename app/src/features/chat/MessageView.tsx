@@ -13,7 +13,8 @@ import {
   PersonMessage,
   QuickReplies,
   Sentence,
-  UserMessage
+  UserMessage,
+  focusSoon
 } from '../../ui'
 import type { Block, Id, Message, ReplyId } from '../../model/types'
 import type { MessageActions } from './actions'
@@ -312,7 +313,20 @@ export function MessageView({
         {explainTags && <p className="hint chat-tags-help">{TAGS_EXPLAINED}</p>}
         {folded.size > 0 && (
           <div className="ui-actions">
-            <Button size="sm" aria-label={moreCardsLabel} onClick={() => setMore(true)}>
+            <Button
+              size="sm"
+              aria-label={moreCardsLabel}
+              onClick={(e) => {
+                // The button goes away: focus moves to the first card it showed (#463).
+                const msgEl = e.currentTarget.closest('.ui-coach-msg')
+                const before = msgEl?.querySelectorAll('.ui-card').length ?? 0
+                setMore(true)
+                focusSoon(() => {
+                  const c = msgEl?.querySelectorAll<HTMLElement>('.ui-card')[before]
+                  return c?.querySelector<HTMLElement>('h2, h3, h4') ?? c ?? null
+                })
+              }}
+            >
               {MORE_CARDS}
             </Button>
           </div>

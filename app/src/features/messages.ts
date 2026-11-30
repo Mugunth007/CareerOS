@@ -623,6 +623,11 @@ export const BREAK_HINT =
   'Pauses Today’s suggestions, the coach’s starter suggestions and follow-up reminders. Nothing is lost, and nothing piles up while you’re away.'
 export const BREAK_FOR = { day: 'For today', week: 'For a week', open: 'Until I pick up again' } as const
 export const PICK_UP_AGAIN = 'Pick up again'
+/** Said when a pace control changes, since the button that was pressed goes away (#463). */
+export const QUIET_NOW_ON = 'Quieter mode is on.'
+export const QUIET_NOW_OFF = 'Quieter mode is off.'
+export const BREAK_STARTED = 'You’re taking a break. Pick up again whenever you like.'
+export const PICKED_UP = 'Welcome back. Suggestions are on again.'
 export const onBreakUntil = (until: string) =>
   until === 'open' ? 'You’re taking a break.' : `You’re taking a break until ${until}.`
 export const BREAK_TODAY_LINE =

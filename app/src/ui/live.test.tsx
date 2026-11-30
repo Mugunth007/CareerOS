@@ -18,14 +18,22 @@ describe('Announcer', () => {
     expect(region().getAttribute('aria-atomic')).toBe('true')
     expect(region().textContent).toBe('')
   })
-  it('says each message as a new node, so the same words said twice are read twice', () => {
+  it('says each message as a new node, so the same words said twice are read twice', async () => {
     render(<Announcer />)
-    act(() => announce('Saved'))
+    await act(async () => announce('Saved'))
     const first = region().firstElementChild
     expect(region().textContent).toBe('Saved')
-    act(() => announce('Saved'))
+    await act(async () => announce('Saved'))
     expect(region().textContent).toBe('Saved')
     expect(region().firstElementChild).not.toBe(first)
+  })
+  it('joins messages said in one burst, so none is dropped, and reads no markdown marks (#463)', async () => {
+    render(<Announcer />)
+    await act(async () => {
+      announce('You know **SQL**.')
+      announce('- You raised conversion.')
+    })
+    expect(region().textContent).toBe('You know SQL. You raised conversion.')
   })
   it('says the start, then the done words when the step returns true', async () => {
     render(<Announcer />)
