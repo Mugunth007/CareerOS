@@ -149,6 +149,7 @@ jobs:
           steps:
             - run:
                 name: Secret scan of the whole history
+                no_output_timeout: 30m
                 command: gitleaks git --redact --no-banner --verbose .
       - unless:
           condition:

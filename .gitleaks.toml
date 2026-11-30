@@ -1,10 +1,20 @@
 # Secret scan rules for the `secrets` job in .circleci/config.yml (gitleaks).
 # It uses gitleaks' default rules, which include Anthropic API keys (sk-ant-api03-...).
 # Add an allow rule only when a scan flags something that is not a secret, and give each one
-# a comment saying why. A full-history scan in #270 found nothing, so there are none yet.
+# a comment saying why.
 # If the scan finds a real key, rotate it first; SECURITY.md says what to do.
 
 title = "CareerOS gitleaks config"
 
 [extend]
 useDefault = true
+
+# The generated bundles are built from app/src, which is scanned. Their minified code made the
+# full-history scan on main run past CircleCI's 10-minute no-output limit (#389), so skip them.
+[allowlist]
+paths = [
+  '''^release/app\.js$''',
+  '''^release/release\.html$''',
+  '''^plugin/careeros/app/app\.js$''',
+  '''^plugin/careeros/app/careeros\.html$''',
+]
