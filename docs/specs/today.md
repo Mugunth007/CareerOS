@@ -43,6 +43,10 @@ The step follows the status and its dates, in any tier, and the job's typed next
 - Counts shown only above zero, with no streak, and a "Hide this" button that keeps the choice (prefs `hideDone`): facts confirmed, jobs read, drafts copied, plan steps done, jobs applied to, replies and screens booked.
 - Every count but jobs read comes from the activity log (model.md, Activity), so removing a job or a conversation doesn't lower it. A fact counts when its last confirm, reject or Undo left it confirmed (an edit leaves it confirmed), and a plan step when it was last ticked, not unticked. A job counts as applied once any status it had was Applied or later (Recruiter screen, Interviewing, Offer, Accepted, Declined or Rejected), as a reply once it reached Recruiter screen or later, and as a screen once it reached Recruiter screen, Interviewing, Offer, Accepted or Declined, even after it was removed. Jobs read counts the jobs with a fit read, as stored; the log has no entry for a read.
 
+## Back up your data
+- Every 30 days, one quiet card, "Back up your data", shows above Done so far: "It's a good idea to keep a copy of your data on your device.", a link "Go to Your data" (`#/settings?data`, which opens Settings with focus on the Your data heading) and "Not now". No count of days, no warning colour, no pop-up (#290).
+- It shows only when the person has at least one record or job, and both the last backup (prefs `lastBackupAt`, set by Export backup in Settings) and prefs `backupRemindFrom` are 30 or more days ago. `backupRemindFrom` is set to today on the first start with this version (shell.md), so nobody sees it on day one, and "Not now" sets it to today again, so it comes back in 30 days.
+
 ## When there is nothing
 - Given jobs exist and every section is empty: "Nothing needs you right now."
 - Given no jobs: "Add a job you're aiming for", with a button to the Jobs screen. A plan or facts waiting are still shown above it.

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import acme from '../fixtures/ai/readPosting.acme.json'
+import { localDay } from './domain/days'
 import { exportBackup } from './model/backup'
 import { App } from './App'
 import { pending } from './model/migrate'
@@ -357,6 +358,35 @@ describe('welcome back (#215)', () => {
     })
     await screen.findByRole('heading', { level: 1 })
     expect(screen.queryByRole('region', { name: 'Welcome back.' })).toBeNull()
+  })
+})
+
+describe('the backup reminder at start (#290)', () => {
+  it('starts its 30 days on the first start with this version', async () => {
+    const { repo } = await boot(async (r) => {
+      await withData(r, { targets: 1 })
+    })
+    await screen.findByRole('heading', { level: 1 })
+    const today = localDay(new Date())
+    await waitFor(async () => expect((await repo.prefs()).backupRemindFrom).toBe(today))
+    expect(screen.queryByRole('region', { name: 'Back up your data' })).toBeNull()
+  })
+  it("the reminder's link opens Settings with focus on Your data", async () => {
+    location.hash = '#/settings?data'
+    await boot(async (r) => {
+      await withData(r, { targets: 1 })
+    })
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Your data' })
+    await waitFor(() => expect(document.activeElement).toBe(heading))
+  })
+  it('keeps the day it already has', async () => {
+    const { repo } = await boot(async (r) => {
+      await withData(r, { targets: 1 })
+      await r.setPrefs({ backupRemindFrom: '2026-01-01' })
+    })
+    await screen.findByRole('heading', { level: 1 })
+    await waitFor(async () => expect((await repo.prefs()).lastSeen).toBeTruthy())
+    expect((await repo.prefs()).backupRemindFrom).toBe('2026-01-01')
   })
 })
 

@@ -96,6 +96,41 @@ describe('Settings', () => {
     expect(await screen.findByText("The backup didn't save. Try again.")).toBeTruthy()
   })
 
+  describe('the day of the last backup (#290)', () => {
+    it('is kept when the file saves', async () => {
+      const { repo } = open()
+      fireEvent.click(screen.getByRole('button', { name: 'Export backup' }))
+      await screen.findByText('Saved careeros-backup-2026-11-26.json')
+      expect((await repo.prefs()).lastBackupAt).toBe('2026-11-26')
+    })
+
+    it.each([
+      ['declined', async () => false],
+      [
+        'failed',
+        async () => {
+          throw new Error('disk')
+        }
+      ]
+    ])('stays as it was when the save is %s', async (_, save) => {
+      const { rt, repo } = open()
+      await repo.setPrefs({ lastBackupAt: '2026-09-01' })
+      rt.files.save = save
+      fireEvent.click(screen.getByRole('button', { name: 'Export backup' }))
+      await screen.findByRole('button', { name: 'Export backup' })
+      await waitFor(() => expect(screen.queryByText(/didn't save/)).toBeTruthy())
+      expect((await repo.prefs()).lastBackupAt).toBe('2026-09-01')
+    })
+  })
+
+  it("opened from Today's reminder, puts focus on Your data", async () => {
+    const rt = localRuntime()
+    render(<SettingsScreen repo={createRepo(rt.store)} rt={rt} toYourData />)
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Your data' }))
+    )
+  })
+
   describe('the backup from before the update (#281)', () => {
     it('downloads the latest one kept in the account, named for its day', async () => {
       const rt = localRuntime()

@@ -21,7 +21,8 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 
 ## Your data
 - When it opens it reads the records, sources, jobs, fit reads and resumes. Once any of them reaches 80% of the most CareerOS keeps (`CAPS` and `NEAR_FULL` in `runtime/limits.ts`), it says "You're getting close to the most CareerOS can keep. Removing old items you no longer need leaves room for new ones." and lists each count, for example "400 of 500 sources". Below that it shows no counts.
-- "Export backup" saves `careeros-backup-YYYY-MM-DD.json` with everything the person has added.
+- "Export backup" saves `careeros-backup-YYYY-MM-DD.json` with everything the person has added. When the file saves, prefs `lastBackupAt` becomes today, which Today's 30-day "Back up your data" reminder counts from (today.md); a save that fails or is declined leaves it as it was.
+- The address `#/settings?data` (the reminder's "Go to Your data") opens Settings with focus on the Your data heading.
 - "Download the backup from before the update" shows when an update at start-up kept a backup in the account (shell.md, Start-up). It saves the latest one in `backups` as `careeros-backup-before-update-YYYY-MM-DD.json`, dated the day it was taken, and says "Saved <name>" (or "The backup didn't save. Try again."). "Restore backup" restores that file like any other. After Delete everything there is none, so it goes.
 - "Restore backup" takes a backup file and checks it as soon as it is picked, without touching stored data. A file that is not a CareerOS backup says "That file isn't a CareerOS backup."; one from a newer version says "That backup is from a newer version of CareerOS. Update the app first."; one that cannot be read says "That file couldn't be read." No confirm appears for these.
 - For a valid file it says "Keep this window open until it finishes." and asks: "Restoring replaces everything here with the backup." with "Restore" and "Cancel". Cancel changes nothing.

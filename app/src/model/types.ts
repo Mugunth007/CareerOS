@@ -276,6 +276,10 @@ export interface Prefs {
   lastSeen?: string
   /** The backup kept before an update whose notice the person dismissed (#281); a later update's notice shows again. */
   updateSeen?: string
+  /** The last day Export backup saved a file, 'YYYY-MM-DD' (#290). */
+  lastBackupAt?: string
+  /** Today's "Back up your data" waits 30 days from this day, 'YYYY-MM-DD': first start, or the last "Not now" (#290). */
+  backupRemindFrom?: string
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
 }

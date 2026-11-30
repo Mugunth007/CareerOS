@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { deleteAllConversations } from '../../domain/conversations'
+import { localDay } from '../../domain/days'
 import { RestoreError, checkBackup, exportBackup, importBackup } from '../../model/backup'
 import { SHARDED, type Repo, type Sharded } from '../../model/repo'
 import type { BackupHead, Diagnostic, Prefs, Theme } from '../../model/types'
@@ -113,9 +114,17 @@ type Work = { kind: 'restore' | 'delete'; done: number; total: number } | null
 const THEME_OPTIONS = (['system', 'light', 'dark'] as const).map((id) => ({ id, label: THEMES[id] }))
 
 /** One section of the page: a card whose title is the section's heading. */
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  children,
+  sectionRef
+}: {
+  title: string
+  children: ReactNode
+  sectionRef?: Ref<HTMLElement>
+}) {
   return (
-    <section className="settings-section" aria-label={title}>
+    <section className="settings-section" aria-label={title} ref={sectionRef}>
       <Card title={title} titleAs="h2">
         {children}
       </Card>
@@ -131,12 +140,15 @@ export function SettingsScreen({
   repo,
   rt,
   onBusy,
-  today = () => new Date()
+  today = () => new Date(),
+  toYourData = false
 }: {
   repo: Repo
   rt: Runtime
   onBusy?: (busy: boolean) => void
   today?: () => Date
+  /** Opened from Today's backup reminder: focus goes to the Your data heading. */
+  toYourData?: boolean
 }) {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null)
   const [pending, setPending] = useState<string | null>(null)
@@ -158,6 +170,10 @@ export function SettingsScreen({
   const [preview, setPreview] = useState<string | null>(null)
   const pick = useRef<HTMLInputElement>(null)
   const convCard = useRef<HTMLElement>(null)
+  const yourData = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (toYourData) focusSoon(() => yourData.current?.querySelector('h2'))
+  }, [toYourData])
   const alive = useRef(true)
   useEffect(
     () => () => {
@@ -355,6 +371,8 @@ export function SettingsScreen({
     try {
       const name = `careeros-backup-${today().toISOString().slice(0, 10)}.json`
       const ok = await rt.files.save(name, await exportBackup(repo))
+      // Today's backup reminder counts from here; a file that was not saved changes nothing.
+      if (ok) await repo.setPrefs({ lastBackupAt: localDay(today()) }).catch(() => undefined)
       setMessage(ok ? { tone: 'info', text: savedAs(name) } : { tone: 'error', text: BACKUP_NOT_SAVED })
     } catch {
       setMessage({ tone: 'error', text: SAVE_FAILED })
@@ -524,7 +542,7 @@ export function SettingsScreen({
         <p className="hint">{SUPPORT_ENGLISH_ONLY}</p>
       </Section>
 
-      <Section title={YOUR_DATA}>
+      <Section title={YOUR_DATA} sectionRef={yourData}>
         <p className="hint">{BACKUP_HINT}</p>
         {nearFull && (
           <div className="settings-counts">
