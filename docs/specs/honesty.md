@@ -78,7 +78,7 @@ The red team's cases are kept in `app/src/honesty/redteam.test.ts`; those the ch
 | B8 | A line that drops the "not" of its fact | #87 |
 | B10 | A lower-case employer in a lookalike alphabet (Cyrillic) | #10 |
 
-Group G, the guided engine of 2.0a (#315), has no `it.fails` case.
+Group G, the guided engine of 2.0a (#315), has no `it.fails` case. It holds the cases it names; the 2.0a panel's red team found more that it does not cover yet, each with its own issue: a draft edit taking the job's title as evidence (#425), a Bridge plain title taking role words from an achievement (#426), a requirement's wording drifting from its quote (#434), and posting text in template slots that the claim check skips (#435).
 
 - A figure is matched without the noun it counts: "Managed a 5M budget for 2 teams" supports "Grew to 5M users across 2 regions". Only units (%, currency, k/m/b, time) and ranges are kept with a figure; comparing the noun would refuse most honest rewordings ("12 engineers" as "a 12-person team", "30%" as "a 30% cut"). The person reads every line before sending.
 - A fit read's reason and notes may use the job's own words and figures as well as the records', so a note can repeat a figure from the posting ("5 years") as if the person had it. The person sees the records behind every item.
