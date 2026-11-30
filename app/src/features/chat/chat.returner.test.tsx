@@ -56,11 +56,11 @@ const card = (searching?: Searching) =>
   )
 
 describe('the Routes card', () => {
-  it('shows three routes, each with "What does this mean?", named for the route', () => {
+  it('shows four routes, each with "What does this mean?", named for the route', () => {
     card('us')
     for (const id of ROUTE_IDS) expect(screen.getByText(ROUTE_WORDS.us[id].name, { selector: 'strong' })).toBeTruthy()
     const summaries = screen.getAllByText(WHAT_DOES_IT_MEAN)
-    expect(summaries).toHaveLength(3)
+    expect(summaries).toHaveLength(4)
     // Each is named for its route, not only "What does this mean?".
     expect(summaries[0].textContent).toBe(`${WHAT_DOES_IT_MEAN} ${ROUTE_WORDS.us.returnship.name}`)
     fireEvent.click(summaries[0])

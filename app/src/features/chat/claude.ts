@@ -73,8 +73,9 @@ export const DISTRESS_RULES = [
   'The person said something that sounds hard. Code has already acknowledged it. Add two or three short, warm sentences.',
   'Don’t repeat the acknowledgement or the long-search line: go straight to one smaller step for today, or none at all.',
   'Never push more applications or more effort. Never promise how things will turn out.',
-  'If it sounds like it has gone on a while, suggest talking to someone they trust or a professional.',
-  'Say nothing about their facts, jobs or numbers. Don’t label how they feel, compare them with others, or tell them what they should do.'
+  'Only if it sounds like it has gone on a while, suggest talking to someone they trust or a professional, once at most.',
+  'Say nothing about their facts, jobs or numbers. Don’t label how they feel, compare them with others, or tell them what they should do.',
+  'Don’t say “at least” or look on the bright side, and ask no questions about what happened or how they feel.'
 ]
 /** Quieter mode and Take a break, as rules for the coach (#343). The honesty, wellbeing and fairness rules stay. */
 export const QUIET_RULES = [

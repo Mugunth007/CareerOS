@@ -68,6 +68,9 @@ describe('notice, by country', () => {
   it('the UK says notice is often one to three months; Canada that two weeks is common; the US says nothing', () => {
     expect(countryLines('uk').noticeHelp).toMatch(/one to three months/)
     expect(countryLines('canada').noticeHelp).toMatch(/two weeks/)
+    // #446: notice in probation for the UK, and provincial minimums for Canada.
+    expect(countryLines('uk').noticeHelp).toMatch(/probation it is often shorter/)
+    expect(countryLines('canada').noticeHelp).toMatch(/set by each province/)
     expect(countryLines('us').noticeHelp).toBeUndefined()
   })
 })

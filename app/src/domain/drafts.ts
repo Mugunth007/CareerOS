@@ -31,18 +31,14 @@ export function strongest(records: Rec[], n: number, skip: Id[] = []): Achieveme
 
 /**
  * The records a new draft rests on, chosen once, when it is made, so it stays the same draft: for a referral ask the
- * most recent role and the two strongest achievements; for a follow-up one confirmed achievement no earlier draft in
- * the conversation used (`used`), or none, and then the person is asked. The others use no facts.
+ * most recent role and the two strongest achievements. A follow-up uses none: an achievement is on the resume already,
+ * so the person is asked for a real update since they applied (#446). The others use no facts either.
  */
-export function draftFacts(kind: DraftKind, records: Rec[], used: Id[] = []): Id[] {
+export function draftFacts(kind: DraftKind, records: Rec[]): Id[] {
   if (kind === 'referral') {
     const role = currentRole(records)
     return [...(role ? [role.id] : []), ...strongest(records, 2).map((a) => a.id)]
   }
-  if (kind === 'follow-up')
-    return strongest(records, 1, used)
-      .filter((a) => a.prov.review === 'confirmed')
-      .map((a) => a.id)
   return []
 }
 
@@ -54,22 +50,17 @@ export interface DraftPlan {
   facts: Id[]
 }
 
-/**
- * A new draft for one job, as data: the facts chosen once by draftFacts, never its words. `used` are the records earlier
- * drafts in the conversation rest on, so a follow-up adds something new.
- */
+/** A new draft for one job, as data: the facts chosen once by draftFacts, never its words. */
 export function draftMessage({
   kind,
   targetId,
   contactId,
-  records,
-  used = []
+  records
 }: {
   kind: DraftKind
   targetId: Id
   contactId?: Id
   records: Rec[]
-  used?: Id[]
 }): DraftPlan {
-  return { kind, targetId, ...(contactId ? { contactId } : {}), facts: draftFacts(kind, records, used) }
+  return { kind, targetId, ...(contactId ? { contactId } : {}), facts: draftFacts(kind, records) }
 }

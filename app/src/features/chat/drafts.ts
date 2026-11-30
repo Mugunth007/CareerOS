@@ -17,7 +17,6 @@ import {
 import { lineContext } from '../../honesty/resumeLines'
 import type { LineProblem } from '../../honesty/rules'
 import { claimsTargetJob, holdsARole, type EditProblem } from '../../honesty/targetClaim'
-import { isCommon } from '../../honesty/rules/properTerms'
 import type { Contact, Id, MessageKind, Rec, Target } from '../../model/types'
 import {
   ABOUT_THEIR_WORK,
@@ -51,6 +50,9 @@ import {
   ONE_NEW_THING,
   ONLY_A_NAME,
   REFERRAL_ASK,
+  REFERRAL_RESUME,
+  SUMMARY_ROLE,
+  fitLine,
   REFERRAL_NO,
   STILL_KEEN,
   SUMMARY_LEAD,
@@ -119,12 +121,6 @@ type FactState = 'ok' | 'confirm' | 'left' | 'failed'
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? name
 const sentence = (t: string) => `${t.trim().replace(/[.\s]+$/, '')}.`
-/** A sentence that follows a colon: its first word in lower case when it is an ordinary word, never a name. */
-function afterColon(t: string): string {
-  const word = /^\p{Lu}\p{Ll}+/u.exec(t)?.[0]
-  return word && isCommon(word.toLowerCase()) ? t[0].toLowerCase() + t.slice(1) : t
-}
-
 /** The person's name for the sign-off, from their person record once they have confirmed it; else a blank. */
 function signOff(records: Rec[]): Part[] {
   const p = records.find((r) => r.kind === 'person' && r.prov.review === 'confirmed')
@@ -150,6 +146,18 @@ const factOf = (facts: Id[], text: string, extra: Id[] = [], after?: string): Fa
   extra,
   ...(after ? { after } : {})
 })
+
+/** A confirmed skill named in one of the job's core requirements, as a whole word, or none. */
+function fitSkill(records: Rec[], t: Target): (Rec & { kind: 'skill' }) | undefined {
+  const core = t.requirements.filter((q) => q.tier === 'core').map((q) => q.text.toLowerCase())
+  const named = (name: string) => {
+    const n = name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return core.some((q) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${n}(?:$|[^\\p{L}\\p{N}])`, 'u').test(q))
+  }
+  return records.find(
+    (r): r is Rec & { kind: 'skill' } => r.kind === 'skill' && r.prov.review === 'confirmed' && named(r.name)
+  )
+}
 
 /** A day 'YYYY-MM-DD' in words: "2 November 2026". */
 function dayWords(day: string): string {
@@ -192,21 +200,18 @@ export function buildDraft(
         sign
       ]
     case 'referral': {
+      // One voice for the forwarded summary (#446): the person's own, first person, so Claude's worded sentences match.
       const summary: FactPart[] = []
       const role = mine.find((r) => r.kind === 'position')
       if (role?.kind === 'position') {
-        const person = records.find((r) => r.kind === 'person' && r.prov.review === 'confirmed')
-        const name = person?.kind === 'person' ? `${person.name}, ` : ''
         const years = countYears(records, o.today).years
         summary.push(
-          factOf(
-            [role.id, ...(person ? [person.id] : [])],
-            `${name}${role.title} at ${role.organization}`,
-            [],
-            years > 0 ? withYears(years) : '.'
-          )
+          factOf([role.id], `${SUMMARY_ROLE}${role.title} at ${role.organization}`, [], years > 0 ? withYears(years) : '.')
         )
       }
+      // Why the person fits (#446): a confirmed skill the job's core requirements name, resting on that skill.
+      const skill = fitSkill(records, t)
+      if (skill) summary.push(factOf([skill.id], fitLine(skill.name), []))
       for (const a of mine)
         if (a.kind === 'achievement')
           summary.push(factOf([a.id], card.worded?.[a.id] ?? sentence(a.text), a.positionId ? [a.positionId] : []))
@@ -218,25 +223,20 @@ export function buildDraft(
           { kind: 'text', text: `. ${REFERRAL_ASK}` }
         ),
         { kind: 'summary', parts: summary },
+        para({ kind: 'text', text: REFERRAL_RESUME }),
         para({ kind: 'text', text: REFERRAL_NO }),
         sign
       ]
     }
     case 'follow-up': {
       const day = o.appliedOn ?? card.appliedOn
-      const a = mine.find((r) => r.kind === 'achievement')
-      const more: Part[] =
-        a?.kind === 'achievement'
-          ? [
-              { kind: 'text', text: FOLLOW_MORE },
-              factOf([a.id], card.worded?.[a.id] ?? afterColon(sentence(a.text)), a.positionId ? [a.positionId] : [])
-            ]
-          : card.newThing
-            ? [
-                { kind: 'text', text: FOLLOW_MORE },
-                { kind: 'own', text: sentence(card.newThing) }
-              ]
-            : [{ kind: 'ask', ask: 'new-thing' }]
+      // A real update since applying, in the person's own words: an achievement is on the resume already (#446).
+      const more: Part[] = card.newThing
+        ? [
+            { kind: 'text', text: FOLLOW_MORE },
+            { kind: 'own', text: sentence(card.newThing) }
+          ]
+        : [{ kind: 'ask', ask: 'new-thing' }]
       return [
         para(...greet()),
         para(

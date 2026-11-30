@@ -930,7 +930,12 @@ export const schoolAsk = (role: string, company: string) =>
   `I’m looking at ${role} roles at ${company}. Do you know any alumni who work there?`
 export const referralApplying = (role: string, company: string) => `I’m applying for the ${role} role at ${company}: `
 export const REFERRAL_ASK = 'Would you be willing to refer me for it?'
+/** What a referrer needs to hand on: the resume and the posting (#446). */
+export const REFERRAL_RESUME = 'I can send my resume, and the posting is linked above.'
 export const SUMMARY_LEAD = 'A summary you can forward: '
+export const SUMMARY_ROLE = 'I’m '
+/** The referral's fit line (#446): a confirmed skill the job's core requirements name. */
+export const fitLine = (skill: string) => `The role asks for ${skill}, which I have.`
 /** Years of experience, counted by code, are capped at "more than 15", which is true and keeps an age signal out (#436). */
 export const YEARS_CAP = 15
 export const withYears = (n: number) =>
@@ -942,8 +947,9 @@ export const INFO_ASK = 'Would you have 20 minutes some time to tell me what you
 export const INFO_NO = 'If you’re busy, no worries at all.'
 export const followApplied = (role: string, company: string) => `I applied for the ${role} role at ${company} on `
 export const STILL_KEEN = '. I’m still keen on it.'
-export const FOLLOW_MORE = 'One more thing that may help: '
-export const FOLLOW_ASK = 'Is there anything else I can send to help?'
+export const FOLLOW_MORE = 'Since I applied: '
+/** A plain line on availability, never a vague offer to send more (#446). */
+export const FOLLOW_ASK = 'I’m available to talk whenever suits you.'
 
 // The draft rules, as the card lists them
 export const ruleWords = (n: number, max: number) => `${n} of ${max} words`
@@ -1105,12 +1111,12 @@ export const BREAK_SAVED = 'Your career break is saved. Any note stays private.'
 
 // ───────── routes back in, for returners (#339, PRD 9.7, D6). Fixed words per country: no programme, employer or
 // figure is named. Somewhere the routes aren't written for, neutral words that say help is limited.
-export type RouteId = 'returnship' | 'contract' | 'part-time'
-export const ROUTE_IDS: RouteId[] = ['returnship', 'contract', 'part-time']
+export type RouteId = 'returnship' | 'refresher' | 'contract' | 'part-time'
+export const ROUTE_IDS: RouteId[] = ['returnship', 'refresher', 'contract', 'part-time']
 export const ROUTES_KIND = 'Ways back in'
-export const ROUTES_TITLE = 'Three routes people take after a break'
+export const ROUTES_TITLE = 'Routes people take after a break'
 export const ROUTES_INTRO =
-  'After a break, a full-time role isn’t the only way back. Here are three routes people take, with what each means.'
+  'After a break, a full-time role isn’t the only way back. Here are the routes people take, with what each means.'
 export const WHAT_DOES_IT_MEAN = 'What does this mean?'
 export const ROUTES_LIMITED =
   'These are general. I know less about how they work where you are searching, so check what is common there.'
@@ -1124,6 +1130,11 @@ const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
     name: 'A return-to-work programme',
     short: 'A paid placement for people coming back after a break.',
     what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “return to work programme” with your field.'
+  },
+  refresher: {
+    name: 'A refresher course or credential update',
+    short: 'Bring a skill or a licence up to date first.',
+    what: 'A short course, or renewing a licence or certificate, can bring your field’s tools and rules up to date and gives you something recent to name. If your job needs registration or a licence, check your professional body’s return-to-practice rules first: they say what you need before you can work again.'
   },
   contract: {
     name: 'Contract or temporary work',
@@ -1151,6 +1162,10 @@ export const ROUTE_WORDS: Record<Searching, Record<RouteId, RouteWords>> = {
       name: 'A returner programme',
       short: 'A paid placement for people coming back after a break.',
       what: 'A returner programme is a paid placement of a few months for people coming back after a career break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returner programme” with your field.'
+    },
+    refresher: {
+      ...ROUTES_GENERAL.refresher,
+      what: 'A short course, or renewing a registration or certificate, can bring your field’s tools and rules up to date and gives you something recent to put on your CV. If your job needs registration, check your professional body’s return-to-practice rules first. Nurses and midwives, for example, come back through the NMC’s return to practice route, not a returner programme.'
     },
     contract: {
       ...ROUTES_GENERAL.contract,

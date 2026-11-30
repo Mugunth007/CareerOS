@@ -409,8 +409,10 @@ describe('the follow-up', () => {
     expect(fit.textContent).toContain("Follow up with Acme if you haven't heard back")
     fireEvent.click(within(fit).getByRole('button', { name: 'Draft a follow-up' }))
     const f = await waitFor(() => lastCard('Draft message · follow-up'))
-    expect(f.textContent).toContain('One more thing that may help: raised trial-to-active conversion by 18%.')
-    expect(rules(f).filter(([s]) => s !== 'ok')).toEqual([])
+    // An achievement is on the resume already: the person is asked for a real update since applying (#446).
+    expect(f.textContent).not.toContain('raised trial-to-active conversion')
+    expect(within(f).getByLabelText('The new thing, in your words')).toBeTruthy()
+    expect(rules(f).filter(([s]) => s !== 'ok').map(([, t]) => t)).toEqual(['Needs one new, true thing'])
     expect(rules(f)[0][1]).toMatch(/of 80 words$/)
   })
 
@@ -420,7 +422,7 @@ describe('the follow-up', () => {
       hash: `#/c/new?job=${TARGET.id}&then=follow-up`
     })
     const f = await waitFor(() => lastCard('Draft message · follow-up'))
-    expect(f.textContent).toContain('One more thing that may help: raised trial-to-active conversion by 18%.')
+    expect(f.textContent).toContain('I applied for the Senior Product Manager, Payments role at Acme on')
     await waitFor(() => expect(location.hash).toMatch(/^#\/c\/conv_/))
   })
 
