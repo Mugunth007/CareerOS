@@ -94,6 +94,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'add-credential': 'Add a credential',
   'add-clearance': 'Add a clearance',
   'my-pitch': 'Help with “Tell me about yourself”',
+  'screen-prep': 'Prepare for the recruiter screen',
   'show-lines': 'Show the support lines',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
@@ -792,6 +793,57 @@ export const EDIT_HINT = 'Edit the words, then press Done. The checks run again 
 export const DRAFT_GONE = 'This job is no longer in your list, so its draft is gone.'
 export const CONTACT_GONE_DRAFT = 'The contact this draft was for is no longer saved.'
 export const CONFIRM_THIS_FIRST = 'Confirm this first'
+// ───────── recruiter-screen prep (#338)
+export const PREP_KIND = 'Screen prep'
+export const prepTitle = (role: string, company: string) => `Recruiter screen: ${role} at ${company}`
+export const PREP_INTRO =
+  'Here is a sheet for a first call with the recruiter. The answers about work, place, notice and pay are yours, filled in from what you told me.'
+export const PREP_NO_JOB = 'Screen prep is for one job. Open that job’s conversation, or look at a job first.'
+export const PREP_QUESTIONS = 'What they’ll likely ask'
+export const PREP_YOURS = 'Your answers on the deal-breakers'
+export const PREP_NO_QUESTIONS = 'These general questions come up in most first screens.'
+/** The fixed questions a first screen usually asks, when Claude doesn't write the sheet's own. */
+export const PREP_GENERAL = [
+  'Tell me about yourself.',
+  'Why are you interested in this role?',
+  'Why are you looking to leave, or why did you leave, your last role?',
+  'What are you looking for in your next role?',
+  'Do you have any questions for me?'
+]
+export const PREP_NOTE =
+  'The answers about work, place, notice and pay come from what you told CareerOS. They are never sent to Claude. No market pay figures are used.'
+export const prepRule = (rule: 'pay' | 'facts') =>
+  rule === 'pay'
+    ? 'Pay uses only your own figure and the posting’s range.'
+    : 'Every outline sentence about you rests on a fact you confirmed.'
+/** The fixed words of the code-filled lines, by where the person is searching. UK and Canada are #340. */
+export const PREP_LINES = (_searching?: Searching) => ({
+  workLabel: 'Work authorization',
+  workYes: (country?: string) =>
+    `You said you are ${authorisedWord(country)} to work in ${country ?? 'the country of this job'}.`,
+  workNo: (country?: string) =>
+    `You said you are not ${authorisedWord(country)} to work in ${country ?? 'the country of this job'} yet.`,
+  workUnknown: 'You haven’t said yet. Answer it once, and it is used for every job.',
+  sponsorLabel: 'Sponsorship',
+  sponsorYes: 'You said you will need them to sponsor you.',
+  sponsorNo: 'You said you won’t need sponsorship.',
+  sponsorUnknown: 'You haven’t said whether you will need sponsorship.',
+  postingSays: (says: string) => `The posting: ${says}.`,
+  placeLabel: 'Location and office',
+  place: (where: string) => `The posting says: ${where}.`,
+  noticeLabel: 'Notice period',
+  notice: (words: string) => `You can start in ${words}.`,
+  noticeUnknown: 'You haven’t said your notice period yet.',
+  payLabel: 'Pay',
+  yourFloor: (figure: string) => `Your lowest figure: ${figure}.`,
+  noFloor: 'You haven’t given a lowest figure.',
+  theirRange: (range: string) => `The posting’s range: ${range}.`,
+  noRange: 'The posting gives no range.',
+  fromYourAnswer: 'From your answer',
+  fromYourLimits: 'Your figure: from what you said you won’t accept',
+  fromPosting: 'From the posting',
+  notAnswered: 'Not answered yet'
+})
 // ───────── the pitch (#337)
 export const PITCH_KIND = 'Your pitch'
 export const PITCH_TITLE = '“Tell me about yourself”'

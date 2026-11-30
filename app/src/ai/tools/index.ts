@@ -14,6 +14,7 @@ import { leaveOut } from './leaveOut'
 import { listContacts } from './listContacts'
 import { listFacts } from './listFacts'
 import { listJobs } from './listJobs'
+import { prepSheet } from './prepSheet'
 import { privacyFacts } from './privacyFacts'
 import { profileStatus } from './profileStatus'
 import { proposeBridge } from './proposeBridge'
@@ -56,6 +57,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   listContacts,
   listFacts,
   listJobs,
+  prepSheet,
   privacyFacts,
   profileStatus,
   proposeBridge,
@@ -113,7 +115,7 @@ const OFFERED: Record<ConversationType, string[]> = {
     'proposeContact',
     'draftMessage',
     'recruiterFlags',
-    'explainLine',
+    'prepSheet',
     'proposeEdit',
     'proposeBridge',
     'proposeCredential',

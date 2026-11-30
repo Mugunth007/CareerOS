@@ -111,7 +111,8 @@ import {
   RATE_LIMITED,
   WRITING,
   PITCH_INTRO,
-  PITCH_TEMPLATE_NOTE
+  PITCH_TEMPLATE_NOTE,
+  PREP_INTRO
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany, spellingsOf } from './drafts'
@@ -705,8 +706,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     }
 
     async function play(turn: Turn): Promise<void> {
-      // With chat on, Claude writes the pitch the guided engine would make from a template (#337).
-      if (get().mode === 'chat' && isPitch(turn)) return pitchWithClaude(turn)
+      // With chat on, Claude writes what the guided engine would make from a template: the pitch, screen prep.
+      const writes = get().mode === 'chat' ? claudeWrites(turn) : null
+      if (writes) return writeWithClaude(writes, turn)
       return playGuided(turn)
     }
 
@@ -763,52 +765,58 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       return { sources, breaks, resumes }
     }
 
-    /** True for the guided engine's pitch turn (#337), which Claude writes instead when chat is on. */
-    const isPitch = (turn: Turn) =>
-      turn.kind === 'say' && turn.blocks.some((b) => b.kind === 'new-draft' && b.draft.kind === 'pitch')
+    /**
+     * The tool Claude runs instead of a guided turn, when chat is on: the pitch (#337) and screen prep (#338), which the
+     * guided engine makes from templates.
+     */
+    const claudeWrites = (turn: Turn): 'draftPitch' | 'prepSheet' | null => {
+      if (turn.kind !== 'say') return null
+      if (turn.blocks.some((b) => b.kind === 'new-draft' && b.draft.kind === 'pitch')) return 'draftPitch'
+      if (turn.blocks.some((b) => b.kind === 'card' && b.card.type === 'screen-prep')) return 'prepSheet'
+      return null
+    }
 
     /**
-     * The pitch, written by Claude through the draftPitch tool and checked sentence by sentence (#337). If Claude
-     * can't write it, the tool falls back to the same template the guided engine uses.
+     * A card Claude writes through its tool, checked by the tool: the pitch or screen prep. If Claude can't write it,
+     * the tool falls back to code (the pitch's template), or the card shows only what code fills (screen prep); if the
+     * tool fails outright, the guided turn plays.
      */
-    async function pitchWithClaude(fallback: Turn): Promise<void> {
+    async function writeWithClaude(name: 'draftPitch' | 'prepSheet', fallback: Turn): Promise<void> {
       const ctl = new AbortController()
       claudeRun = ctl
       set({ step: WRITING, stoppable: true })
-      let card
+      const conv = get().conv
+      const jobId = conv?.topic.kind === 'job' ? conv.topic.targetId : undefined
+      let card: CardRef | null = null
       try {
-        const conv = get().conv
-        const jobId = conv?.topic.kind === 'job' ? conv.topic.targetId : undefined
-        card = await TOOLS.draftPitch.run(
-          {
-            ...(await toolData()),
-            records: get().records,
-            targets: [...get().targets.values()],
-            fits: get().fits,
-            answers: get().answers,
-            direction: get().direction,
-            contacts: get().contacts,
-            plans: [...get().plans.values()],
-            today: today(),
-            where: get().where,
-            rt,
-            signal: ctl.signal
-          },
-          jobId ? { targetId: jobId } : {}
-        )
+        const ctx = {
+          ...(await toolData()),
+          records: get().records,
+          targets: [...get().targets.values()],
+          fits: get().fits,
+          answers: get().answers,
+          direction: get().direction,
+          contacts: get().contacts,
+          plans: [...get().plans.values()],
+          today: today(),
+          where: get().where,
+          rt,
+          signal: ctl.signal
+        }
+        card = (await (name === 'draftPitch'
+          ? TOOLS.draftPitch.run(ctx, jobId ? { targetId: jobId } : {})
+          : TOOLS.prepSheet.run(ctx, { targetId: jobId ?? '' }))) as CardRef
       } catch {
         card = null
       } finally {
         claudeRun = null
         set({ step: null, stoppable: false })
       }
-      const blocks = card ? cardBlocks([card as CardRef], { records: get().records }, '') : []
+      const blocks = card ? cardBlocks([card], { records: get().records }, '') : []
       if (!blocks.length || ctl.signal.aborted) return void (await playGuided(fallback))
-      await coachSays(
-        say(PITCH_INTRO),
-        ...blocks,
-        ...((card as CardRef).by === 'claude' ? [] : [say(PITCH_TEMPLATE_NOTE)])
-      )
+      const intro = name === 'draftPitch' ? PITCH_INTRO : PREP_INTRO
+      const note = name === 'draftPitch' && card?.by !== 'claude' ? [say(PITCH_TEMPLATE_NOTE)] : []
+      await coachSays(say(intro), ...blocks, ...note)
     }
 
     /** Words the person saved for their roles: allowed as words in a Claude-written sentence, never as evidence. */

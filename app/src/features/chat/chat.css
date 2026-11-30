@@ -455,3 +455,18 @@
   line-height: 1.6;
   white-space: pre-wrap;
 }
+
+/* Screen prep (#338): the questions a first screen is likely to ask, each with its outline. */
+.chat-prep-head {
+  margin: var(--space-4, 1rem) 0 var(--space-2, 0.5rem);
+  font-size: var(--text-md);
+}
+.chat-prep-questions {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  padding-left: 1.25em;
+}
+.chat-prep-questions ul {
+  margin-top: var(--space-1, 0.25rem);
+  padding-left: 1em;
+}

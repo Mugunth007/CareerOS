@@ -32,6 +32,7 @@ export const CAREER_COACH: CoachDefinition & { cards: string[] } = {
     'listContacts',
     'listFacts',
     'listJobs',
+    'prepSheet',
     'privacyFacts',
     'profileStatus',
     'proposeBridge',
@@ -54,5 +55,5 @@ export const CAREER_COACH: CoachDefinition & { cards: string[] } = {
     'writeResume'
   ],
   cards: ['draft', 'fact', 'edit', 'bridge', 'credential', 'break', 'contact', 'leave-out', 'direction', 'plan'],
-  hash: '3ba3b6d8a9c0f9d3'
+  hash: 'e6122afac819430c'
 }

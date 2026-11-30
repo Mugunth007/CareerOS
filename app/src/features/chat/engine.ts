@@ -96,6 +96,8 @@ import {
   TALK_LATER,
   PITCH_INTRO,
   PITCH_NONE,
+  PREP_INTRO,
+  PREP_NO_JOB,
   PITCH_TEMPLATE_NOTE,
   yourRole
 } from './copy'
@@ -462,6 +464,23 @@ function pitchTurn(ctx: EngineContext): Turn {
     : { kind: 'say', blocks: [say(PITCH_NONE), replies(['open-profile'])] }
 }
 
+/** A recruiter screen coming up (#338). */
+const ASKS_SCREEN =
+  /\b(?:recruiter (?:screen|call)|phone screen|screening (?:call|interview)|(?:prep|prepare) (?:for )?(?:the |a )?(?:screen|recruiter))\b/i
+
+/**
+ * Screen prep for this conversation's job (#338): the card with the lines code fills from the person's answers and the
+ * fixed general questions. Claude writes the job's own questions instead when chat is on (the store).
+ */
+function prepTurn(ctx: EngineContext): Turn {
+  const t = jobOf(ctx)
+  if (!t) return { kind: 'say', blocks: [say(PREP_NO_JOB), replies(['look-at-job'])] }
+  return {
+    kind: 'say',
+    blocks: [say(PREP_INTRO), { kind: 'card', card: { type: 'screen-prep', targetId: t.id, questions: [] } }]
+  }
+}
+
 // The person asking what a recruiter will notice in their dates.
 const ASKS_FLAGS =
   /\b(?:red flags?|(?:employment|career|work) gaps?|gaps? (?:in|on) my (?:resume|cv|work history)|what (?:will|would|do) (?:a )?recruiters? (?:notice|see|ask)|short (?:jobs|stints|tenures?))\b/i
@@ -528,6 +547,7 @@ export const guidedEngine: CoachEngine = {
     if (contact) return contact
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     if (asksForPitch(ownWords(message))) return pitchTurn(ctx)
+    if (ASKS_SCREEN.test(ownWords(message))) return prepTurn(ctx)
     return {
       kind: 'say',
       blocks: [say(NOT_YET, FOR_NOW), replies(guidedEngine.suggestions(ctx))]
@@ -560,6 +580,8 @@ export const guidedEngine: CoachEngine = {
         return { kind: 'say', blocks: [say(ADD_CREDENTIAL_HOW), { kind: 'card', card: { type: 'credential' } }] }
       case 'my-pitch':
         return pitchTurn(ctx)
+      case 'screen-prep':
+        return prepTurn(ctx)
       case 'add-clearance':
         return {
           kind: 'say',

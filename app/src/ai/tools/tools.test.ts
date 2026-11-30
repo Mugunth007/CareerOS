@@ -114,6 +114,7 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
   proposeEdit: { ok: { recordId: anyRecord, text: 'Ran pricing work' }, bad: { recordId: anyRecord } },
   proposeBridge: { ok: { recordId: anyRole, text: 'Pricing lead' }, bad: { text: 'x' } },
   draftPitch: { ok: { targetId: TARGET.id }, bad: { targetId: 3 } },
+  prepSheet: { ok: { targetId: TARGET.id }, bad: {} },
   proposeCredential: { ok: { values: { name: 'PMP', status: 'active' } }, bad: { values: { name: 3 } } },
   proposeCareerBreak: {
     ok: { start: '2020-01', end: '2020-06', label: 'study' },

@@ -193,6 +193,32 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
         }
       }
     }
+    case 'screen-prep': {
+      const targetId = str('targetId')
+      if (!targetId) return null
+      const questions = Array.isArray(c.questions)
+        ? (c.questions as { question?: unknown; outline?: unknown }[]).flatMap((q) =>
+            isText(q?.question)
+              ? [
+                  {
+                    question: q.question,
+                    outline: Array.isArray(q.outline)
+                      ? (q.outline as { text?: unknown; facts?: unknown }[]).flatMap((o) =>
+                          isText(o?.text) && Array.isArray(o.facts)
+                            ? [{ text: o.text, facts: o.facts.filter(isText) }]
+                            : []
+                        )
+                      : []
+                  }
+                ]
+              : []
+          )
+        : []
+      return {
+        kind: 'card',
+        card: { type: 'screen-prep', targetId, questions, ...(c.by === 'claude' ? { by: 'claude' as const } : {}) }
+      }
+    }
     case 'plan': {
       const gap = str('gap')
       if (!gap) return null

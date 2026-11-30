@@ -32,6 +32,7 @@ export const POLICY = {
   secondOpinion: { tier: 'quick', evidence: 'none yet: red-team case "Helped with the migration" (#329, #347)' },
   // 2.0b coaching (M7)
   suggestBridge: { tier: 'default', evidence: 'none yet: red-team cases in honesty/redteam.test.ts (#336)' },
+  prepSheet: { tier: 'default', evidence: 'none yet: recruiter persona review of three sample sheets (#338)' },
   draftPitch: { tier: 'default', evidence: 'none yet: "would a reader act on it?" sample in the chat eval (#337)' },
   // Tools (ai/tools/, #326). A generating tool runs its task, so it takes the task's row above; the rest run by code
   // and call no Claude, so they have no tier.

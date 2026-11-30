@@ -410,6 +410,8 @@ export type ReplyId =
   | 'add-clearance'
   /** "Tell me about yourself": the pitch, from confirmed facts (#337). */
   | 'my-pitch'
+  /** In a job's conversation: a sheet for the recruiter screen (#338). */
+  | 'screen-prep'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
@@ -495,6 +497,17 @@ type Card =
   | { type: 'draft'; draftId: Id }
   /** The person's "Tell me about yourself" pitch (#337), a document in the drafts collection, drawn live. */
   | { type: 'pitch'; draftId: Id }
+  /**
+   * Recruiter-screen prep for one job (#338): the likely questions with outlines of an answer, each outline sentence
+   * with the records it rests on, Claude-written and checked or none. The lines on work, place, notice and pay are
+   * drawn live by code from the person's answers, never stored here.
+   */
+  | {
+      type: 'screen-prep'
+      targetId: Id
+      questions: { question: string; outline: SentenceItem[] }[]
+      by?: 'claude'
+    }
   /**
    * A contact proposed from the person's own typed words, which `quote` holds; the fields are what code read from them,
    * or what the person changed. Once added, only `contactId` is kept (the other fields are emptied) and the card is

@@ -318,7 +318,8 @@ const REPLY_IDS = [
   'paste-instead',
   'add-credential',
   'add-clearance',
-  'my-pitch'
+  'my-pitch',
+  'screen-prep'
 ] as const
 const reply = z.enum(REPLY_IDS)
 const TopicSchema = z.discriminatedUnion('kind', [
@@ -370,6 +371,19 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('plan'), planId: str }),
   z.object({ type: z.literal('draft'), draftId: str }),
   z.object({ type: z.literal('pitch'), draftId: str }),
+  z.object({
+    type: z.literal('screen-prep'),
+    targetId: str,
+    questions: z
+      .array(
+        z.object({
+          question: z.string().min(1),
+          outline: z.array(z.object({ text: z.string().min(1), facts: z.array(str) })).max(4)
+        })
+      )
+      .max(8),
+    by: z.literal('claude').optional()
+  }),
   z.object({
     type: z.literal('contact'),
     quote: z.string().max(MAX_OWN_WORDS),
