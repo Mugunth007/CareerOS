@@ -5,16 +5,28 @@ import {
   CAREER_LEADS,
   CAREER_SCOPE,
   INTERVIEW,
-  INTERVIEW_NOTE,
+  INTERVIEW_HELLO,
+  INTERVIEW_LEADS,
+  INTERVIEW_SCOPE,
+  INTERVIEW_STARTERS,
+  NETWORKING,
+  NETWORKING_HELLO,
+  NETWORKING_LEADS,
+  NETWORKING_SCOPE,
+  NETWORKING_STARTERS,
   SKILL,
   SKILL_HELLO,
   SKILL_LEADS,
-  SKILL_SCOPE
+  SKILL_SCOPE,
+  SKILL_STARTERS
 } from './copy'
+
+/** Coaches turned on once their definition is built: the Interview coach (#353) and the Networking coach (#357). */
+const ON = { interview: false, networking: false }
 
 /** A coach as the app shows it. Its colour comes from `data-coach="<id>"` (ui/coach.css). */
 export interface CoachDef {
-  id: CoachId | 'interview'
+  id: CoachId
   /** A role name, never a person's name. */
   name: string
   initial: string
@@ -24,10 +36,12 @@ export interface CoachDef {
   leads: string[]
   /** Its first line in a conversation. */
   hello: string
+  /** Three things to ask, sent as the person's own words, in an empty conversation with this coach (#352). */
+  starters: string[]
   enabled: boolean
 }
 
-/** Every coach, in the order the picker lists them. Only Career is enabled in 2.0; Skill and Interview return in 2.1. */
+/** Every coach, in the order the picker lists them (docs/specs/coaches.md). */
 const COACHES: readonly CoachDef[] = [
   {
     id: 'career',
@@ -36,9 +50,10 @@ const COACHES: readonly CoachDef[] = [
     scope: CAREER_SCOPE,
     leads: CAREER_LEADS,
     hello: CAREER_HELLO,
+    starters: [],
     enabled: true
   },
-  // Folded into the Career coach in 2.0 (#304); kept for hand-overs in 2.1. A stored Skill coach conversation still opens.
+  // Folded into the Career coach in 2.0 (#304), and its own coach again in 2.1 (#444). A stored 2.0 one still opens.
   {
     id: 'skill',
     name: SKILL,
@@ -46,10 +61,32 @@ const COACHES: readonly CoachDef[] = [
     scope: SKILL_SCOPE,
     leads: SKILL_LEADS,
     hello: SKILL_HELLO,
-    enabled: false
+    starters: SKILL_STARTERS,
+    enabled: true
   },
-  { id: 'interview', name: INTERVIEW, initial: 'I', scope: INTERVIEW_NOTE, leads: [], hello: '', enabled: false }
+  {
+    id: 'interview',
+    name: INTERVIEW,
+    initial: 'I',
+    scope: INTERVIEW_SCOPE,
+    leads: INTERVIEW_LEADS,
+    hello: INTERVIEW_HELLO,
+    starters: INTERVIEW_STARTERS,
+    enabled: ON.interview
+  },
+  {
+    id: 'networking',
+    name: NETWORKING,
+    initial: 'N',
+    scope: NETWORKING_SCOPE,
+    leads: NETWORKING_LEADS,
+    hello: NETWORKING_HELLO,
+    starters: NETWORKING_STARTERS,
+    enabled: ON.networking
+  }
 ]
+/** The coaches every surface lists, in order. */
+export const enabledCoaches = (): CoachDef[] => COACHES.filter((c) => c.enabled)
 
 const DEFAULT_COACH: CoachId = 'career'
 
@@ -58,5 +95,5 @@ export const coachOf = (id: CoachId): CoachDef => COACHES.find((c) => c.id === i
 /** A coach id read from an address, or the default. Only coaches that are enabled can start a conversation. */
 export function coachFrom(id: string | undefined): CoachId {
   const c = COACHES.find((x) => x.id === id)
-  return c && c.enabled && c.id !== 'interview' ? c.id : DEFAULT_COACH
+  return c && c.enabled ? c.id : DEFAULT_COACH
 }

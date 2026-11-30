@@ -6,3 +6,6 @@ import { SKILL_COACH } from './skill'
  * passes one to the turn builder (ai/context.ts), since ai/ can't import features/.
  */
 export const DEFINITIONS = { career: CAREER_COACH, skill: SKILL_COACH } as const
+
+/** A coach's definition by its id; a coach whose definition isn't built yet is answered by the Career coach. */
+export const definitionOf = (id: string) => DEFINITIONS[id as keyof typeof DEFINITIONS] ?? CAREER_COACH

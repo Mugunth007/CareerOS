@@ -11,9 +11,37 @@ import { COACH_WORDS, KEPT, authorisedWord, workQuestion } from '../messages'
 export const CAREER = 'Career coach'
 export const SKILL = 'Skill coach'
 export const INTERVIEW = 'Interview coach'
+export const NETWORKING = 'Networking coach'
 export const CAREER_SCOPE = 'Jobs, networking, resume, the first week'
 export const SKILL_SCOPE = 'Skills, gaps across jobs, learning plans'
-export const INTERVIEW_NOTE = 'Coming in 2.1'
+/** Starter prompts in an empty conversation with each coach (#352): sent as the person's own words. */
+export const SKILL_STARTERS = [
+  'What should I learn first for my saved jobs?',
+  'Make me a learning plan',
+  'Which of my skills transfer?'
+]
+export const INTERVIEW_STARTERS = [
+  'Build me a story about a conflict',
+  'Give me a mock interview for a saved job',
+  'What will they ask in the system design round?'
+]
+export const NETWORKING_STARTERS = [
+  'Make me an outreach plan',
+  'Who should I ask about my saved jobs?',
+  'Draft an informational interview request'
+]
+/** The coach picker in a new, empty conversation (#352). */
+export const TALK_TO = 'Talk to'
+export const INTERVIEW_SCOPE = 'Stories, mock interviews, prep for one job'
+export const NETWORKING_SCOPE = 'Outreach plans, contacts, drafts'
+export const INTERVIEW_LEADS = [
+  'Leads: stories from your facts, mock interviews and prep for one job.',
+  'Hands back to the Career coach for the resume, fit reads and offers.'
+]
+export const NETWORKING_LEADS = [
+  'Leads: an outreach plan for your saved jobs, one step at a time, your contacts and the drafts to them.',
+  'Never sets a quota, and never finds people for you: only contacts you add.'
+]
 export const aboutCoach = (name: string) => `About the ${name}`
 /**
  * The info panel: who writes what (design decision 4). Until the coach runtime ships, the coach's words are templates
@@ -35,10 +63,16 @@ export const SKILL_LEADS = [
 ]
 export const CHECKED_FIRST = 'Everything it says about you is checked against your facts first.'
 export const joined = (name: string) => `${name} joined. It sees this conversation.`
+/** A coach that joined by a hand-over (#352) is told a short brief by code, never the transcript. */
+export const joinedWithBrief = (name: string) => `${name} joined. It sees a short brief, not the conversation so far.`
 
 // ───────── what the coaches say (general sentences cite no facts; the one that does is filled from a record)
 export const CAREER_HELLO = "I'm the Career coach. I help with jobs, your resume and the people who can help."
 export const SKILL_HELLO = "I'm the Skill coach. I help with your skills, the gaps across your jobs and learning plans."
+export const INTERVIEW_HELLO =
+  "I'm the Interview coach. I help you build stories from your facts, practise answers and get ready for one job's interview."
+export const NETWORKING_HELLO =
+  "I'm the Networking coach. I help you reach people at the jobs you saved, one step at a time."
 export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
@@ -598,8 +632,12 @@ export const jobsGone = (n: number) =>
 // ───────── the Skill coach: hand-overs, gaps across jobs, your words and learning plans (docs/specs/chat.md)
 // Every sentence here is general or cites the record it names. None names a course, a provider or a link.
 export const HANDOVER_KIND = 'Switch coach'
-export const HANDOVER_TITLE = 'The Skill coach is best for this.'
-export const HANDOVER_NOTE = 'It maps skills to your jobs and makes learning plans. It will see this conversation.'
+/** The Hand-over card (#352): the coach that can help, what it leads, and what it will see. */
+export const handoverTitle = (name: string) => `The ${name} can help with this.`
+export const handoverNote = (scope: string) =>
+  `${scope}. If you switch, it sees a short brief: this conversation's job, if any, and the facts used so far. Not the messages.`
+/** Stay with the coach the person is talking to, with any coach (#352). */
+export const stayed = (name: string) => `Staying with the ${name}. Ask me anything here.`
 export const SWITCH = 'Switch'
 export const STAY = 'Stay'
 export const switchTo = (name: string) => `Switch to the ${name}`

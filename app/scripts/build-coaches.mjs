@@ -73,6 +73,12 @@ const voiceOf = (md) =>
 /** Only the tools the registry has, in order: a coach can't list a tool that doesn't exist. */
 const known = (wanted, tools) => wanted.filter((t) => tools.includes(t))
 
+/**
+ * Tools the Career coach doesn't have, since another coach leads that work (docs/specs/coaches.md): the skill map is
+ * the Skill coach's. Keeping the Career coach's lists at 16 leaves room for handOver.
+ */
+export const NOT_CAREER = ['skillMap']
+
 /** The Career coach's definition, from the two persona files' text. */
 export function careerCoach(coachMd, recruiterMd, tools) {
   const voice = [
@@ -87,7 +93,14 @@ export function careerCoach(coachMd, recruiterMd, tools) {
     'When getting past a screen and honesty pull apart, side with honesty.',
     ...SHARED
   ]
-  return withHash({ id: 'career', role: 'Career coach', voice, rules, tools, cards: CARDS })
+  return withHash({
+    id: 'career',
+    role: 'Career coach',
+    voice,
+    rules,
+    tools: tools.filter((t) => !NOT_CAREER.includes(t)),
+    cards: [...CARDS, 'handover']
+  })
 }
 
 /** The tools the Skill coach may use (docs/specs/coaches.md). */

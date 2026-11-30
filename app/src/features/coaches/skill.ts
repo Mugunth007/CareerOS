@@ -32,8 +32,9 @@ export const SKILL_COACH: CoachDefinition & { cards: string[] } = {
     'suggestRoles',
     'wordMap',
     'proposeBridge',
-    'savePlan'
+    'savePlan',
+    'handOver'
   ],
   cards: ['plan', 'bridge', 'handover'],
-  hash: 'd17996704b81315f'
+  hash: '58e0598f8bad4621'
 }

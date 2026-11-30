@@ -269,7 +269,7 @@ const PrefsSchema = z.object({
   rev
 })
 
-const coach = z.enum(['career', 'skill'])
+const coach = z.enum(['career', 'skill', 'interview', 'networking'])
 const REPLY_IDS = [
   'add-resume',
   'look-at-job',
@@ -498,13 +498,17 @@ const BlockSchema = z.discriminatedUnion('kind', [
     by: z.literal('claude').optional()
   }),
   z.object({ kind: z.literal('card'), card: z.union([CardSchema, OldCardSchema]) }),
-  z.object({ kind: z.literal('divider'), coach }),
+  z.object({
+    kind: z.literal('divider'),
+    coach,
+    brief: z.object({ targetId: str.optional(), recordIds: z.array(str).max(30) }).optional()
+  }),
   z.object({ kind: z.literal('note'), text: str }),
   z.object({ kind: z.literal('replies'), options: z.array(reply).min(1), picked: reply.optional(), about: opt })
 ])
 const MessageSchema = z.discriminatedUnion('from', [
   z.object({ id: str, at: str, from: z.literal('person'), blocks: z.array(BlockSchema).min(1) }),
-  z.object({ id: str, at: str, from: z.literal('coach'), coach, blocks: z.array(BlockSchema).min(1) })
+  z.object({ id: str, at: str, from: z.literal('coach'), coach, blocks: z.array(BlockSchema).min(1), hash: str.optional() })
 ])
 const ConversationHeadSchema = z.object({
   id: str,

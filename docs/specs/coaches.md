@@ -19,7 +19,7 @@ All coaches run in the one chat loop (`ai/chat.ts`). There are no separate agent
 
 | Coach | Built from | Leads | Tools beyond the shared reads |
 |---|---|---|---|
-| Career coach | `careers/career-coach.md`, screen points from `careers/recruiter.md` | the first week, jobs and fit, the resume and LinkedIn, screen prep, the pitch | every 2.0 tool |
+| Career coach | `careers/career-coach.md`, screen points from `careers/recruiter.md` | the first week, jobs and fit, the resume and LinkedIn, screen prep, the pitch | every 2.0 tool but `skillMap`, which the Skill coach leads; in a job's conversation a learning plan goes to the Skill coach, so the list keeps room for `handOver` within 16 |
 | Skill coach | `careers/skill-coach.md` | skills, gaps across jobs, learning plans | `skillMap`, `gapsAcrossJobs`, `savePlan`, `listJobs`, `getJob`, `getFitRead`, `listFacts`, `suggestRoles`, `wordMap`, `proposeBridge` |
 | Interview coach | `careers/career-coach.md` for feedback | stories, mock interviews, prep for one job (`docs/specs/interviews.md`) | `buildStory`, `listStories`, `mockInterview`, `interviewPrep`, `getJob`, `getFitRead`, `listFacts`, `listJobs` |
 | Networking coach | `careers/placement-agent.md` | outreach plans, contacts, drafts (`docs/specs/networking.md`) | `listContacts`, `proposeContact`, `draftMessage`, `listJobs`, `getJob`, `saveOutreachPlan` |
@@ -51,8 +51,8 @@ A conversation stored by 2.0 opens as it was. Its `skill` coach id stays readabl
 
 ## Tests
 
-- A hand-over happens only after Switch (`chat.handover.test.tsx`).
+- A hand-over happens only after Switch (`chat.handover.test.ts`).
 - The new coach's prompt holds the brief and no earlier coach text (`ai/chat.test.ts`).
 - A coach can't call a tool outside its list (`ai/chat.test.ts`).
-- 2.0 conversations still open, including a stored Skill coach one (`chat.handover.test.tsx`).
+- 2.0 conversations still open, including a stored Skill coach one (`chat.handover.test.ts`).
 - No persona's personal name appears in any generated definition or on screen (`coaches.test.ts`).

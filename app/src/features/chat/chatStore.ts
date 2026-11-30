@@ -32,6 +32,7 @@ import type {
   FirstWeekItem,
   FitRead,
   GateAnswer,
+  HandoverBrief,
   Id,
   Message,
   Notice,
@@ -139,6 +140,7 @@ import {
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { coachFrom } from './coaches'
+import { definitionOf } from '../coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
 import { announce } from '../../ui'
@@ -383,6 +385,23 @@ const wordsOf = (m: Message) =>
 const OFFERS_ALIASES: Rec['kind'][] = ['position', 'education', 'credential']
 const bytes = (t: string) => new TextEncoder().encode(t).length
 
+/**
+ * The brief a coach that joins by a hand-over gets (docs/specs/coaches.md): the conversation's job, and the records
+ * the coaches' sentences cited so far, newest first, at most 30. Never a sentence of the transcript.
+ */
+function briefOf(conv: Conversation): HandoverBrief {
+  const cited: Id[] = []
+  for (const m of [...conv.messages].reverse())
+    if (m.from === 'coach')
+      for (const b of m.blocks)
+        if (b.kind === 'sentences')
+          for (const s of b.items) for (const id of s.facts) if (!cited.includes(id)) cited.push(id)
+  return {
+    ...(conv.topic.kind === 'job' ? { targetId: conv.topic.targetId } : {}),
+    recordIds: cited.slice(0, 30)
+  }
+}
+
 /** A title made by code from the first thing the person sent: their first words, the file's name, or the kind of paste. */
 /** Titles code gave a conversation from what was pasted, which a job's own name replaces. */
 const GENERIC_TITLES = new Set<string>([PASTED_LINK_TITLE, PASTED_TEXT_TITLE])
@@ -524,7 +543,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         })
       }
       if (docs.length) unsaved.set(id, docs)
-      return msg
+      // A message Claude wrote any of keeps the definition it was written under (#352).
+      const byClaude = msg.from === 'coach' && msg.blocks.some((x) => x.kind === 'sentences' && x.by === 'claude')
+      return byClaude ? { ...msg, hash: definitionOf(coach).hash } : msg
     }
 
     /** Saves the new plans and drafts of these messages, each before the card that points at it is saved. */
@@ -1472,12 +1493,11 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           set({ conv: { ...conv, coach } })
           return
         }
-        await commit({
-          ...conv,
-          coach,
-          messages: [...conv.messages, fromCoach(coach, engine.joined(coach, { ...engineCtx(), coach }))],
-          updatedAt: now()
-        })
+        // A saved conversation moves to another coach only by a hand-over (#352): code writes the brief it gets.
+        const joined = engine
+          .joined(coach, { ...engineCtx(), coach })
+          .map((b) => (b.kind === 'divider' ? { ...b, brief: briefOf(conv) } : b))
+        await commit({ ...conv, coach, messages: [...conv.messages, fromCoach(coach, joined)], updatedAt: now() })
       },
       async rename(title) {
         const conv = get().conv
@@ -1709,8 +1729,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           return { kind: 'card', card: { ...b.card, choice } }
         })
         if (!open) return
+        // Switch moves the conversation to the card's coach, with code's brief (#352); Stay answers from this one.
+        const card = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'handover')
+        const to = card?.kind === 'card' && card.card.type === 'handover' ? card.card.to : null
+        if (choice === 'switch' && to) return get().switchCoach(to)
         await refresh()
-        await play(engine.handover(choice, engineCtx()))
+        await play(engine.handover(choice, engineCtx(), to ?? undefined))
       },
       async gapAction(action, key) {
         if (get().busy || get().step) return

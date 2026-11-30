@@ -39,6 +39,7 @@ import { claimsTargetJob } from './targetClaim'
 import { buildDraft, checkEdit, resolveDraft } from '../features/chat/drafts'
 import { LIMITS, runTurn, type TurnRequest } from '../ai/chat'
 import type { CoachDefinition } from '../ai/context'
+import { TOOLS } from '../ai/tools'
 import { createChatStore } from '../features/chat/chatStore'
 import { CAREER_HELLO } from '../features/chat/copy'
 import { aCoachMessage } from '../test/builders'
@@ -878,7 +879,7 @@ const CH_COACH: CoachDefinition = {
   role: 'Career coach',
   voice: 'Plain.',
   rules: [],
-  tools: [],
+  tools: Object.keys(TOOLS),
   hash: 'h'
 }
 const CH = {

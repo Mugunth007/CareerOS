@@ -15,7 +15,7 @@ import { setDiagnosticsSink } from './diagnostics'
 import { TOOLS, toolsFor } from './tools'
 import { AiError } from './errors'
 
-const COACH: CoachDefinition = { id: 'career', role: 'Career coach', voice: 'Plain.', rules: [], tools: [], hash: 'h' }
+const COACH: CoachDefinition = { id: 'career', role: 'Career coach', voice: 'Plain.', rules: [], tools: Object.keys(TOOLS), hash: 'h' }
 const sql = RESUME_RECORDS.find((r) => r.kind === 'skill' && r.name === 'SQL')!
 const OTHER = aTarget({
   id: 'tgt_other',
@@ -343,7 +343,7 @@ describe('pasted text can’t steer tools (#331)', () => {
   it('a turn with no paste still offers its full tool list', async () => {
     const { rt, outcome } = run([[{ text: 'Hello.' }]], { conversationType: 'job' })
     await outcome
-    expect(rt.chatCalls[0].tools).toEqual(toolsFor('job').map((t) => t.name))
+    expect(rt.chatCalls[0].tools).toEqual(toolsFor('job', { coach: COACH.tools }).map((t) => t.name))
   })
 })
 

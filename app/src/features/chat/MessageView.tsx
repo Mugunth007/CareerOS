@@ -16,7 +16,7 @@ import {
   UserMessage,
   focusSoon
 } from '../../ui'
-import type { Block, Id, Message, ReplyId } from '../../model/types'
+import type { Block, CoachId, Id, Message, ReplyId } from '../../model/types'
 import type { MessageActions } from './actions'
 import { AliasesCard, DirectionCard, FactsFoundCard, FirstWeekCard, RoutesCard, WellbeingCard } from './Cards'
 import { BatchCard, FitCard, JobCard, QuestionCard, QuestionsCard, RunCard, WorkQuestionsCard } from './JobCards'
@@ -56,6 +56,7 @@ import {
   checkedAgainst,
   factsRead,
   joined,
+  joinedWithBrief,
   leftOut
 } from './copy'
 
@@ -284,7 +285,7 @@ export function MessageView({
   const out: ReactNode[] = msg.blocks.filter(standalone).map((b, i) =>
     b.kind === 'divider' ? (
       <Divider key={`d${i}`} coach={b.coach}>
-        {joinedLine(b.coach)}
+        {joinedLine(b.coach, !!b.brief)}
       </Divider>
     ) : null
   )
@@ -337,7 +338,7 @@ export function MessageView({
   return <>{out}</>
 }
 
-const joinedLine = (id: 'career' | 'skill') => joined(coachOf(id).name)
+const joinedLine = (id: CoachId, brief: boolean) => (brief ? joinedWithBrief : joined)(coachOf(id).name)
 
 /**
  * A reply group's name: the question it answers, the last sentence the coach said before it, so a screen reader

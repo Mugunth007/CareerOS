@@ -262,7 +262,7 @@ const CANADA_NAMES =
   /\bCanada\b|\b(?:Ontario|Quebec|Québec|British Columbia|Alberta|Manitoba|Saskatchewan|Nova Scotia|New Brunswick|Newfoundland(?: and Labrador)?|Prince Edward Island|Yukon|Northwest Territories|Nunavut)\b/i
 // Codes in capitals only: ", on" is a word, ", ON" is Ontario.
 const CANADA_CODES = /,\s*(?:ON|QC|BC|AB|MB|SK|NS|NB|NL|PE|PEI|YT|NT|NU)\b/
-export const isCanada = (s: string) => CANADA_NAMES.test(s) || CANADA_CODES.test(s)
+const isCanada = (s: string) => CANADA_NAMES.test(s) || CANADA_CODES.test(s)
 /**
  * The lines that depend on where the person is searching (PRD v2.1 sections 9.5, 9.9 and 14, #340), keyed by country so
  * a later country is data, not code. The US, the UK and Canada are written; anywhere else gets the general words.

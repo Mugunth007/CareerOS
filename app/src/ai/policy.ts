@@ -47,6 +47,7 @@ export const POLICY = {
   gapsAcrossJobs: { tier: null, evidence: 'code only: no Claude call' },
   getFitRead: { tier: null, evidence: 'code only: no Claude call' },
   getJob: { tier: null, evidence: 'code only: no Claude call' },
+  handOver: { tier: null, evidence: 'code only: no Claude call' },
   leaveOut: { tier: null, evidence: 'code only: no Claude call' },
   listContacts: { tier: null, evidence: 'code only: no Claude call' },
   listFacts: { tier: null, evidence: 'code only: no Claude call' },

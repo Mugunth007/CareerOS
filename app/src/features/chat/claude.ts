@@ -2,10 +2,21 @@ import { runTurn, type TurnOutcome } from '../../ai/chat'
 import { AiError } from '../../ai/errors'
 import type { CardRef, ToolContext } from '../../ai/tools'
 import type { Claim, ReplyMode } from '../../honesty/claims'
-import type { Conversation, Direction, FitRead, Id, Message, Rec, Target } from '../../model/types'
+import type {
+  CoachId,
+  Conversation,
+  Direction,
+  FitRead,
+  HandoverBrief,
+  Id,
+  Message,
+  Rec,
+  Target
+} from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { CAPABILITIES } from '../../workflows/capabilities'
-import { DEFINITIONS } from '../coaches'
+import { definitionOf } from '../coaches'
+import { enabledCoaches } from './coaches'
 import type { OutBlock } from './engine'
 import { storedBlocks } from './fallback'
 import { wellbeingOf } from './wellbeing'
@@ -96,13 +107,27 @@ export const BREAK_RULES = [
 ]
 export const LONG_SEARCH_RULE = 'They have been searching a long time: say first that a long search is hard.'
 
+/**
+ * The messages a coach may read: after the latest divider that brought it in by a hand-over, with that divider's
+ * brief; or all of them, for a conversation it started or one stored before 2.1.
+ */
+function sinceJoined(messages: Message[], coach: string): { history: Message[]; brief?: HandoverBrief } {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const d = messages[i].blocks.find((b) => b.kind === 'divider' && b.coach === coach && b.brief)
+    if (d?.kind === 'divider' && d.brief) return { history: messages.slice(i + 1), brief: d.brief }
+  }
+  return { history: messages }
+}
+
 /** Runs one Claude-written coach turn and returns the blocks to store. */
 export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: ClaudeTurnHooks): Promise<ClaudeReply> {
   const { conv, message } = input
   const at = conv.messages.findIndex((m) => m.id === message.id)
-  const history = at < 0 ? conv.messages : conv.messages.slice(0, at)
+  const before = at < 0 ? conv.messages : conv.messages.slice(0, at)
+  // A coach that joined by a hand-over sees only what came after it joined, and code's brief (#352).
+  const { history, brief } = sinceJoined(before, conv.coach)
   const job = conv.topic.kind === 'job' ? input.targets.get(conv.topic.targetId) : undefined
-  const base = DEFINITIONS.career
+  const base = definitionOf(conv.coach)
   const coach = input.extraRules?.length ? { ...base, rules: [...input.extraRules, ...base.rules] } : base
   let outcome: TurnOutcome
   try {
@@ -115,6 +140,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
         direction: input.direction,
         ...(job ? { job: { target: job, fit: input.fits.get(job.id) ?? null } } : {}),
         messages: history,
+        ...(brief ? { brief } : {}),
         message: { words: ownWords(message), pasted: pastedOf(message) },
         maxBytes,
         flagged,
@@ -124,7 +150,9 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
           records: input.records,
           targets: [...input.targets.values()],
           fits: input.fits,
-          direction: input.direction
+          direction: input.direction,
+          coach: conv.coach,
+          coaches: enabledCoaches().map((c) => c.id)
         }
       },
       {
@@ -195,6 +223,13 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
       return c.reply === 'roles-fit' ? { kind: 'replies', options: ['roles-fit'] } : null
     case 'routes':
       return { kind: 'card', card: { type: 'routes' } }
+    case 'handover': {
+      // Only the person's Switch moves the conversation (#352); the card names the coach, nothing else.
+      const to = str('to')
+      return to && ['career', 'skill', 'interview', 'networking'].includes(to)
+        ? { kind: 'card', card: { type: 'handover', to: to as CoachId } }
+        : null
+    }
     case 'credential':
       return { kind: 'card', card: { type: 'credential' } }
     case 'contact': {

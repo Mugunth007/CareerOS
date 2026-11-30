@@ -88,6 +88,7 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
   listJobs: { ok: {}, bad: null },
   getJob: { ok: { id: TARGET.id }, bad: { id: 4 } },
   getFitRead: { ok: { targetId: TARGET.id }, bad: {} },
+  handOver: { ok: { to: 'skill' }, bad: { to: 'mentor' } },
   shortlist: { ok: {}, bad: null },
   firstWeekPlan: { ok: {}, bad: null },
   privacyFacts: { ok: {}, bad: null },
@@ -152,9 +153,9 @@ describe('the tool registry', () => {
       expect(readFileSync(join(dir, f), 'utf8'), f).not.toMatch(/model\/repo/)
   })
 
-  it('offers at most 16 tools for any conversation type, each a registered tool', () => {
+  it('offers at most 16 tools for any conversation type and coach, each a registered tool', () => {
     for (const type of ['topic', 'job'] as const) {
-      const list = toolsFor(type)
+      const list = toolsFor(type, { coach: Object.keys(TOOLS) })
       expect(list.length).toBeLessThanOrEqual(MAX_TOOLS)
       for (const t of list) expect(TOOLS[t.name]).toBe(t)
     }
@@ -223,5 +224,18 @@ describe('what a tool never gives back (#326)', () => {
       values: Record<string, string>
     }
     expect(cred.values).not.toHaveProperty('status')
+  })
+})
+
+describe('handOver (#352)', () => {
+  it('offers another coach that is on, never the same one, never one that is off', async () => {
+    const ctx = context({ coach: 'career', coaches: ['career', 'skill'] })
+    expect(await TOOLS.handOver.run(ctx, { to: 'skill' })).toEqual({ card: 'handover', to: 'skill' })
+    expect(await TOOLS.handOver.run(ctx, { to: 'career' })).toEqual({ card: 'none', refused: 'same-coach' })
+    expect(await TOOLS.handOver.run(ctx, { to: 'networking' })).toEqual({ card: 'none', refused: 'not-enabled' })
+  })
+  it('is offered only to a coach whose list names it', () => {
+    expect(toolsFor('topic', { coach: ['listFacts'] }).map((t) => t.name)).toEqual(['listFacts'])
+    expect(toolsFor('topic', { coach: ['listFacts', 'handOver'] }).map((t) => t.name)).toEqual(['handOver', 'listFacts'])
   })
 })

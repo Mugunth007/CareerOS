@@ -32,7 +32,7 @@ export function announce(message: string): void {
 }
 
 /** Text as a screen reader should hear it: no markdown marks, no list bullets (#463). */
-export function spoken(text: string): string {
+function spoken(text: string): string {
   return text
     .replace(/\*\*|__/g, '')
     .replace(/(^|\s)[*_](?=\S)|(?<=\S)[*_](?=\s|$)/g, '$1')

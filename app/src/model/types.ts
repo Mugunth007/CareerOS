@@ -342,7 +342,15 @@ export type Theme = 'system' | 'light' | 'dark'
 // ───────── 2.0 conversations (docs/specs/chat.md)
 
 /** A coach a message can come from. Later coaches add their id here and to the chat feature's registry. */
-export type CoachId = 'career' | 'skill'
+export type CoachId = 'career' | 'skill' | 'interview' | 'networking'
+/**
+ * What a coach that joins by a hand-over is told, written by code (docs/specs/coaches.md): the conversation's job, if
+ * any, and the records the earlier coaches' sentences cited. Never a sentence of the transcript.
+ */
+export interface HandoverBrief {
+  targetId?: Id
+  recordIds: Id[]
+}
 /** What a conversation is about: a topic, or one saved job. */
 type Topic = { kind: 'topic' } | { kind: 'job'; targetId: Id }
 /**
@@ -723,14 +731,15 @@ export type Block =
       by?: 'claude'
     }
   | { kind: 'card'; card: Card }
-  /** A coach joined; its words are drawn at render time. */
-  | { kind: 'divider'; coach: CoachId }
+  /** A coach joined; its words are drawn at render time. A hand-over keeps the brief the new coach was given (#352). */
+  | { kind: 'divider'; coach: CoachId; brief?: HandoverBrief }
   | { kind: 'note'; text: string }
   /** Quick replies; `about` is the message they are about (a paste), `picked` the one chosen. */
   | { kind: 'replies'; options: ReplyId[]; picked?: ReplyId; about?: Id }
 export type Message =
   | { id: Id; at: string; from: 'person'; blocks: Block[] }
-  | { id: Id; at: string; from: 'coach'; coach: CoachId; blocks: Block[] }
+  /** `hash`: the coach definition Claude wrote it under, when Claude wrote any of it (#352). */
+  | { id: Id; at: string; from: 'coach'; coach: CoachId; blocks: Block[]; hash?: string }
 /** A conversation without its messages, as the rail lists it. */
 export interface ConversationHead {
   id: Id

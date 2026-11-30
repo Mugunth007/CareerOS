@@ -1,0 +1,27 @@
+import { z } from 'zod'
+import { tool, type CardRef } from './types'
+
+/** Every coach a conversation can be handed to (model/types.ts CoachId). Which are on comes from the context. */
+const COACH_IDS = ['career', 'skill', 'interview', 'networking'] as const
+
+/**
+ * Offers the person a Hand-over card to another coach (docs/specs/coaches.md). It never switches anything: only the
+ * person's Switch does, and code writes the new coach's brief.
+ */
+export const handOver = tool({
+  name: 'handOver',
+  kind: 'propose',
+  description:
+    'Offer the person a hand-over to another coach that leads this work: the Career coach (jobs, fit, resume, screen prep, offers), the Skill coach (skills, gaps, learning plans), the Interview coach (stories, mock interviews, prep for a job) or the Networking coach (outreach plans, contacts, drafts). Shows a card with Switch and Stay; only the person switches.',
+  input: z.object({ to: z.enum(COACH_IDS) }),
+  output: z.union([
+    z.object({ card: z.literal('handover'), to: z.enum(COACH_IDS) }),
+    z.object({ card: z.literal('none'), refused: z.enum(['same-coach', 'not-enabled']) })
+  ]),
+  checks: ['another coach that is on', 'the person switches'],
+  run: (ctx, { to }): CardRef => {
+    if (ctx.coach === to) return { card: 'none', refused: 'same-coach' }
+    if (ctx.coaches && !ctx.coaches.includes(to)) return { card: 'none', refused: 'not-enabled' }
+    return { card: 'handover', to }
+  }
+})

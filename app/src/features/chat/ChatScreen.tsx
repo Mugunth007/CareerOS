@@ -41,7 +41,7 @@ import { useCanvas } from '../canvas'
 import { LoadFailed } from '../LoadFailed'
 import { SaveError } from '../SaveError'
 import { createChatStore } from './chatStore'
-import { coachOf } from './coaches'
+import { coachOf, enabledCoaches } from './coaches'
 import {
   ATTACH,
   CANCEL,
@@ -78,7 +78,8 @@ import {
   deleteThisMessage,
   TAKES_A_MINUTE,
   GUIDED_NOTICE,
-  CHIP_HELP
+  CHIP_HELP,
+  TALK_TO
 } from './copy'
 import { CHIP_HELP_ID } from './Chip'
 import type { MessageActions } from './actions'
@@ -421,6 +422,9 @@ export function ChatScreen({
   const firstTagged = shown.find(
     (m) => m.from === 'coach' && m.blocks.some((b) => b.kind === 'sentences' && b.items.some((i) => i.facts.length))
   )?.id
+  // A new conversation, not yet saved and not Getting started: its coach can still be chosen (#352).
+  const fresh = !s.saved && !conv.messages.length && !start && conv.topic.kind !== 'job'
+  const starters = coachOf(conv.coach).starters
   const spoke = [...new Set(conv.messages.flatMap((m) => (m.from === 'coach' ? [m.coach] : [])))]
   const names = (spoke.length ? spoke : [conv.coach]).map((c) => coachOf(c).name).join(' · ')
   const title = s.saved || start ? conv.title : NEW_CONVERSATION
@@ -603,11 +607,36 @@ export function ChatScreen({
           <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
           {s.notice && <Banner tone="error">{s.notice}</Banner>}
           {s.modeNotice && <p className="hint">{GUIDED_NOTICE}</p>}
+          {fresh && enabledCoaches().length > 1 && (
+            // A new conversation can start with any coach that is on (#352); once saved, only a hand-over moves it.
+            <div className="row-start chat-coach-pick" role="group" aria-label={TALK_TO}>
+              {enabledCoaches().map((c) => (
+                <span key={c.id} data-coach={c.id} className="chat-scope">
+                  <Button
+                    size="sm"
+                    variant={conv.coach === c.id ? 'primary' : undefined}
+                    aria-pressed={conv.coach === c.id}
+                    title={c.scope}
+                    onClick={() => void s.switchCoach(c.id)}
+                  >
+                    {c.name}
+                  </Button>
+                </span>
+              ))}
+            </div>
+          )}
           <Suggestions
             label={SUGGESTIONS}
-            // A break pauses the starter suggestions (#343).
-            items={busy || s.onBreak ? [] : s.suggestions().map((rid) => ({ id: rid, label: REPLY_WORDS[rid] }))}
+            // A break pauses the starter suggestions (#343). A 2.1 coach's starters are sent as the person's words.
+            items={
+              busy || s.onBreak
+                ? []
+                : fresh && starters.length
+                  ? starters.map((t, i) => ({ id: `starter:${i}`, label: t }))
+                  : s.suggestions().map((rid) => ({ id: rid, label: REPLY_WORDS[rid] }))
+            }
             onPick={(rid) => {
+              if (rid.startsWith('starter:')) return void send(starters[Number(rid.slice(8))])
               choose(rid as ReplyId)
               void s.ask(rid as ReplyId)
             }}

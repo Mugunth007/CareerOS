@@ -46,6 +46,8 @@ export interface TurnInput {
    * turn, and the coach's reply to it, are never sent. A reply with the support card or its button is found without it.
    */
   flagged?: (text: string) => boolean
+  /** Code's brief for a coach that joined by a hand-over (#352): the job and the facts used, never the transcript. */
+  brief?: { targetId?: Id; recordIds: Id[] }
 }
 
 export interface Turn {
@@ -165,6 +167,17 @@ function summary(earlier: Message[]): string | null {
 }
 
 /** The job and its latest fit read, without any deal-breaker answer (those are code's, never Claude's). */
+/** The brief as a coach reads it: what code wrote when the person switched to it, and nothing of the transcript. */
+function briefText(brief: TurnInput['brief']): string {
+  if (!brief) return ''
+  const facts = brief.recordIds.map((id) => `[f:${id}]`).join(' ')
+  return [
+    'You joined this conversation when the person switched to you from another coach. CareerOS gives you only this brief:',
+    brief.targetId ? `- It is about the saved job ${brief.targetId}.` : '- It is about a topic, not one job.',
+    facts ? `- The facts used so far: ${facts}` : '- No facts were used so far.'
+  ].join('\n')
+}
+
 function jobText(job: NonNullable<TurnInput['job']>): string {
   const t = job.target
   const reqs = t.requirements.map((r) => `- (${r.tier}) ${r.text}`).join('\n')
@@ -199,7 +212,9 @@ export function buildTurn(input: TurnInput, extra: ChatMessage[] = []): Turn {
     input.message.words,
     input.job ? `${input.job.target.role} ${input.job.target.requirements.map((r) => r.text).join(' ')}` : ''
   ].join(' ')
-  const ranked = rankFacts(input.records, about)
+  // The facts the brief names come first, so the coach that joined has them in its digest (#352).
+  const briefed = new Set(input.brief?.recordIds ?? [])
+  const ranked = rankFacts(input.records, about).sort((a, b) => Number(briefed.has(b.id)) - Number(briefed.has(a.id)))
   const history = sendable(input.messages, input.flagged)
   const liveIds = new Set(live(input.records).map((r) => r.id))
   const system = [
@@ -232,7 +247,9 @@ export function buildTurn(input: TurnInput, extra: ChatMessage[] = []): Turn {
       ]
         .filter(Boolean)
         .join('\n')
-      const context = [digest, input.job ? jobText(input.job) : '', summary(earlier) ?? ''].filter(Boolean).join('\n\n')
+      const context = [digest, input.job ? jobText(input.job) : '', briefText(input.brief), summary(earlier) ?? '']
+        .filter(Boolean)
+        .join('\n\n')
       const messages: ChatMessage[] = [
         { role: 'user', content: context },
         { role: 'assistant', content: 'Understood.' },

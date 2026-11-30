@@ -83,6 +83,7 @@ import {
   SKILL_ANYTIME,
   START_WITH_WORDS,
   STAY_NO_GAPS,
+  stayed,
   closestRole,
   closestWork,
   rethinkMost,
@@ -201,7 +202,7 @@ export interface CoachEngine {
   /** A coach joined the conversation. */
   joined(coach: CoachId, ctx: EngineContext): Block[]
   /** The person answered a Hand-over card: Switch to the coach it names, or Stay with this one. */
-  handover(choice: 'switch' | 'stay', ctx: EngineContext): Turn
+  handover(choice: 'switch' | 'stay', ctx: EngineContext, to?: CoachId): Turn
   /** A read the screen ran has finished: one or more coach messages. */
   afterRead(result: ReadResult, ctx: EngineContext): OutBlock[][]
 }
@@ -540,7 +541,8 @@ export const guidedEngine: CoachEngine = {
     if (isStart(conv)) return [say(START_HELLO, WHY_CAREEROS, PRIVACY_LINE, HOW_ARE_YOU), replies([...MOODS])]
     const role = currentRole(records)
     const mine = role ? [{ text: yourRole(role.title, role.organization), facts: [role.id] }] : []
-    return [say(coachOf(coach).hello, ...mine, FOR_NOW)]
+    // The 2.1 coaches say what they help with; their starter prompts sit above the box (#352).
+    return coach === 'career' ? [say(coachOf(coach).hello, ...mine, FOR_NOW)] : [say(coachOf(coach).hello, ...mine)]
   },
 
   suggestions({ records }) {
@@ -739,9 +741,10 @@ export const guidedEngine: CoachEngine = {
     return [{ kind: 'divider', coach }, say(coachOf(coach).hello)]
   },
 
-  handover(choice, ctx) {
-    // Hand-overs return in 2.1. A Hand-over card stored in an older conversation still answers, from this coach.
+  handover(choice, ctx, to = 'skill') {
+    // A 2.0 card to the Skill coach still answers as it did; Switch to any other coach is the store's (#352).
     if (choice === 'switch') return toSkill(ctx)
+    if (to !== 'skill') return { kind: 'say', blocks: [say(stayed(coachOf(ctx.coach).name))] }
     // Stay: a short answer in the Career coach's own words, so the person never hits a dead end.
     const targets = [...(ctx.targets?.values() ?? [])]
     const top = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [], ctx.direction).gaps[0]

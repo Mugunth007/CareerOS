@@ -31,6 +31,7 @@ export const CAREER_COACH: CoachDefinition & { cards: string[] } = {
     'gapsAcrossJobs',
     'getFitRead',
     'getJob',
+    'handOver',
     'leaveOut',
     'listContacts',
     'listFacts',
@@ -52,12 +53,23 @@ export const CAREER_COACH: CoachDefinition & { cards: string[] } = {
     'savePlan',
     'setDirection',
     'shortlist',
-    'skillMap',
     'suggestRoles',
     'wordMap',
     'writeLinkedInEdits',
     'writeResume'
   ],
-  cards: ['draft', 'fact', 'edit', 'bridge', 'credential', 'break', 'contact', 'leave-out', 'direction', 'plan'],
-  hash: 'def5bbfb2389f015'
+  cards: [
+    'draft',
+    'fact',
+    'edit',
+    'bridge',
+    'credential',
+    'break',
+    'contact',
+    'leave-out',
+    'direction',
+    'plan',
+    'handover'
+  ],
+  hash: 'f8d8fcd1ba4d73bc'
 }
