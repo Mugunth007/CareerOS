@@ -449,6 +449,20 @@ Reported by the owner; the maker did not watch this run.
 - Plugin 0.1.3 (from the v0.1.3 GitHub release) carries the app files itself (#117). "open CareerOS" published a private CareerOS, the skill confirmed the published files matched the plugin's, and the owner reports that the app and the second-account steps (`SECOND-ACCOUNT.md`) work.
 - So the free plan can add plugins, publish a CareerOS with its capabilities, and run it. Desktop link reads, LinkedIn and a second paid account were not part of this run.
 
+## 2.0a time targets
+
+Timed on the 2.0a release candidate with Claude on a free plan, following [TIMING.md](TIMING.md) (#317). Pending owner run. A missed target gets its own open issue, linked in its row.
+
+| Target | Limit | Desktop app chat (3 runs) | Web (3 runs) | Date | Plugin version | Result |
+|---|---|---|---|---|---|---|
+| Resume to Facts found | under 2 minutes | pending | pending | | | |
+| One job to its fit read | under 30 seconds | pending | pending | | | |
+| App ready, mid-range phone, cached | under 2 s | n/a | pending (phone: ) | | | |
+| A button | under 100 ms | pending | pending | | | |
+| A batch of 10 shows progress | within 5 s | pending | pending | | | |
+
+Code alone, from CI (`app/e2e/timing.spec.ts`, local runtime, no Claude): resume to Facts found about 221 ms, job to fit read about 239 ms, on a Mac on 2026-11-30. The budget is 2 s for each.
+
 ## Phase 0 measurements (#276)
 
 The phase 0 exit gate (PRD 2.1 section 13) asks for: at most 16 tools a call; the first checked sentence on screen in about 4 seconds; a median of 3 or fewer Claude calls a turn; how many job reads a free plan allows; and the section 1 time targets (resume to the Facts found card in under 2 minutes, one job to its fit read in under 30 seconds). Blueprint assumptions V2, V4 and V5 rest on these numbers.
