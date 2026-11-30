@@ -391,7 +391,13 @@ describe('Getting started: the ways to begin', () => {
     expect(within(log()).getByText(CONFIRM_LATER)).toBeTruthy()
     const n = (await repo.records.all()).length
     expect(n).toBe(readResumeJordan.records.length)
-    expect(within(card).getByRole('heading', { level: 3, name: `${n} facts, ${n} waiting for you` })).toBeTruthy()
+    // The person's name and contact line are kept on Profile, not offered here as a fact (#432); the card says
+    // confirming can wait.
+    expect(
+      within(card).getByRole('heading', { level: 3, name: `${n - 1} facts, ${n - 1} waiting for you` })
+    ).toBeTruthy()
+    expect(within(card).getByText('You don’t have to do these now.')).toBeTruthy()
+    expect(within(card).queryByText(/jordan\.rivera@example\.com/)).toBeNull()
     expect(within(log()).getByText(PLAN_INTRO)).toBeTruthy()
     expect(screen.getByRole('list', { name: 'First-week plan' })).toBeTruthy()
     expect(within(log()).getByText(DIRECTION_INTRO)).toBeTruthy()
@@ -485,6 +491,30 @@ describe('Facts found', () => {
     expect(groups[0]).toMatch(/^Senior Product Manager, Monetization · Northwind Labs/)
     expect(groups.at(-1)).toMatch(/^More from resume\.txt/)
     expect(within(card).getAllByText(/^“/).length).toBeGreaterThan(0)
+  })
+
+  it('a quote that says just what its label says is hidden from screen readers, so it is read once (#432)', async () => {
+    const { card } = await read()
+    const q = within(card).getByText('“SQL”')
+    expect(q.getAttribute('aria-hidden')).toBe('true')
+    // A role's quote says more than its label, so it is read.
+    const role = within(card).getAllByText(/^“Northwind Labs/)[0]
+    expect(role.getAttribute('aria-hidden')).toBeNull()
+  })
+
+  it('on a phone, each group starts folded behind "Show the N facts", a short summary first (#432)', async () => {
+    const before = window.matchMedia
+    window.matchMedia = ((q: string) =>
+      ({ matches: q.includes('max-width'), media: q }) as MediaQueryList) as typeof window.matchMedia
+    try {
+      const { card } = await read()
+      const folds = card.querySelectorAll('details.chat-details')
+      expect(folds.length).toBeGreaterThan(0)
+      expect([...folds].every((d) => !(d as HTMLDetailsElement).open)).toBe(true)
+      expect(within(card).getAllByText(/^Show the \d+ facts$|^Show the fact$/).length).toBe(folds.length)
+    } finally {
+      window.matchMedia = before
+    }
   })
 
   it('Confirm confirms one fact and every chip follows; Edit opens it in Details', async () => {

@@ -244,6 +244,10 @@ export const factsTitle = (n: number, waiting: number) =>
     : waiting === 0
       ? `${n === 1 ? '1 fact' : `${n} facts`}, all confirmed`
       : `${n === 1 ? '1 fact' : `${n} facts`}, ${waiting} waiting for you`
+/** Above the facts (#432): confirming can wait. */
+export const FACTS_CAN_WAIT = 'You don’t have to do these now.'
+/** On a phone each group's facts fold behind this, so the card is a short summary first (#432). */
+export const showFacts = (n: number) => `Show the ${n === 1 ? 'fact' : `${n} facts`}`
 export const moreFrom = (name: string) => `More from ${name}`
 export const allFrom = (name: string) => `From ${name}`
 export const CONFIRM = 'Confirm'

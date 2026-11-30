@@ -46,6 +46,8 @@ import {
   groupCount,
   moreFrom,
   quoted,
+  FACTS_CAN_WAIT,
+  showFacts,
   rejectOne,
   rejectedCount,
   rewordedNote,
@@ -81,6 +83,15 @@ const inCard = (root: HTMLElement | null, key: string) => () =>
 
 /** The facts whose name can have other spellings offered from Facts found: a role, a school and a credential (PRD 6.5). */
 const SPELLED: Rec['kind'][] = ['position', 'education', 'credential']
+
+const plainWords = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+const sameWords = (a: string, b: string) => plainWords(a) === plainWords(b)
+/** A phone-width screen, where Facts found starts as a short summary (#432). */
+const narrow = () => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 480px)').matches
 
 function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () => HTMLElement | null; group: Id }) {
   const label = labelOf(r)
@@ -137,9 +148,34 @@ function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () =>
           <Redline before={r.prov.quote} after={label} addedLabel={ADDED_WORDS} removedLabel={REMOVED_WORDS} />
         </div>
       ) : (
-        <q className="chat-quote">{quoted(r.prov.quote)}</q>
+        // A quote that says just what the label says is read once, as the label (#432).
+        <q className="chat-quote" aria-hidden={sameWords(r.prov.quote, label) || undefined}>
+          {quoted(r.prov.quote)}
+        </q>
       )}
     </Row>
+  )
+}
+
+function FactRows({
+  recs,
+  title,
+  a,
+  root,
+  group
+}: {
+  recs: Rec[]
+  title: string
+  a: MessageActions
+  root: () => HTMLElement | null
+  group: Id
+}) {
+  return (
+    <Rows label={title}>
+      {recs.map((r) => (
+        <FactRow key={r.id} r={r} a={a} root={root} group={group} />
+      ))}
+    </Rows>
   )
 }
 
@@ -150,6 +186,7 @@ function FactRow({ r, a, root, group }: { r: Rec; a: MessageActions; root: () =>
  */
 export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageActions }) {
   const ref = useRef<HTMLDivElement>(null)
+  const [compact] = useState(narrow)
   const root = () => ref.current
   const name = a.sources.get(sourceId)
   if (!name)
@@ -158,7 +195,8 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
         <Card kind={FACTS_KIND} title={SOURCE_GONE} />
       </div>
     )
-  const recs = a.records.filter((r) => r.prov.sourceId === sourceId)
+  // The person's name and contact line are not a fact to confirm here; Profile keeps them (#432).
+  const recs = a.records.filter((r) => r.prov.sourceId === sourceId && r.kind !== 'person')
   const live = recs.filter((r) => r.prov.review !== 'rejected')
   const waiting = live.filter((r) => r.prov.review !== 'confirmed').length
   const groups = groupFacts(recs)
@@ -176,6 +214,7 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
         {/* The conversation log announces a new message once. Its card heading says how many facts there are; the facts
             themselves are read when the person moves through them, never all at once as the card arrives (#423). */}
         <div aria-live="off" className="chat-facts-body">
+          {waiting > 0 && <p className="chat-meta">{FACTS_CAN_WAIT}</p>}
           {groups.map((g) => {
             const title = g.credentials
               ? CREDENTIALS_GROUP
@@ -206,13 +245,15 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
                   ) : null}
                 </div>
                 {oneByOne > 0 && <p className="chat-meta">{rewordedNote(oneByOne)}</p>}
-                {shown.length > 0 && (
-                  <Rows label={title}>
-                    {shown.map((r) => (
-                      <FactRow key={r.id} r={r} a={a} root={root} group={g.key} />
-                    ))}
-                  </Rows>
-                )}
+                {shown.length > 0 &&
+                  (compact ? (
+                    <details className="chat-details">
+                      <summary>{showFacts(shown.length)}</summary>
+                      <FactRows recs={shown} title={title} a={a} root={root} group={g.key} />
+                    </details>
+                  ) : (
+                    <FactRows recs={shown} title={title} a={a} root={root} group={g.key} />
+                  ))}
                 {rejected.length > 0 && (
                   <p className="chat-rejected">
                     {rejectedCount(rejected.length)} ·{' '}

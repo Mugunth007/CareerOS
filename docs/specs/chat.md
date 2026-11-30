@@ -51,6 +51,7 @@ The 1.x step-by-step first run is now one conversation with the Career coach, ti
 ## Facts found
 
 - A card that points at one source and draws its records live, so a fact confirmed, rejected or edited anywhere (Profile, the canvas) shows here at once. The kicker is "Facts found from resume.pdf"; the title counts the facts not rejected: "12 facts, 9 waiting for you" or "12 facts, all confirmed". If the source is removed: "This is no longer in your profile."
+- While any fact waits, "You don’t have to do these now." sits above the groups. The person's name and contact line are not listed or counted here; Profile keeps them. A quote that says just what its label says is hidden from screen readers, so it is read once. On a phone (480px or narrower) each group starts folded behind "Show the N facts", so the card is a short summary first (#432).
 - Grouped by role, newest first: each position with the achievements under it, then "More from <source>" for the rest (or "From <source>" when there is no role). Each group heading shows its count.
 - Each fact shows what it says, its quote, its state (Confirmed with a check, or Unconfirmed in a dashed outline), and Confirm (unconfirmed only), Edit (opens the fact in the canvas) and Reject (unconfirmed only). They save as on Profile.
 - "Confirm group" confirms the group's facts that are in the source's own words, as Confirm all does on Profile; a fact Claude reworded is confirmed one by one, and the group says how many. A group with everything confirmed says "All confirmed".
