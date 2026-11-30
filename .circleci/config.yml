@@ -59,6 +59,11 @@ jobs:
           name: Build the artifact
           working_directory: app
           command: npm run build:artifact
+      # app.js and app.css must stay within app/size-budget.json (docs/RELEASING.md).
+      - run:
+          name: Bundle size budget
+          working_directory: app
+          command: npm run size
       - run:
           name: Build tests
           working_directory: app

@@ -14,7 +14,7 @@ Publish only when the person asks to open, set up or update CareerOS. If they on
 ## Fixed inputs
 
 - **Page file:** `${CLAUDE_PLUGIN_ROOT}/app/careeros.html`. It is a small page (under 4 KB) that starts the app. Read it in full before publishing it: the Artifact tool requires that, and here it is quick.
-- **App files:** `${CLAUDE_PLUGIN_ROOT}/app/app.js` (the app, about 500 KB) and `${CLAUDE_PLUGIN_ROOT}/app/app.css` (its styles). The makers build them, and the page pins the SHA-256 of each one (the `integrity` attributes on its `<script>` and `<link rel="stylesheet">` tags), so the person's browser runs them only if they are exactly the files the page was built with. Do not read them in full. Instead, before every publish, check each one against the page:
+- **App files:** `${CLAUDE_PLUGIN_ROOT}/app/app.js` (the app, a few megabytes) and `${CLAUDE_PLUGIN_ROOT}/app/app.css` (its styles). The makers build them, and the page pins the SHA-256 of each one (the `integrity` attributes on its `<script>` and `<link rel="stylesheet">` tags), so the person's browser runs them only if they are exactly the files the page was built with. Do not read them in full. Instead, before every publish, check each one against the page:
 
   ```
   printf 'sha256-%s\n' "$(openssl dgst -sha256 -binary "${CLAUDE_PLUGIN_ROOT}/app/app.js" | base64)"

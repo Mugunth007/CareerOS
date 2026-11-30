@@ -54,3 +54,7 @@ Feature PRs never commit build output. Change `app/src` and leave these files as
 - On a `release/*` branch, it fails if the committed pages, styles or skill block differ from what it builds.
 
 Between releases the committed files are the last released build, so `npm run e2e:release` on a feature branch tests that build, not the branch's source. `.gitattributes` marks these files as generated, so PR diffs collapse them. `app/out/` and `app/test-results/` are build scratch and are ignored.
+
+## Bundle size budget
+
+`app/size-budget.json` sets a byte limit for `app.js` and `app.css`. CI runs `npm run size` in `app` right after the build, on every branch: it prints each file's raw and gzip size and fails if either is over its limit. A file with no limit fails too. If a change makes the bundle too big, load the new code only when it is needed. If the growth is worth it, raise the limit in `app/size-budget.json` in the same PR and say why in the PR description. Never raise it without a reason.

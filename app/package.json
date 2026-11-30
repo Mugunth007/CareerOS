@@ -7,9 +7,10 @@
   "scripts": {
     "dev": "vite",
     "test": "vitest run",
-    "test:build": "node --test scripts/build-artifact.test.mjs",
+    "test:build": "node --test scripts/build-artifact.test.mjs scripts/check-size.test.mjs",
     "typecheck": "tsc --noEmit",
     "build:artifact": "node scripts/build-artifact.mjs",
+    "size": "node scripts/check-size.mjs",
     "fixtures": "node scripts/make-fixtures.mjs",
     "e2e": "playwright test",
     "preview:release": "node scripts/preview-release.mjs",
