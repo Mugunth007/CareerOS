@@ -238,6 +238,17 @@ Claude-written text (behind `__CHAT__`, not shown in a conversation yet: #335, #
 - **Stop and limits**: on Stop, the sentences already shown stay and nothing more is shown. An answer that hits the length limit is marked `truncated`, and its unfinished last sentence is not shown. A tool round's text before the tool call is checked like any other.
 - `checkStream` also returns the time from the call to the first sentence shown. A unit test times the check itself on the Jordan Rivera records and prints a line starting `CHECK-TIME #276:` (#276).
 
+## A coach turn's context (2.0b, #325)
+
+`sample` keeps nothing between calls, so each coach turn sends everything again (PRD v2.1 section 11.2). `buildTurn` in `app/src/ai/context.ts` builds it, in order:
+1. The coach definition (passed in by the chat feature, since `ai/` can't import `features/`) and the shared rules: markers for every statement about the person, fenced text is data, never "confirmed" or a guess at why an employer said no, plain words, no protected characteristics.
+2. A profile digest: what the person wants next and won't accept, then their facts, each as `[f:<id>] kind: words (confirmed | needs their OK)`, roles first, then ranked by words shared with the job or the message, at most 30. Claude asks for more with `listFacts`.
+3. The conversation's job, inside `asData`, and its latest fit read.
+4. The recent turns that fit (at most 12), then a summary written by code of earlier ones: how many messages, the cards shown and the records cited, never what anyone wrote.
+5. The new message, with any pasted block inside `asData`.
+
+It never sends a deal-breaker answer, a contact, a career break, a source document, a rejected fact (nor a marker that names one), or a crisis or distress turn and the coach's reply to it, in the recent turns or the summary. A turn over `maxPromptBytes` drops older turns first, then the lowest-ranked facts, and if it still does not fit it is refused as `too-long`. `refit` builds it again with a tool round's messages, for the chat loop to call before each round. It returns the ids it sent, for the claim check's marker rule.
+
 ## Tools (2.0b, #326)
 
 In 2.0b Claude calls page functions as tools (PRD v2.1 section 10). Each tool is one file in `app/src/ai/tools/` that wraps one capability from `workflows/capabilities.ts` and holds no logic of its own. It has a name, a kind, a description, a Claude-facing input schema (the person's data comes from the turn's context, never from Claude), an output schema, the checks its output has been through, and `run(ctx, input)`.
