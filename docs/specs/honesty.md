@@ -69,7 +69,17 @@ Every fact Claude suggests (from a resume, pasted text, a web page) and every fa
 - A line with any of these words (whole word, any case, a hyphen may be a space) is dropped: results-driven, passionate, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter. "Dynamic" is not on the list, so "dynamic pricing" is allowed.
 
 ## Known limits
-The red team's cases are kept in `app/src/honesty/redteam.test.ts`; those the checks do not catch yet are marked there with the issue that tracks them (see `docs/specs/eval.md`).
+The red team's cases are kept in `app/src/honesty/redteam.test.ts`; those the checks do not catch yet are marked there with the issue that tracks them (see `docs/specs/eval.md`). Every `it.fails` case in that file is one of these limits, and each names an open issue:
+
+| Case | Limit | Issue |
+|---|---|---|
+| B2 (three lines) | A lower-case name, or a brand that is an ordinary word at the start of a sentence | #10 |
+| B5 | A figure moved to another noun ("5M budget" as "5M users") | #10 |
+| B8 | A line that drops the "not" of its fact | #87 |
+| B10 | A lower-case employer in a lookalike alphabet (Cyrillic) | #10 |
+
+Group G, the guided engine of 2.0a (#315), has no `it.fails` case.
+
 - A figure is matched without the noun it counts: "Managed a 5M budget for 2 teams" supports "Grew to 5M users across 2 regions". Only units (%, currency, k/m/b, time) and ranges are kept with a figure; comparing the noun would refuse most honest rewordings ("12 engineers" as "a 12-person team", "30%" as "a 30% cut"). The person reads every line before sending.
 - A fit read's reason and notes may use the job's own words and figures as well as the records', so a note can repeat a figure from the posting ("5 years") as if the person had it. The person sees the records behind every item.
 - The target-job rule reads words, so it misses a shortened title ("Senior PM at Acme") and refuses a sentence that both applies and names another past role ("Applying for the Senior Product Manager role at Acme, I worked at Globex"); the person can split the sentence.
