@@ -117,7 +117,8 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
   const perTool = new Map<string, number>()
   const seen = new Set<string>()
   let sent = refit(input, []).sent
-  let finalRound = false
+  // A distress reply (#342) is a few sentences of comfort: no tools, so no job cards, counts or nudges.
+  let finalRound = opts.mode === 'distress'
   const known = new Set(input.records.filter((r) => r.prov.review !== 'rejected').map((r) => r.id))
 
   for (let round = 0; round < LIMITS.rounds; round++) {

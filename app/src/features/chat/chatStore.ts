@@ -140,7 +140,8 @@ import { coachFrom } from './coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
 import { chatFlag, coachMode, type CoachMode } from './mode'
-import { cardBlocks, claudeReply } from './claude'
+import { DISTRESS_RULES, LONG_SEARCH_RULE, cardBlocks, claudeReply } from './claude'
+import { longSearch, wellbeingOf } from './wellbeing'
 import { TOOLS, type CardRef } from '../../ai/tools'
 import type { Claim } from '../../honesty/claims'
 import { gapsAcross } from './skill'
@@ -349,6 +350,12 @@ export interface ChatOptions {
 }
 
 const now = () => new Date().toISOString()
+/** The person's own typed words in a message, never its pasted blocks. */
+const wordsOf = (m: Message) =>
+  m.blocks
+    .flatMap((b) => (b.kind === 'words' ? [b.text] : []))
+    .join(' ')
+    .trim()
 /** The facts whose name Facts found offers other spellings for (PRD 6.5): a role's organisation, a school, a credential. */
 const OFFERS_ALIASES: Rec['kind'][] = ['position', 'education', 'credential']
 const bytes = (t: string) => new TextEncoder().encode(t).length
@@ -820,6 +827,53 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       await coachSays(say(intro), ...blocks, ...note)
     }
 
+    /**
+     * A distress reply (#342): the guided engine's fixed acknowledgement first, then a few Claude sentences under the
+     * wellbeing rules, in the same message, so the whole reply stays out of later prompts as a support reply does. If
+     * Claude fails, or too much of its reply failed the check, the fixed reply stands alone. The support lines' button
+     * stays; nothing Claude writes can remove it.
+     */
+    async function comfortWithClaude(msg: Message, fixed: Turn): Promise<void> {
+      const conv = get().conv
+      if (!conv || fixed.kind !== 'say') return playGuided(fixed)
+      const ctl = new AbortController()
+      claudeRun = ctl
+      set({ step: WRITING, stoppable: true, live: [] })
+      let reply
+      try {
+        reply = await claudeReply(
+          rt,
+          {
+            conv,
+            message: msg,
+            records: get().records,
+            direction: get().direction,
+            targets: get().targets,
+            fits: get().fits,
+            bridgeTerms: [],
+            mode: 'distress',
+            extraRules: [...(longSearch(wordsOf(msg)) ? [LONG_SEARCH_RULE] : []), ...DISTRESS_RULES],
+            tools: { ...(await toolData()), answers: [], contacts: [], plans: [], today: today(), where: get().where }
+          },
+          {
+            enabled: true,
+            signal: ctl.signal,
+            onSentence: (c) => set({ live: [...(get().live ?? []), c] })
+          }
+        )
+      } catch {
+        reply = null
+      } finally {
+        claudeRun = null
+        set({ step: null, stoppable: false, live: null })
+      }
+      const comfort = reply?.blocks.filter((b) => b.kind === 'sentences') ?? []
+      if (!comfort.length) return playGuided(fixed)
+      // Code's acknowledgement first, then Claude's sentences, then the support lines' button.
+      const at = fixed.blocks.findIndex((b) => b.kind === 'sentences') + 1
+      return playGuided({ ...fixed, blocks: [...fixed.blocks.slice(0, at), ...comfort, ...fixed.blocks.slice(at)] })
+    }
+
     /** Words the person saved for their roles: allowed as words in a Claude-written sentence, never as evidence. */
     const bridgeTerms = () =>
       get().records.flatMap((r) =>
@@ -1206,6 +1260,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const msg = fromPerson(blocks)
         if (!(await append(msg))) return false
         const turn = engine.answer(msg, engineCtx())
+        // Distress, with chat on: the fixed acknowledgement, then a short Claude reply under the wellbeing rules
+        // (#342). A crisis is never sent to Claude: the engine answers it alone.
+        if (get().mode === 'chat' && wellbeingOf(wordsOf(msg)) === 'distress') {
+          await comfortWithClaude(msg, turn)
+          return true
+        }
         if (get().mode !== 'chat' || !notUnderstood(turn)) {
           await play(turn)
           return true

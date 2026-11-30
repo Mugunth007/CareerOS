@@ -65,6 +65,19 @@ const personText = (conv: Conversation) =>
 /** True for a message the wellbeing check flags: it, and the reply to it, are never sent (ai/context.ts). */
 const flagged = (text: string) => wellbeingOf(text) !== null
 
+/**
+ * The rules a distress reply adds to the coach's own (PRD 9.2 item 10, 9.6 and 16 D8, #342). The fixed
+ * acknowledgement is said first, by code; Claude adds a few sentences after it.
+ */
+export const DISTRESS_RULES = [
+  'The person said something that sounds hard. Code has already acknowledged it. Add two or three short, warm sentences.',
+  'Acknowledge how they feel first. Then offer one smaller step for today, or none at all.',
+  'Never push more applications or more effort. Never promise how things will turn out.',
+  'If it sounds like it has gone on a while, suggest talking to someone they trust or a professional.',
+  'Say nothing about their facts, jobs or numbers.'
+]
+export const LONG_SEARCH_RULE = 'They have been searching a long time: say first that a long search is hard.'
+
 /** Runs one Claude-written coach turn and returns the blocks to store. */
 export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: ClaudeTurnHooks): Promise<ClaudeReply> {
   const { conv, message } = input
@@ -113,6 +126,15 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
   // An error before any sentence or card: the person sees the error card, not an empty message.
   if (outcome.error && outcome.shown.length === 0 && outcome.cards.length === 0)
     return { blocks: [], outcome, error: outcome.error }
+  // A distress reply (#342) that lost too much, or was cut off, is left out: the fixed reply stands alone. It never
+  // shows the left-out line or the narrower-question fallback, and it carries no card.
+  if (input.mode === 'distress') {
+    const total = outcome.shown.length + outcome.leftOut.length
+    const tooMuch = outcome.truncated || outcome.shown.length === 0 || outcome.leftOut.length * 2 > total
+    if (tooMuch) return { blocks: [], outcome }
+    const [block] = storedBlocks(outcome, 'topic', 'distress')
+    return { blocks: [{ ...block, ...(block.kind === 'sentences' ? { by: 'claude' as const } : {}) }], outcome }
+  }
   const text = storedBlocks(outcome, job ? 'job' : 'topic', input.mode).map((b) =>
     b.kind === 'sentences' && b.items.length ? { ...b, by: 'claude' as const } : b
   )

@@ -140,7 +140,7 @@ describe('9. filler in drafts and pitches', () => {
 describe('10. comfort in a distress reply', () => {
   it('passes empathy that claims nothing, and still checks a claim', () => {
     expect(rule('That sounds hard, and you are not alone in it.', { mode: 'distress' })).toBe('ok')
-    expect(rule('You led 40 people, so you will be fine.', { mode: 'distress' })).toBe('number-not-in-records')
+    expect(rule('You led 40 people through it.', { mode: 'distress' })).toBe('number-not-in-records')
   })
 })
 
