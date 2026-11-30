@@ -20,6 +20,20 @@ Decision values: `works`, `degrades to <what>`, `blocks`. Account columns: write
 | browser read: Greenhouse | ok inside the Claude desktop app (run 3); `server_not_connected` in the installed window (run 1) | not run | not run | works in a chat in the Claude desktop app; degrades to pasted text in the installed window (owner only) |
 | browser read: Workday | no result: still running when copied (run 3) | not run | not run | not run |
 
+### Chat, tools, streaming and Stop by surface (#275)
+
+Six runs: each surface on a free account and on a paid account. Write what the "Copy results" text says (granted / null / error code, and the figures asked for). Surfaces: **Desktop chat** is the page opened from a chat in the Claude desktop app; **Installed window** is the page installed as an app and opened in its own window; **Web** is claude.ai in a web browser.
+
+| Capability | Desktop chat, paid | Desktop chat, free | Installed window, paid | Installed window, free | Web, paid | Web, free | Decision |
+|---|---|---|---|---|---|---|---|
+| sample messages (three turns, answer uses the first) | not run | not run | not run | not run | not run | not run | not run |
+| sample tools: 16 tools, calls `echo_3`, answers with its result | not run | not run | not run | not run | not run | not run | not run |
+| sample tools: 17 tools | not run | not run | not run | not run | not run | not run | not run |
+| sample streaming: first delta / first sentence (ms) | not run | not run | not run | not run | not run | not run | not run |
+| sample Stop: code, Stop to rejection (ms), text after Stop | not run | not run | not run | not run | not run | not run | not run |
+| `sample.limits()` | not run | not run | not run | not run | not run | not run | not run |
+| browser read (one job posting link) | not run | not run | not run | not run | not run | not run | not run |
+
 Gate (from the task brief): if publishing from a skill fails on both Claude Code and Cowork, or `sample` or `db` is missing on a paid individual plan, stop and tell the owner.
 
 Documented limits to compare against what the probe measures (from the runtime type definitions, version 0.2.99; not measured yet):
@@ -34,18 +48,27 @@ Note: the brief's 900 KB document is above the documented 256 KiB cap, so the pr
 
 ## How to run (for a non-technical person)
 
-You need the Claude app (desktop app for the browser test), signed in. Do this once per account you are testing, and once in each place you are asked to (Claude Code, Cowork).
+You need the Claude app (desktop app for the browser test), signed in. Do this once per account you are testing, and once in each place you are asked to.
 
 1. Get the folder `docs/proofs/careeros-probe` from the person who sent you this. Keep the folder as it is.
 2. Install the plugin from that folder:
    - Claude Code: in a terminal, go to the folder that holds `careeros-probe` and run `claude --plugin-dir ./careeros-probe`. This loads the plugin for that session only.
    - Cowork: add the plugin from the folder with the plugin upload or "add plugin" option, as the sender shows you. (The exact Cowork steps were not checked here.)
 3. Start a new chat and type: `run the CareerOS probe`
-4. Claude will publish a test page and give you a link. Open the link.
-5. On the page, press each button from top to bottom. If Claude asks you to allow something, allow it. The storage test can take a minute. For the browser test, use the Claude desktop app, type one page address in the box, press the button, and repeat for: a LinkedIn profile, a LinkedIn job, a Greenhouse job, a Workday job.
-6. Press **Copy results**. If the page says copying was blocked, the text is already selected: press Ctrl+C (Cmd+C on a Mac).
-7. Paste the text into a message back to the sender, and say which account (owner, paid, or free) and which place (Claude Code or Cowork) you used. Nothing personal is in the text except the page addresses you typed.
-8. When done, remove the plugin. Delete the test page from the artifact menu if you like; the storage test cleans up after itself.
+4. Claude will publish a test page and give you a link. Open the link on the surface you are testing:
+   - **Desktop chat:** open it from the chat in the Claude desktop app.
+   - **Installed window:** on the page, press "Ask to install as app", then open the page from its own app window.
+   - **Web:** open the same link in a web browser (claude.ai), signed in to the same account.
+5. On the page, press each button from top to bottom. If Claude asks you to allow something, allow it. The storage test can take a minute. For the browser test, type one page address in the box, press the button, and repeat for: a LinkedIn profile, a LinkedIn job, a Greenhouse job, a Workday job. On the web and in the installed window, one job posting is enough; "not available" is a result.
+6. Section 7 (Chat) has five buttons. Press them one at a time and wait for each to finish:
+   - **Send a three-message conversation:** the answer should be "teal".
+   - **Stream four sentences:** the answer appears as it is written.
+   - **Start a long answer, then Stop:** the page presses Stop for you after one second.
+   - **Offer 16 tools, then 17:** two calls; can take a minute.
+   - **Read sample.limits():** shows the limits at once.
+7. Press **Copy results**. If the page says copying was blocked, the text is already selected: press Ctrl+C (Cmd+C on a Mac).
+8. Paste the text into a message back to the sender, and say which account (paid or free) and which surface (desktop chat, installed window or web) you used. Nothing personal is in the text except the page addresses you typed.
+9. When done, remove the plugin. Delete the test page from the artifact menu if you like; the storage test cleans up after itself.
 
 If Claude cannot publish the page, send back the exact error message it shows. That is also a result.
 
@@ -113,9 +136,115 @@ For each run, also note: the date, the app and browser versions, and whether Det
 
 Failures: none recorded yet.
 
+## How Claude keeps sample calls
+
+Read on 2026-11-29 for #278. As in the directory findings above, the web pages were read through a fetch tool that returns a model-written summary, so quoted words are as the tool gave them and should be checked against the live page before anything is promised. The runtime type definitions (`sample.d.ts`, runtime contract 0.2.99, served with the `artifact-capabilities` skill) were read as raw text.
+
+CareerOS makes every Claude call through `sample.json` in `app/src/runtime/artifact.ts`, with `cache: false`.
+
+### Sources read
+
+All read on 2026-11-29.
+
+| Short name | URL | Page date |
+|---|---|---|
+| Runtime types | `sample.d.ts`, runtime contract 0.2.99 (not a public URL; served with the `artifact-capabilities` skill) | contract 0.2.99 |
+| Artifacts help | https://support.claude.com/en/articles/9487310-what-are-artifacts-and-how-do-i-use-them | "Updated this week" |
+| Consumer retention | https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data | July 1, 2026 |
+| Commercial retention | https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-personal-data | July 1, 2026 |
+| Commercial training | https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training | August 18, 2026 |
+| Privacy policy | https://www.anthropic.com/legal/privacy | effective Sep 10, 2026 |
+| Consumer terms | https://www.anthropic.com/legal/consumer-terms | effective Oct 8, 2025 |
+| Commercial terms | https://www.anthropic.com/legal/commercial-terms | effective Jun 17, 2025 |
+| Consumer terms update | https://www.anthropic.com/news/updates-to-our-consumer-terms | announcement (seen in search results only) |
+
+Not read: the Data Processing Addendum the commercial terms point to, and the help article on custom data retention for Enterprise plans (only its title was seen).
+
+No page read mentions artifact `sample` calls, or how calls that AI-powered artifacts make to Claude are kept. Every answer below about the calls themselves is therefore "not settled". The general rules for chats are listed because they are the closest thing the pages say, not because they are known to cover `sample`.
+
+### 1. Are `sample` calls kept, and where?
+
+- **Not settled.** No page says whether a `sample` call is stored, or whether it sits with the person's chats or apart. The artifacts help page does not cover chat history, retention or training.
+- Confirmed by the page: a call runs on the viewer's own account. Runtime types: a call "spends the VIEWER's own Claude usage". Artifacts help: usage "counts against each person's own plan limits".
+- Confirmed by the page: a call is sent "under fixed platform framing" and is memory-less (runtime types). This says what Claude sees, not whether Anthropic keeps it.
+- The privacy policy covers "Inputs" and "Outputs" in general, which would plausibly include a `sample` call, but it does not name artifacts. Not settled.
+
+### 2. For how long, and does deleting the artifact or a chat delete them?
+
+- **Not settled for `sample`.** No page gives a period for artifact calls, and no page says deleting an artifact or a chat deletes them.
+- General consumer rule (Free, Pro, Max), consumer retention page: a deleted chat is "Deleted from our back-end storage systems within 30 days"; with training on, data may be kept de-identified "for up to 5 years". With training off, the consumer terms update (search result) keeps the 30-day period. Confirmed by the page, for chats.
+- Flagged content (consumer and commercial retention pages): inputs and outputs kept "for up to 2 years", classifier scores "for up to 7 years". Confirmed by the page, for chats.
+- Artifacts help: "Unpublishing a legacy artifact permanently deletes all its stored data." That is the artifact's stored data (`db`), not its `sample` calls, and the page says nothing for current artifacts. Not settled.
+
+### 3. Can they be used for training, and how does the person's setting apply?
+
+- **Not settled for `sample`.** No page says whether the model-training setting covers calls made from an artifact, or whose setting applies (the viewer's, since the call runs on the viewer's account, or the artifact owner's).
+- General consumer rule, privacy policy and consumer terms: Inputs and Outputs may be used for training "unless you opt out" in account settings; flagged content and Feedback can still be used after an opt-out. Confirmed by the page, for chats.
+- General commercial rule, commercial terms: "Anthropic may not train models on Customer Content". Commercial training page: by default no training on "inputs or outputs from our commercial products". Confirmed by the page.
+
+### 4. Do free, Pro, Max, Team and Enterprise differ?
+
+- **Confirmed in general, not settled for `sample`.** Free, Pro and Max fall under the consumer terms and the training setting (the consumer retention page names "Claude Free, Pro, Max"). Team and Enterprise fall under the commercial terms: no training by default, chats kept in the product, API inputs and outputs deleted within 30 days, custom retention on Enterprise (article title only). The privacy policy "does not apply to content that we process on behalf of customers of our business offerings."
+- Not settled: which terms govern a `sample` call when the artifact owner and the viewer are on different plans (for example a Team owner shares CareerOS with a Free viewer).
+
+### 5. What does the 5-minute `cache` option keep?
+
+Confirmed by the runtime types (`sample.d.ts`, `SampleOptions.cache`):
+
+- Caching is on by default. A repeat call with the same input, `modelTier`, `model`, `effort`, images and verb within five minutes replays the stored answer "without contacting Claude".
+- Only successful answers are stored; failed calls never are.
+- "Entries are per viewer, per artifact, per browser; best-effort; cleared on sign-out."
+- `{gcTime}` can keep an answer for up to 24 hours.
+- `cache: false`: "always ask Claude, store nothing, share nothing."
+- CareerOS passes `cache: false` on every call, so this cache keeps nothing for CareerOS.
+
+Not settled: whether "per browser" means the entry is held only in the browser or also on Anthropic's servers. CareerOS does not use the cache, so this matters only if that changes.
+
+### Proposed paragraph for PRIVACY.md
+
+Not applied here; `PRIVACY.md` is rewritten in #313. It says only what the sources support and says what is not known yet.
+
+> When CareerOS asks Claude to do something, such as tailor your resume, it sends your text to Claude through your own Claude account. It uses your plan's limits, not ours. CareerOS turns off Claude's short-term answer cache, so no copy of Claude's answers is kept for reuse. Anthropic's public pages do not yet say how long Anthropic keeps these requests, or whether your "help improve Claude" setting covers them. For your normal Claude chats, the rules depend on your plan. On Free, Pro and Max, your training setting decides whether chats can be used to train Claude. On Team and Enterprise, Anthropic says it does not train on your content by default. We are asking Anthropic how these rules apply to CareerOS, and we will update this page when we know.
+
+### Questions for the owner to ask Anthropic
+
+1. Are `sample` calls from a published artifact stored by Anthropic? If so, where: with the viewer's chats (in their history or data export), or apart?
+2. How long are they kept: on consumer plans with training on, with training off, and on Team and Enterprise? Does deleting the artifact, or the chat it was opened from, delete them?
+3. Does the viewer's model-training setting ("help improve Claude") apply to `sample` calls? If the owner and the viewer have different settings, whose applies?
+4. When the artifact owner and the viewer are on different plans (for example a Team owner and a Free viewer), are the viewer's calls under the consumer terms or the commercial terms?
+5. Are `sample` calls checked by the trust and safety classifiers, and does the 2-year and 7-year retention for flagged content apply to them?
+6. Is the 5-minute `cache` held only in the viewer's browser, or also on Anthropic's servers? With `cache: false`, is anything kept for replay?
+7. Is there a public page CareerOS can link from `PRIVACY.md` that states these answers?
+
 ## Raw results
 
 (Paste each account's "Copy results" text here, under a heading such as `### Owner, Claude Code`.)
+
+For #275, paste the six chat runs under these headings, each in a fenced code block:
+
+### Run 5: paid account, desktop chat
+
+(not run)
+
+### Run 6: free account, desktop chat
+
+(not run)
+
+### Run 7: paid account, installed window
+
+(not run)
+
+### Run 8: free account, installed window
+
+(not run)
+
+### Run 9: paid account, web (claude.ai in a browser)
+
+(not run)
+
+### Run 10: free account, web (claude.ai in a browser)
+
+(not run)
 
 ## Run 1: owner account, installed app window (2026-11-27)
 

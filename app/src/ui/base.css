@@ -53,12 +53,15 @@ a {
   background: var(--accent-wash);
   color: var(--text);
 }
+/* Transitions get 0s, not a tiny duration: every element's transition-property is `all` by default, so any non-zero
+   duration here would start a transition on every changed property (a theme switch, say), holding the old colour until
+   the next frame (#377). Nothing waits for transitionend. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
 
