@@ -489,7 +489,9 @@ export function ChatScreen({
         className="chat-log"
         ref={log}
         role="log"
-        aria-live="polite"
+        // Heard as it arrives (#345), each checked sentence was said once as it came: the finished message is added with
+        // the log quiet, so it isn't said a second time. Otherwise the log says the whole message once, as it is added.
+        aria-live={s.silent && last?.id === s.silent ? 'off' : 'polite'}
         // While Claude writes, the log waits: the reply is announced once, when it ends (#345).
         aria-busy={s.live !== null || undefined}
         aria-label={CONVERSATION}

@@ -401,6 +401,8 @@ export const TRY_AGAIN = 'Try again'
 export const RATE_LIMITED = 'Claude is busy. Your message is still in the box: send it again in a minute.'
 /** The status line while Claude writes, and while a tool runs. */
 export const WRITING = 'Writing…'
+/** Said once when the person stops a Claude-written reply (#345). */
+export const STOPPED = 'Stopped.'
 export const usingTool = (what: string) => `Looking at ${what}…`
 export const RULE_UNKNOWN = "It didn't pass the check against your facts."
 export const GENERAL = 'general'

@@ -112,6 +112,8 @@ import {
   WRITING,
   PITCH_INTRO,
   PITCH_TEMPLATE_NOTE,
+  STOPPED,
+  leftOut,
   PREP_INTRO,
   ROUTES_INTRO
 } from './copy'
@@ -139,6 +141,7 @@ import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { coachFrom } from './coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
+import { announce } from '../../ui'
 import { chatFlag, coachMode, type CoachMode } from './mode'
 import { BREAK_RULES, DISTRESS_RULES, LONG_SEARCH_RULE, QUIET_RULES, cardBlocks, claudeReply } from './claude'
 import { onBreak } from '../../domain/pace'
@@ -170,6 +173,12 @@ export interface ChatState extends AsyncSlice {
   showChecks: boolean
   /** How the composer sends (Settings, #215). */
   sendKey: 'enter' | 'ctrl-enter'
+  /** When a screen reader hears a Claude-written reply: once it is complete, or sentence by sentence (#345). */
+  hear: 'complete' | 'as-it-arrives'
+  /**
+   * The Claude-written message whose sentences were each said as they arrived (#345): the log doesn't say it again.
+   */
+  silent: Id | null
   /** Quieter mode, and whether a break is on (#343). */
   quiet: boolean
   onBreak: boolean
@@ -434,6 +443,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         sendKey: prefs.sendKey ?? 'enter',
         quiet: !!prefs.quiet,
         onBreak: onBreak(prefs, localDay(today())),
+        hear: prefs.hear ?? 'complete',
         direction,
         where: { searching: prefs.searching, notice: prefs.notice },
         contacts,
@@ -885,6 +895,11 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       const ctl = new AbortController()
       claudeRun = ctl
       set({ step: WRITING, stoppable: true, live: [] })
+      // Heard as it arrives (#345): the fixed acknowledgement is said first, as it comes first, and the stored reply
+      // is not said again.
+      const asItArrives = get().hear === 'as-it-arrives'
+      if (asItArrives)
+        announce(fixed.blocks.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : [])).join(' '))
       let reply
       try {
         reply = await claudeReply(
@@ -904,7 +919,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           {
             enabled: true,
             signal: ctl.signal,
-            onSentence: (c) => set({ live: [...(get().live ?? []), c] })
+            onSentence: heard
           }
         )
       } catch {
@@ -914,10 +929,15 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         set({ step: null, stoppable: false, live: null })
       }
       const comfort = reply?.blocks.filter((b) => b.kind === 'sentences') ?? []
-      if (!comfort.length) return playGuided(fixed)
       // Code's acknowledgement first, then Claude's sentences, then the support lines' button.
       const at = fixed.blocks.findIndex((b) => b.kind === 'sentences') + 1
-      return playGuided({ ...fixed, blocks: [...fixed.blocks.slice(0, at), ...comfort, ...fixed.blocks.slice(at)] })
+      await playGuided(
+        comfort.length
+          ? { ...fixed, blocks: [...fixed.blocks.slice(0, at), ...comfort, ...fixed.blocks.slice(at)] }
+          : fixed
+      )
+      const last = get().conv?.messages.at(-1)
+      if (asItArrives && last?.from === 'coach') set({ silent: last.id })
     }
 
     /** Words the person saved for their roles: allowed as words in a Claude-written sentence, never as evidence. */
@@ -965,7 +985,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           {
             enabled: get().mode === 'chat',
             signal: ctl.signal,
-            onSentence: (c) => set({ live: [...(get().live ?? []), c] }),
+            onSentence: heard,
             onRetract: (c) => set({ live: (get().live ?? []).filter((x) => x !== c) }),
             onStatus: (t) => set({ step: t ? toolStep(t) : WRITING })
           }
@@ -988,7 +1008,27 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         return true
       }
       await coachSays(...reply.blocks)
+      afterHeard()
       return true
+    }
+
+    /** A checked sentence as it streams (#345): shown at once, and said at once when the person hears replies as they arrive. */
+    function heard(c: Claim): void {
+      set({ live: [...(get().live ?? []), c] })
+      if (get().hear === 'as-it-arrives') announce(c.text)
+    }
+
+    /**
+     * After a streamed reply is stored (#345). Heard as it arrived: the log doesn't say the message again, and a left-out
+     * line is said once, as the line. Heard complete: the log says the whole message once, as it is added.
+     */
+    function afterHeard(): void {
+      if (get().hear !== 'as-it-arrives') return
+      const last = get().conv?.messages.at(-1)
+      if (!last || last.from !== 'coach') return
+      set({ silent: last.id })
+      const block = last.blocks.find((b) => b.kind === 'sentences')
+      if (block?.kind === 'sentences' && block.leftOut.length && !block.quiet) announce(leftOut(block.leftOut.length))
     }
     /** What was removed with a job, kept in memory so Undo can put it all back. */
     const removed = new Map<Id, { target: Target; source: Source | null; fits: FitRead[]; resumes: ResumeDoc[] }>()
@@ -1230,6 +1270,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       sendKey: 'enter',
       quiet: false,
       onBreak: false,
+      hear: 'complete',
+      silent: null,
       direction: null,
       where: {},
       targets: new Map(),
@@ -1958,6 +2000,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       stop() {
         reader?.getState().cancelImport()
         jobRun?.abort()
+        // Stop on a Claude-written reply is said once (#345).
+        if (claudeRun && !claudeRun.signal.aborted) announce(STOPPED)
         claudeRun?.abort()
         if (running) runner.stop(running)
       },
