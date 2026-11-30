@@ -111,6 +111,31 @@ Read on 2026-11-26. Pages were fetched through a web fetch tool that returns a m
 - Nothing on whether a plugin's skill may pass a `capabilities` value (such as `mcp` with `host:claude_browser`) when publishing an artifact. Not verified.
 - No review-time estimate: "Review time isn't fixed" (publish page).
 
+## Screen reader in the frame
+
+The checklist is `SCREEN-READER.md` (#277). Each cell is `ok`, `twice`, `not heard` or `keys taken`, with a short note and a link to the issue for any failure. A run not done says `not run` and why.
+
+Columns: DA = a chat in the Claude desktop app, IW = the installed window, Web = claude.ai in a browser. VO = VoiceOver on macOS, NVDA = NVDA with Chrome on Windows.
+
+| Step | DA, VO | DA, NVDA | IW, VO | IW, NVDA | Web, VO (Safari or Chrome) | Web, NVDA |
+|---|---|---|---|---|---|---|
+| 1. Getting started opens | not run | not run | not run | not run | not run | not run |
+| 2. Answer the first two questions | not run | not run | not run | not run | not run | not run |
+| 3. Upload the resume | not run | not run | not run | not run | not run | not run |
+| 4. "Reading resume.pdf…" once | not run | not run | not run | not run | not run | not run |
+| 5. The finished message once | not run | not run | not run | not run | not run | not run |
+| 6. By heading to Facts found | not run | not run | not run | not run | not run | not run |
+| 7. Confirm one fact | not run | not run | not run | not run | not run | not run |
+| 8. Details opens, focus back on close | not run | not run | not run | not run | not run | not run |
+| 9. Paste a job | not run | not run | not run | not run | not run | not run |
+| 10. "Reading the posting…" once | not run | not run | not run | not run | not run | not run |
+| 11. The job's questions | not run | not run | not run | not run | not run | not run |
+| 12. The fit read card | not run | not run | not run | not run | not run | not run |
+
+For each run, also note: the date, the app and browser versions, and whether Details opened as a dialog or a side panel.
+
+Failures: none recorded yet.
+
 ## How Claude keeps sample calls
 
 Read on 2026-11-29 for #278. As in the directory findings above, the web pages were read through a fetch tool that returns a model-written summary, so quoted words are as the tool gave them and should be checked against the live page before anything is promised. The runtime type definitions (`sample.d.ts`, runtime contract 0.2.99, served with the `artifact-capabilities` skill) were read as raw text.
