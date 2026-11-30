@@ -6,6 +6,7 @@ import type { MessageActions } from './actions'
 import { explainOf } from './glossary'
 import {
   ADD_BREAK_KIND,
+  REPLY_WORDS,
   BREAK_DISMISSED,
   BREAK_END,
   BREAK_FIELDS,
@@ -109,7 +110,13 @@ export function BreakCard({
   if (card.dismissed)
     return (
       <div ref={ref}>
-        <Card kind={ADD_BREAK_KIND}>
+        <Card
+          kind={ADD_BREAK_KIND}
+          actions={
+            // Cancelling a break never closes the way back in (#464).
+            <Button onClick={() => a.onAsk('see-routes')}>{REPLY_WORDS['see-routes']}</Button>
+          }
+        >
           <p>{BREAK_DISMISSED}</p>
         </Card>
       </div>

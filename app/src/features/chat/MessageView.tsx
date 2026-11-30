@@ -276,8 +276,9 @@ export function MessageView({
   const coach = coachOf(msg.coach)
   const standalone = (b: Block) => b.kind === 'divider'
   const all = msg.blocks.filter((b) => !standalone(b))
-  // Quieter mode (#343): the first card of an answer, the rest behind More. The Wellbeing card always shows.
-  const cards = all.filter((b) => b.kind === 'card' && b.card.type !== 'wellbeing')
+  // Quieter mode (#343): the first card of an answer, the rest behind More. The Wellbeing card always shows, and so do
+  // the returner's routes and break cards, which are whole answers on their own (#464).
+  const cards = all.filter((b) => b.kind === 'card' && !['wellbeing', 'routes', 'career-break'].includes(b.card.type))
   const folded = a.quiet && !more ? new Set(cards.slice(1)) : new Set<Block>()
   const inner = all.filter((b) => !folded.has(b))
   const out: ReactNode[] = msg.blocks.filter(standalone).map((b, i) =>

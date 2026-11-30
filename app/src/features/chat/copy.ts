@@ -1178,7 +1178,7 @@ const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
   refresher: {
     name: 'A refresher course or credential update',
     short: 'Bring a skill or a licence up to date first.',
-    what: 'A short course, or renewing a licence or certificate, can bring your field’s tools and rules up to date and gives you something recent to name. If your job needs registration or a licence, check your professional body’s return-to-practice rules first: they say what you need before you can work again.'
+    what: 'A short course, or renewing a licence or certificate, can bring your field’s tools and rules up to date and gives you something recent to name. Many professions have no such rules. If yours needs registration or a licence, its professional body’s return-to-practice rules say what you need before you work again.'
   },
   contract: {
     name: 'Contract or temporary work',

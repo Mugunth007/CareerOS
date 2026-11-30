@@ -299,7 +299,9 @@ function routeSteps(conv: Conversation | null | undefined, roles: OutBlock[][]):
   if (mood === 'mood-changing') return [...roles, [say(CREDENTIAL_OFFER), replies(['open-profile'])], direction, job]
   // Leaving the military: then a clearance, as a credential in the person's own words.
   if (mood === 'mood-military') return [...roles, [say(CLEARANCE_OFFER), replies(['add-clearance'])], direction, job]
-  if (mood === 'mood-returning') return [[say(BREAK_OFFER), replies(['add-break'])], ...roles, direction, job]
+  // The ways back in are offered beside adding a break, never only after one is saved (#464).
+  if (mood === 'mood-returning')
+    return [[say(BREAK_OFFER), replies(['add-break', 'see-routes'])], ...roles, direction, job]
   // New graduate or new to the country: then work authorisation and sponsorship, asked once for every job (PRD 9.9).
   if (mood === 'mood-new')
     return [
@@ -485,7 +487,7 @@ const routesTurn = (): Turn => ({
 /** Help to word the person's own explanation of a break: blanks to fill, never a reason from the coach. */
 const explainBreakTurn = (): Turn => ({
   kind: 'say',
-  blocks: [say(EXPLAIN_BREAK_INTRO, EXPLAIN_BREAK_SHAPE, EXPLAIN_BREAK_AFTER), replies(['add-break'])]
+  blocks: [say(EXPLAIN_BREAK_INTRO, EXPLAIN_BREAK_SHAPE, EXPLAIN_BREAK_AFTER), replies(['add-break', 'see-routes'])]
 })
 
 /** A recruiter screen coming up (#338). */

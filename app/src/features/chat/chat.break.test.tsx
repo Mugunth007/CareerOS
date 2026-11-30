@@ -118,6 +118,8 @@ describe('Add a career break, in the conversation', () => {
     fireEvent.click(await within(chatLog()).findByRole('button', { name: 'Cancel' }))
     expect(await within(chatLog()).findByText(/No career break added/)).toBeTruthy()
     expect(await repo.careerBreaks.all()).toEqual([])
+    // #464: the way back in stays open after Cancel.
+    expect(within(chatLog()).getByRole('button', { name: 'Ways back in after a break' })).toBeTruthy()
   })
 })
 

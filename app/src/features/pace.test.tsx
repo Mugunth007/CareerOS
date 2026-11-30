@@ -110,6 +110,15 @@ describe('the conversation', () => {
         leftOut: [],
         checkedAgainst: []
       },
+      { kind: 'card', card: { type: 'direction' } },
+      { kind: 'card', card: { type: 'direction' } }
+    ]
+  }
+  // The returner's cards are whole answers: quieter mode never folds them (#464).
+  const returnerCards: Message = {
+    ...twoCards,
+    id: 'm2',
+    blocks: [
       { kind: 'card', card: { type: 'routes' } },
       { kind: 'card', card: { type: 'career-break' } }
     ]
@@ -131,6 +140,12 @@ describe('the conversation', () => {
     expect(screen.queryByText(/3 of your 5 jobs/)).toBeNull()
     expect(screen.queryByText(/I kept this|I left out/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Show the rest/ }))
+    expect(container.querySelectorAll('.ui-card')).toHaveLength(2)
+    expect(screen.queryByText(MORE_CARDS)).toBeNull()
+  })
+
+  it('keeps the routes and career break cards whole in quieter mode (#464)', () => {
+    const { container } = render(<MessageView msg={returnerCards} a={actions(true)} />)
     expect(container.querySelectorAll('.ui-card')).toHaveLength(2)
     expect(screen.queryByText(MORE_CARDS)).toBeNull()
   })

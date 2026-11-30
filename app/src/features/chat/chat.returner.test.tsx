@@ -81,6 +81,8 @@ describe('asking about a break', () => {
   it('"How do I explain my break?" gives a shape with blanks, never a reason', () => {
     const turn = guidedEngine.answer(typed('How do I explain my break to a recruiter?'), ctx)
     expect(JSON.stringify(turn)).toContain(EXPLAIN_BREAK_SHAPE)
+    // #464: the ways back in sit beside adding a break, without saving one first.
+    expect(JSON.stringify(turn)).toContain('"see-routes"')
   })
 
   it('"are there returnships for me?" gives the Routes card', () => {
