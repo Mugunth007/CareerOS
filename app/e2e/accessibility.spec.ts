@@ -13,10 +13,21 @@ const reply = (page: Page, name: string) => log(page).getByRole('button', { name
 /**
  * Runs the check in light and then dark, and leaves the page in light. Motion is reduced so colours switch at once:
  * axe reads contrast as it is that moment, and a colour still fading to the new theme is not one a person settles on.
+ * Before axe runs, the theme must be in place (matchMedia agrees) and no CSS transition may still be running (#377).
  */
 async function inBothThemes(page: Page, name: string) {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (dark) =>
+            matchMedia('(prefers-color-scheme: dark)').matches === dark &&
+            !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === 'running'),
+          colorScheme === 'dark'
+        )
+      )
+      .toBe(true)
     await expectAccessible(page, `${name} (${colorScheme})`)
   }
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
