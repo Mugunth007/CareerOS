@@ -195,9 +195,19 @@ export const NEVER_TO_CLAUDE = 'Never sent to Claude, and never put in a draft.'
 /** Why CareerOS and not a general chat (PRD 4.1), said in one line on the first screen and in the coach's info. */
 export const WHY_CAREEROS =
   'Unlike a general chat, CareerOS shows where each fact came from, checks what it says against them, says plainly when to skip, and keeps your jobs and plans in one place.'
-/** The first start of 2.0 with 1.x data (PRD 11.4), said once. */
-export const UPGRADED =
-  'Backed up your 1.x data, then moved it to 2.0. Your facts, jobs and resumes are all here, and the backup is kept in your account.'
+/**
+ * Updating stored data to this version at start (PRD 11.4, #281): App.tsx shows the progress and the failure, Shell
+ * the notice after it, and Settings the download of the backup taken before it.
+ */
+export const UPDATING = 'Updating your data…'
+export const updatingProgress = (done: number, total: number) => `Updating… ${done} of ${total}`
+export const UPDATING_STARTED = 'Updating your data. This can take a while.'
+export const UPDATE_DONE = 'Your data is updated.'
+export const UPDATE_FAILED =
+  "CareerOS couldn't finish updating your data. Nothing was lost. Check your connection and try again."
+export const UPDATED =
+  'We backed up your data, then updated it for this version. The backup is kept in your account, under Settings > Your data.'
+export const DOWNLOAD_PRE_UPDATE = 'Download the backup from before the update'
 export const GOT_IT = 'OK'
 /** After weeks away (PRD 6.7, #215): no overdue list, one way back in. */
 export const WELCOME_BACK = 'Welcome back.'

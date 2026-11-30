@@ -2,6 +2,13 @@
 
 The 2.0 frame (PRD §6.1), built on `AppShell` in `ui/`: the rail, the main area and the canvas. `src/Shell.tsx`.
 
+## Start-up
+- `App.tsx` opens the runtime and reads the store once; if it can't, it says "CareerOS can't reach your saved data here. Open it in the Claude app and try again." with Try again.
+- Then, before any screen reads data, it brings older stored data up to this version (`pending` and `migrateStore`, model.md, Schema and migrations). An empty store is marked current at once and nothing is shown.
+- With steps to run on stored data (1.x data has no `schema` document), a full page says "Updating your data…" with a progress line ("Updating… 1 of 2", counting steps). A screen reader hears "Updating your data. This can take a while." once at the start and "Your data is updated." once at the end. The account backup is saved first.
+- If the backup or a step fails, the app does not open on half-updated data. The page says "CareerOS couldn't finish updating your data. Nothing was lost. Check your connection and try again." (said to a screen reader once) with Try again, which starts again and resumes at the step that did not finish.
+- After an update, Shell shows once: "We backed up your data, then updated it for this version. The backup is kept in your account, under Settings > Your data." with OK. Only an update keeps a backup in the account, so it shows while the latest one in `backups` is not the one whose notice was dismissed (prefs `updateSeen`). OK saves that, so it does not show again; a later update's backup shows it again. With no backup (a new person, or after Delete everything) it never shows.
+
 ## The rail
 
 - At the top, the brand "CareerOS", then "New conversation", which opens `#/c/new`.

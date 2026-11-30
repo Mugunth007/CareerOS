@@ -21,6 +21,7 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 
 ## Your data
 - "Export backup" saves `careeros-backup-YYYY-MM-DD.json` with everything the person has added.
+- "Download the backup from before the update" shows when an update at start-up kept a backup in the account (shell.md, Start-up). It saves the latest one in `backups` as `careeros-backup-before-update-YYYY-MM-DD.json`, dated the day it was taken, and says "Saved <name>" (or "The backup didn't save. Try again."). "Restore backup" restores that file like any other. After Delete everything there is none, so it goes.
 - "Restore backup" takes a backup file and checks it as soon as it is picked, without touching stored data. A file that is not a CareerOS backup says "That file isn't a CareerOS backup."; one from a newer version says "That backup is from a newer version of CareerOS. Update the app first."; one that cannot be read says "That file couldn't be read." No confirm appears for these.
 - For a valid file it says "Keep this window open until it finishes." and asks: "Restoring replaces everything here with the backup." with "Restore" and "Cancel". Cancel changes nothing.
 - While restoring, a progress line shows how far it is ("Restoring… 40 of 212") and Settings stays on screen whatever the address becomes; moving to other screens is switched off until it is done. The count is only shown: a screen reader hears "Restoring your backup. This can take a while." once at the start and "Restored." (or that it did not finish) once at the end, not every record.

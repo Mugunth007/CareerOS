@@ -5,7 +5,10 @@ import { join } from 'node:path'
 import acme from '../fixtures/ai/readPosting.acme.json'
 import { exportBackup } from './model/backup'
 import { App } from './App'
+import { pending } from './model/migrate'
+import { STEPS } from './model/migrations'
 import { createRepo, type Repo } from './model/repo'
+import { failPuts } from './test/builders'
 import type { Rec, Target } from './model/types'
 import { localRuntime, type LocalRuntime } from './runtime/local'
 
@@ -357,22 +360,111 @@ describe('welcome back (#215)', () => {
   })
 })
 
-describe('the first start of 2.0 (#218)', () => {
-  it('backs up 1.x data in the account, then says so once', async () => {
-    const { repo } = await boot((r) => withData(r, { targets: 1 }))
-    const notice = await screen.findByRole('region', { name: /^Backed up your 1\.x data, then moved it to 2\.0/ })
-    const kept = await repo.meta.get<{ at: string; backup: string }>('upgrade')
-    expect(JSON.parse(kept!.backup)).toMatchObject({ app: 'careeros' })
-    expect((await repo.prefs()).upgradedAt).toBe(kept!.at)
-    fireEvent.click(within(notice).getByRole('button', { name: 'OK' }))
-    expect(screen.queryByRole('region', { name: /^Backed up your 1\.x data/ })).toBeNull()
+describe('updating 1.x data at start (#281)', () => {
+  const NOTICE = /^We backed up your data, then updated it for this version\./
+  /** Holds every write to `collection` until `release` is called. */
+  function holdPuts(rt: LocalRuntime, collection: string) {
+    const put = rt.store.put
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    rt.store.put = (async (c: string, id: string, doc: unknown) => {
+      if (c === collection) await gate
+      return put(c, id, doc)
+    }) as typeof put
+    return () => {
+      release()
+      rt.store.put = put
+    }
+  }
+
+  it('shows the progress, keeps a backup, then says so until OK, and not after a reload', async () => {
+    const rt = localRuntime()
+    const go = holdPuts(rt, 'backups')
+    const { repo, unmount } = await boot(async (r) => {
+      await withData(r, { name: 'Jordan Rivera', targets: 1 })
+    }, rt)
+    expect(await screen.findByText('Updating your data…')).toBeTruthy()
+    expect(screen.getByText(`Updating… 0 of ${STEPS.length}`)).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
+    // A screen reader hears the start once and the end once, not each step.
+    expect(screen.getByTestId('announcer').textContent).toBe('Updating your data. This can take a while.')
+    go()
+    const notice = await screen.findByRole('region', { name: NOTICE })
+    expect(notice.textContent).toContain('under Settings > Your data')
+    expect(screen.getByTestId('announcer').textContent).toBe('Your data is updated.')
+    const [backup] = await repo.backups.list()
+    expect(backup.schema).toBe(1)
+    expect(JSON.parse((await repo.backups.get(backup.id))!)).toMatchObject({ app: 'careeros', targets: [{ id: 't0' }] })
+    expect(await pending(rt.store)).toEqual([])
+
+    // A reload before OK says it again; after OK, not again.
+    unmount()
+    render(<App boot={() => Promise.resolve(rt)} />)
+    fireEvent.click(within(await screen.findByRole('region', { name: NOTICE })).getByRole('button', { name: 'OK' }))
+    expect(screen.queryByRole('region', { name: NOTICE })).toBeNull()
+    await waitFor(async () => expect((await repo.prefs()).updateSeen).toBe(backup.id))
+    cleanup()
+    render(<App boot={() => Promise.resolve(rt)} />)
+    await screen.findByRole('navigation', { name: 'Main' })
+    expect(screen.queryByRole('region', { name: NOTICE })).toBeNull()
+    expect(await repo.backups.list()).toHaveLength(1)
   })
-  it('says nothing to someone new, or once it has been said', async () => {
-    await boot(async (r) => {
-      await withData(r, { targets: 1 })
-      await r.setPrefs({ upgradedAt: '2026-11-01T00:00:00.000Z' })
-    })
-    await screen.findByRole('heading', { level: 1 })
-    expect(screen.queryByRole('region', { name: /^Backed up your 1\.x data/ })).toBeNull()
+
+  it('says nothing to someone new, and marks the empty store current', async () => {
+    const { rt, repo } = await boot()
+    await screen.findByRole('navigation', { name: 'Main' })
+    expect(screen.queryByText('Updating your data…')).toBeNull()
+    expect(screen.queryByRole('region', { name: NOTICE })).toBeNull()
+    expect(await repo.backups.list()).toEqual([])
+    await waitFor(async () => expect(await rt.store.get('meta', 'schema')).toMatchObject({ version: 2 }))
+  })
+
+  it('does not open on data whose backup failed, changes nothing, and Try again resumes', async () => {
+    const rt = localRuntime()
+    const fill = (r: Repo) => withData(r, { targets: 1 })
+    await fill(createRepo(rt.store))
+    const restore = failPuts(rt, 'backupPages')
+    render(<App boot={() => Promise.resolve(rt)} />)
+    const main = await screen.findByRole('main')
+    await within(main).findByText(
+      "CareerOS couldn't finish updating your data. Nothing was lost. Check your connection and try again."
+    )
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
+    expect(await rt.store.get('meta', 'schema')).toBeNull()
+    expect(await rt.store.list('backups')).toEqual([])
+    expect(await rt.store.list('targets')).toHaveLength(1)
+
+    restore()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByRole('region', { name: NOTICE })
+    expect(await pending(rt.store)).toEqual([])
+    expect(await rt.store.list('backups')).toHaveLength(1)
+  })
+
+  it('a step that fails after the backup stops the app too, and Try again finishes the rest', async () => {
+    const rt = localRuntime()
+    const repo = createRepo(rt.store)
+    await withData(repo, { targets: 1 })
+    const restore = failPuts(rt, 'meta')
+    render(<App boot={() => Promise.resolve(rt)} />)
+    await within(await screen.findByRole('main')).findByText(/^CareerOS couldn't finish updating your data\./)
+    restore()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByRole('region', { name: NOTICE })
+    expect(await pending(rt.store)).toEqual([])
+  })
+
+  it('moves a backup kept by the first 2.0 start into the account backups, and removes the old copy', async () => {
+    const rt = localRuntime()
+    const repo = createRepo(rt.store)
+    await withData(repo, { targets: 1 })
+    const old = await exportBackup(repo, 1)
+    await repo.meta.put('upgrade', { at: '2026-10-01T00:00:00.000Z', backup: old })
+    render(<App boot={() => Promise.resolve(rt)} />)
+    await screen.findByRole('region', { name: NOTICE })
+    const heads = await repo.backups.list()
+    expect(heads.map((h) => h.at.slice(0, 10))).toEqual([new Date().toISOString().slice(0, 10), '2026-10-01'])
+    expect(await repo.backups.get(heads[1].id)).toBe(old)
+    expect(await repo.meta.get('upgrade')).toBeNull()
   })
 })

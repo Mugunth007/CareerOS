@@ -1,4 +1,5 @@
 import type { Repo } from '../repo'
+import { BackupSchema } from '../schemas'
 import { SCHEMA_VERSION, type SchemaDoc } from '../types'
 
 /**
@@ -20,10 +21,37 @@ export interface Step {
   after?(repo: Repo): Promise<void>
 }
 
+/** A backup file's JSON that parses as one this version can restore. */
+function restorable(json: unknown): json is string {
+  if (typeof json !== 'string') return false
+  try {
+    return BackupSchema.safeParse(JSON.parse(json)).success
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The first 2.0 start before #281 kept a backup of 1.x data in meta `upgrade` (`{ at, backup }`), where a large
+ * profile did not fit. It moves into `backups` with its own time, if it parses, and the meta copy goes. Running it
+ * again after a stop between the two writes finds the same backup kept and does not keep it twice.
+ */
+async function moveUpgradeBackup(repo: Repo): Promise<void> {
+  const old = await repo.meta.get<{ at?: unknown; backup?: unknown }>('upgrade')
+  if (!old) return
+  if (restorable(old.backup)) {
+    const at = typeof old.at === 'string' ? old.at : undefined
+    const kept = at !== undefined && (await repo.backups.list()).some((b) => b.at === at)
+    if (!kept) await repo.backups.save(old.backup, at)
+  }
+  await repo.meta.remove('upgrade')
+}
+
 /** Every step, oldest first. The last step's `to` is SCHEMA_VERSION. */
 export const STEPS: Step[] = [
   // Schema 2 changes no document: it starts the stored version, so the framework runs once before real steps need it.
-  { id: '2-schema', to: 2 }
+  { id: '2-schema', to: 2 },
+  { id: '2-upgrade-backup', to: 2, after: moveUpgradeBackup }
 ]
 
 /** The schema document for data that every step has run on. */

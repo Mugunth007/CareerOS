@@ -41,8 +41,11 @@ interface Chats {
 
 /** Backups kept in the account before a migration: each a head and the backup's JSON in pages (see PAGE_BYTES). */
 interface Backups {
-  /** Saves the JSON (pages first, then the head), then keeps only the latest KEEP_BACKUPS. */
-  save(json: string): Promise<BackupHead>
+  /**
+   * Saves the JSON (pages first, then the head), then keeps only the latest KEEP_BACKUPS. `at` is when it was taken,
+   * now unless given (a backup moved from an older place keeps its own time).
+   */
+  save(json: string, at?: string): Promise<BackupHead>
   /** Every head, newest first. */
   list(): Promise<BackupHead[]>
   /** The whole JSON, or null; a missing page makes it fail rather than return part of a backup. */
@@ -230,14 +233,14 @@ export function createRepo(store: Runtime['store']): Repo {
     }
   }
   const backups: Backups = {
-    async save(json) {
+    async save(json, at = new Date().toISOString()) {
       const id = newId('backup')
       const pages = splitText(json)
       for (const [n, text] of pages.entries())
         await store.put<BackupPage>('backupPages', pageId(id, n), { id: pageId(id, n), backupId: id, page: n, text })
       const head: BackupHead = {
         id,
-        at: new Date().toISOString(),
+        at,
         schema: (JSON.parse(json) as { schema: number }).schema,
         pages: pages.length
       }
