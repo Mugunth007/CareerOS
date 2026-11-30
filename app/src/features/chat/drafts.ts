@@ -206,7 +206,12 @@ export function buildDraft(
       if (role?.kind === 'position') {
         const years = countYears(records, o.today).years
         summary.push(
-          factOf([role.id], `${SUMMARY_ROLE}${role.title} at ${role.organization}`, [], years > 0 ? withYears(years) : '.')
+          factOf(
+            [role.id],
+            `${SUMMARY_ROLE}${role.title} at ${role.organization}`,
+            [],
+            years > 0 ? withYears(years) : '.'
+          )
         )
       }
       // Why the person fits (#446): a confirmed skill the job's core requirements name, resting on that skill.

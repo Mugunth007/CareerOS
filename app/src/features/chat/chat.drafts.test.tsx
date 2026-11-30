@@ -412,7 +412,11 @@ describe('the follow-up', () => {
     // An achievement is on the resume already: the person is asked for a real update since applying (#446).
     expect(f.textContent).not.toContain('raised trial-to-active conversion')
     expect(within(f).getByLabelText('The new thing, in your words')).toBeTruthy()
-    expect(rules(f).filter(([s]) => s !== 'ok').map(([, t]) => t)).toEqual(['Needs one new, true thing'])
+    expect(
+      rules(f)
+        .filter(([s]) => s !== 'ok')
+        .map(([, t]) => t)
+    ).toEqual(['Needs one new, true thing'])
     expect(rules(f)[0][1]).toMatch(/of 80 words$/)
   })
 

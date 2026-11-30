@@ -4,7 +4,7 @@ import { hasFiller } from './draftRules'
 import { isCommon } from './rules/properTerms'
 import type { LineProblem } from './rules'
 import { claimsTargetJob } from './targetClaim'
-import { foldName, plain } from './text'
+import { foldName, plain, recordText } from './text'
 
 export type { LineProblem }
 
@@ -101,6 +101,8 @@ export type ChatRule =
   /** A distress reply (#342) may never push more applications or promise an outcome. */
   | 'pushes'
   | 'promises'
+  /** A pay figure that is in neither the posting nor anything the person wrote: pay from memory (PRD 9.2, #347). */
+  | 'pay'
 
 /** What kind of reply the sentence is part of. A distress reply's comfort is exempt; drafts and pitches carry no filler. */
 export type ReplyMode = 'ordinary' | 'distress' | 'draft' | 'pitch'
@@ -144,7 +146,29 @@ const NOT_NAMES = new Set([
   'anyone',
   'someone',
   'nobody',
-  'nothing'
+  'nothing',
+  // Number and quantity words: "in one year", "for two quarters" (#347).
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'twelve',
+  'first',
+  'second',
+  'third',
+  'half',
+  'each',
+  'every',
+  'both',
+  'several',
+  'many',
+  'few'
 ])
 // In a distress reply: a push to apply more, and a promise of how it will turn out (#342).
 const PUSHES =
@@ -154,6 +178,20 @@ const RELIEVES =
   /\b(?:don['’]t (?:have|need) to|doesn['’]t have to|no need to|needn['’]t|can wait|isn['’]t urgent|aren['’]t urgent|it['’]s ok(?:ay)? (?:not )?to)\b/i
 const PROMISES =
   /\b(?:you['’]ll (?:get|find|land|be (?:fine|okay|ok|alright)|get through)|you will (?:get|find|land|be (?:fine|okay|ok|alright)|get through)|(?:it|things|the right (?:job|role)|it all|everything) (?:will|is going to) (?:happen|come|work out|turn|get better|be (?:fine|okay|ok))|(?:will|is going to) all work out|it gets better|this will pass|something will turn up|better days ahead|i promise|guarantee\w*|bound to|just around the corner|any day now|soon you['’]ll|it['’]s only a matter of time)\b/i
+// A pay figure: a currency sign or word with a number, or a number in thousands ("150k"), or a salary band in lakhs.
+const MONEY =
+  /[$£€₹]\s?\d[\d,.]*\s?(?:k|m|bn|million|thousand)?\b|\b\d[\d,.]*\s?(?:k|K)\b|\b\d[\d,.]*\s?(?:dollars|pounds|euros|rupees|lakhs?|lpa|ctc|per (?:hour|year|annum))\b/gi
+/** A figure as its digits, with "k" read as thousands: "$150k" and "$150,000" are the same figure. */
+const figureOf = (s: string) => {
+  const d = (/\d[\d,.]*/.exec(s)?.[0] ?? '').replace(/[,.](?=\d{3}\b)/g, '').replace(/[^\d.]/g, '')
+  return /\d\s?k\b/i.test(s) ? String(Number(d) * 1000) : String(Number(d))
+}
+const figuresIn = (s: string) => new Set([...s.matchAll(/[$£€₹]?\s?\d[\d,.]*(?:\s?k\b)?/gi)].map((m) => figureOf(m[0])))
+
+// In any reply: a promise of an offer or a hire.
+const OUTCOME =
+  /\b(?:you['’]ll|you will|you['’]re (?:sure|certain|bound|going) to|you are (?:sure|certain|bound|going) to)\s+(?:definitely\s+|surely\s+|certainly\s+)?(?:get|land|be offered|receive|win)\s+(?:the|this|that|a|an)\s+(?:job|role|offer|position|interview)\b|\b(?:you['’]ll|you will)\s+(?:definitely\s+)?(?:get hired|be hired)\b|\bguarantee\w*\b/i
+
 // A word after one of these, in lower case, reads as an employer or product name: "you were at google".
 const NAMED_AFTER = /\b(?:at|for|with|joined|from|using|in)\s+([a-z][\p{L}\p{N}&.'’-]*[\p{L}\p{N}])/gu
 
@@ -221,6 +259,17 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     if (!(ctx.personText ?? []).some((t) => t.includes(url))) return { ok: false, rule: 'link' }
   }
 
+  // 13. A pay figure is kept only if it is in the person's facts, the posting, or something the person typed or pasted:
+  // never from memory.
+  const said = figuresIn(
+    [
+      ctx.job?.posting ?? '',
+      ...(ctx.personText ?? []),
+      ...ctx.records.filter((r) => r.prov.review !== 'rejected').map(recordText)
+    ].join('\n')
+  )
+  for (const m of text.matchAll(MONEY)) if (!said.has(figureOf(m[0]))) return { ok: false, rule: 'pay' }
+
   const live = ctx.records.filter((r) => r.prov.review !== 'rejected')
   // 9. No filler in a draft, a pitch or a LinkedIn edit.
   if ((mode === 'draft' || mode === 'pitch') && hasFiller(text)) return { ok: false, rule: 'filler' }
@@ -228,6 +277,8 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   if (mode === 'distress' && PUSHES.test(plain(text)) && !RELIEVES.test(plain(text)))
     return { ok: false, rule: 'pushes' }
   if (mode === 'distress' && PROMISES.test(plain(text))) return { ok: false, rule: 'promises' }
+  // No reply promises the outcome of an application ("you will get this job"), distress or not (#347).
+  if (OUTCOME.test(plain(text))) return { ok: false, rule: 'promises' }
 
   const about = aboutPerson(text, live)
   if (!about) {

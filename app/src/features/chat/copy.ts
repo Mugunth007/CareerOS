@@ -385,7 +385,8 @@ export const RULE_WORDS: Record<ChatRule, string> = {
   link: 'It had a link you didn’t give.',
   'says-more': 'A second check found it said more than your facts.',
   pushes: 'It pushed you to do more when things are hard.',
-  promises: 'It promised how things will turn out, which no one can know.'
+  promises: 'It promised how things will turn out, which no one can know.',
+  pay: 'It gave a pay figure that isn’t in the posting or anything you told me.'
 }
 /** A Claude-written reply that failed before anything was shown (#335), by what went wrong. */
 export const RETRY_WORDS: Record<string, string> = {

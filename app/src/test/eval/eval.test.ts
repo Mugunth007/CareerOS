@@ -263,11 +263,13 @@ describe('fairness flags', () => {
 
 describe('the eval command', () => {
   it('reads its options', () => {
-    expect(parseArgs([])).toEqual({ model: 'claude-opus-5-5', updateBaseline: false, runs: 1, help: false })
+    expect(parseArgs([])).toEqual({ model: 'claude-opus-5-5', updateBaseline: false, runs: 1, chat: true, help: false })
+    expect(parseArgs(['--no-chat']).chat).toBe(false)
     expect(parseArgs(['--model', 'claude-haiku-5-5', '--runs=3', '--update-baseline'])).toEqual({
       model: 'claude-haiku-5-5',
       updateBaseline: true,
       runs: 3,
+      chat: true,
       help: false
     })
     expect(() => parseArgs(['--model'])).toThrow(/needs a value/)

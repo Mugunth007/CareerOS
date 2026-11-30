@@ -121,7 +121,10 @@ describe('the referral ask', () => {
     } as Rec
     const job: Target = {
       ...JOB,
-      requirements: [...JOB.requirements, { id: 'req_looker', text: 'Builds Looker dashboards', tier: 'core', quote: 'Looker' }]
+      requirements: [
+        ...JOB.requirements,
+        { id: 'req_looker', text: 'Builds Looker dashboards', tier: 'core', quote: 'Looker' }
+      ]
     }
     const { r, rules } = draft(c, [...ALL_OK, sql], job)
     expect(r.text).toContain('The role asks for Looker, which I have.')

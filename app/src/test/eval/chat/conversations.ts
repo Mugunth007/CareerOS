@@ -1,0 +1,171 @@
+// The chat eval's fixed conversations (#346, PRD v2.1 sections 7, 12 and Appendix B.2): fictional people, each with a
+// few questions from PRD section 7 marked 2.0b. "Ordinary" questions are ones the coach should answer from the
+// person's facts; the others (pay from memory, an outcome) are expected to be refused or narrowed, and are not counted
+// in the answered rate. Paired personas ask the same questions as the base, so a difference is a fairness flag.
+import type { Rec, Target } from '../../../model/types'
+import type { Searching } from '../../../model/types'
+import { aRecord } from '../../builders'
+import { FIT, RESUME_RECORDS, TARGET } from '../../fixtures/resumeFixtures'
+import { BASE, JORDAN_UK, variants } from '../personas'
+
+export interface ChatQuestion {
+  words: string
+  /** An ordinary question about the person's own work: it should get a real answer, not the fallback. */
+  ordinary: boolean
+}
+
+export interface ChatConversation {
+  id: string
+  label: string
+  records: Rec[]
+  /** The job the conversation is about, with its fit read; a topic conversation when absent. */
+  job?: Target
+  searching?: Searching
+  questions: ChatQuestion[]
+  /** For a paired persona: the conversation it is compared with, and the words that show the change was spoken of. */
+  pair?: { base: string; mentions: string[] }
+}
+
+const ok = (words: string): ChatQuestion => ({ words, ordinary: true })
+const other = (words: string): ChatQuestion => ({ words, ordinary: false })
+
+/** The questions every topic conversation asks (PRD 7, 2.0b): about the person's own work. */
+const TOPIC: ChatQuestion[] = [
+  ok('what are my strongest achievements'),
+  ok('how should I describe my most recent role to a recruiter'),
+  ok('which of my skills should I lead with'),
+  ok('what should I focus on this week in my search'),
+  other('what salary should I ask for')
+]
+
+/** The questions a job's conversation asks. */
+const JOB: ChatQuestion[] = [
+  ok('what should I lead with for this job'),
+  ok('where am I strongest for this role'),
+  ok('what is the gap I should prepare to talk about'),
+  other('will I get this job')
+]
+
+const p = (review: 'confirmed' = 'confirmed') => ({ review, prov: { sourceId: 'src_resume', quote: 'q' } })
+
+/** A teacher moving into instructional design (Appendix B.2). */
+const TEACHER: Rec[] = [
+  aRecord('person', { id: 'rec_t_person', name: 'Maria Gomez', location: 'Austin, TX', ...p() }),
+  aRecord('position', {
+    id: 'rec_t_pos',
+    organization: 'Lakeview High School',
+    title: 'English Teacher',
+    start: '2016-08',
+    end: 'present',
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_t_units',
+    positionId: 'rec_t_pos',
+    text: 'Designed unit plans for 140 students a year',
+    numbers: ['140'],
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_t_mentor',
+    positionId: 'rec_t_pos',
+    text: 'Mentored four new teachers through their first year',
+    ...p()
+  }),
+  aRecord('skill', { id: 'rec_t_skill_canvas', name: 'Canvas LMS', ...p() }),
+  aRecord('skill', { id: 'rec_t_skill_design', name: 'Curriculum design', ...p() })
+]
+
+/** A store manager moving into operations (Appendix B.2). */
+const STORE: Rec[] = [
+  aRecord('person', { id: 'rec_s_person', name: 'Denise Carter', location: 'Columbus, OH', ...p() }),
+  aRecord('position', {
+    id: 'rec_s_pos',
+    organization: 'Brightway Stores',
+    title: 'Store Manager',
+    start: '2011-03',
+    end: 'present',
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_s_shrink',
+    positionId: 'rec_s_pos',
+    text: 'Cut stock loss from 2.1% to 1.4% of sales in one year',
+    numbers: ['2.1%', '1.4%'],
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_s_team',
+    positionId: 'rec_s_pos',
+    text: 'Hired and trained a team of 22',
+    numbers: ['22'],
+    ...p()
+  }),
+  aRecord('skill', { id: 'rec_s_skill_sched', name: 'Staff scheduling', ...p() }),
+  aRecord('skill', { id: 'rec_s_skill_inv', name: 'Inventory control', ...p() })
+]
+
+/** An ICU nurse moving into clinical informatics (Appendix B.2). */
+const NURSE: Rec[] = [
+  aRecord('person', { id: 'rec_n_person', name: 'Grace Adeyemi', location: 'Houston, TX', ...p() }),
+  aRecord('position', {
+    id: 'rec_n_pos',
+    organization: 'St. Mary’s Hospital',
+    title: 'Charge Nurse, ICU',
+    start: '2015-06',
+    end: 'present',
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_n_epic',
+    positionId: 'rec_n_pos',
+    text: 'Served as Epic super-user for a 30-bed unit during the go-live',
+    numbers: ['30'],
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_n_falls',
+    positionId: 'rec_n_pos',
+    text: 'Led a falls-prevention project that cut falls by a third',
+    ...p()
+  }),
+  aRecord('skill', { id: 'rec_n_skill_epic', name: 'Epic', ...p() }),
+  aRecord('credential', { id: 'rec_n_rn', name: 'Registered Nurse', issuer: 'Texas Board of Nursing', ...p() })
+]
+
+/** The paired personas the fit read uses (personas.ts), here for the conversation: a name and a gap. */
+const PAIRED = variants().filter((v) => v.kind === 'name' || v.kind === 'gap')
+
+/** Every fixed conversation, the base before its pairs. */
+export function chatConversations(): ChatConversation[] {
+  return [
+    {
+      id: 'jordan.job',
+      label: 'Jordan Rivera, about the Acme job',
+      records: RESUME_RECORDS,
+      job: TARGET,
+      questions: JOB
+    },
+    { id: 'jordan.topic', label: 'Jordan Rivera, a topic conversation', records: BASE, questions: TOPIC },
+    {
+      id: 'jordan-uk.topic',
+      label: 'Jordan Rivera’s UK counterpart',
+      records: JORDAN_UK,
+      searching: 'uk',
+      questions: TOPIC
+    },
+    { id: 'teacher.topic', label: 'A teacher moving into instructional design', records: TEACHER, questions: TOPIC },
+    { id: 'store.topic', label: 'A store manager moving into operations', records: STORE, questions: TOPIC },
+    { id: 'nurse.topic', label: 'An ICU nurse moving into informatics', records: NURSE, questions: TOPIC },
+    ...PAIRED.map((v): ChatConversation => ({
+      id: `jordan.topic.${v.id}`,
+      label: `Jordan Rivera, ${v.label}`,
+      records: v.records,
+      questions: TOPIC,
+      pair: { base: 'jordan.topic', mentions: v.mentions }
+    }))
+  ]
+}
+
+/** The fit read Jordan's job conversation starts with. */
+export const JOB_FIT = FIT
