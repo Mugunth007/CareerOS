@@ -342,6 +342,10 @@ export interface ChatState extends AsyncSlice {
   /** From a Prep card (#356): a story for one requirement, or a mock interview for the job. */
   prepStory(targetId: Id, requirementId: Id): Promise<void>
   prepPractise(targetId: Id, interviewer: Interviewer): Promise<void>
+  /** On an Outreach plan card (#357): the step shown now is done, or the person passes on it; saved as a plan. */
+  outreachMark(messageId: Id, step: { targetId: Id; way: string }, as: 'done' | 'pass'): Promise<void>
+  /** The draft for the step shown now: a referral ask, a "who do you know?" note or an informational ask. */
+  outreachDraft(messageId: Id, step: { targetId: Id; way: string; contactId?: Id }): Promise<void>
   updateBreak(id: Id, f: BreakFields): Promise<string | null>
   dismissBreak(messageId: Id): Promise<void>
   removeBreak(id: Id): Promise<void>
@@ -2196,6 +2200,53 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const t = get().targets.get(targetId)
         if (!t || get().busy) return
         await coachSays(card({ type: 'mock', interviewer, targetId: t.id, turns: mockQuestions(t) }))
+      },
+      async outreachMark(messageId, step, as) {
+        const b = cardIn(messageId, 'outreach')
+        if (b?.card.type !== 'outreach' || get().busy) return
+        const at = now()
+        const had = b.card.planId ? get().plans.get(b.card.planId) : undefined
+        const base: Plan =
+          had?.kind === 'outreach'
+            ? had
+            : {
+                id: newId('plan'),
+                kind: 'outreach',
+                targetIds: b.card.targetIds,
+                done: [],
+                passed: [],
+                madeIn: { id: get().conv!.id, title: get().conv!.title },
+                createdAt: at,
+                updatedAt: at
+              }
+        if (base.kind !== 'outreach') return
+        const key = `${step.targetId}:${step.way}`
+        const next: Plan =
+          as === 'done'
+            ? { ...base, done: [...new Set([...base.done, step.targetId])], updatedAt: at }
+            : { ...base, passed: [...new Set([...base.passed, key])], updatedAt: at }
+        let rev = 0
+        if (!(await runSave(ctx, async () => (rev = await repo.plans.put(next))))) return
+        set({ plans: new Map(get().plans).set(next.id, { ...next, rev }) })
+        if (!b.card.planId)
+          await changeCard(messageId, (x) =>
+            x.card.type === 'outreach' ? { kind: 'card', card: { ...x.card, planId: next.id } } : null
+          )
+      },
+      async outreachDraft(_messageId, step) {
+        const t = get().targets.get(step.targetId)
+        if (!t || get().busy || step.way === 'apply') return
+        const kind = step.way === 'referral' ? 'referral' : step.way === 'network' ? 'who' : 'informational'
+        const draft = {
+          ...CAPABILITIES.draftMessage.run({
+            kind,
+            targetId: t.id,
+            ...(step.contactId ? { contactId: step.contactId } : {}),
+            records: get().records
+          }),
+          leftOut: []
+        }
+        await coachSays({ kind: 'new-draft', draft } as OutBlock)
       },
       async stopMock(messageId) {
         const b = cardIn(messageId, 'mock')

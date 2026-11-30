@@ -5,9 +5,9 @@ import type { Id, Interviewer, MockTurn, Run, Target } from '../../model/types'
 import { StepFailed, type Workflow } from '../../workflows/workflow'
 import { MOCK_GENERAL_QUESTIONS, mockQuestion } from './copy'
 
-export const MOCK = { id: 'mockInterview', version: 1 } as const
+const MOCK = { id: 'mockInterview', version: 1 } as const
 /** The most questions one mock asks. */
-export const MOCK_QUESTIONS = 5
+const MOCK_QUESTIONS = 5
 
 /** The input a mock run is planned from: the message holding its card, and how many questions it has. */
 export interface MockInput {

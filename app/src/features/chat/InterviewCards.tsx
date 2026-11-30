@@ -56,7 +56,7 @@ const KEYS: PartKey[] = ['situation', 'task', 'action', 'result']
 const blankWords = (k: PartKey) => (k === 'result' ? STORY_BLANK_RESULT : STORY_BLANK_TASK)
 
 /** A story as text, for Open and Copy: each part on its own line, a blank as its prompt in brackets. */
-export function storyText(title: string, parts: Story['parts']): string {
+function storyText(title: string, parts: Story['parts']): string {
   return [title, '', ...KEYS.map((k) => `${STORY_PARTS[k]}: ${parts[k].text.trim() || `[${blankWords(k)}]`}`)].join(
     '\n'
   )

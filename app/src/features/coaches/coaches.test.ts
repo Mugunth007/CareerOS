@@ -7,6 +7,7 @@ import {
   careerCoach,
   interviewCoach,
   interviewers,
+  networkingCoach,
   section,
   skillCoach,
   toolNames
@@ -16,6 +17,7 @@ import { COACHES_NOT_PEOPLE } from '../settings/copy'
 import { CAREER_COACH } from './career'
 import { INTERVIEW_COACH } from './interview'
 import { INTERVIEWER_CARES } from './interviewers'
+import { NETWORKING_COACH } from './networking'
 import { SKILL_COACH } from './skill'
 import { DEFINITIONS } from './index'
 
@@ -118,5 +120,20 @@ describe('the mock interviewers (#355)', () => {
       for (const part of who.split(/\s+/).filter((w) => /^[A-Z][a-z]+$/.test(w) && w.length > 2))
         expect(text, part).not.toContain(part)
     }
+  })
+})
+
+describe('the Networking coach definition (#357)', () => {
+  const agentMd = persona('placement-agent.md')
+  it('is the checked-in file a fresh build makes, and is in DEFINITIONS', () => {
+    expect(NETWORKING_COACH).toEqual(networkingCoach(agentMd, toolNames()))
+    expect(DEFINITIONS.networking).toBe(NETWORKING_COACH)
+    expect(NETWORKING_COACH.role).toBe('Networking coach')
+  })
+  it('never sets a quota, has only its own tools, and carries no persona name', () => {
+    expect(NETWORKING_COACH.rules[0]).toMatch(/Never set a quota/)
+    expect(NETWORKING_COACH.tools).toEqual(expect.arrayContaining(['listContacts', 'draftMessage', 'saveOutreachPlan']))
+    expect(JSON.stringify(NETWORKING_COACH)).not.toMatch(/blind spot|\bRavi\b|\bMenon\b/i)
+    expect(CAREER_COACH.tools).not.toContain('saveOutreachPlan')
   })
 })

@@ -246,7 +246,7 @@ const StoryPartSchema = z.object({
   facts: z.array(str).max(10),
   blank: z.literal(true).optional()
 })
-export const StorySchema = z.object({
+const StorySchema = z.object({
   id: str,
   title: z.string().min(1).max(160),
   theme: z.string().max(160),
@@ -548,7 +548,8 @@ const PlanSchema = z.discriminatedUnion('kind', [
     done: doneSteps,
     weeks: z.number().int().min(2).max(6).optional(),
     wording: z.array(z.string().min(1).max(300).nullable()).max(6).optional()
-  })
+  }),
+  z.object({ ...planBase, kind: z.literal('outreach'), done: z.array(str).max(100), passed: z.array(str).max(400) })
 ])
 const DraftSchema = z
   .object({ id: str, ...draftFields, madeIn, createdAt: str, updatedAt: str, rev })

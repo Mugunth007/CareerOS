@@ -136,6 +136,8 @@ export interface MessageActions {
   onMockStop(messageId: Id): void
   onPrepStory(targetId: Id, requirementId: Id): void
   onPrepPractise(targetId: Id, interviewer: Interviewer): void
+  onOutreachMark(messageId: Id, step: { targetId: Id; way: string }, as: 'done' | 'pass'): Promise<void>
+  onOutreachDraft(messageId: Id, step: { targetId: Id; way: string; contactId?: Id }): void
   onUpdateBreak(id: Id, f: BreakFields): Promise<string | null>
   onDismissBreak(messageId: Id): void
   onRemoveBreak(id: Id): void

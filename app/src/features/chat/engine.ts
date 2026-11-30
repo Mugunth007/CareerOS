@@ -1,5 +1,6 @@
 import { buildStory } from '../../honesty/stories'
 import { mockQuestions } from './mockInterview'
+import { outreachJobs } from './outreach'
 import type {
   Block,
   CoachId,
@@ -86,6 +87,7 @@ import {
   START_WITH_WORDS,
   STAY_NO_GAPS,
   NO_STORY_FACT,
+  OUTREACH_NO_JOBS,
   STORY_INTRO,
   stayed,
   closestRole,
@@ -512,6 +514,16 @@ const storyTurn = (words: string, ctx: EngineContext): Turn => {
   if (!draft) return { kind: 'say', blocks: [say(NO_STORY_FACT)] }
   return { kind: 'say', blocks: [say(STORY_INTRO), { kind: 'card', card: { type: 'story', draft } }] }
 }
+/** Asking for an outreach plan (#357). */
+const ASKS_OUTREACH =
+  /\boutreach plan\b|\bwho should i (?:ask|reach out to|contact)\b|\bhow do i reach (?:people|someone)\b/i
+/** The outreach plan by code (#357): the saved jobs still to apply for, newest first. */
+const outreachTurn = (ctx: EngineContext): Turn => {
+  const ids = outreachJobs([...(ctx.targets?.values() ?? [])]).map((t) => t.id)
+  return ids.length
+    ? { kind: 'say', blocks: [{ kind: 'card', card: { type: 'outreach', targetIds: ids } }] }
+    : { kind: 'say', blocks: [say(OUTREACH_NO_JOBS)] }
+}
 /** Asking for a mock interview (#355), or for one job's interview prep (#356). */
 const ASKS_MOCK = /\bmock interview\b|\bpractis(?:e|ing) (?:an |my |the )?interview\b|\binterview me\b/i
 const ASKS_INTERVIEW_PREP =
@@ -635,6 +647,7 @@ export const guidedEngine: CoachEngine = {
     if (ASKS_ROUTES.test(ownWords(message))) return routesTurn()
     if (ASKS_STORY.test(ownWords(message))) return storyTurn(ownWords(message), ctx)
     if (ASKS_MOCK.test(ownWords(message))) return mockTurn(ctx)
+    if (ASKS_OUTREACH.test(ownWords(message))) return outreachTurn(ctx)
     if (ASKS_INTERVIEW_PREP.test(ownWords(message))) return interviewPrepTurn(ctx)
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     if (asksForPitch(ownWords(message))) return pitchTurn(ctx)

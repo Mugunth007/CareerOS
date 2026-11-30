@@ -129,6 +129,7 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
   proposeContact: { ok: { words: 'Priya Okonkwo at Acme, we worked together' }, bad: {} },
   leaveOut: { ok: { resumeId: 'res_1', recordId: anyRole, what: 'dates' }, bad: { resumeId: 'res_1', what: 'all' } },
   setDirection: { ok: { wants: 'Product lead' }, bad: { wants: 1 } },
+  saveOutreachPlan: { ok: {}, bad: { targetIds: 'all' } },
   savePlan: { ok: { gap: 'Payments', targetIds: [TARGET.id, 'tgt_gone'] }, bad: { gap: 'Payments' } }
 }
 

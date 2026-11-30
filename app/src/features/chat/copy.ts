@@ -106,6 +106,31 @@ export const SYSTEM_DESIGN_GENERAL = [
   'To prepare, practise out loud with one system you built or worked on yourself.'
 ]
 export const INTERVIEWER = 'Interviewer'
+// ───────── outreach plans (#357, docs/specs/networking.md): one step at a time, never a quota
+export const OUTREACH_KIND = 'Outreach plan'
+export const OUTREACH_TITLE = 'Your next step to reach someone'
+export const OUTREACH_NOTE =
+  'One step at a time, in this order for each job: someone you added who works there, your own network, an informational interview, then applying. Only contacts you add.'
+export const outreachStep = (
+  way: 'referral' | 'network' | 'informational' | 'apply',
+  company: string,
+  role: string,
+  name?: string
+) =>
+  way === 'referral'
+    ? `When you're ready: ask ${name ?? 'your contact'} at ${company} for a referral for ${role}.`
+    : way === 'network'
+      ? `When you're ready: ask your own network who knows someone at ${company}.`
+      : way === 'informational'
+        ? `When you're ready: ask someone on the team at ${company} for a short informational chat.`
+        : `When you're ready: apply for ${role} at ${company}, with a resume made for it.`
+export const DRAFT_IT = 'Draft it'
+export const OPEN_JOB = 'Open the job'
+export const STEP_DONE = 'Done'
+export const NOT_THIS_ONE = 'Not this one'
+export const OUTREACH_EMPTY = 'That’s a step for every saved job. Add a job to keep going, whenever you’re ready.'
+export const OUTREACH_NO_JOBS =
+  'An outreach plan works from your saved jobs still to apply for, and there are none yet.'
 /** The coach picker in a new, empty conversation (#352). */
 export const TALK_TO = 'Talk to'
 export const INTERVIEW_SCOPE = 'Stories, mock interviews, prep for one job'

@@ -33,6 +33,7 @@ import { readPosting } from './readPosting'
 import { readResume } from './readResume'
 import { recruiterFlags } from './recruiterFlags'
 import { routes } from './routes'
+import { saveOutreachPlan } from './saveOutreachPlan'
 import { savePlan } from './savePlan'
 import { setDirection } from './setDirection'
 import { shortlist } from './shortlist'
@@ -82,6 +83,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   readResume,
   recruiterFlags,
   routes,
+  saveOutreachPlan,
   savePlan,
   setDirection,
   shortlist,

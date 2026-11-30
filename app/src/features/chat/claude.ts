@@ -244,6 +244,11 @@ function cardBlock(
         card: { type: 'mock', interviewer, ...(target ? { targetId: target.id } : {}), turns: mockQuestions(target) }
       }
     }
+    case 'outreach': {
+      const ids = Array.isArray(c.targetIds) ? (c.targetIds as unknown[]).filter(isText) : []
+      const known = ids.filter((id) => input.targets?.has(id))
+      return known.length ? { kind: 'card', card: { type: 'outreach', targetIds: known } } : null
+    }
     case 'interview-prep': {
       const targetId = str('targetId')
       return targetId && input.targets?.has(targetId)

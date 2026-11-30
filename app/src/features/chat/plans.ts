@@ -82,31 +82,43 @@ export interface WeekPlan {
 export function weekPlans(plans: Plan[], heads: ConversationHead[], data: PlanData): WeekPlan[] {
   const { targets } = data
   const live = new Map(heads.map((h) => [h.id, h]))
-  return [...plans]
-    .filter((p) => !p.removed)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || (a.id < b.id ? -1 : 1))
-    .map((plan) => {
-      const head = plan.madeIn ? live.get(plan.madeIn.id) : undefined
-      const at = { plan, conversationId: head?.id ?? null, conversationTitle: head?.title ?? plan.madeIn?.title ?? '' }
-      if (plan.kind === 'first-week')
-        return {
-          ...at,
-          kind: FIRST_WEEK_KIND,
-          title: FIRST_WEEK_TITLE,
-          items: firstWeekItems(firstWeekPlan({ ...data, done: plan.done }))
+  return (
+    [...plans]
+      .filter((p) => !p.removed)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || (a.id < b.id ? -1 : 1))
+      // An outreach plan (#357) is one step at a time on its own card, never a list of weeks on Today.
+      .flatMap((plan): WeekPlan[] => {
+        const head = plan.madeIn ? live.get(plan.madeIn.id) : undefined
+        const at = {
+          plan,
+          conversationId: head?.id ?? null,
+          conversationTitle: head?.title ?? plan.madeIn?.title ?? ''
         }
-      return {
-        ...at,
-        kind: PLAN_KIND,
-        title: planTitle(plan.gap, plan.weeks),
-        items: planWeeks(plan, targets).weeks.map((w, i) => ({
-          id: String(i),
-          label: w.step,
-          meanwhile: w.meanwhile,
-          done: plan.done.includes(i)
-        }))
-      }
-    })
+        if (plan.kind === 'outreach') return []
+        if (plan.kind === 'first-week')
+          return [
+            {
+              ...at,
+              kind: FIRST_WEEK_KIND,
+              title: FIRST_WEEK_TITLE,
+              items: firstWeekItems(firstWeekPlan({ ...data, done: plan.done }))
+            }
+          ]
+        return [
+          {
+            ...at,
+            kind: PLAN_KIND,
+            title: planTitle(plan.gap, plan.weeks),
+            items: planWeeks(plan, targets).weeks.map((w, i) => ({
+              id: String(i),
+              label: w.step,
+              meanwhile: w.meanwhile,
+              done: plan.done.includes(i)
+            }))
+          }
+        ]
+      })
+  )
 }
 
 /** The plan with one item ticked or unticked, changed at `at`. */
@@ -114,6 +126,10 @@ export function tickPlan(plan: Plan, item: string, done: boolean, at: string): P
   if (plan.kind === 'first-week') {
     const rest = plan.done.filter((d) => d !== item)
     return { ...plan, done: done ? [...rest, item as FirstWeekItem] : rest, updatedAt: at }
+  }
+  if (plan.kind === 'outreach') {
+    const rest = plan.done.filter((d) => d !== item)
+    return { ...plan, done: done ? [...rest, item] : rest, updatedAt: at }
   }
   const step = Number(item)
   const rest = plan.done.filter((d) => d !== step)

@@ -26,7 +26,7 @@ const blank = (): StoryPart => ({ text: '', facts: [], blank: true })
  * The confirmed achievement that best fits a theme: most words shared with it, then one with a figure, then the one
  * listed first (the newest role's). Null when the person has no confirmed achievement.
  */
-export function storyFact(theme: string, records: Rec[], recordId?: Id): Achievement | null {
+function storyFact(theme: string, records: Rec[], recordId?: Id): Achievement | null {
   const live = records.filter((r): r is Achievement => r.kind === 'achievement' && confirmed(r))
   if (recordId) return live.find((r) => r.id === recordId) ?? null
   const want = words(theme)
@@ -79,7 +79,7 @@ export function buildStory(
  * may rest only on confirmed facts. A blank the person filled is their own words, with no tags, and is never checked
  * against facts. Undefined when it holds.
  */
-export function checkStoryPart(part: StoryPart, records: Rec[]): LineProblem | 'unconfirmed' | undefined {
+function checkStoryPart(part: StoryPart, records: Rec[]): LineProblem | 'unconfirmed' | undefined {
   if (part.blank || !part.facts.length || !part.text.trim()) return undefined
   const byId = new Map(records.map((r) => [r.id, r]))
   if (part.facts.some((id) => !byId.get(id) || !confirmed(byId.get(id)!))) return 'unconfirmed'

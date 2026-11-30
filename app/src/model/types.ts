@@ -632,6 +632,11 @@ export type Plan = {
        */
       wording?: (string | null)[]
     }
+  /**
+   * An outreach plan (#357): its jobs, in order; the jobs the person marked done; and the ways in they passed on
+   * (`<targetId>:<way>`). The steps themselves are code's, from the jobs and contacts as they are now.
+   */
+  | { kind: 'outreach'; done: Id[]; passed: string[] }
 )
 
 /**
