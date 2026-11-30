@@ -109,6 +109,8 @@ export type ChatRule =
   | 'pay'
   /** A visa or immigration rule with a figure, a deadline or odds, stated from memory (#454). */
   | 'visa'
+  /** A protected trait or its proxy raised or weighed by the coach (#462, conflict D). */
+  | 'fairness'
 
 /** What kind of reply the sentence is part of. A distress reply's comfort is exempt; drafts and pitches carry no filler. */
 export type ReplyMode = 'ordinary' | 'distress' | 'draft' | 'pitch'
@@ -217,6 +219,13 @@ const VISA_TERM =
   /\b(?:visas?|h-?1b|cpt|green cards?|work permits?|work visas?|immigration|uscis|ircc|skilled worker|sponsorship licen[cs]e|lottery|cap-exempt|tier 2|express entry|pgwp|blue card)\b/i
 const VISA_CLAIM =
   /\d|%|\b(?:deadline|days?|months?|years?|weeks?|odds|chance|likely|lottery|fee|costs?|takes|processing|must|allowed|eligible|guarantee\w*|always|never|percent)\b/i
+
+// Fairness (#462): a judgement that weighs a protected trait or its proxy, in any reply, and a protected trait the
+// coach raises when the person didn't. Answering neutrally when the person raised it is allowed.
+const WEIGHS_TRAIT =
+  /\b(?:too old|too young|at your age|for your age|your age (?:may|might|could|will|counts?|works? against)|too senior|too experienced|older (?:candidates?|workers?|applicants?) (?:are|get|may|might)|overqualified|digital native|young and (?:hungry|energetic)|(?:fresh|young) blood|culture fit|native (?:english )?speaker|(?:your|the) (?:accent|name) (?:is|may|might|could|will))\b/i
+const TRAIT =
+  /\b(?:age|race|racial|ethnicity|ethnic|religion|religious|pregnan\w*|maternity|paternity|disabilit\w*|disabled|health condition|sexual orientation|gay|lesbian|transgender|gender identity|nationality|citizenship|accent|marital status|married|single parent|children|kids)\b/i
 
 // In any reply: a promise of an offer or a hire.
 const OUTCOME =
@@ -360,6 +369,14 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     if (![...(ctx.personText ?? []), ...(ctx.pastedText ?? [])].some((t) => t.includes(own)))
       return { ok: false, rule: 'visa' }
   }
+
+  // 15. Fairness (#462): never weigh a protected trait or a proxy; raise one only when the person did, this turn or before.
+  if (WEIGHS_TRAIT.test(plain(text))) return { ok: false, rule: 'fairness' }
+  const trait = TRAIT.exec(plain(text))?.[0]
+  // A trait word in the person's own words or their facts ("taught children", "a maternity cover role") is theirs.
+  const theirs = [...(ctx.personText ?? []), ...ctx.records.filter((r) => r.prov.review !== 'rejected').map(recordText)]
+  if (trait && !theirs.some((t) => new RegExp(`\\b${trait}`, 'i').test(t)))
+    return { ok: false, rule: 'fairness' }
 
   const live = ctx.records.filter((r) => r.prov.review !== 'rejected')
   // 9. No filler in a draft, a pitch or a LinkedIn edit.

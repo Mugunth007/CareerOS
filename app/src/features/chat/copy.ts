@@ -406,6 +406,8 @@ export const RULE_WORDS: Record<ChatRule, string> = {
   pushes: 'The left-out sentence pushed you to do more when things are hard.',
   promises: 'The left-out sentence promised how things will turn out, which no one can know.',
   pay: 'The left-out sentence gave a pay figure that isn’t in the posting or anything you told me.',
+  fairness:
+    'The left-out sentence brought up age, background or another personal trait, or weighed one. CareerOS never does.',
   visa: 'The left-out sentence stated a visa or immigration rule that I can’t check. Ask your school’s international office, an immigration adviser or the government’s own pages.'
 }
 /** A Claude-written reply that failed before anything was shown (#335), by what went wrong. */
