@@ -172,13 +172,16 @@ test('Leaving the military: the resume, the word map in Bridge wording, then a c
   page
 }) => {
   await begin(page, 'Leaving the military', 'Your service counts.', { resume: 'veteran' })
-  await expect(said(page, 'leave out your service number, anything classified')).toBeVisible()
+  await expect(said(page, 'leave out your service number and anything classified too')).toBeVisible()
   await addResume(page, 'veteran/resume.txt')
   const offer = log(page).getByRole('list', { name: 'Roles to describe in your own words' })
   await offer.getByRole('button', { name: /^Say Platoon Sergeant at United States Army in / }).click()
-  // The word map's suggestion changes the words, never what the person did; it is theirs once they save it.
-  await log(page).getByRole('button', { name: 'Use the suggestion “team lead” in place of “sergeant”' }).click()
-  await expect(log(page).getByRole('textbox', { name: 'In your words' })).toHaveValue(/team lead/i)
+  // The word map's suggestion changes the words, never what the person did; it is theirs once they save it. A platoon
+  // sergeant keeps the scale of the role (#441).
+  await log(page)
+    .getByRole('button', { name: 'Use the suggestion “operations supervisor” in place of “platoon sergeant”' })
+    .click()
+  await expect(log(page).getByRole('textbox', { name: 'In your words' })).toHaveValue(/operations supervisor/i)
   await log(page).getByRole('button', { name: 'Save as my words' }).click()
   await expect(said(page, 'Saved as your words.')).toBeVisible()
   await expect(said(page, 'If you hold a security clearance, you can add it as a credential')).toBeVisible()

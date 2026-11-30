@@ -22,7 +22,10 @@ test('chat flag on, no chat here: set replies, the notice once, and Settings nam
   await expect(notice).toHaveCount(1)
   await expectAccessible(page, 'the guided notice')
 
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Settings/ }).click()
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /Settings/ })
+    .click()
   await expect(page.getByText('Coach replies')).toBeVisible()
   await expect(page.getByText('Set replies: Claude-written replies aren’t available here')).toBeVisible()
 })

@@ -84,7 +84,11 @@ for (const [label, viewport] of [
     await expect(log(page).getByText('Facts found')).toBeVisible()
     await inBothThemes(page, 'The conversation with Facts found')
 
-    // Details, opened from a fact in the card.
+    // Details, opened from a fact in the card. On a phone the facts start folded behind "Show the N facts" (#432).
+    const fold = log(page)
+      .getByText(/^Show the (\d+ facts|fact)$/)
+      .first()
+    if (await fold.isVisible()) await fold.click()
     await log(page)
       .getByRole('button', { name: /^Edit .* in Details$/ })
       .first()
