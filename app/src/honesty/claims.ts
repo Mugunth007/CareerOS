@@ -96,6 +96,8 @@ export type ChatRule =
   | 'count'
   | 'filler'
   | 'link'
+  /** The second opinion (#329) found the sentence says more than its records. */
+  | 'says-more'
 
 /** What kind of reply the sentence is part of. A distress reply's comfort is exempt; drafts and pitches carry no filler. */
 export type ReplyMode = 'ordinary' | 'distress' | 'draft' | 'pitch'

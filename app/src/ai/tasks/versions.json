@@ -15,6 +15,11 @@
     "hash": "b6ab7697e6794f7ba649bde3643ff12e789b5a51fbcfda00dd3166488fe6e7c2"
   },
   {
+    "name": "secondOpinion",
+    "version": 1,
+    "hash": "58cae5bed355f746b4b338cb08759ba539099834584b7e568239495bee783b5a"
+  },
+  {
     "name": "assessFit",
     "version": 1,
     "hash": "bc03bb79dddbf0ffb84d5c4b1833e35d9e9871e995d3a5ff207993d0721bd406"

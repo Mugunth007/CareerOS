@@ -78,6 +78,9 @@ A requirement's text is Claude's paraphrase of its quote from the posting, and c
 11. **The line rules**, against the records the sentence marks, or the whole profile when it marks none. Names are compared after NFKC, without accents, ignoring case, and through saved other spellings. The job's company and bridge and word-map terms are allowed as words, never as evidence for a figure.
 `claims.chat.test.ts` holds a passing and a failing case for each.
 
+## The second opinion (2.0b, #329)
+After a coach turn's stream ends, one quick-tier call (`ai/tasks/secondOpinion.ts`, tier from `ai/policy.ts`) reads the shown sentences that cite records, each beside only the records it cites: no digest, no turns, no posting. It may fail a sentence that says more than its records ("You drove the migration" for "Helped with the migration", which the line rules pass); it can never pass one. `honesty/classifierGate.ts` reads only `{ index, verdict: "says-more" }`: an index out of range, repeated or already failed, any other verdict and any other field are ignored. A failed sentence already on screen moves into the left-out line, with the rule `says-more`, before the message is stored and announced. If the call fails, times out or is unavailable, the message keeps its checked sentences. A distress reply's comfort is never sent.
+
 ## Posting words in a template sentence (#435)
 A guided-engine sentence that puts a posting's words in a template slot ("For this job, the gap to start with is <requirement>.", the shortlist's most-asked gap, the "worth looking at other roles" line) carries those words as `posting` on the sentence. `checkClaims` refuses it when the slotted words speak about anyone (you, your, I, my) or name the person, and otherwise runs the prose rules on the whole sentence against the slotted words alone, so the sentence can say nothing the posting didn't. Red team G6 holds a hostile requirement.
 

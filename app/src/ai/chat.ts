@@ -2,12 +2,16 @@ import { checkChatSentence, type ChatCheckContext, type ChatRule, type Claim, ty
 import type { DiagnosticCode } from '../model/types'
 import { requestBytes } from '../runtime/chatTurns'
 import type { ChatMessage, ChatResult, Runtime, ToolCall } from '../runtime/types'
+import { classifierGate } from '../honesty/classifierGate'
+import { recordText } from '../honesty/checks'
 import { refit, type TurnInput } from './context'
 import { report } from './diagnostics'
 import { AiError } from './errors'
 import { tierOf } from './policy'
 import { sentenceSplitter } from './sentences'
 import { byteLength } from './size'
+import { runTask } from './task'
+import { secondOpinion } from './tasks/secondOpinion'
 import {
   resultText,
   toSampleTools,
@@ -49,6 +53,8 @@ export interface TurnOptions {
   bridgeTerms?: string[]
   /** What the person typed or pasted in this conversation, for the link rule. */
   personText?: string[]
+  /** A sentence already shown that the second opinion failed: it moves into the left-out line (#329). */
+  onRetract?(s: Claim): void
   /** Starts a batch read as a workflow run (#286), outside this message's limits. */
   startRun?(text: string): void
   /** The flag the loop runs behind; tests set it, the app passes `__CHAT__`. */
@@ -142,7 +148,7 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
     if (res.stop === 'cancelled') return { ...out, end: 'cancelled' }
     if (res.stop === 'truncated') return { ...out, truncated: true, end: 'truncated' }
     take(split.end())
-    if (res.stop === 'end' || finalRound || res.toolCalls.length === 0) return out
+    if (res.stop === 'end' || finalRound || res.toolCalls.length === 0) return secondLook(rt, out, input, opts)
 
     const results: { call: ToolCall; content: string; isError?: boolean }[] = []
     let stopLoop = false
@@ -217,6 +223,42 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
     if (out.end === 'limit') finalRound = true
   }
   return out
+}
+
+/**
+ * The second opinion (#329): one quick call per message, after the stream ends, on the shown sentences that cite
+ * records. It can only remove a sentence. If it fails, times out or is unavailable, the message keeps its checked
+ * sentences; runTask has already written its diagnostics entry.
+ */
+async function secondLook(rt: Runtime, out: TurnOutcome, input: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
+  if (opts.mode === 'distress') return out
+  const cited = out.shown.map((s, i) => ({ s, i })).filter(({ s }) => s.facts.length > 0)
+  if (cited.length === 0) return out
+  const byId = new Map(input.records.map((r) => [r.id, r]))
+  const sentences = cited.map(({ s }) => ({
+    text: s.text,
+    records: s.facts.flatMap((id) => {
+      const r = byId.get(id)
+      return r ? [{ id, kind: r.kind, text: recordText(r) }] : []
+    })
+  }))
+  let answer: unknown
+  // The second opinion counts against the message's calls, for the budget.
+  out.calls.push({ bytes: byteLength(secondOpinion.prompt({ sentences })) })
+  try {
+    answer = await runTask(rt, secondOpinion, { sentences }, opts.signal)
+  } catch {
+    return out
+  }
+  const failed = classifierGate(cited.length, answer)
+  if (failed.size === 0) return out
+  const drop = new Set([...failed].map((k) => cited[k].i))
+  for (const i of drop) opts.onRetract?.(out.shown[i])
+  return {
+    ...out,
+    shown: out.shown.filter((_, i) => !drop.has(i)),
+    leftOut: [...out.leftOut, ...[...drop].map(() => ({ rule: 'says-more' as const }))]
+  }
 }
 
 /** The live record ids a tool's result names, anywhere in it. */

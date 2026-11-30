@@ -9,6 +9,7 @@ import { FIT, RESUME_RECORDS, TARGET } from '../test/fixtures/resumeFixtures'
 import { LIMITS, runTurn, type TurnRequest } from './chat'
 import type { CoachDefinition } from './context'
 import { setDiagnosticsSink } from './diagnostics'
+import { AiError } from './errors'
 
 const COACH: CoachDefinition = { id: 'career', role: 'Career coach', voice: 'Plain.', rules: [], tools: [], hash: 'h' }
 const sql = RESUME_RECORDS.find((r) => r.kind === 'skill' && r.name === 'SQL')!
@@ -172,6 +173,56 @@ describe('the claim check and Stop', () => {
   })
 })
 
+describe('the second opinion (#329)', () => {
+  const mig = aRecord('achievement', {
+    id: 'rec_mig',
+    text: 'Helped with the migration to usage-based pricing',
+    numbers: []
+  })
+  const recs: Rec[] = [...RESUME_RECORDS, mig]
+  const script = (opinion: unknown) =>
+    fakeRuntime({
+      chat: [[{ text: `You drove the migration to usage-based pricing [f:rec_mig]. You know SQL [f:${sql.id}]. ` }]],
+      ai: { secondOpinion: opinion }
+    })
+
+  it('fails "You drove the migration" when the record says "Helped", after the line rules let it through', async () => {
+    const rt = script({ verdicts: [{ index: 0, verdict: 'says-more' }] })
+    const retracted: string[] = []
+    const out = await runTurn(rt, request({}, recs), { enabled: true, onRetract: (s) => retracted.push(s.text) })
+    expect(out.shown.map((s) => s.text)).toEqual(['You know SQL.'])
+    expect(retracted).toEqual(['You drove the migration to usage-based pricing.'])
+    expect(out.leftOut).toEqual([{ rule: 'says-more' }])
+  })
+
+  it('makes one call per message, whatever the number of sentences, with only the sentences and their records', async () => {
+    const rt = script({ verdicts: [] })
+    await runTurn(rt, request({ message: { words: 'ZEBRA my own words' } }, recs), { enabled: true })
+    expect(rt.asked.secondOpinion).toHaveLength(1)
+    const prompt = rt.asked.secondOpinion[0]
+    expect(prompt).toContain('You drove the migration to usage-based pricing.')
+    expect(prompt).toContain('Helped with the migration to usage-based pricing')
+    expect(prompt).toContain('You know SQL.')
+    // No digest, no turns, no posting, no new message.
+    expect(prompt).not.toContain('ZEBRA')
+    expect(prompt).not.toContain('Northwind Labs')
+    expect(prompt).not.toContain('profile')
+  })
+
+  it('an answer that tries to pass or rewrite changes nothing; an error leaves the checked message as it was', async () => {
+    const tries = await runTurn(
+      script({ verdicts: [{ index: 0, verdict: 'pass', text: 'You led it all.' }] }),
+      request({}, recs),
+      { enabled: true }
+    )
+    expect(tries.shown).toHaveLength(2)
+    const err = await runTurn(script(new AiError('unavailable')), request({}, recs), { enabled: true })
+    expect(err.shown).toHaveLength(2)
+    expect(err.leftOut).toEqual([])
+    expect(err.end).toBe('end')
+  })
+})
+
 describe('errors', () => {
   it('rate-limited makes one call, keeps what it has, and never retries', async () => {
     const { rt, outcome } = run([[{ error: 'rate-limited' }], [{ text: 'never' }]])
@@ -193,11 +244,12 @@ describe('diagnostics and the budget', () => {
     setDiagnosticsSink((d) => seen.push(d))
     const { rt, outcome } = run([[tool('listFacts', { words: 'SQL' })], [{ text: `You know SQL [f:${sql.id}]. ` }]])
     await outcome
-    expect(seen).toHaveLength(rt.chatCalls.length)
-    for (const d of seen) {
-      expect(d).toMatchObject({ task: 'chatTurn', tier: 'default', attempt: 1, code: 'ok' })
-      expect(JSON.stringify(d)).not.toMatch(/SQL|know|next/)
-    }
+    // One entry per chat call, and the second opinion's own (#329): unscripted here, so it ends unavailable.
+    const chat = seen.filter((d) => d.task === 'chatTurn')
+    expect(chat).toHaveLength(rt.chatCalls.length)
+    for (const d of chat) expect(d).toMatchObject({ tier: 'default', attempt: 1, code: 'ok' })
+    expect(seen.filter((d) => d.task === 'secondOpinion').map((d) => d.tier)).toEqual(['quick'])
+    for (const d of seen) expect(JSON.stringify(d)).not.toMatch(/SQL|know|next/)
   })
 
   it('stays within the phase 0 budget: a median of 3 or fewer calls per turn, every request within the size limit', async () => {
