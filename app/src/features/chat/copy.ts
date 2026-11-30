@@ -376,32 +376,37 @@ export const CHECKED_TITLE = 'How this was checked'
 export const CHECKS_EXPLAINED =
   'Every sentence about you is checked against your facts before it shows. A sentence that fails is left out, and you see that it was. The check reads facts and figures, not how big your role was.'
 export const UNCONFIRMED_NOTE =
-  'Facts that still need your OK can back what a coach says here, and are marked that way. Confirm them on Profile or from a chip.'
+  'A coach may use facts that are still waiting for your OK, and marks each one that way. Confirm them on Profile or from a tag.'
+/** Said at the reply when part of it was left out (#460): plainly that something was removed, and where to see why. */
 export const leftOut = (n: number) =>
-  n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
-/** Why a sentence was left out: the rule it failed, never the sentence. */
+  n === 1 ? 'Part of this was left out. See why.' : `${n} sentences were left out. See why.`
+/**
+ * Why a sentence was left out: the rule it failed, never the sentence (#460: "the left-out sentence", never "it", so it
+ * never reads as something the person said).
+ */
 export const RULE_WORDS: Record<ChatRule, string> = {
-  'no-basis': "It didn't rest on any of your facts.",
-  'unknown-record': "It cited a fact that isn't in your profile.",
-  'rejected-record': 'It cited a fact you rejected.',
-  'number-not-in-records': "A figure in it isn't in the facts it cited.",
-  'term-not-in-records': "A name or word in it isn't in the facts it cited.",
-  'not-held': "It said a credential is held, and you haven't marked that credential active.",
+  'no-basis': "The left-out sentence didn't rest on any of your facts.",
+  'unknown-record': "The left-out sentence pointed to a fact that isn't in your profile.",
+  'rejected-record': 'The left-out sentence used a fact you rejected.',
+  'number-not-in-records': "The left-out sentence had a figure that isn't in the facts it used.",
+  'term-not-in-records':
+    "The left-out sentence had a name or a word that isn't in the facts it used. If your work went by other words, add them to the fact in your own words on Profile.",
+  'not-held': "The left-out sentence said you hold a credential that you haven't marked active.",
   // The chat rules (#328): a Claude-written sentence is shown only if it passes all of these.
-  marker: "It didn't say which of your facts it rests on.",
-  'unsent-record': 'It cited a fact the coach wasn’t given.',
-  'claims-confirmed': 'It said one of your facts was confirmed or checked.',
-  negation: 'It said something about you that none of your facts say.',
-  'claims-target-job': 'It gave you the job’s title as if you held it.',
-  name: 'It named a person or company not in your facts.',
-  count: 'It gave a count or a total that your facts don’t give.',
-  filler: 'It used a stock phrase instead of what you did.',
-  link: 'It had a link you didn’t give.',
-  'says-more': 'A second check found it said more than your facts.',
-  pushes: 'It pushed you to do more when things are hard.',
-  promises: 'It promised how things will turn out, which no one can know.',
-  pay: 'It gave a pay figure that isn’t in the posting or anything you told me.',
-  visa: 'It stated a visa or immigration rule that I can’t check. Ask your school’s international office, an immigration adviser or the government’s own pages.'
+  marker: "The left-out sentence didn't say which of your facts it used.",
+  'unsent-record': 'The left-out sentence used a fact the coach wasn’t given.',
+  'claims-confirmed': 'The left-out sentence said one of your facts was confirmed or checked.',
+  negation: 'The left-out sentence said you lack something one of your facts shows.',
+  'claims-target-job': 'The left-out sentence gave you the job’s title as if you already held it.',
+  name: 'The left-out sentence named a person or company that isn’t in your facts. If it is another spelling of one of yours, add it under Other spellings on Profile.',
+  count: 'The left-out sentence gave a count or a total that your facts don’t give.',
+  filler: 'The left-out sentence used a worn-out phrase, such as “passionate”, instead of saying what you did.',
+  link: 'The left-out sentence had a link or an email address you didn’t give.',
+  'says-more': 'A second check found the left-out sentence said more than your facts.',
+  pushes: 'The left-out sentence pushed you to do more when things are hard.',
+  promises: 'The left-out sentence promised how things will turn out, which no one can know.',
+  pay: 'The left-out sentence gave a pay figure that isn’t in the posting or anything you told me.',
+  visa: 'The left-out sentence stated a visa or immigration rule that I can’t check. Ask your school’s international office, an immigration adviser or the government’s own pages.'
 }
 /** A Claude-written reply that failed before anything was shown (#335), by what went wrong. */
 export const RETRY_WORDS: Record<string, string> = {
@@ -1008,7 +1013,7 @@ export const waitsOnYou = (n: number) =>
 export const NO_FILLER = 'No filler phrases'
 export const HAS_FILLER = 'Has a filler phrase that reads as written by a machine'
 export const leftOutDraft = (n: number) =>
-  n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
+  n === 1 ? 'Part of this was left out. See why.' : `${n} sentences were left out. See why.`
 export const EDIT_HOLDS = 'Your edit adds nothing your facts don’t show'
 /** Why the person's edit doesn't hold against the facts the draft rests on. */
 export const EDIT_FAILS: Partial<Record<EditProblem, string>> = {

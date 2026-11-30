@@ -405,9 +405,9 @@ describe('the job’s own conversation', () => {
       direction: FLOOR,
       answers: ANSWERED
     })
-    const left = await within(log()).findByText('I kept this to what your facts show')
+    const left = await within(log()).findByText('Part of this was left out. See why.')
     fireEvent.click(left)
-    expect(within(log()).getByText('It cited a fact you rejected.')).toBeTruthy()
+    expect(within(log()).getByText('The left-out sentence used a fact you rejected.')).toBeTruthy()
     // The rest still shows, with its chips and the check line.
     expect(
       within(log()).getByText(/The nearest you have to one of their asks: Led the migration to usage-based pricing/)

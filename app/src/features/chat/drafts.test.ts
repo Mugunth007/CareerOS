@@ -181,7 +181,7 @@ describe('the referral ask', () => {
     const { r, rules } = draft(c, recs)
     expect(r.failed).toEqual(['rejected-record'])
     expect(r.text).not.toContain('usage-based')
-    expect(failing(rules)).toEqual(['I kept this to what your facts show'])
+    expect(failing(rules)).toEqual(['Part of this was left out. See why.'])
   })
 
   it('without the job link, the rule waits on the person; over 100 words, it says to cut', () => {

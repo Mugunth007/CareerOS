@@ -562,7 +562,7 @@ export function Gallery() {
                     You mentored engineers, which you set aside as not yours to claim.
                   </Sentence>
                 </p>
-                <LeftOutLine summary="I kept this to what your facts show">
+                <LeftOutLine summary="Part of this was left out. See why.">
                   <p>
                     The rule that failed: <strong>numbers</strong>. It used a number none of your facts contain. A
                     left-out sentence is never shown.
