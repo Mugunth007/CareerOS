@@ -45,6 +45,8 @@ Small changes that make every later PR cheaper and safer.
 
 Prove that Claude-written chat can work before building it.
 
+The phase 0 report is [docs/proofs/PHASE-0.md](../proofs/PHASE-0.md). Its decisions per surface wait for the owner's runs.
+
 | Item | Type | Issue | Description |
 |---|---|---|---|
 | `ai.chat` in the Runtime port | Feature | #272 | A new `runtime.ai.chat()` that wraps `sample` with messages, streamed text, Stop and tools, behind a flag. Only `ai/` calls it. |
