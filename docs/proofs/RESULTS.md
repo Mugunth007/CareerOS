@@ -301,3 +301,92 @@ Reported by the owner; the maker did not watch this run.
 - Plugin 0.1.2 uploaded under Customize > Plugins > Add > Upload plugin: the upload worked and the skill ran, but copying `app.js` and `app.css` from the release artifact returned `not found`, although the artifact was shared with anyone with the link (#116).
 - Plugin 0.1.3 (from the v0.1.3 GitHub release) carries the app files itself (#117). "open CareerOS" published a private CareerOS, the skill confirmed the published files matched the plugin's, and the owner reports that the app and the second-account steps (`SECOND-ACCOUNT.md`) work.
 - So the free plan can add plugins, publish a CareerOS with its capabilities, and run it. Desktop link reads, LinkedIn and a second paid account were not part of this run.
+
+## Phase 0 measurements (#276)
+
+The phase 0 exit gate (PRD 2.1 section 13) asks for: at most 16 tools a call; the first checked sentence on screen in about 4 seconds; a median of 3 or fewer Claude calls a turn; how many job reads a free plan allows; and the section 1 time targets (resume to the Facts found card in under 2 minutes, one job to its fit read in under 30 seconds). Blueprint assumptions V2, V4 and V5 rest on these numbers.
+
+Rows marked "pending owner run" need real accounts. Their method is written out below so the owner can run them as written and fill in the cell.
+
+### Summary
+
+| Number | Gate | Value | Method | Date | Plan | Surface | Version |
+|---|---|---|---|---|---|---|---|
+| Tools offered a call | at most 16 | 16 on all 12 calls | M4, scripted | 2026-11-29 | none (no Claude) | local runtime in vitest | app code at #276 (on #274), `__CHAT__` off, unreleased |
+| Claude calls a turn | median 3 or fewer | median 2; per turn 2, 1, 3, 2, 2, 2; most 3 | M4, scripted | 2026-11-29 | none | local runtime in vitest | same |
+| Tool calls a message | at most 8; at most 2 of each generating tool | at most 2; each generating tool called once | M4, scripted | 2026-11-29 | none | local runtime in vitest | same |
+| Real tool round (16 tools, one call of `echo_3`) | none of its own | pending owner run | M4b, probe 7d | | paid and free | desktop chat, installed window, web | probe plugin 0.0.2 (#275) |
+| Prompt bytes a call | none (cost proxy, discovery 10.4) | readResume 3,770; readPosting 3,255; assessFit 4,129 | M5 | 2026-11-29 | none | local runtime in vitest | same as M4 |
+| Sentence check time | none of its own; part of the first checked sentence | mean 0.026 ms, p95 0.047 ms, max 0.409 ms (local); mean 0.086 ms, p95 0.166 ms, max 4.151 ms (CI) | M3a, #274's test | 2026-11-29 | none | vitest on a Mac; CircleCI | app code at #274 |
+| First checked sentence on screen | about 4 s | pending owner run | M3 | | paid and free | desktop chat, installed window, web | probe plugin 0.0.2 (#275) plus M3a |
+| Free-plan job reads | count them; V2 needs a resume read and about 10 job reads in a day | pending owner run | M2 | | free (fresh account) | desktop chat | latest released plugin (0.1.4 today) |
+| Resume to Facts found | under 2 minutes | pending owner run | M1 | | free | desktop chat | latest released plugin (0.1.4 today) |
+| One job to its fit read | under 30 seconds | pending owner run | M1 | | free | desktop chat | latest released plugin (0.1.4 today) |
+
+What the measured rows mean so far:
+
+- The scripted B.1 conversation needs a median of 2 calls a turn, inside the gate. The "read this job" turn needs 3: read the link, read the fit, then answer. One more tool round on that turn would break the gate for that turn but not the median.
+- All three prompts are under 4.2 KB, about 1.6% of the 262,144-byte cap. The Jordan Rivera resume (1,930 bytes) and the Acme posting (1,247 bytes) are short, so a real two-page resume will cost more: readResume's rules and data fences add about 1,840 bytes to the resume's own bytes.
+- The sentence check costs well under a millisecond a sentence, so the first checked sentence is, in practice, the probe's time to the first finished sentence.
+
+### M1: time targets (pending owner run)
+
+Plan: a free account. Surface: a chat in the Claude desktop app (desktop chat). Plugin: the latest GitHub release of `careeros.plugin`, uploaded under Customize > Plugins > Add > Upload plugin. Write down the plugin version, the Claude desktop version and the date.
+
+The issue asks for the time to the Facts found card. Release 0.1.4, the latest today, has no Coaching room, so it has no Facts found card. If the latest release has the Coaching room (the conversation screen), time to its Facts found card and its fit read card. With 0.1.4, use the nearest screens and say so in the result:
+
+1. Resume to Facts found. In Profile, under "Add a resume file", choose `app/fixtures/jordan/resume.pdf`. Start the timer when you choose the file (or press the read button, if one shows). Stop it when the message "Added N records from resume.pdf" (or the Facts found card) is on screen.
+2. One job to its fit read. In Jobs, paste the text of `app/fixtures/postings/acme-senior-pm.txt` into "Paste the job posting" and start the timer as you press "Read pasted posting". When the job shows, press "Read the fit" at once. Stop when "Claude has read the fit" (or the fit read card) shows. Write down both parts: the posting read, and the press of "Read the fit" to the fit read.
+3. Do each five times. Before each resume run, delete the records it added (or use "Delete everything" in Settings), so each run reads the whole resume. Before each job run, remove the job, or the app says "You already have this job".
+4. Record the five times, the median and the slowest, for each target.
+
+### M2: free-plan job reads (pending owner run)
+
+Plan: a fresh free account that has not used Claude today. Surface: desktop chat. Plugin: as in M1.
+
+1. Open CareerOS and read the Jordan Rivera resume once, as in M1 step 1.
+2. Add the Acme posting as in M1 step 2 (one `readPosting` call), then press "Read the fit" (one `assessFit` call).
+3. Keep going one after another: press "Read again" on the fit read, and add the other fixture postings (`globex-gpm.txt`, `hostile.txt`), removing and adding a posting again when the three are used. Each posting read and each fit read is one Claude call. Note the time of each.
+4. Stop at the first refusal: "Claude is busy. Try again in a minute." (`rate-limited`) or any other message. Write down its exact words.
+5. Record: the number of posting reads and fit reads that worked, and the time from the first call to the refusal. Then wait one minute and try once; if it is still refused, try again after an hour. This tells a short-term limit apart from a daily one.
+6. V2 asks whether a resume read and about 10 job reads fit in one day. A job read here is one posting read and one fit read, so V2 needs 21 calls in a day. Record yes or no.
+
+### M3: first checked sentence (pending owner run)
+
+For each of the six surfaces in the #275 table (desktop chat, installed window and web, each on a paid and a free account), press the probe's "Stream four sentences" button (section 7b) and take its "time to first finished sentence" line. The first checked sentence on screen is that time plus the sentence check time from M3a. Use the CI p95, 0.166 ms, so the sum is the probe's figure to the millisecond. Record one value a surface; the gate is about 4 seconds.
+
+The probe asks a fixed short prompt on the default tier without caching, like the chat. The app's real chat call carries more (standing instructions, tool definitions, the conversation so far), so a real first sentence may come later than the probe's. Read the probe figure as a lower bound.
+
+#### M3a: sentence check time
+
+`app/src/ai/checkedStream.test.ts` ("the sentence check time (#276)") splits the 9 sentences of the Jordan Rivera `cited`, `inflated` and `unknownMarker` fixtures, then runs `checkSentence` (markers and the claim check over the 17 Jordan Rivera records) 200 times on each: 1,800 checks after a warm-up. It prints a `CHECK-TIME #276:` line. Local, 2026-11-29, on a Mac: mean 0.026 ms, p95 0.047 ms, max 0.409 ms (an earlier local run had mean 0.027 ms, p95 0.05 ms). CircleCI, on the #274 branch: mean 0.086 ms, p95 0.166 ms, max 4.151 ms.
+
+### M4: calls a turn and tools a call
+
+`app/src/test/phase0/callsPerTurn.test.ts` plays the conversation in PRD 2.1 appendix B.1 with the scripted chat (#273) on `fakeRuntime`. There is no chat loop yet, so the test has the smallest loop the PRD allows: each call offers the conversation's tools; a call that stops for tools gets their results (stubbed as `{}`), and the next call goes on; the message ends at the first call that answers. It counts the calls from `chatCalls` and checks the section 10 caps. It prints a `CALLS-PER-TURN #276:` line.
+
+The 16 tools offered, from the section 10 table, for a job-search conversation: `profileStatus`, `listFacts`, `skillMap`, `gapsAcrossJobs`, `listJobs`, `getJob`, `getFitRead`, `explainLine`, `listContacts`, `readResume`, `readLink`, `readPosting`, `assessFit`, `draftMessage`, `proposeFact`, `savePlan`. Every call offers all 16.
+
+| Turn (appendix B.1) | Calls | Tool calls |
+|---|---|---|
+| Drops resume.pdf | 2 | `readResume`, then the answer |
+| Pastes a link | 1 | none: "Want me to read this as a job?" |
+| Read this job | 3 | `readLink`, then `assessFit`, then the answer |
+| What was left out? | 2 | `explainLine`, then the answer |
+| I don't know anyone at Acme. | 2 | `listContacts`, then the answer |
+| What should I learn first? | 2 | `gapsAcrossJobs` and `listFacts` in one round, then the answer |
+
+Choices made where the PRD does not say:
+
+- The "pastes a link" turn is counted as a Claude call. Code could ask "Read this job / Just talk about it" without Claude, which would make it 0 calls; the median stays 2 either way.
+- "What was left out?" calls `explainLine`, because the sentence the check removed is held by code, not in what Claude was sent back.
+- `readLink` and `assessFit` run in two rounds, because the fit read needs the job the link read makes.
+- In the app's runtime, a call that asks for tools ends there (`chatOver` in `runtime/artifact.ts`), so each round is its own Claude call. That is what is counted.
+
+#### M4b: a real tool round (pending owner run)
+
+From the #275 runs, take the probe's 7d lines "16 tools: ok N ms" and "called echo_3 and answered with its result", and "17 tools", for each surface. The probe lets `sample` run the tool itself, so its one call holds two model rounds; in the app those are two calls (see above), so the probe time is about the time of two app calls.
+
+### M5: prompt bytes a call
+
+`app/src/test/phase0/promptBytes.test.ts` runs `readResume`, `readPosting` and `assessFit` once each through `runTask` on `fakeRuntime`, with the Jordan Rivera fixtures: `app/fixtures/jordan/resume.txt` (1,930 bytes), `app/fixtures/postings/acme-senior-pm.txt` (1,247 bytes), and for `assessFit` the 17 records in `RESUME_RECORDS` and the Acme job's 5 requirements, with no direction set. It measures the prompt the runtime was handed, in UTF-8 bytes, as the platform counts them, and prints a `PROMPT-BYTES #276:` line. 2026-11-29: readResume 3,770 bytes, readPosting 3,255 bytes, assessFit 4,129 bytes. The first path (one resume read, one posting read, one fit read) sends 11,154 bytes. A retry after an answer of the wrong shape sends the same prompt again.
