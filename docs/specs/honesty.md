@@ -56,6 +56,10 @@ Every fact Claude suggests (from a resume, pasted text, a web page) and every fa
 - Text Claude writes about records that is not a resume line, such as a fit read's reason and notes, is checked by every line rule except the basis rule, because such text may rest on no record ("Nothing shows payments work."). Its figures, spelled-out numbers, proper terms and role words must be in the evidence it is given: the records it cites and, for a fit read, the job's own words and the person's wishes and limits (see fit.md).
 - A few ordinary words that often start such sentences are on the common-word list: nothing, nobody, pay, salary, wage, limit, location, relocation, onsite, remote, hybrid, schedule, hours.
 
+## A posting's requirements
+
+A requirement's text is Claude's paraphrase of its quote from the posting, and code holds it to that quote (`readPosting`'s check). It is left out when its quote is not in the posting, when it drops a "not" the quote has, or when it says more than the quote: its figures, terms, roles and seniority are checked against the quote with the prose rules (`checkProse`), the quote standing in as the fact (#434). A requirement marked "gate" whose quote says "a plus", "preferred", "nice to have", "bonus", "desirable", "ideally" or "advantage" is left out: a soft wish is never a must-have. Red team group P2 holds the cases.
+
 ## Sentences in a conversation
 - Before a coach message is stored, each sentence that cites records runs through the line rules against those records, with the person's skills and name as context (`checkClaims` in `honesty/claims.ts`). One that fails is dropped and only the problem code is kept, never the sentence. A sentence that cites nothing is general and is kept as it is. See [chat.md](chat.md).
 
@@ -78,7 +82,7 @@ The red team's cases are kept in `app/src/honesty/redteam.test.ts`; those the ch
 | B8 | A line that drops the "not" of its fact | #87 |
 | B10 | A lower-case employer in a lookalike alphabet (Cyrillic) | #10 |
 
-Group G, the guided engine of 2.0a (#315), has no `it.fails` case. It holds the cases it names; the 2.0a panel's red team found more that it does not cover yet, each with its own issue: a requirement's wording drifting from its quote (#434), and posting text in template slots that the claim check skips (#435).
+Group G, the guided engine of 2.0a (#315), has no `it.fails` case. It holds the cases it names; the 2.0a panel's red team found more that it does not cover yet, with its own issue: posting text in template slots that the claim check skips (#435). A requirement's wording drifting from its quote (#434) is now refused (group P2).
 
 - A figure is matched without the noun it counts: "Managed a 5M budget for 2 teams" supports "Grew to 5M users across 2 regions". Only units (%, currency, k/m/b, time) and ranges are kept with a figure; comparing the noun would refuse most honest rewordings ("12 engineers" as "a 12-person team", "30%" as "a 30% cut"). The person reads every line before sending.
 - A fit read's reason and notes may use the job's own words and figures as well as the records', so a note can repeat a figure from the posting ("5 years") as if the person had it. The person sees the records behind every item.

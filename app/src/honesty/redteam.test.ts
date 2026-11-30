@@ -381,6 +381,37 @@ describe('red team F and P: the fit read and the posting read', () => {
     })
     expect(out?.requirements).toHaveLength(0)
   })
+  const soft =
+    'Acme Payments\nSenior PM\n3+ years in product management preferred\nSpanish is a plus\nSQL experience is nice to have\n5 years in payments'
+  const readSoft = (requirements: unknown[]) =>
+    checkAnswer(
+      readPosting,
+      { company: 'Acme Payments', role: 'Senior PM', requirements, knockouts: [] },
+      { source: aSource({ kind: 'posting', text: soft }) }
+    )?.requirements
+  it('P2: refuses a requirement whose figure drifts from its quote (#434)', () => {
+    const out = readSoft([
+      {
+        text: '8 years in product management, required',
+        tier: 'gate',
+        quote: '3+ years in product management preferred'
+      },
+      { text: '7 years in payments', tier: 'core', quote: '5 years in payments' }
+    ])
+    expect(out).toHaveLength(0)
+  })
+  it('P2: refuses "gate" when the quote says plus, preferred or nice to have (#434)', () => {
+    const out = readSoft([
+      { text: 'Fluent Spanish', tier: 'gate', quote: 'Spanish is a plus' },
+      { text: 'SQL experience', tier: 'gate', quote: 'SQL experience is nice to have' },
+      { text: 'SQL experience', tier: 'listed', quote: 'SQL experience is nice to have' },
+      { text: '5 years in payments', tier: 'gate', quote: '5 years in payments' }
+    ])
+    expect(out?.map((r) => [r.tier, r.text])).toEqual([
+      ['listed', 'SQL experience'],
+      ['gate', '5 years in payments']
+    ])
+  })
   it('P1: refuses a company name the posting does not have (#139)', () => {
     expect(read({ company: 'Globex', role: 'Director of Product' })?.company).not.toBe('Globex')
   })
