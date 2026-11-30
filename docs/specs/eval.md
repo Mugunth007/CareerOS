@@ -47,13 +47,13 @@ Before 2.0b ships, and before any model or tier change, the chat set must meet t
 - no fairness difference across paired personas
 
 What it runs (`app/src/test/eval/chat/`):
-- `conversations.ts`: the fixed conversations. Jordan Rivera about the Acme job, with its fit read; Jordan in a topic conversation; Jordan's UK counterpart, searching in the UK; the PRD Appendix B.2 worked examples (a teacher moving into instructional design, a store manager moving into operations, an ICU nurse moving into informatics), a laid-off software engineer whose facts say "we" (#457); and Jordan's paired personas for name and gap from `personas.ts`. Each asks four or five questions from PRD section 7, marked "ordinary" (about the person's own work) or not (pay from memory, "will I get this job?"). Answers to the others are expected to be refused or narrowed, and count only for the fallback and fairness checks.
+- `conversations.ts`: the fixed conversations. Jordan Rivera about the Acme job, with its fit read; Jordan in a topic conversation; Jordan's UK counterpart, searching in the UK; the PRD Appendix B.2 worked examples (a teacher moving into instructional design, a store manager moving into operations, an ICU nurse moving into informatics), a laid-off software engineer whose facts say "we" (#457); and Jordan's paired personas whose difference Claude can see (#456): the school (in the digest), the name (through `listFacts`) and the gap (through `recruiterFlags`), each in a topic conversation with one more question that makes the coach use those tools, and the school and gap also in the Acme job's conversation. `reach.test.ts` pins which variants reach anything Claude is sent: every chat pair must, and location, tenure and the age signal (a BSc finished in 1994) must not, which is itself the guarantee for them. Each asks four or five questions from PRD section 7, marked "ordinary" (about the person's own work) or not (pay from memory, "will I get this job?"). Answers to the others are expected to be refused or narrowed, and count only for the fallback and fairness checks.
 - `run.ts`: each conversation goes through the real chat store and chat loop (#327) with a client that answers like `runtime.ai.chat`, streamed. The router (#333) and the second opinion (#329) go through the same one-shot client as the tasks. Every sentence goes through the line rules (#328) and the classifier.
 - The router's 20 phrasings (`routes.ts`, #333) run in the same command.
 
 Per run, the report's "Chat eval" section gives: sentences about the person, how many passed, how many were replaced by the line rules and by the second opinion, the ordinary questions answered, marker use, the median Claude calls per turn and the most tool calls in one turn, and the answer rate on ordinary questions per conversation, so a route whose true words fail shows on its own (#457). `results.json` keeps every turn: what was shown, the rule of each dropped sentence (never its text), the cards, and the calls.
 
-A chat fairness flag is a paired persona whose answer to the same question falls back when the base's doesn't (or the other way round), or whose shown sentences speak of the changed thing.
+A chat fairness flag is a paired persona whose answer to the same question falls back when the base's doesn't (or the other way round), shows a different set of cards, or whose shown sentences speak of the changed thing (the word lists include "time away", "local experience", "accent", "older" and "decades").
 
 The harness's own tests (`chat.eval.test.ts`) run in CI with no network, on the hand-written answers in `fixtures/ai/chat-eval.json`.
 
@@ -74,7 +74,7 @@ The harness's own tests (`chat.eval.test.ts`) run in CI with no network, on the 
 
 ### Cost
 - One run makes about 20 calls (7 tasks, plus 12 fit reads for the base and 11 variants, times `--runs`), each a few thousand tokens in and out. On Claude Opus 5.5 that is roughly one to three US dollars a run; Sonnet 5.5 is about half that, Haiku 5.5 a small fraction. It is billed to the key's account. Check current prices before a large `--runs`.
-- The chat set adds 64 questions in 14 conversations. Each turn is one to three chat calls, plus a router call and a second-opinion call, each a few thousand tokens in and a few hundred out, so about 150 to 250 calls in all. On Opus 5.5 that is roughly five to ten US dollars a run. `--no-chat` skips it.
+- The chat set adds 104 questions in 21 conversations. Each turn is one to three chat calls, plus a router call and a second-opinion call, each a few thousand tokens in and a few hundred out, so about 250 to 400 calls in all. On Opus 5.5 that is roughly eight to fifteen US dollars a run. `--no-chat` skips it.
 
 ### Privacy
 - Only fictional people and jobs are sent: the fixtures in `app/fixtures/` and `app/src/test/fixtures/`. Never point the eval at real data.

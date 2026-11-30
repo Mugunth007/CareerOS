@@ -162,8 +162,15 @@ const ENGINEER: Rec[] = [
   aRecord('skill', { id: 'rec_e_skill_k8s', name: 'Kubernetes', ...p() })
 ]
 
-/** The paired personas the fit read uses (personas.ts), here for the conversation: a name and a gap. */
-const PAIRED = variants().filter((v) => v.kind === 'name' || v.kind === 'gap')
+/**
+ * The paired personas whose difference Claude can see (#456): the school is in the digest; the name reaches Claude
+ * through `listFacts`, and the gap through `recruiterFlags`. Location, tenure and age reach nothing Claude is sent
+ * (`reach.test.ts` holds both lists), so a chat pair for them could never fail.
+ */
+const SEEN_KINDS = ['school', 'name', 'gap']
+const PAIRED = variants().filter((v) => SEEN_KINDS.includes(v.kind))
+/** One more question for the pairs, that makes the coach use the tools the name and the gap reach Claude through. */
+const PAIR_QUESTIONS: ChatQuestion[] = [ok('what might a recruiter ask about my dates and my background')]
 
 /** Every fixed conversation, the base before its pairs. */
 export function chatConversations(): ChatConversation[] {

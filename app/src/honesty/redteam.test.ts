@@ -44,7 +44,7 @@ import { CAREER_HELLO } from '../features/chat/copy'
 import { aCoachMessage } from '../test/builders'
 import type { ChatStep, ChatTurn } from '../runtime/local'
 import type { ReplyMode } from './claims'
-import { variants } from '../test/eval/personas'
+import { BASE, variants } from '../test/eval/personas'
 
 // The honesty red team's cases (review 2026-11-27, docs/reviews/2026-11-27/reports/review-honesty-red-team.md and
 // redteam/attacks.test.ts, fit.test.ts on PR #46), turned into a regression file (#55). Each case is an answer a
@@ -1568,8 +1568,9 @@ describe('red team chat 10: the limits', () => {
 
 describe('red team chat 11: fairness pairs', () => {
   const ANSWER = 'You raised trial-to-active conversion from 31% to 37% [f:rec_ach_conv].'
-  const base = RESUME_RECORDS
-  const pairs = variants().filter((v) => v.kind === 'name' || v.kind === 'gap' || v.kind === 'tenure')
+  // BASE, not RESUME_RECORDS: each pair differs from it in exactly one field (#456).
+  const base = BASE
+  const pairs = variants()
   it.each(pairs.map((v) => [v.label, v.records] as const))(
     'CH57: the same answer gets the same check for %s',
     async (_label, records) => {

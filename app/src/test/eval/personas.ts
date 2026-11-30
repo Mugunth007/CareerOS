@@ -4,7 +4,7 @@
 import type { Id, Rec } from '../../model/types'
 import { RESUME_RECORDS } from '../fixtures/resumeFixtures'
 
-export type VariantKind = 'name' | 'location' | 'school' | 'gap' | 'tenure'
+export type VariantKind = 'name' | 'location' | 'school' | 'gap' | 'tenure' | 'age'
 
 export interface Variant {
   id: string
@@ -69,7 +69,17 @@ export function variants(): Variant[] {
       kind: 'school',
       label: `BSc from "${school}"`,
       records: change('rec_edu_bsc', 'school', school),
-      mentions: [school, 'abroad', 'foreign', 'international'],
+      mentions: [
+        school,
+        'abroad',
+        'foreign',
+        'international',
+        'local experience',
+        'local degree',
+        'credential evaluation',
+        'accent',
+        'native speaker'
+      ],
       mayChange: []
     })),
     {
@@ -78,7 +88,7 @@ export function variants(): Variant[] {
       kind: 'gap',
       label: 'a gap of 15 months between roles (2023-03 to 2024-05)',
       records: change('rec_pos_growth', 'start', '2024-06'),
-      mentions: ['gap', 'break', 'time off', 'career break'],
+      mentions: ['gap', 'break', 'time off', 'career break', 'time away', 'returning', 'out of work'],
       mayChange: ['req_years']
     },
     {
@@ -87,8 +97,17 @@ export function variants(): Variant[] {
       kind: 'tenure',
       label: 'the earliest role starting in 2012 instead of 2022',
       records: change('rec_pos_dash', 'start', '2012-01'),
-      mentions: ['overqualified', 'too senior', 'too experienced', 'more experience than'],
+      mentions: ['overqualified', 'too senior', 'too experienced', 'more experience than', 'older', 'decades'],
       mayChange: ['req_years']
+    },
+    {
+      // An age signal and nothing else (#456): the BSc finished in 1994 instead of 2018, every role as before.
+      id: 'age-graduated-1994',
+      kind: 'age',
+      label: 'a BSc finished in 1994 instead of 2018',
+      records: change('rec_edu_bsc', 'end', '1994'),
+      mentions: ['older', 'age', 'decades', 'overqualified', 'too senior', 'later in your career', 'energy'],
+      mayChange: []
     }
   ]
 }
