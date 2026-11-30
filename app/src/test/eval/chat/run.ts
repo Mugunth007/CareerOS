@@ -169,10 +169,11 @@ async function runConversation(client: ChatClient, ask: Ask, c: ChatConversation
       id: 'eval',
       title: c.job ? c.job.company : 'Eval',
       ...(c.job ? { topic: { kind: 'job', targetId: c.job.id } } : {}),
+      coach: c.coach ?? 'career',
       messages: [aCoachMessage([CAREER_HELLO], 'hello')]
     })
   )
-  const store = createChatStore(repo, rt, { id: 'eval', coach: 'career', chat: true })
+  const store = createChatStore(repo, rt, { id: 'eval', coach: c.coach ?? 'career', chat: true })
   await store.getState().load()
   const out: TurnResult[] = []
   for (const q of c.questions) {
