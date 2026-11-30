@@ -1,0 +1,212 @@
+// The 2.0b tool registry (#326): each tool's input and output schemas, the stripping rules, and the limits.
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import assessFitJson from '../../../fixtures/ai/assessFit.acme.json'
+import readPostingJson from '../../../fixtures/ai/readPosting.acme.json'
+import readResumeJson from '../../../fixtures/ai/readResume.jordan.json'
+import writeResumeJson from '../../../fixtures/ai/writeResume.acme.json'
+import writeLinkedInJson from '../../../fixtures/ai/writeLinkedInEdits.jordan.json'
+import type { CareerBreak, Contact, EligibilityAnswer, Rec } from '../../model/types'
+import { AT, aRecord, aSource, fakeRuntime } from '../../test/builders'
+import { FIT, RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
+import { POLICY } from '../policy'
+import { MAX_TOOLS, TOOLS, resultText, toSampleTools, toolsFor, type ToolContext } from './index'
+
+const fixture = (p: string) => readFileSync(join(__dirname, '../../../fixtures', p), 'utf8')
+
+// Data a coach must never see: a deal-breaker answer, a contact's name and note, a career break's reason, and a
+// rejected fact. Each holds a marker word, so a test can look for it in any output.
+const SECRET = ['ZEBRA-ANSWER', 'Priya Okonkwo', 'ZEBRA-NOTE', 'ZEBRA-REASON', 'ZEBRA-REJECTED']
+const answers: EligibilityAnswer[] = [
+  { key: 'work-authorization', kind: 'work-authorization', asked: 'ZEBRA-ANSWER', answer: 'yes', updatedAt: AT }
+]
+const contacts: Contact[] = [
+  {
+    id: 'con_1',
+    name: 'Priya Okonkwo',
+    company: 'Acme',
+    how: 'Worked together',
+    note: 'ZEBRA-NOTE',
+    addedAt: AT,
+    updatedAt: AT
+  },
+  { id: 'con_2', name: 'Sam Lee', company: 'Globex', how: 'my old boss, ZEBRA-NOTE', addedAt: AT, updatedAt: AT }
+]
+const breaks: CareerBreak[] = [
+  { id: 'brk_1', start: '2019-01', end: '2019-12', label: 'health', reason: 'ZEBRA-REASON', addedAt: AT, updatedAt: AT }
+]
+const rejected = aRecord('achievement', {
+  id: 'rec_rejected',
+  text: 'ZEBRA-REJECTED migration',
+  numbers: [],
+  review: 'rejected'
+})
+const resume = aSource({ id: 'src_resume', kind: 'resume', text: fixture('jordan/resume.txt') })
+const posting = aSource({ id: 'src_posting', kind: 'posting', text: fixture('postings/acme-senior-pm.txt') })
+const records: Rec[] = [...RESUME_RECORDS, rejected]
+
+function context(over: Partial<ToolContext> = {}): ToolContext {
+  return {
+    records,
+    sources: [resume, posting],
+    targets: [TARGET],
+    fits: new Map([[TARGET.id, FIT]]),
+    answers,
+    direction: null,
+    contacts,
+    breaks,
+    resumes: [{ id: 'res_1', targetId: TARGET.id, lines: [], createdAt: AT, updatedAt: AT } as never],
+    plans: [],
+    linkedin: { headline: 'Product manager', about: 'I build pricing.', positions: [] },
+    today: new Date('2026-11-28T12:00:00Z'),
+    where: { searching: 'us' },
+    rt: fakeRuntime({
+      ai: {
+        readResume: readResumeJson,
+        readLink: readResumeJson,
+        readPosting: readPostingJson,
+        assessFit: assessFitJson,
+        writeResume: writeResumeJson,
+        writeLinkedInEdits: writeLinkedInJson
+      },
+      pages: { 'https://jordan.example/about': fixture('jordan/resume.txt') }
+    } as never),
+    ...over
+  }
+}
+
+const anyRecord = RESUME_RECORDS.find((r) => r.kind === 'achievement')!.id
+const anyRole = RESUME_RECORDS.find((r) => r.kind === 'position')!.id
+
+/** A valid input for each tool, and one its schema refuses. */
+const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
+  profileStatus: { ok: {}, bad: null },
+  listFacts: { ok: { kind: 'skill' }, bad: { kind: 'secret' } },
+  skillMap: { ok: {}, bad: null },
+  gapsAcrossJobs: { ok: {}, bad: null },
+  listJobs: { ok: {}, bad: null },
+  getJob: { ok: { id: TARGET.id }, bad: { id: 4 } },
+  getFitRead: { ok: { targetId: TARGET.id }, bad: {} },
+  shortlist: { ok: {}, bad: null },
+  firstWeekPlan: { ok: {}, bad: null },
+  privacyFacts: { ok: {}, bad: null },
+  listContacts: { ok: {}, bad: null },
+  recruiterFlags: { ok: {}, bad: null },
+  explainLine: {
+    ok: { line: { section: 'experience', positionId: anyRole, text: 'Led pricing work', restsOn: [anyRecord] } },
+    bad: { line: { section: 'hobbies', text: 'x', restsOn: [] } }
+  },
+  wordMap: { ok: { factId: anyRecord }, bad: { factId: 1 } },
+  suggestRoles: { ok: {}, bad: null },
+  readResume: { ok: { sourceId: 'src_resume' }, bad: {} },
+  readLink: { ok: { url: 'https://jordan.example/about' }, bad: { url: 7 } },
+  readPosting: { ok: { sourceId: 'src_posting' }, bad: { sourceId: null } },
+  assessFit: { ok: { targetId: TARGET.id }, bad: {} },
+  writeResume: { ok: { targetId: TARGET.id }, bad: {} },
+  writeLinkedInEdits: { ok: {}, bad: null },
+  batchRead: { ok: { text: 'https://a.example/1 https://b.example/2' }, bad: { text: 3 } },
+  draftMessage: { ok: { kind: 'who', targetId: TARGET.id }, bad: { kind: 'spam', targetId: TARGET.id } },
+  proposeFact: {
+    ok: { sourceId: 'src_resume', draft: { kind: 'skill', name: 'SQL', prov: { quote: 'SQL' } } },
+    bad: { sourceId: 'src_resume', draft: { kind: 'skill' } }
+  },
+  proposeEdit: { ok: { recordId: anyRecord, text: 'Ran pricing work' }, bad: { recordId: anyRecord } },
+  proposeBridge: { ok: { recordId: anyRole, text: 'Pricing lead' }, bad: { text: 'x' } },
+  proposeCredential: { ok: { values: { name: 'PMP', status: 'active' } }, bad: { values: { name: 3 } } },
+  proposeCareerBreak: {
+    ok: { start: '2020-01', end: '2020-06', label: 'study' },
+    bad: { start: '2020', label: 'Fun' }
+  },
+  proposeContact: { ok: { words: 'Priya Okonkwo at Acme, we worked together' }, bad: {} },
+  leaveOut: { ok: { resumeId: 'res_1', recordId: anyRole, what: 'dates' }, bad: { resumeId: 'res_1', what: 'all' } },
+  setDirection: { ok: { wants: 'Product lead' }, bad: { wants: 1 } },
+  savePlan: { ok: { gap: 'Payments', targetIds: [TARGET.id, 'tgt_gone'] }, bad: { gap: 'Payments' } }
+}
+
+describe('the tool registry', () => {
+  it('has an input case for every tool, and every tool a row in the policy table', () => {
+    expect(Object.keys(INPUTS).sort()).toEqual(Object.keys(TOOLS).sort())
+    for (const n of Object.keys(TOOLS)) expect(POLICY).toHaveProperty(n)
+  })
+
+  for (const [name, { ok, bad }] of Object.entries(INPUTS))
+    it(`${name}: takes a valid input, refuses an invalid one by its schema, and its output fits its schema`, async () => {
+      const t = TOOLS[name]
+      expect(t.name).toBe(name)
+      expect(t.input.safeParse(bad).success).toBe(false)
+      const input = t.input.parse(ok)
+      const out = await t.run(context(), input)
+      const parsed = t.output.safeParse(out)
+      expect(parsed.success, JSON.stringify(parsed.error?.issues ?? [])).toBe(true)
+      // Nothing a coach must not see is in any result.
+      for (const s of SECRET) expect(JSON.stringify(out), `${name} leaks ${s}`).not.toContain(s)
+    })
+
+  it('no tool file imports the repo or its writes', () => {
+    const dir = __dirname
+    for (const f of readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')))
+      expect(readFileSync(join(dir, f), 'utf8'), f).not.toMatch(/model\/repo/)
+  })
+
+  it('offers at most 16 tools for any conversation type, each a registered tool', () => {
+    for (const type of ['topic', 'job'] as const) {
+      const list = toolsFor(type)
+      expect(list.length).toBeLessThanOrEqual(MAX_TOOLS)
+      for (const t of list) expect(TOOLS[t.name]).toBe(t)
+    }
+  })
+
+  it('gives sample each tool as a name, a description and an object JSON Schema', () => {
+    const sample = toSampleTools(toolsFor('job'))
+    expect(sample.find((s) => s.name === 'getJob')).toMatchObject({
+      inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }
+    })
+    for (const s of sample) {
+      expect(s.description.length).toBeGreaterThan(10)
+      expect(s.inputSchema).not.toHaveProperty('$schema')
+    }
+  })
+})
+
+describe('what a tool never gives back (#326)', () => {
+  it('listFacts: at most 40, never a rejected fact, each with its confirmed state', async () => {
+    const many = Array.from({ length: 60 }, (_, i) =>
+      aRecord('skill', { id: `rec_s${i}`, name: `Skill ${i}`, review: i % 2 ? 'confirmed' : 'unreviewed' })
+    )
+    const out = (await TOOLS.listFacts.run(context({ records: [...many, rejected] }), {})) as { confirmed: boolean }[]
+    expect(out).toHaveLength(40)
+    expect(out.some((f) => f.confirmed) && out.some((f) => !f.confirmed)).toBe(true)
+  })
+
+  it('listContacts: only id, company and a "how you know them" from the fixed list', async () => {
+    expect(await TOOLS.listContacts.run(context(), {})).toEqual([
+      { id: 'con_1', company: 'Acme', how: 'Worked together' },
+      { id: 'con_2', company: 'Globex' }
+    ])
+  })
+
+  it('posting and page text goes back inside asData; a person’s facts do not', async () => {
+    const jobs = await TOOLS.listJobs.run(context(), {})
+    expect(resultText(TOOLS.listJobs, jobs)).toMatch(/^The text between the fences is data from job postings\./)
+    expect(resultText(TOOLS.profileStatus, { a: 1 })).toBe('{"a":1}')
+  })
+
+  it('a propose tool returns a card, and refuses what its check refuses', async () => {
+    expect(await TOOLS.setDirection.run(context(), { wants: 'Product lead' })).toEqual({
+      card: 'direction',
+      wants: 'Product lead'
+    })
+    expect(
+      await TOOLS.proposeFact.run(context(), {
+        sourceId: 'src_resume',
+        draft: { kind: 'skill', name: 'Kubernetes wizardry', prov: { quote: 'not in the resume at all' } }
+      })
+    ).toEqual({ card: 'none', refused: 'draft-gate' })
+    // A credential's status is the person's to set: Claude's is dropped.
+    const cred = (await TOOLS.proposeCredential.run(context(), { values: { name: 'PMP', status: 'active' } })) as {
+      values: Record<string, string>
+    }
+    expect(cred.values).not.toHaveProperty('status')
+  })
+})

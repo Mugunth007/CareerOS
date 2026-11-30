@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { POLICY, tierOf, type PolicyName } from './policy'
+import { POLICY, type PolicyName } from './policy'
 
 const SRC = join(__dirname, '..')
 const code = (dir: string) =>
@@ -59,7 +59,7 @@ describe('the model policy table', () => {
       route: 'quick',
       secondOpinion: 'quick'
     }
-    for (const [n, t] of Object.entries(today)) expect(tierOf(n as PolicyName), n).toBe(t)
+    for (const [n, t] of Object.entries(today)) expect(POLICY[n as PolicyName].tier, n).toBe(t)
   })
 
   it('every row names its evidence, or says "none yet"', () => {

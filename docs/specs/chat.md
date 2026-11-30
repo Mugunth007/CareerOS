@@ -238,6 +238,16 @@ Claude-written text (behind `__CHAT__`, not shown in a conversation yet: #335, #
 - **Stop and limits**: on Stop, the sentences already shown stay and nothing more is shown. An answer that hits the length limit is marked `truncated`, and its unfinished last sentence is not shown. A tool round's text before the tool call is checked like any other.
 - `checkStream` also returns the time from the call to the first sentence shown. A unit test times the check itself on the Jordan Rivera records and prints a line starting `CHECK-TIME #276:` (#276).
 
+## Tools (2.0b, #326)
+
+In 2.0b Claude calls page functions as tools (PRD v2.1 section 10). Each tool is one file in `app/src/ai/tools/` that wraps one capability from `workflows/capabilities.ts` and holds no logic of its own. It has a name, a kind, a description, a Claude-facing input schema (the person's data comes from the turn's context, never from Claude), an output schema, the checks its output has been through, and `run(ctx, input)`.
+
+- **Kinds.** `read` looks at the person's data; `generate` runs a checked Claude task and gives its checked output, never the raw answer; `propose` returns a card reference for the person to OK, and only their action on the card writes anything; `code` (`batchRead`) starts a run outside the message's limits.
+- **Never back to Claude.** No tool writes a record or imports the repo. A read never returns a rejected record, and each fact carries its confirmed state. `listFacts` returns at most 40. `listJobs`, `getJob`, `getFitRead`, `gapsAcrossJobs` and `shortlist` give no deal-breaker answer. `listContacts` gives only id, company and a "how you know them" from the fixed list. `recruiterFlags` names a career break by its label, never its reason. `proposeCredential` drops a status, type or region Claude passes; `proposeCareerBreak` takes no reason.
+- **Fenced.** A result holding posting, page, resume or pasted text (`listJobs`, `getJob`, `getFitRead`, `gapsAcrossJobs`, `readResume`, `readLink`, `readPosting`, `assessFit`, `batchRead`) goes back to Claude inside `asData` (`resultText`).
+- **Offered.** `toolsFor('topic' | 'job')` gives at most 16 tools; `toSampleTools` turns their input schemas into JSON Schema for `sample`. Each tool has a row in `ai/policy.ts`: a generating tool runs at its task's tier, the rest call no Claude.
+- `tools.test.ts` checks each tool's schemas, that no result holds a deal-breaker answer, a contact's name or note, a break's reason or a rejected fact, and the limits.
+
 ## Show checks
 
 - A switch in the conversation header, off by default, saved for the person (meta `prefs`) and applied as `data-checks="on"` on the conversation: each sentence becomes a row with the short ids of the facts it rests on, or "general". Settings has the same switch; each reads the saved choice when it opens, so they always agree.

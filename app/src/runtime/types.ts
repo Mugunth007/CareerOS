@@ -30,7 +30,7 @@ export interface ChatMessage {
   content: string | ChatPart[]
 }
 
-interface ChatTool {
+export interface ChatTool {
   name: string
   description: string
   /** JSON Schema for the tool's one object argument. */

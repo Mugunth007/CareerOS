@@ -6,7 +6,8 @@ import type { Tier } from '../runtime/types'
 // tier").
 
 interface PolicyRow {
-  tier: Tier
+  /** Null for a tool that runs by code and calls no Claude. */
+  tier: Tier | null
   /** The eval case or baseline that justifies the tier, or "none yet". */
   evidence: string
 }
@@ -28,10 +29,40 @@ export const POLICY = {
   // 2.0b (#327, #329, #333)
   chatTurn: { tier: 'default', evidence: 'none yet: chat eval set (#346)' },
   route: { tier: 'quick', evidence: 'none yet: 20 fixed phrasings in the eval harness (#333, #346)' },
-  secondOpinion: { tier: 'quick', evidence: 'none yet: red-team case "Helped with the migration" (#329, #347)' }
+  secondOpinion: { tier: 'quick', evidence: 'none yet: red-team case "Helped with the migration" (#329, #347)' },
+  // Tools (ai/tools/, #326). A generating tool runs its task, so it takes the task's row above; the rest run by code
+  // and call no Claude, so they have no tier.
+  batchRead: { tier: null, evidence: 'code only: no Claude call' },
+  draftMessage: { tier: null, evidence: 'code only: no Claude call' },
+  explainLine: { tier: null, evidence: 'code only: no Claude call' },
+  firstWeekPlan: { tier: null, evidence: 'code only: no Claude call' },
+  gapsAcrossJobs: { tier: null, evidence: 'code only: no Claude call' },
+  getFitRead: { tier: null, evidence: 'code only: no Claude call' },
+  getJob: { tier: null, evidence: 'code only: no Claude call' },
+  leaveOut: { tier: null, evidence: 'code only: no Claude call' },
+  listContacts: { tier: null, evidence: 'code only: no Claude call' },
+  listFacts: { tier: null, evidence: 'code only: no Claude call' },
+  listJobs: { tier: null, evidence: 'code only: no Claude call' },
+  privacyFacts: { tier: null, evidence: 'code only: no Claude call' },
+  profileStatus: { tier: null, evidence: 'code only: no Claude call' },
+  proposeBridge: { tier: null, evidence: 'code only: no Claude call' },
+  proposeCareerBreak: { tier: null, evidence: 'code only: no Claude call' },
+  proposeContact: { tier: null, evidence: 'code only: no Claude call' },
+  proposeCredential: { tier: null, evidence: 'code only: no Claude call' },
+  proposeEdit: { tier: null, evidence: 'code only: no Claude call' },
+  proposeFact: { tier: null, evidence: 'code only: no Claude call' },
+  recruiterFlags: { tier: null, evidence: 'code only: no Claude call' },
+  savePlan: { tier: null, evidence: 'code only: no Claude call' },
+  setDirection: { tier: null, evidence: 'code only: no Claude call' },
+  shortlist: { tier: null, evidence: 'code only: no Claude call' },
+  skillMap: { tier: null, evidence: 'code only: no Claude call' },
+  suggestRoles: { tier: null, evidence: 'code only: no Claude call' },
+  wordMap: { tier: null, evidence: 'code only: no Claude call' }
 } as const satisfies Record<string, PolicyRow>
 
 export type PolicyName = keyof typeof POLICY
+/** A row that calls Claude, so has a tier. */
+type ClaudeRow = { [K in PolicyName]: (typeof POLICY)[K]['tier'] extends null ? never : K }[PolicyName]
 
-/** The tier a task or tool runs at, from the table. */
-export const tierOf = (name: PolicyName): Tier => POLICY[name].tier
+/** The tier a task runs at, from the table. */
+export const tierOf = (name: ClaudeRow): Tier => POLICY[name].tier

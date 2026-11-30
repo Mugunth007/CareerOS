@@ -23,7 +23,7 @@ Rules:
 - Only `model/repo.ts` and `model/migrate.ts` talk to `runtime.store`. Only `ai/task.ts` talks to `runtime.ai`. Only `ingest/` talks to `runtime.browser`.
 - Only `ai/` calls `runtime.ai.chat()`, and only when `__CHAT__` is on. The flag is off in every build for now.
 - `workflows/` holds the workflow contract and the runner (fixed flows as code state machines, each keeping a run document). A workflow that needs a feature's code, such as `readJobs@1`, is defined in that feature and handed to the runner.
-- `workflows/capabilities.ts` is the registry of the coach's tools (PRD 10): each name maps to one plain function in `domain/`, `honesty/`, `export/` or `ai/tasks/`, its kind (read, generate, propose or code) and its zod input and output schemas. It sits here, not in `domain/`, because it binds functions from the layers above `domain/`, and not in `ai/`, which never reads contacts or career breaks.
+- `workflows/capabilities.ts` is the registry of the coach's tools (PRD 10): each name maps to one plain function in `domain/`, `honesty/`, `export/` or `ai/tasks/`, its kind (read, generate, propose or code) and its zod input and output schemas. It sits here, not in `domain/`, because it binds functions from the layers above `domain/`. The 2.0b tool registry in `ai/tools/` (#326) wraps these entries for Claude, one file per tool, and gives Claude only what the capabilities give back: a contact's id, company and how they know them, a break's label, never a reason or a note.
 - `honesty/` is pure functions with no imports above `model/`. It decides what may be shown or saved. Claude never decides that.
 - The import-boundary lint rule (`npm run lint`) enforces these rules.
 
