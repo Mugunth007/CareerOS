@@ -482,7 +482,7 @@ describe('the questions carried over from the 1.x first run', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save answers' }))
     expect(await screen.findByText('You want: Product lead')).toBeTruthy()
     expect(screen.getByText("You won't accept: No relocation")).toBeTruthy()
-    expect(await repo.direction()).toEqual({ wants: 'Product lead', limits: 'No relocation', skipped: false })
+    expect(await repo.direction()).toEqual({ wants: 'Product lead', limits: 'No relocation', skipped: false, rev: 1 })
     await waitFor(() => expect(document.activeElement?.textContent).toBe('Change answers'))
   })
 
@@ -511,7 +511,7 @@ describe('the questions carried over from the 1.x first run', () => {
     ) as HTMLElement
     fireEvent.click(within(card).getByRole('button', { name: 'Not now' }))
     expect(await within(card).findByText(/^Skipped/)).toBeTruthy()
-    expect(await repo.direction()).toEqual({ wants: '', limits: '', skipped: true })
+    expect(await repo.direction()).toEqual({ wants: '', limits: '', skipped: true, rev: 1 })
   })
 })
 

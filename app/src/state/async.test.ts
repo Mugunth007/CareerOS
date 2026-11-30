@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createStore } from 'zustand'
+import { ConflictError } from '../model/errors'
 import { AiError, type AiErrorCode } from '../runtime/types'
 import { asyncSlice, runClaude, runSave, withLoad, type AsyncSlice, type ClaudeCtx } from './async'
 
@@ -25,6 +26,7 @@ function setup(refresh: () => Promise<void> = async () => {}) {
       set({ loaded: true })
     },
     saveFailed: 'Not saved.',
+    changedElsewhere: 'Changed elsewhere.',
     aiNotice: (code: AiErrorCode) => (code === 'cancelled' ? null : `AI: ${code}`)
   }
   return { store, changes, ctx }
@@ -95,6 +97,22 @@ describe('runSave', () => {
     ).toBe(false)
     expect(handle).toHaveBeenCalledWith(expect.any(KnownError))
     expect(store.getState().saveError).toBeNull()
+  })
+
+  it('says a save that met a newer version in another window, and reads everything again', async () => {
+    const { store, changes, ctx } = setup()
+    const handle = vi.fn(() => true)
+    const ok = await runSave(
+      ctx,
+      async () => {
+        throw new ConflictError('records', 'k1')
+      },
+      { handle }
+    )
+    expect(ok).toBe(false)
+    expect(handle).not.toHaveBeenCalled()
+    expect(store.getState()).toMatchObject({ saveError: 'Changed elsewhere.', busy: false, loaded: true })
+    expect(changes).toContainEqual({ loaded: true })
   })
 
   it('sets nothing more when the action stops by returning false', async () => {

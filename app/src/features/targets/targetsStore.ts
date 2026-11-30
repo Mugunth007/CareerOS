@@ -4,7 +4,7 @@ import type { Repo } from '../../model/repo'
 import type { Contact, Direction, EligibilityAnswer, FitRead, Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { READING, SAVE_FAILED, STEP_FAILED } from '../messages'
+import { CHANGED_ELSEWHERE, READING, SAVE_FAILED, STEP_FAILED } from '../messages'
 import { announceStep } from '../../ui'
 import { JOB_ADDED } from './copy'
 import {
@@ -80,7 +80,7 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
       })
     }
 
-    const ctx = { set, refresh, saveFailed: SAVE_FAILED }
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE }
     // Runs a write. A failed save says so, and the screen is re-read so it matches what is stored.
     const write = (fn: () => Promise<void>, opts: { rowId?: Id; handle?: (e: unknown) => boolean } = {}) =>
       runSave(ctx, fn, { start: { savingId: opts.rowId ?? null }, end: { savingId: null }, handle: opts.handle })

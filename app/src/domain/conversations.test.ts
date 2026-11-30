@@ -48,7 +48,7 @@ describe('deleting conversations', () => {
     expect(await repo.records.all()).toHaveLength(1)
     expect(await repo.targets.all()).toHaveLength(1)
     await restoreConversation(repo, d)
-    expect(await repo.chats.get('c1')).toEqual(conv)
+    expect(await repo.chats.get('c1')).toEqual({ ...conv, rev: 1 })
     expect(await repo.keptPlans.all()).toEqual([])
   })
 

@@ -160,7 +160,7 @@ async function replaceWith(
     { keepBackups: true }
   )
   let written = 0
-  const step = async (put: Promise<void>) => {
+  const step = async (put: Promise<unknown>) => {
     await put
     onProgress?.(wiped + ++written, wiped + writes)
   }

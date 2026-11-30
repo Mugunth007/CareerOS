@@ -7,7 +7,7 @@ import type { Achievement, BreakLabel, CareerBreak, Contact, Id, Rec, Review, So
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { LINK_FAILED, READING, READING_LINKEDIN, SAVE_FAILED, STEP_FAILED } from '../messages'
+import { CHANGED_ELSEWHERE, LINK_FAILED, READING, READING_LINKEDIN, SAVE_FAILED, STEP_FAILED } from '../messages'
 import { announceStep } from '../../ui'
 import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
@@ -150,9 +150,9 @@ export function createProfileStore(
       return src
     }
 
-    const ctx = { set, refresh, saveFailed: SAVE_FAILED }
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE }
     // Runs a write. On failure the screen is re-read so it matches what is stored.
-    const write = (fn: () => Promise<void>) => runSave(ctx, fn)
+    const write = (fn: () => Promise<unknown>) => runSave(ctx, fn)
 
     // A read says when it starts and, once, what it found or that it did not finish. LinkedIn's section-by-section
     // progress is only shown, so a screen reader is not told every step.
@@ -431,12 +431,15 @@ export function createProfileStore(
           const line = lineOf(kind, values)
           const src = await typedSource(line)
           const old = id ? await repo.records.get(id) : null
+          // The rev of the fact as the screen showed it: if another window saved it since, this is a conflict.
+          const shown = id ? get().records.find((r) => r.id === id) : undefined
           const rec = {
             ...fields,
             kind,
             id: id ?? newId('rec'),
             updatedAt: new Date().toISOString(),
-            prov: { sourceId: src.id, quote: line, review: 'confirmed' as const }
+            prov: { sourceId: src.id, quote: line, review: 'confirmed' as const },
+            ...(shown?.rev !== undefined ? { rev: shown.rev } : {})
           } as unknown as Rec
           // Other spellings are kept apart from the typed fields, so an edit keeps them.
           if (old && hasAliases(old) && old.aliases?.length && old.kind === kind)
@@ -468,10 +471,11 @@ export function createProfileStore(
           label: f.label,
           ...(reason ? { reason } : {}),
           addedAt: had?.addedAt ?? at,
-          updatedAt: at
+          updatedAt: at,
+          ...(had?.rev !== undefined ? { rev: had.rev } : {})
         }
+        // The breaks are read again after the save, with their new rev.
         const ok = await write(() => repo.careerBreaks.put(b))
-        if (ok) set({ breaks: [...get().breaks.filter((x) => x.id !== b.id), b] })
         return ok ? null : SAVE_FAILED
       },
       async removeBreak(bid) {
@@ -481,11 +485,7 @@ export function createProfileStore(
         if (ok) set({ breaks: get().breaks.filter((b) => b.id !== bid) })
         return ok ? had : null
       },
-      async putBackBreak(b) {
-        const ok = await write(() => repo.careerBreaks.put(b))
-        if (ok) set({ breaks: [...get().breaks.filter((x) => x.id !== b.id), b] })
-        return ok
-      },
+      putBackBreak: (b) => write(() => repo.careerBreaks.put(b)),
       async updateContact(cid, fields) {
         const had = get().contacts.find((c) => c.id === cid)
         if (!had) return null

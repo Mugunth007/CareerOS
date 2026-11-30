@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { localDay } from '../../domain/days'
 import { jobVerdict, openQuestions, type DealBreaker, type JobVerdict } from '../../domain/dealBreakers'
 import { titleOf } from '../../domain/targets'
+import { ConflictError } from '../../model/errors'
 import type { Repo } from '../../model/repo'
 import type { Conversation, KeptPlans, Prefs, Status, Target } from '../../model/types'
 import { chatHash, jobFollowUpHash } from '../../router'
 import { Button, Card, Checklist, Empty, Field, PageHeader, Row, Rows, Tag } from '../../ui'
 import { tickPlan, weekPlans, type WeekPlan } from '../chat'
 import { LoadFailed } from '../LoadFailed'
-import { CHECK_NAMES, SAVE_FAILED, VERDICT_WORDS } from '../messages'
+import { CHANGED_ELSEWHERE, CHECK_NAMES, SAVE_FAILED, VERDICT_WORDS } from '../messages'
 import { SaveError } from '../SaveError'
 import { nextActions, type Action } from './nextActions'
 import {
@@ -212,10 +213,25 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
     setState(show)
     setSaveError(null)
     try {
-      await (kept ? repo.keptPlans.put(next) : repo.chats.save(next))
-    } catch {
+      const rev = await (kept ? repo.keptPlans.put(next) : repo.chats.save(next))
+      // The next tick saves over this one, so it carries the rev just written.
+      const saved = { ...next, rev }
+      setState(
+        (s) =>
+          s && {
+            ...s,
+            ...(kept
+              ? { kept: s.kept.map((c) => (c.id === next.id ? saved : c)) }
+              : { convs: s.convs.map((c) => (c.id === next.id ? saved : c)) })
+          }
+      )
+    } catch (e) {
       setState(before)
-      setSaveError(SAVE_FAILED)
+      if (e instanceof ConflictError) {
+        // Changed in another window: read everything again and say so.
+        setSaveError(CHANGED_ELSEWHERE)
+        setAttempt((n) => n + 1)
+      } else setSaveError(SAVE_FAILED)
     }
   }
 

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { localRuntime } from '../runtime/local'
 import { LIST_LIMIT } from '../runtime/limits'
+import { aConversation, aPersonMessage } from '../test/builders'
+import { exportBackup, importBackup } from './backup'
+import { ConflictError } from './errors'
 import { createRepo } from './repo'
 import { newId } from './ids'
 import type { FitRead, Rec, Source, Target, ResumeDoc } from './types'
@@ -65,17 +68,17 @@ describe('repo collections', () => {
       const c = col as {
         all(): Promise<unknown[]>
         get(id: string): Promise<unknown>
-        put(d: never): Promise<void>
+        put(d: never): Promise<number>
         remove(id: string): Promise<void>
       }
       await c.put(a as never)
       await c.put(b as never)
-      expect(await c.get(a.id)).toEqual(a)
+      expect(await c.get(a.id)).toEqual({ ...a, rev: 1 })
       expect(await c.get('nope')).toBeNull()
       expect(await c.all()).toHaveLength(2)
       await c.remove(a.id)
       expect(await c.get(a.id)).toBeNull()
-      expect(await c.all()).toEqual([b])
+      expect(await c.all()).toEqual([{ ...b, rev: 1 }])
     }
   })
 
@@ -83,7 +86,12 @@ describe('repo collections', () => {
     const repo = mk()
     expect(await repo.direction()).toBeNull()
     await repo.setDirection({ wants: 'billing analytics', limits: 'remote only', skipped: false })
-    expect(await repo.direction()).toEqual({ wants: 'billing analytics', limits: 'remote only', skipped: false })
+    expect(await repo.direction()).toEqual({
+      wants: 'billing analytics',
+      limits: 'remote only',
+      skipped: false,
+      rev: 1
+    })
   })
 })
 
@@ -105,7 +113,10 @@ describe('repo operations', () => {
     const after = (await repo.records.get('k1'))!
     expect(after.prov.review).toBe('confirmed')
     expect(after.updatedAt >= t0).toBe(true)
-    expect({ ...after, updatedAt: before.updatedAt, prov: { ...after.prov, review: 'unreviewed' } }).toEqual(before)
+    expect({ ...after, updatedAt: before.updatedAt, prov: { ...after.prov, review: 'unreviewed' } }).toEqual({
+      ...before,
+      rev: 2
+    })
     await expect(repo.setReview('missing', 'rejected')).resolves.toBeUndefined()
   })
 
@@ -116,7 +127,7 @@ describe('repo operations', () => {
     await repo.records.put(skill('k1', 's1'))
     await repo.records.put(skill('k2', 's2'))
     await repo.removeSource('s1')
-    expect(await repo.sources.all()).toEqual([src('s2')])
+    expect(await repo.sources.all()).toEqual([{ ...src('s2'), rev: 1 }])
     expect((await repo.records.all()).map((r) => r.id)).toEqual(['k2'])
   })
 
@@ -274,5 +285,95 @@ describe('repo operations', () => {
     })
     await repo.setDirection({ wants: 'x', limits: 'y', skipped: true })
     await expect(repo.wipe()).rejects.toThrow(/meta\/direction/)
+  })
+})
+
+describe('saving from two windows (#282)', () => {
+  // Two repos on one store: two windows of the app open on the same data.
+  const windows = () => {
+    const store = localRuntime().store
+    return { store, a: createRepo(store), b: createRepo(store) }
+  }
+
+  it('refuses a save over a newer version and keeps that version', async () => {
+    const { a, b } = windows()
+    await a.sources.put(src('s1'))
+    const readByA = (await a.sources.get('s1'))!
+    const readByB = (await b.sources.get('s1'))!
+    await b.sources.put({ ...readByB, name: 'Saved by B' })
+    const err = await a.sources.put({ ...readByA, name: 'Saved by A' }).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ConflictError)
+    expect(err).toMatchObject({ collection: 'sources', id: 's1' })
+    expect(await a.sources.get('s1')).toMatchObject({ name: 'Saved by B', rev: 2 })
+  })
+
+  it('raises rev by one on each save, starting at 1', async () => {
+    const repo = mk()
+    expect(await repo.targets.put(target('t1'))).toBe(1)
+    for (const want of [2, 3, 4]) {
+      const t = (await repo.targets.get('t1'))!
+      expect(await repo.targets.put({ ...t, reason: `save ${want}` })).toBe(want)
+      expect((await repo.targets.get('t1'))!.rev).toBe(want)
+    }
+  })
+
+  it('a save with no rev over a saved document is a conflict; over one from before revs it is not', async () => {
+    const { store, a } = windows()
+    await a.targets.put(target('t1'))
+    await expect(a.targets.put(target('t1'))).rejects.toBeInstanceOf(ConflictError)
+    await store.put('targets', 't2', target('t2'))
+    expect(await a.targets.put({ ...target('t2'), reason: 'edited' })).toBe(1)
+  })
+
+  it('setPrefs from both windows keeps both choices', async () => {
+    const { a, b } = windows()
+    await a.setPrefs({ theme: 'dark' })
+    await b.setPrefs({ hideDone: true })
+    await a.setPrefs({ showChecks: true })
+    expect(await b.prefs()).toEqual({ showChecks: true, theme: 'dark', hideDone: true })
+  })
+
+  it('answers saved from both windows are all kept', async () => {
+    const { a, b } = windows()
+    const answer = (key: string) => ({
+      key,
+      kind: 'onsite' as const,
+      asked: 'On site',
+      answer: 'yes' as const,
+      updatedAt: T
+    })
+    await a.setAnswer(answer('x'))
+    await b.setAnswer(answer('y'))
+    await a.removeAnswer('x')
+    expect((await b.answers()).map((x) => x.key)).toEqual(['y'])
+  })
+
+  it('chats.save over a newer head conflicts before writing any page', async () => {
+    const { store, a, b } = windows()
+    const conv = aConversation({ id: 'c1', messages: [aPersonMessage('first', 'm1')] })
+    await a.chats.save(conv)
+    const readByA = (await a.chats.get('c1'))!
+    const readByB = (await b.chats.get('c1'))!
+    expect(await b.chats.save({ ...readByB, messages: [aPersonMessage('from B', 'm2')] })).toBe(2)
+    const pagesBefore = await store.list('messages')
+    await expect(
+      a.chats.save({ ...readByA, messages: [aPersonMessage('from A', 'm3'), aPersonMessage('more', 'm4')] })
+    ).rejects.toBeInstanceOf(ConflictError)
+    expect(await store.list('messages')).toEqual(pagesBefore)
+    expect((await a.chats.get('c1'))!.messages.map((m) => m.id)).toEqual(['m2'])
+  })
+
+  it('a restore writes each document new, after the wipe, so it never conflicts', async () => {
+    const { a } = windows()
+    await a.targets.put(target('t1'))
+    await a.targets.put({ ...(await a.targets.get('t1'))!, reason: 'twice' })
+    const json = await exportBackup(a)
+    expect(JSON.parse(json).targets[0].rev).toBe(2)
+    const to = mk()
+    await to.targets.put(target('t1'))
+    await to.targets.put({ ...(await to.targets.get('t1'))!, reason: 'other' })
+    await to.targets.put({ ...(await to.targets.get('t1'))!, reason: 'other again' })
+    expect(await importBackup(to, json)).toEqual({ ok: true })
+    expect(await to.targets.get('t1')).toMatchObject({ reason: 'twice', rev: 1 })
   })
 })

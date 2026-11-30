@@ -23,7 +23,12 @@ describe('when the LinkedIn text changes', () => {
     const first = mount()
     await write()
     first.unmount()
-    await repo.meta.put('linkedin', { ...SNAP, about: 'A new About.', takenAt: '2026-11-20T00:00:00.000Z' })
+    await repo.meta.put('linkedin', {
+      ...(await repo.meta.get<object>('linkedin')),
+      ...SNAP,
+      about: 'A new About.',
+      takenAt: '2026-11-20T00:00:00.000Z'
+    })
     mount()
     expect(await screen.findByText(CHANGED)).toBeTruthy()
     expect(CHANGED).toBe('Your LinkedIn text has changed since these were written.')
@@ -33,7 +38,12 @@ describe('when the LinkedIn text changes', () => {
     const holder: { repo?: Repo } = {}
     const { mount, repo } = await setup({
       reply: async () => {
-        await holder.repo!.meta.put('linkedin', { ...SNAP, about: 'Changed.', takenAt: '2026-11-21T00:00:00.000Z' })
+        await holder.repo!.meta.put('linkedin', {
+          ...(await holder.repo!.meta.get<object>('linkedin')),
+          ...SNAP,
+          about: 'Changed.',
+          takenAt: '2026-11-21T00:00:00.000Z'
+        })
         return fresh()
       }
     })

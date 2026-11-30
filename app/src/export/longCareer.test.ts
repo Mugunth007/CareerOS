@@ -69,6 +69,6 @@ describe('a 30-year career', () => {
     expect((await repo.records.all()).some((r) => r.prov.review === 'rejected')).toBe(false)
     expect(await fitPrompt()).toBe(fitBefore)
     expect(await resumePrompt()).toBe(resumeBefore)
-    expect(await repo.fitReads.all()).toEqual([LONG_FIT])
+    expect(await repo.fitReads.all()).toEqual([{ ...LONG_FIT, rev: 1 }])
   })
 })

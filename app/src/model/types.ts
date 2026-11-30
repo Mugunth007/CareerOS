@@ -7,6 +7,8 @@ export interface Source {
   url?: string
   text: string
   addedAt: string
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
 }
 /** @internal test seam */
 export interface Prov {
@@ -20,6 +22,8 @@ interface Base {
   id: Id
   prov: Prov
   updatedAt: string
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
 }
 /** @internal test seam */
 export interface Person extends Base {
@@ -141,6 +145,8 @@ export interface Target {
   dueOn?: string
   contact?: string
   addedAt: string
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
 }
 export type FitResult = 'met' | 'partly' | 'transferable' | 'new'
 export type Verdict = 'apply' | 'apply-with-referral' | 'skip'
@@ -157,6 +163,8 @@ export interface FitRead {
   baseReason?: string
   /** Must-haves the profile cannot show and the person has not answered yet: the fit read asks about these. */
   asks?: Id[]
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
 }
 /** The kind of a must-have, read by code from its words. */
 export type GateKind =
@@ -215,11 +223,15 @@ export interface ResumeDoc {
   createdAt: string
   /** Missing on resumes saved before leaving out existed (#72), and when nothing is left out. */
   leaveOut?: LeaveOut
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
 }
 export interface Direction {
   wants: string
   limits: string
   skipped: boolean
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
 }
 /** Small choices the person makes about how the app looks, kept in meta `prefs`. */
 export interface Prefs {
@@ -241,6 +253,8 @@ export interface Prefs {
   lastSeen?: string
   /** The backup kept before an update whose notice the person dismissed (#281); a later update's notice shows again. */
   updateSeen?: string
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
 }
 export type Searching = 'us' | 'uk' | 'canada' | 'india' | 'australia' | 'elsewhere'
 export type Theme = 'system' | 'light' | 'dark'
@@ -416,6 +430,8 @@ export interface Contact {
   quote?: string
   addedAt: string
   updatedAt: string
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
 }
 
 /** The fixed labels for a career break (PRD 6.5): "Personal reasons" is the default. */
@@ -436,6 +452,8 @@ export interface CareerBreak {
   reason?: string
   addedAt: string
   updatedAt: string
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
 }
 
 /** Typed text this long or longer is not the person's own words: it is treated as pasted (PRD 9.3). */
@@ -468,6 +486,8 @@ export interface ConversationHead {
   coach: CoachId
   createdAt: string
   updatedAt: string
+  /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
 }
 export interface Conversation extends ConversationHead {
   messages: Message[]

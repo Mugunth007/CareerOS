@@ -107,7 +107,10 @@ describe('re-reading', () => {
     await readFit()
     expect(screen.queryByText('Your profile has changed since this read.')).toBeNull()
     cleanup()
-    await repo.records.put({ ...RECORDS[5], updatedAt: new Date(Date.now() + 60_000).toISOString() })
+    await repo.records.put({
+      ...(await repo.records.get(RECORDS[5].id))!,
+      updatedAt: new Date(Date.now() + 60_000).toISOString()
+    })
     mount()
     expect(await screen.findByText('Your profile has changed since this read.')).toBeTruthy()
   })

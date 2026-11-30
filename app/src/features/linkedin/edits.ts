@@ -28,11 +28,15 @@ export interface Snapshot {
   positions: SnapshotPosition[]
   takenAt: string
   sourceId: Id
+  /** The save count (model/repo.ts). */
+  rev?: number
 }
 export interface StoredEdits {
   edits: LinkedInEdit[]
   createdAt: string
   takenAt: string
+  /** The save count (model/repo.ts). */
+  rev?: number
 }
 
 const SNAPSHOT_ID = 'linkedin'
@@ -89,9 +93,9 @@ export async function saveSnapshot(repo: Repo, snap: Snapshot): Promise<Snapshot
   const earlier = await repo.meta.get<Snapshot>(SNAPSHOT_ID)
   const takenAt =
     earlier && snap.takenAt <= earlier.takenAt ? new Date(Date.parse(earlier.takenAt) + 1).toISOString() : snap.takenAt
-  const saved = { ...snap, takenAt }
-  await repo.meta.put(SNAPSHOT_ID, saved)
-  return saved
+  // Written over the snapshot just read, so a newer one saved from another window meanwhile is a conflict.
+  const saved = { ...snap, takenAt, rev: earlier?.rev }
+  return { ...saved, rev: await repo.meta.put(SNAPSHOT_ID, saved) }
 }
 
 /** A headline and About the person typed in. There are no position descriptions to match. */
@@ -156,6 +160,11 @@ export async function buildEdits(repo: Repo, rt: Runtime): Promise<{ stale: bool
   const earlier = await readEdits(repo)
   let createdAt = new Date().toISOString()
   if (earlier && createdAt <= earlier.createdAt) createdAt = new Date(Date.parse(earlier.createdAt) + 1).toISOString()
-  await repo.meta.put<StoredEdits>(EDITS_ID, { edits: again.edits, createdAt, takenAt: snap.takenAt })
+  await repo.meta.put<StoredEdits>(EDITS_ID, {
+    edits: again.edits,
+    createdAt,
+    takenAt: snap.takenAt,
+    rev: earlier?.rev
+  })
   return { stale: false, dropped: (answer.dropped ?? 0) + again.dropped }
 }
