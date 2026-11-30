@@ -313,6 +313,7 @@ export function ChatScreen({
     onReadFit: (tid) => void s.readFit(tid),
     onAnswer: (mid, tid, check, k, ans) => void s.answer(mid, tid, check, k, ans),
     onNotice: (n) => void s.setNotice(n),
+    onWorkAnswer: (check, ans) => void s.keepWorkAnswer(check, ans),
     onOpenJob: (tid) => {
       const t = s.targets.get(tid)
       if (!t) return

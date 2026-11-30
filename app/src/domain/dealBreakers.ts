@@ -173,8 +173,10 @@ const fromAnswer = (asked: Pick<Requirement, 'text'>, a: EligibilityAnswer | und
   !a ? 'unknown' : meets(asked, a.answer) ? 'met' : 'not-met'
 
 /** The key the sponsorship answer is kept under: one answer for every job. */
-const SPONSOR_KEY = 'sponsorship'
-const SPONSOR_ASKED = 'Will you need them to sponsor you?'
+export const SPONSOR_KEY = 'sponsorship'
+export const SPONSOR_ASKED = 'Will you need them to sponsor you?'
+/** The key the work authorisation answer is kept under: one answer for every job (`answerKey` of such a must-have). */
+export const WORK_KEY = 'work-authorization'
 
 /**
  * The deal-breakers this job raises, in PRD 9.9 order: work authorisation (with the sponsorship question), place and

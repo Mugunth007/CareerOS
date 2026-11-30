@@ -66,6 +66,8 @@ export interface MessageActions {
   onAnswer(messageId: Id, targetId: Id, check: DealBreakerCheck | 'must', key: string, answer: GateAnswer): void
   /** The person's notice period, asked once at the first job with a notice must-have. */
   onNotice(notice: Notice): void
+  /** Getting started's work permit questions, kept for every job. */
+  onWorkAnswer(check: 'work' | 'sponsor', answer: 'yes' | 'no'): void
   onOpenJob(targetId: Id): void
   onTalk(targetId: Id): void
   onTailor(targetId: Id): void

@@ -307,7 +307,8 @@ const REPLY_IDS = [
   'see-flags',
   'try-again',
   'paste-instead',
-  'add-credential'
+  'add-credential',
+  'add-clearance'
 ] as const
 const reply = z.enum(REPLY_IDS)
 const TopicSchema = z.discriminatedUnion('kind', [
@@ -364,7 +365,13 @@ const CardSchema = z.discriminatedUnion('type', [
     type: z.literal('flags'),
     notes: z.array(z.object({ key: str, text: z.string().max(CONTACT_LIMITS.note) }))
   }),
-  z.object({ type: z.literal('credential'), recordId: opt, dismissed: z.boolean().optional() })
+  z.object({
+    type: z.literal('credential'),
+    recordId: opt,
+    dismissed: z.boolean().optional(),
+    credType: z.enum(['licence', 'certification', 'clearance', 'recognition']).optional()
+  }),
+  z.object({ type: z.literal('work-questions') })
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {

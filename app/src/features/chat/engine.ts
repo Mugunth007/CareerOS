@@ -42,6 +42,9 @@ import {
   CREDENTIAL_OFFER,
   OPENING_BREAK,
   ADD_CREDENTIAL_HOW,
+  ADD_CLEARANCE_HOW,
+  CLEARANCE_OFFER,
+  WORK_QUESTIONS_INTRO,
   RESUME_OFFER,
   SAMPLE_WHILE,
   KEPT_AS_MATERIAL,
@@ -232,10 +235,19 @@ function nextSteps(conv?: Conversation | null): OutBlock[][] {
   if (mood === 'mood-laid-off')
     return hasCard(conv, 'first-week') ? [direction, job] : [[say(PLAN_INTRO), FIRST_WEEK_PLAN], direction]
   // Changing fields and leaving the military: role titles from the facts come before the role wanted (PRD 6.2).
-  if (mood === 'mood-changing' || mood === 'mood-military')
-    return [[say(ROLES_INTRO), { kind: 'card', card: { type: 'roles' } }], direction, job]
+  const roles: OutBlock[] = [say(ROLES_INTRO), { kind: 'card', card: { type: 'roles' } }]
+  if (mood === 'mood-changing') return [roles, direction, job]
+  // Leaving the military: then a clearance, as a credential in the person's own words.
+  if (mood === 'mood-military') return [roles, [say(CLEARANCE_OFFER), replies(['add-clearance'])], direction, job]
   if (mood === 'mood-returning') return [[say(BREAK_OFFER), replies(['add-break'])], direction, job]
-  if (mood === 'mood-new') return [[say(CREDENTIAL_OFFER), replies(['open-profile'])], direction, job]
+  // New graduate or new to the country: then work authorisation and sponsorship, asked once for every job (PRD 9.9).
+  if (mood === 'mood-new')
+    return [
+      [say(CREDENTIAL_OFFER), replies(['open-profile'])],
+      [say(WORK_QUESTIONS_INTRO), { kind: 'card', card: { type: 'work-questions' } }],
+      direction,
+      job
+    ]
   return [direction, job]
 }
 
@@ -477,6 +489,11 @@ export const guidedEngine: CoachEngine = {
         return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'wellbeing' } }] }
       case 'add-credential':
         return { kind: 'say', blocks: [say(ADD_CREDENTIAL_HOW), { kind: 'card', card: { type: 'credential' } }] }
+      case 'add-clearance':
+        return {
+          kind: 'say',
+          blocks: [say(ADD_CLEARANCE_HOW), { kind: 'card', card: { type: 'credential', credType: 'clearance' } }]
+        }
       case 'add-break':
         return { kind: 'say', blocks: [say(OPENING_BREAK)], after: { go: '#/profile?break' } }
       case 'see-sample':

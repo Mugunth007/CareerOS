@@ -86,6 +86,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'where-elsewhere': SEARCHING_WORDS.elsewhere,
   'add-break': 'Add a career break',
   'add-credential': 'Add a credential',
+  'add-clearance': 'Add a clearance',
   'show-lines': 'Show the support lines',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
@@ -123,6 +124,17 @@ export const BREAK_OFFER =
   'If you want your time away on record, add it as a career break: dates and a label. Any reason you write stays private.'
 export const CREDENTIAL_OFFER =
   'If you hold a licence, a certification or a degree recognised here, add it in Profile with its status, in your own words.'
+/** Leaving the military, after Roles that fit (PRD 6.2). */
+export const CLEARANCE_OFFER =
+  'If you hold a security clearance, you can add it as a credential, in your own words, with its status. Only the level, never anything classified.'
+export const ADD_CLEARANCE_HOW =
+  'Write the clearance exactly as you would on an application, such as “Secret” or “TS/SCI”. Only you set its status.'
+/** A new graduate or someone new to the country, after the credentials offer (PRD 6.2, 9.9): asked once, for every job. */
+export const WORK_QUESTIONS_INTRO =
+  'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again.'
+export const WORK_QUESTIONS_KIND = 'Work permits'
+export const authorisedIn = (country?: string) =>
+  `Are you authorised to work in ${country ?? 'the country you’re searching in'}?`
 export const OPENING_BREAK = 'Opening Profile at Career breaks.'
 /** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
 export const MOOD_ACK = {

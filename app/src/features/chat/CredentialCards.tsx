@@ -1,6 +1,13 @@
 import { useRef, useState } from 'react'
 import { Button, Card, Field, Row, Rows, Select, Tag, focusSoon } from '../../ui'
-import { CREDENTIAL_STATUSES, CREDENTIAL_TYPES, type Id, type Message, type Rec } from '../../model/types'
+import {
+  CREDENTIAL_STATUSES,
+  CREDENTIAL_TYPES,
+  type CredentialType,
+  type Id,
+  type Message,
+  type Rec
+} from '../../model/types'
 import { STATUS_NOT_SET, STATUS_WORD, TYPE_WORD } from '../messages'
 import type { MessageActions } from './actions'
 import {
@@ -52,15 +59,18 @@ function StatusTag({ rec }: { rec: Cred }) {
 /** "Add a credential": the name in the person's exact words, the type, issuer, region and status. */
 function CredentialForm({
   busy,
+  start,
   onSave,
   onCancel
 }: {
   busy: boolean
+  /** The type the form starts at, which the person can change. */
+  start?: CredentialType
   onSave: (values: Record<string, string>) => Promise<string | null>
   onCancel: () => void
 }) {
   const [name, setName] = useState('')
-  const [type, setType] = useState('')
+  const [type, setType] = useState(start ? TYPE_WORD[start] : '')
   const [issuer, setIssuer] = useState('')
   const [region, setRegion] = useState('')
   const [status, setStatus] = useState('')
@@ -105,7 +115,7 @@ export function CredentialCard({
   a
 }: {
   msg: Message
-  card: { recordId?: Id; dismissed?: boolean }
+  card: { recordId?: Id; dismissed?: boolean; credType?: CredentialType }
   a: MessageActions
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -123,6 +133,7 @@ export function CredentialCard({
         <Card kind={ADD_CREDENTIAL_KIND}>
           <CredentialForm
             busy={a.busy}
+            start={card.credType}
             onCancel={() => a.onDismissCredential(msg.id)}
             onSave={async (v) => {
               const why = await a.onAddCredential(msg.id, v)

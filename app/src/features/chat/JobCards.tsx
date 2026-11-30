@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Aside, Button, Card, NextStep, Outcome, Row, Rows, Sentence, Tag, Verdict, focusSoon } from '../../ui'
-import { jobVerdict, type DealBreaker } from '../../domain/dealBreakers'
-import { NOTICES, noticeMet } from '../../domain/country'
+import { SPONSOR_ASKED, SPONSOR_KEY, WORK_KEY, jobVerdict, type DealBreaker } from '../../domain/dealBreakers'
+import { NOTICES, countryOf, noticeMet } from '../../domain/country'
 import {
   answerIn,
   answerKey,
@@ -104,7 +104,9 @@ import {
   runFinished,
   runGoing,
   runLeft,
-  runPaused
+  runPaused,
+  WORK_QUESTIONS_KIND,
+  authorisedIn
 } from './copy'
 import { READ_JOBS } from './readJobs'
 import { nextStepOf, readRestsOn } from './job'
@@ -376,6 +378,67 @@ export function QuestionsCard({
       </div>
       <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
       <p className="chat-meta">{ADJUSTMENTS_NOTE}</p>
+    </Card>
+  )
+}
+
+/** One of Getting started's work permit questions: Yes or No, or what the person said and Change your answer. */
+function WorkQuestion({ check, a }: { check: 'work' | 'sponsor'; a: MessageActions }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [changing, setChanging] = useState(false)
+  const title = check === 'work' ? authorisedIn(countryOf(a.where.searching).name) : SPONSOR_ASKED
+  const said = answerIn(a.answers, check === 'work' ? WORK_KEY : SPONSOR_KEY)
+  return (
+    <div ref={ref} className="chat-question" role="group" aria-label={title}>
+      <p className="chat-question-title">{title}</p>
+      {said && !changing ? (
+        <div className="ui-actions">
+          <span>{youSaid(ANSWER_WORDS[said.answer])}</span>
+          <Button
+            data-focus="change"
+            size="sm"
+            disabled={a.busy}
+            aria-label={changeAnswerTo(title)}
+            onClick={() => setChanging(true)}
+          >
+            {CHANGE_ANSWER}
+          </Button>
+        </div>
+      ) : (
+        <div className="ui-actions">
+          {SPONSOR_CHOICES.map((c, i) => (
+            <Button
+              key={c}
+              variant={i === 0 ? 'primary' : undefined}
+              disabled={a.busy}
+              aria-label={answerTo(ANSWER_WORDS[c], title)}
+              onClick={() => {
+                setChanging(false)
+                a.onWorkAnswer(check, c)
+                focusSoon(inCard(ref.current, 'change'))
+              }}
+            >
+              {ANSWER_WORDS[c]}
+            </Button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Getting started's work permit questions (PRD 6.2, 9.9): work authorisation in the country the person is searching in
+ * and sponsorship, asked once with no job and drawn live from the answers, which every job's fit read then uses.
+ */
+export function WorkQuestionsCard({ a }: { a: MessageActions }) {
+  return (
+    <Card kind={WORK_QUESTIONS_KIND}>
+      <div className="chat-questions">
+        <WorkQuestion check="work" a={a} />
+        <WorkQuestion check="sponsor" a={a} />
+      </div>
+      <p className="chat-meta">{DEAL_BREAKER_KEPT}</p>
     </Card>
   )
 }

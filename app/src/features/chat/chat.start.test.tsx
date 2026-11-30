@@ -4,9 +4,14 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import readResumeJordan from '../../../fixtures/ai/readResume.jordan.json'
 import { AiError } from '../../runtime/types'
+import { jobVerdict, openQuestions } from '../../domain/dealBreakers'
 import { aConversation, aRecord, aSource } from '../../test/builders'
+import { TARGET } from '../../test/fixtures/fitFixtures'
 import { chatLog as log, openChat } from '../../test/screens/chat'
 import {
+  ADD_CLEARANCE_HOW,
+  CLEARANCE_OFFER,
+  WORK_QUESTIONS_INTRO,
   CONFIRM_LATER,
   CRISIS_REPLY,
   DIRECTION_INTRO,
@@ -153,6 +158,84 @@ describe('Getting started: how are you', () => {
     await start({ data: { conversations: [conv] } })
     expect(await within(log()).findByText('Saved before.')).toBeTruthy()
     await waitFor(() => expect(location.hash).toBe(`#/c/${START_ID}`))
+  })
+})
+
+describe('Getting started: what follows the first read on each route (#292)', () => {
+  const firstRead = async (label: string, where = 'United States') => {
+    const v = await start()
+    pick(label)
+    await within(log()).findByText(starts(WHERE_SEARCHING))
+    pick(where)
+    await within(log()).findByText(starts(RESUME_OFFER))
+    attach()
+    await factsCard()
+    return v
+  }
+
+  it('leaving the military: after Roles that fit, a clearance is offered and saved as a credential in the person’s words', async () => {
+    const { repo } = await firstRead('Leaving the military')
+    const roles = await screen.findByRole('group', { name: 'Roles your facts point to' }, { timeout: 3000 })
+    const offer = await within(log()).findByText(CLEARANCE_OFFER, {}, { timeout: 3000 })
+    expect(roles.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(within(log()).getByRole('button', { name: 'Add a clearance' }))
+    expect(await within(log()).findByText(ADD_CLEARANCE_HOW)).toBeTruthy()
+    const form = await within(log()).findByRole('form', { name: 'The credential' })
+    // The form starts at a clearance; the name is the person's own.
+    expect((within(form).getByLabelText('Type') as HTMLSelectElement).value).toBe('Clearance')
+    fireEvent.change(within(form).getByLabelText('Name, exactly as written'), { target: { value: 'TS/SCI' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Save credential' }))
+    await waitFor(async () =>
+      expect((await repo.records.all()).find((r) => r.kind === 'credential' && r.name === 'TS/SCI')).toMatchObject({
+        name: 'TS/SCI',
+        type: 'clearance',
+        prov: { quote: 'TS/SCI' }
+      })
+    )
+  })
+
+  it('new graduate or new to the country: work authorisation and sponsorship are asked once, and a fit read doesn’t ask again', async () => {
+    const { repo } = await firstRead('New graduate, or new to the country')
+    expect(await within(log()).findByText(/add it in Profile with its status/, {}, { timeout: 3000 })).toBeTruthy()
+    expect(await within(log()).findByText(WORK_QUESTIONS_INTRO, {}, { timeout: 3000 })).toBeTruthy()
+    const cards = within(log())
+      .getAllByText('Work permits', { selector: '.ui-card-kind' })
+      .map((k) => k.closest('.ui-card') as HTMLElement)
+    expect(cards).toHaveLength(1)
+    const card = cards[0]
+    // The work question names the country the person is searching in.
+    const work = 'Are you authorised to work in the US?'
+    const sponsor = 'Will you need them to sponsor you?'
+    expect(
+      within(card)
+        .getAllByRole('group')
+        .map((g) => g.getAttribute('aria-label'))
+    ).toEqual([work, sponsor])
+    fireEvent.click(within(card).getByRole('button', { name: `No: ${work}` }))
+    expect(await within(card).findByText('You said: No.')).toBeTruthy()
+    fireEvent.click(within(card).getByRole('button', { name: `Yes: ${sponsor}` }))
+    await waitFor(async () =>
+      expect((await repo.answers()).map((a) => [a.key, a.kind, a.answer]).sort()).toEqual([
+        ['sponsorship', 'sponsorship', 'yes'],
+        ['work-authorization', 'work-authorization', 'no']
+      ])
+    )
+    // Answered once: the card shows both answers, and nothing asks them again in this conversation.
+    expect(within(card).getAllByRole('button', { name: /^Change your answer/ })).toHaveLength(2)
+    expect(within(log()).getAllByText('Work permits', { selector: '.ui-card-kind' })).toHaveLength(1)
+    // A later fit read uses them: the job's work and sponsorship deal-breakers aren't open questions.
+    const v = jobVerdict(TARGET, null, [], await repo.answers(), null, new Date(), { searching: 'us' })
+    expect(v.dealBreakers.map((d) => d.check)).toEqual(expect.arrayContaining(['work', 'sponsor']))
+    expect(openQuestions(v).map((d) => d.check)).not.toContain('work')
+    expect(openQuestions(v).map((d) => d.check)).not.toContain('sponsor')
+  })
+
+  it('still working and looking: nothing on the route suggests telling the current employer', async () => {
+    await firstRead('Still working and looking')
+    expect(await within(log()).findByText(GOT_A_JOB, {}, { timeout: 3000 })).toBeTruthy()
+    const words = log().textContent ?? ''
+    expect(words).not.toMatch(/\b(?:tell|inform|let|notify|talk to|speak to)\b[^.]*\b(?:employer|boss|manager|work)\b/i)
+    expect(words).not.toMatch(/\bhand in (?:your )?notice\b|\bresign\b/i)
   })
 })
 

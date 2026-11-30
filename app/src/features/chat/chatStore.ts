@@ -2,8 +2,15 @@ import { savedAgain, wasDeleted } from '../../domain/conversations'
 import { localDay } from '../../domain/days'
 import { createStore } from 'zustand/vanilla'
 import { AiError, aiNotice } from '../../ai/errors'
-import type { Where } from '../../domain/country'
-import { jobVerdict, openQuestions, type DealBreakerCheck } from '../../domain/dealBreakers'
+import { countryOf, type Where } from '../../domain/country'
+import {
+  SPONSOR_ASKED,
+  SPONSOR_KEY,
+  WORK_KEY,
+  jobVerdict,
+  openQuestions,
+  type DealBreakerCheck
+} from '../../domain/dealBreakers'
 import { answerKey, gateKind } from '../../domain/eligibility'
 import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import { titleOf } from '../../domain/targets'
@@ -90,6 +97,7 @@ import {
   contactSaved,
   reading,
   andMore,
+  authorisedIn,
   CREDENTIAL_NEEDS_NAME,
   credentialSaved
 } from './copy'
@@ -180,6 +188,11 @@ export interface ChatState extends AsyncSlice {
   answer(messageId: Id, targetId: Id, check: DealBreakerCheck | 'must', key: string, answer: GateAnswer): Promise<void>
   /** Keeps the person's notice period, asked once, and applies it to every job. */
   setNotice(notice: Notice): Promise<void>
+  /**
+   * Getting started's work permit questions (PRD 6.2, 9.9): kept with no job, under the keys the deal-breakers read,
+   * so every job's fit read uses them and doesn't ask again.
+   */
+  keepWorkAnswer(check: 'work' | 'sponsor', answer: 'yes' | 'no'): Promise<void>
   removeJob(targetId: Id): Promise<void>
   undoRemove(targetId: Id): Promise<void>
   /** The person answered a Hand-over card in this message: the card locks, then the chosen coach answers. */
@@ -1133,6 +1146,18 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async setNotice(notice) {
         if (get().busy || get().step) return
         await runSave(ctx, () => keepWhere(repo, { notice }))
+      },
+      async keepWorkAnswer(check, ans) {
+        if (get().busy || get().step) return
+        const asked =
+          check === 'work'
+            ? {
+                key: WORK_KEY,
+                kind: 'work-authorization' as const,
+                asked: authorisedIn(countryOf(get().where.searching).name)
+              }
+            : { key: SPONSOR_KEY, kind: 'sponsorship' as const, asked: SPONSOR_ASKED }
+        await runSave(ctx, () => keepAnswer(repo, { ...asked, answer: ans }))
       },
       async removeJob(targetId) {
         const target = get().targets.get(targetId)

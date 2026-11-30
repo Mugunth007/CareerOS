@@ -363,6 +363,8 @@ export type ReplyId =
   | 'paste-instead'
   // The Credential card (PRD 6.5): add a licence, certification, clearance or degree recognition in the conversation.
   | 'add-credential'
+  /** Leaving the military (PRD 6.2): add a clearance as a credential, in the person's own words. */
+  | 'add-clearance'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
@@ -437,9 +439,15 @@ type Card =
   | { type: 'flags'; notes: { key: string; text: string }[] }
   /**
    * A credential (PRD 6.5), drawn live from its record. With no `recordId` it is the "Add a credential" form; once saved
-   * it points at the record. `dismissed` when the person closed the form without saving.
+   * it points at the record. `dismissed` when the person closed the form without saving. `credType` is the type the
+   * form starts at (a clearance, offered when leaving the military); the person can change it.
    */
-  | { type: 'credential'; recordId?: Id; dismissed?: boolean }
+  | { type: 'credential'; recordId?: Id; dismissed?: boolean; credType?: CredentialType }
+  /**
+   * Getting started, for a new graduate or someone new to the country (PRD 6.2, 9.9): work authorisation in the country
+   * they are searching in and "Will you need them to sponsor you?", asked once and kept for every job. Drawn live.
+   */
+  | { type: 'work-questions' }
 /** The kinds of draft message (PRD 9.10). */
 export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up'
 
