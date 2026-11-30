@@ -5,7 +5,8 @@ import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { Achievement, CareerBreak, Contact, Id, Rec, Review, Source, Target } from '../../model/types'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
-import { checkBreak, type BreakFields } from '../../domain/breaks'
+import type { BreakFields } from '../../domain/breaks'
+import { CAPABILITIES } from '../../workflows/capabilities'
 import type { Runtime } from '../../runtime/types'
 import { eachLogged, factDone, logActivity } from '../../state/activity'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
@@ -500,7 +501,7 @@ export function createProfileStore(
       targets: [],
       breaks: [],
       async saveBreak(f, bid) {
-        const checked = checkBreak(f)
+        const checked = CAPABILITIES.proposeCareerBreak.run(f)
         if (!checked.ok) return checked.bad === 'start' ? BREAK_START_BAD : BREAK_END_BAD
         const at = new Date().toISOString()
         const had = bid ? get().breaks.find((b) => b.id === bid) : undefined

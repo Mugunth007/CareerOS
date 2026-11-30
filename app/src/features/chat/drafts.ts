@@ -1,6 +1,6 @@
 import { sameCompany, spellingsOf } from '../../domain/contacts'
 import { countYears } from '../../domain/dealBreakers'
-import { currentRole } from '../../domain/profile'
+import { draftFacts, strongest } from '../../domain/drafts'
 import { checkLine, checkProse } from '../../honesty/checks'
 import {
   DRAFT_LIMITS,
@@ -18,7 +18,7 @@ import { lineContext } from '../../honesty/resumeLines'
 import type { LineProblem } from '../../honesty/rules'
 import { claimsTargetJob, type EditProblem } from '../../honesty/targetClaim'
 import { isCommon } from '../../honesty/rules/properTerms'
-import type { Achievement, Contact, DraftKind, Id, Rec, Target } from '../../model/types'
+import type { Contact, DraftKind, Id, Rec, Target } from '../../model/types'
 import {
   ABOUT_THEIR_WORK,
   ASKS_FOR_JOB,
@@ -122,7 +122,6 @@ function afterColon(t: string): string {
   const word = /^\p{Lu}\p{Ll}+/u.exec(t)?.[0]
   return word && isCommon(word.toLowerCase()) ? t[0].toLowerCase() + t.slice(1) : t
 }
-const live = (r: Rec | undefined) => r && r.prov.review !== 'rejected'
 
 /** The person's name for the sign-off, from their person record once they have confirmed it; else a blank. */
 function signOff(records: Rec[]): Part[] {
@@ -149,46 +148,6 @@ const factOf = (facts: Id[], text: string, extra: Id[] = [], after?: string): Fa
   extra,
   ...(after ? { after } : {})
 })
-
-/**
- * The strongest achievements, in order, simply: confirmed ones first; then one with a figure in it; then one from the
- * most recent role; then the shorter, so a draft stays short. "Your words" records are left out (they restate a fact),
- * and so is anything rejected or in `skip`.
- */
-export function strongest(records: Rec[], n: number, skip: Id[] = []): Achievement[] {
-  const byId = new Map(records.map((r) => [r.id, r]))
-  const startOf = (a: Achievement) => {
-    const p = a.positionId ? byId.get(a.positionId) : undefined
-    return p?.kind === 'position' ? (p.start ?? '') : ''
-  }
-  return records
-    .flatMap((r) => (r.kind === 'achievement' && live(r) && !r.bridgeOf && !skip.includes(r.id) ? [r] : []))
-    .sort(
-      (a, b) =>
-        Number(b.prov.review === 'confirmed') - Number(a.prov.review === 'confirmed') ||
-        Number(b.numbers.length > 0 || /\d/.test(b.text)) - Number(a.numbers.length > 0 || /\d/.test(a.text)) ||
-        startOf(b).localeCompare(startOf(a)) ||
-        a.text.length - b.text.length
-    )
-    .slice(0, n)
-}
-
-/**
- * The records a new draft rests on, chosen once, when it is made, so it stays the same draft: for a referral ask the
- * most recent role and the two strongest achievements; for a follow-up one confirmed achievement no earlier draft in
- * the conversation used (`used`), or none, and then the person is asked. The others use no facts.
- */
-export function draftFacts(kind: DraftKind, records: Rec[], used: Id[] = []): Id[] {
-  if (kind === 'referral') {
-    const role = currentRole(records)
-    return [...(role ? [role.id] : []), ...strongest(records, 2).map((a) => a.id)]
-  }
-  if (kind === 'follow-up')
-    return strongest(records, 1, used)
-      .filter((a) => a.prov.review === 'confirmed')
-      .map((a) => a.id)
-  return []
-}
 
 /** A day 'YYYY-MM-DD' in words: "2 November 2026". */
 function dayWords(day: string): string {
@@ -500,4 +459,5 @@ export function contactAt(
 }
 
 export { sameCompany, spellingsOf }
+export { draftFacts, strongest }
 export { first as firstName }

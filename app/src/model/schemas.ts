@@ -32,7 +32,7 @@ const prov = z.object({
 const rev = z.number().int().min(0).optional()
 const base = { id: str, prov, updatedAt: str, rev }
 
-const SourceSchema = z.object({
+export const SourceSchema = z.object({
   id: str,
   kind: z.enum(['resume', 'linkedin', 'link', 'typed', 'posting']),
   name: str,
@@ -101,7 +101,7 @@ const status = z.enum([
   'Withdrawn',
   'Skipped'
 ])
-const TargetSchema = z.object({
+export const TargetSchema = z.object({
   id: str,
   sourceId: str,
   url: opt,
@@ -126,7 +126,7 @@ const TargetSchema = z.object({
   rev
 })
 
-const FitReadSchema = z.object({
+export const FitReadSchema = z.object({
   id: str,
   targetId: str,
   items: z.array(
@@ -163,7 +163,7 @@ const GATE_KINDS = [
   'years',
   'other'
 ] as const
-const EligibilitySchema = z.object({
+export const EligibilitySchema = z.object({
   answers: z.array(
     z.object({
       key: str,
@@ -186,7 +186,7 @@ const ResumeLineSchema = z.object({
   needsConfirm: z.boolean()
 })
 
-const LeaveOutSchema = z.object({ records: z.array(str), dates: z.array(str), foldFrom: opt })
+export const LeaveOutSchema = z.object({ records: z.array(str), dates: z.array(str), foldFrom: opt })
 
 const ResumeDocSchema = z.object({
   id: str,
@@ -198,7 +198,7 @@ const ResumeDocSchema = z.object({
   rev
 })
 
-const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean(), rev })
+export const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean(), rev })
 
 const LinkedInSnapshotSchema = z.object({
   headline: str,
@@ -224,7 +224,7 @@ const contactFields = {
   how: z.string().max(CONTACT_LIMITS.how).optional(),
   note: z.string().max(CONTACT_LIMITS.note).optional()
 }
-const CareerBreakSchema = z.object({
+export const CareerBreakSchema = z.object({
   id: str,
   start: z.string().regex(/^\d{4}(-(0[1-9]|1[0-2]))?$/),
   end: z
@@ -237,7 +237,7 @@ const CareerBreakSchema = z.object({
   updatedAt: str,
   rev
 })
-const ContactSchema = z.object({
+export const ContactSchema = z.object({
   id: str,
   ...contactFields,
   quote: z.string().max(MAX_OWN_WORDS).optional(),

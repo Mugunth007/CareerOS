@@ -97,9 +97,9 @@ import {
   yourRole
 } from './copy'
 import { WHY_CAREEROS } from '../messages'
-import { proposeContact } from './contacts'
-import { contactAt, draftFacts, firstName, sameCompany, spellingsOf } from './drafts'
-import { MAX_LINKS, classifyPaste, linksIn } from './paste'
+import { CAPABILITIES } from '../../workflows/capabilities'
+import { contactAt, firstName, sameCompany, spellingsOf } from './drafts'
+import { classifyPaste, linksIn } from './paste'
 import { offerRoles, rolesToSuggest } from './facts'
 import { rethinkTargets } from '../../domain/gaps'
 import { asksAboutLearning, gapsAcross } from './skill'
@@ -371,10 +371,13 @@ function draftCard(kind: DraftKind, target: Target, ctx: EngineContext, contactI
   return {
     kind: 'new-draft',
     draft: {
-      kind,
-      targetId: target.id,
-      ...(contactId ? { contactId } : {}),
-      facts: draftFacts(kind, ctx.records, usedByDrafts(ctx)),
+      ...CAPABILITIES.draftMessage.run({
+        kind,
+        targetId: target.id,
+        contactId,
+        records: ctx.records,
+        used: usedByDrafts(ctx)
+      }),
       leftOut: []
     }
   }
@@ -418,7 +421,7 @@ function draftTurn(kind: 'informational' | 'follow-up' | 'school', ctx: EngineCo
 
 /** The person named someone in their own words: a Contact card to save them, unless they are saved already. */
 function contactTurn(words: string, ctx: EngineContext): Turn | null {
-  const named = proposeContact(words)
+  const named = CAPABILITIES.proposeContact.run({ words })
   if (!named) return null
   const spellings = spellingsOf(ctx.records)
   const known = (ctx.contacts ?? []).find(
@@ -565,10 +568,8 @@ export const guidedEngine: CoachEngine = {
           ? { kind: 'job', jobs: [{ url: pasted.text }] }
           : { kind: 'say', blocks: [say(NO_LINK)] }
       case 'read-jobs': {
-        const urls = pasted?.kind === 'pasted' ? linksIn(pasted.text).slice(0, MAX_LINKS) : []
-        return urls.length
-          ? { kind: 'job', jobs: urls.map((url) => ({ url })) }
-          : { kind: 'say', blocks: [say(NO_LINK)] }
+        const jobs = pasted?.kind === 'pasted' ? CAPABILITIES.batchRead.run({ text: pasted.text }).jobs : []
+        return jobs.length ? { kind: 'job', jobs } : { kind: 'say', blocks: [say(NO_LINK)] }
       }
       case 'try-again':
         // The same read again, from the message the person pasted.

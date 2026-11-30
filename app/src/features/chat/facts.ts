@@ -1,6 +1,6 @@
 import type { Id, Position, Rec } from '../../model/types'
-import { suggestRoles, type SuggestedRole } from '../../domain/roles'
-import { rolesThatFit } from '../../honesty/wordmap'
+import { CAPABILITIES } from '../../workflows/capabilities'
+import type { SuggestedRole } from '../../domain/roles'
 
 /** One group of the Facts found card: a role with what was done in it, or everything else from the source. */
 export interface FactGroup {
@@ -70,5 +70,5 @@ export function offerRoles(records: Rec[], sourceId: Id): Position[] {
     .slice(0, OFFER_MAX)
 }
 
-/** The titles the Roles that fit card offers (PRD 6.2 step 6): the word map's, else the person's own (domain/roles.ts). */
-export const rolesToSuggest = (records: Rec[]): SuggestedRole[] => suggestRoles(records, rolesThatFit(records))
+/** The titles the Roles that fit card offers (PRD 6.2 step 6): the word map's, else the person's own (suggestRoles). */
+export const rolesToSuggest = (records: Rec[]): SuggestedRole[] => CAPABILITIES.suggestRoles.run({ records })

@@ -104,3 +104,16 @@ const BANNED_RE = new RegExp(
 export function hasBannedWord(text: string): boolean {
   return BANNED_RE.test(text.normalize('NFKC').replace(/[‐-―−]/g, '-'))
 }
+
+/** Why a resume line was kept, marked or left out (PRD 10 explainLine), from the line check's own result. */
+export type LineExplained =
+  | { state: 'kept' }
+  /** Kept, and marked: it rests on a fact the person hasn't confirmed. */
+  | { state: 'marked' }
+  | { state: 'left-out'; problem: ResumeProblem; term?: string }
+
+export function explainLine(line: LineShape, records: Rec[]): LineExplained {
+  const r = inspectLine(line, new Map(records.map((x) => [x.id, x])))
+  if (r.ok) return { state: r.needsConfirm ? 'marked' : 'kept' }
+  return { state: 'left-out', problem: r.problem, ...(r.term ? { term: r.term } : {}) }
+}

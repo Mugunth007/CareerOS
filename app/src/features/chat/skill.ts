@@ -1,6 +1,6 @@
-import { gapsAcross as gapsAcrossJobs, type GapsView } from '../../domain/gaps'
+import { CAPABILITIES } from '../../workflows/capabilities'
+import type { GapsView } from '../../domain/gaps'
 import { titleOf } from '../../domain/targets'
-import { properTerms, wordsOf } from '../../honesty/checks'
 import type { Direction, EligibilityAnswer, FitRead, Id, Rec, Target } from '../../model/types'
 import {
   MEANWHILE_FOLLOW,
@@ -17,21 +17,19 @@ import {
 } from './copy'
 
 // The Skill coach's ground (docs/specs/skills.md): gaps across every saved job, what kind each gap is, and learning
-// plans that keep the search going. The gaps themselves are computed in domain/gaps.ts; this binds them to the honesty
-// layer's word reading. None of it asks Claude, and nothing here names a course, a provider or a link.
+// plans that keep the search going. The gaps themselves are the gapsAcrossJobs capability (ai/capabilities.ts, over
+// domain/gaps.ts). None of it asks Claude, and nothing here names a course, a provider or a link.
 
 export type { Gap } from '../../domain/gaps'
 
-const READ = { wordsOf, properTerms }
-
-/** Gaps across jobs (domain/gaps.ts), read with the honesty layer's words and proper terms. */
+/** Gaps across jobs, through the gapsAcrossJobs capability. */
 export const gapsAcross = (
   targets: Target[],
   fits: Map<Id, FitRead>,
   records: Rec[],
   answers: EligibilityAnswer[],
   direction?: Direction | null
-): GapsView => gapsAcrossJobs({ targets, fits, records, answers, direction, read: READ })
+): GapsView => CAPABILITIES.gapsAcrossJobs.run({ targets, fits, records, answers, direction })
 
 /** Companies as a short list: "Acme", "Acme and Globex", "Acme, Globex and Initech". */
 export function listOf(names: string[]): string {

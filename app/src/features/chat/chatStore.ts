@@ -1,6 +1,7 @@
 import { savedAgain, wasDeleted } from '../../domain/conversations'
 import { localDay } from '../../domain/days'
 import { createStore } from 'zustand/vanilla'
+import { CAPABILITIES } from '../../workflows/capabilities'
 import { AiError, aiNotice } from '../../ai/errors'
 import { countryOf, type Where } from '../../domain/country'
 import {
@@ -110,7 +111,7 @@ import {
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany, spellingsOf } from './drafts'
-import { checkBreak, type BreakFields } from '../../domain/breaks'
+import type { BreakFields } from '../../domain/breaks'
 import { offerRoles } from './facts'
 import { labelOf } from '../../domain/labels'
 import { tickPlan } from './plans'
@@ -1342,10 +1343,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         return null
       },
       async aimFor(messageId, title) {
-        const t = title.replace(/\s+/g, ' ').trim()
-        if (!t) return false
-        const had = get().direction
-        const ok = await get().saveDirection({ wants: t, limits: had?.limits ?? '', skipped: false })
+        const d = CAPABILITIES.setDirection.run({ wants: title, had: get().direction })
+        if (!d) return false
+        const t = d.wants
+        const ok = await get().saveDirection(d)
         if (ok)
           await changeCard(messageId, (b) =>
             b.card.type === 'roles' ? { kind: 'card', card: { type: 'roles', picked: t } } : null
@@ -1458,11 +1459,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           .conv?.messages.find((m) => m.id === messageId)
           ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'credential')
         if (block?.kind !== 'card' || block.card.type !== 'credential' || block.card.recordId || get().busy) return null
-        const name = (values.name ?? '').replace(/\s+/g, ' ').trim()
-        if (!name) return CREDENTIAL_NEEDS_NAME
-        const id = await createProfileStore(repo, rt)
-          .getState()
-          .addCredential({ ...values, name })
+        const cred = CAPABILITIES.proposeCredential.run({ values })
+        if (!cred) return CREDENTIAL_NEEDS_NAME
+        const name = cred.name
+        const id = await createProfileStore(repo, rt).getState().addCredential(cred)
         await get().reloadRecords()
         if (!id) return SAVE_FAILED
         await changeCard(messageId, (b) =>
@@ -1521,7 +1521,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'career-break')
         if (block?.kind !== 'card' || block.card.type !== 'career-break' || block.card.breakId || get().busy)
           return null
-        const checked = checkBreak(f)
+        const checked = CAPABILITIES.proposeCareerBreak.run(f)
         if (!checked.ok) return checked.bad === 'start' ? BREAK_START_BAD : BREAK_END_BAD
         const b: CareerBreak = { id: newId('brk'), ...checked.fields, addedAt: now(), updatedAt: now() }
         if (!(await runSave(ctx, () => repo.careerBreaks.put(b)))) return SAVE_FAILED
@@ -1534,7 +1534,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async updateBreak(bid, f) {
         const had = get().breaks.find((b) => b.id === bid)
         if (!had) return null
-        const checked = checkBreak(f)
+        const checked = CAPABILITIES.proposeCareerBreak.run(f)
         if (!checked.ok) return checked.bad === 'start' ? BREAK_START_BAD : BREAK_END_BAD
         // What the person cleared (the end, the note) is dropped, not kept from before.
         const { end: _e, reason: _r, ...rest } = had

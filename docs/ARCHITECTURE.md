@@ -23,6 +23,7 @@ Rules:
 - Only `model/repo.ts` and `model/migrate.ts` talk to `runtime.store`. Only `ai/task.ts` talks to `runtime.ai`. Only `ingest/` talks to `runtime.browser`.
 - Only `ai/` calls `runtime.ai.chat()`, and only when `__CHAT__` is on. The flag is off in every build for now.
 - `workflows/` holds the workflow contract and the runner (fixed flows as code state machines, each keeping a run document). A workflow that needs a feature's code, such as `readJobs@1`, is defined in that feature and handed to the runner.
+- `workflows/capabilities.ts` is the registry of the coach's tools (PRD 10): each name maps to one plain function in `domain/`, `honesty/`, `export/` or `ai/tasks/`, its kind (read, generate, propose or code) and its zod input and output schemas. It sits here, not in `domain/`, because it binds functions from the layers above `domain/`, and not in `ai/`, which never reads contacts or career breaks.
 - `honesty/` is pure functions with no imports above `model/`. It decides what may be shown or saved. Claude never decides that.
 - The import-boundary lint rule (`npm run lint`) enforces these rules.
 
@@ -78,6 +79,7 @@ The checks that keep a resume true live in `honesty/`. `checkLine` in `honesty/c
 | Copy below `features/` (Claude errors, page length, domain labels) | stays in its own layer, listed at the top of `features/messages.ts`; `npm run lint` (`scripts/check-copy.mjs`) fails on inline copy of 4 or more words in a feature component |
 | Size and count limits | `ai/size.ts` (prompt and source sizes), `runtime/limits.ts` (store limits) |
 | Domain helpers used by more than one feature | `domain/` |
+| A coach tool (PRD 10) | its function in `domain/`, `honesty/` or `ai/tasks/`, returning data (ids, counts, kinds, checked text), never a card or copy; its entry in `workflows/capabilities.ts`. The guided engine and the chat store call it through `CAPABILITIES`, and the words stay in the feature's copy. A read never returns a rejected fact, a deal-breaker answer, a contact's name or note, or a career break's reason (`capabilities.test.ts`). |
 | Test data and builders | `src/test/`: `builders.ts` (`aRecord`, `aTarget`, `aSource`, `fakeRuntime`, `seededRepo`), `render.tsx` (`renderWithStore`), `fixtures/`, and `screens/` for the setup that several test files of one screen share. Never imported by production code. |
 | The side panel (canvas) | the shell draws it; a screen opens it with `useCanvas()` from `features/canvas.ts`, with a fact id (the shell shows the profile's `FactPanel`) or its own title and content |
 | Component gallery | `ui/Gallery.tsx`, loaded only in development |
