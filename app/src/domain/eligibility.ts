@@ -7,6 +7,7 @@ import type {
   Id,
   Rec,
   Requirement,
+  Searching,
   Target,
   Verdict
 } from '../model/types'
@@ -40,9 +41,32 @@ const ONE_ANSWER = new Set<GateKind>(['work-authorization', 'relocation'])
 
 const plainWords = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
 
-/** The key an answer about this requirement is kept under. */
-export function answerKey(req: Pick<Requirement, 'text'>): string {
+// The countries a work authorisation must-have may name, by the answers to "Where are you searching?": full names in
+// any case, short forms only in capitals ("US", not "us").
+const NAMED: [Searching, RegExp, RegExp?][] = [
+  ['us', /\bunited states\b/i, /\bU\.S\.|\bUSA\b|\bUS\b/],
+  ['uk', /\bunited kingdom\b|\bgreat britain\b/i, /\bU\.K\.|\bUK\b/],
+  ['canada', /\bcanada\b/i],
+  ['india', /\bindia\b/i],
+  ['australia', /\baustralia\b/i]
+]
+
+/** The country a must-have names ("authorized to work in the United States"), if it names one of them. */
+export function countryNamed(text: string): Searching | undefined {
+  return NAMED.find(([, full, short]) => full.test(text) || short?.test(text))?.[0]
+}
+
+/**
+ * The key an answer about this requirement is kept under. A work authorisation answer is about one country: the one
+ * the person is searching in (`searching`) is kept under the plain key, and once they have said where they search, a
+ * must-have that names another country gets that country's own key, so a Yes for one country never answers for another (#424).
+ */
+export function answerKey(req: Pick<Requirement, 'text'>, searching?: Searching): string {
   const kind = gateKind(req.text)
+  if (kind === 'work-authorization') {
+    const named = countryNamed(req.text)
+    return searching && named && named !== searching ? `${kind}:${named}` : kind
+  }
   return ONE_ANSWER.has(kind) ? kind : `${kind}:${plainWords(req.text)}`
 }
 
@@ -153,9 +177,10 @@ export function answerIn(answers: EligibilityAnswer[], key: string, targetId?: I
 export function answerFor(
   req: Pick<Requirement, 'text'>,
   answers: EligibilityAnswer[],
-  targetId?: Id
+  targetId?: Id,
+  searching?: Searching
 ): EligibilityAnswer | undefined {
-  return answerIn(answers, answerKey(req), targetId)
+  return answerIn(answers, answerKey(req, searching), targetId)
 }
 
 // Years of experience and degrees are gaps, never deal-breakers or must-haves to say No to (PRD 9.7, 9.9).
@@ -292,7 +317,7 @@ export function applyAnswers(
       failed.push(noticeReason(req.text))
       return { ...it, result: 'new' as const, note: NOTICE_LONGER }
     }
-    const a = answerFor(req, answers, fit.targetId)
+    const a = answerFor(req, answers, fit.targetId, where.searching)
     if (!a) {
       asks.push(req.id)
       return { ...it, result: 'new' as const, note: asksForNotice(req, where) ? ASK_NOTICE_NOTE : ASK_NOTE }

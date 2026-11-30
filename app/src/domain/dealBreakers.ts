@@ -11,7 +11,16 @@ import type {
   Verdict
 } from '../model/types'
 import { countryOf, type Where } from './country'
-import { answerFor, answerIn, answerKey, gateKind, meets, sponsorshipOf, type SponsorshipSays } from './eligibility'
+import {
+  answerFor,
+  answerIn,
+  answerKey,
+  countryNamed,
+  gateKind,
+  meets,
+  sponsorshipOf,
+  type SponsorshipSays
+} from './eligibility'
 
 // The three deal-breakers a recruiter checks before anything else (PRD 9.9), checked by code in this order, before any
 // verdict, with the sponsorship question beside work authorisation. Years of experience are a gap, not a deal-breaker
@@ -188,7 +197,8 @@ export const WORK_KEY = 'work-authorization'
  * office policy, pay. A check the job does not raise is left out. Work and place are things only the person can say,
  * so their answer decides them; someone who needs sponsorship is decided by what the posting says about it. Pay is
  * compared with the lowest figure the person gave, and asked when they gave none or it can't be compared. The work
- * question names the country the person is searching in (`where`).
+ * question names the country the job names, or else the one the person is searching in (`where`), and keeps its
+ * answer for that country only (#424).
  */
 export function dealBreakers(
   target: Target,
@@ -204,7 +214,7 @@ export function dealBreakers(
   // Sponsorship is its own question, asked wherever the job asks about work authorisation or the posting mentions it.
   const work = target.requirements.find((r) => r.tier === 'gate' && gateKind(r.text) === 'work-authorization')
   const posting = sponsorshipOf(target)
-  const a = work ? answerFor(work, answers, target.id) : undefined
+  const a = work ? answerFor(work, answers, target.id, where.searching) : undefined
   // Someone who said they can work there doesn't need sponsorship; "with sponsorship" (from before) says they do.
   const implied: GateAnswer | undefined =
     a?.answer === 'with-sponsorship' ? 'yes' : a && meets(work!, a.answer) ? 'no' : undefined
@@ -212,13 +222,14 @@ export function dealBreakers(
   const sponsor = asked?.answer ?? implied
   const needs = sponsor === 'yes'
   if (work) {
-    const country = countryOf(where.searching).name
+    // The country the job names, else where the person is searching: never one for the other (#424).
+    const country = countryOf((where.searching && countryNamed(work.text)) || where.searching).name
     // Someone who needs sponsorship is not asked whether they are authorised: the posting's own words decide it.
     const state: DealBreakerState = needs ? (posting.says === 'no-sponsor' ? 'not-met' : 'met') : fromAnswer(work, a)
     out.push({
       check: 'work',
       requirementId: work.id,
-      key: answerKey(work),
+      key: answerKey(work, where.searching),
       kind: 'work-authorization',
       asked: work.text,
       ...(country ? { country } : {}),

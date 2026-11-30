@@ -253,7 +253,7 @@ function questionOf(
   a: MessageActions
 ): { title: string; sub?: string; ask: string } | null {
   if (check === 'must') {
-    const req = t.requirements.find((r) => answerKey(r) === key)
+    const req = t.requirements.find((r) => answerKey(r, a.where.searching) === key)
     return req ? { title: req.text, ask: CAN_YOU_MEET } : null
   }
   const d = verdictOf(t, a).dealBreakers.find((x) => x.key === key)
@@ -284,7 +284,7 @@ function QuestionItem({
   const [changing, setChanging] = useState(false)
   const q = questionOf(t, check, k, a)
   if (!q) return <p>{QUESTION_GONE}</p>
-  const req = check === 'must' ? t.requirements.find((r) => answerKey(r) === k) : undefined
+  const req = check === 'must' ? t.requirements.find((r) => answerKey(r, a.where.searching) === k) : undefined
   // A notice must-have asks the notice period once; after that the period decides it, for every job.
   if (req && asksForNotice(req, a.where))
     return (
@@ -436,7 +436,7 @@ function BatchQuestions({
   const asking = (check: Exclude<Ask, 'years'>, key: string) =>
     jobs.filter((t) =>
       check === 'must'
-        ? t.requirements.some((r) => answerKey(r) === key)
+        ? t.requirements.some((r) => answerKey(r, a.where.searching) === key)
         : verdictOf(t, a).dealBreakers.some((d) => d.key === key)
     )
   return (

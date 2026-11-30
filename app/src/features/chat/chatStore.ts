@@ -1178,7 +1178,11 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           if (asks.length)
             blocks.push(
               say(asks.length > 1 ? MORE_MUSTS : ONE_MORE),
-              card({ type: 'questions', targetId, items: asks.map((r) => ({ check: 'must', key: answerKey(r) })) })
+              card({
+                type: 'questions',
+                targetId,
+                items: asks.map((r) => ({ check: 'must', key: answerKey(r, get().where.searching) }))
+              })
             )
           await coachSays(...blocks)
         } finally {
@@ -1190,7 +1194,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!target || get().busy || get().step) return
         let asked: { asked: string; kind: EligibilityAnswer['kind'] } | undefined
         if (check === 'must') {
-          const req = target.requirements.find((r) => answerKey(r) === key)
+          const req = target.requirements.find((r) => answerKey(r, get().where.searching) === key)
           if (req) asked = { asked: req.text, kind: gateKind(req.text) }
         } else {
           const d = jobVerdict(

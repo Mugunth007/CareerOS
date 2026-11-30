@@ -161,7 +161,12 @@ export async function answerGate(repo: Repo, targetId: Id, requirementId: Id, an
   const target = await repo.targets.get(targetId)
   const req = target?.requirements.find((r) => r.id === requirementId)
   if (!target || !req) throw new FitError('no-target', NOT_FOUND)
-  await keepAnswer(repo, { key: answerKey(req), kind: gateKind(req.text), asked: req.text, answer }, targetId)
+  const { searching } = await whereOf(repo)
+  await keepAnswer(
+    repo,
+    { key: answerKey(req, searching), kind: gateKind(req.text), asked: req.text, answer },
+    targetId
+  )
 }
 
 /**

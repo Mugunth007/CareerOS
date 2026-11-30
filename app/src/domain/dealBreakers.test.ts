@@ -145,6 +145,31 @@ describe('where the person is searching (PRD 6.2, #293)', () => {
   })
 })
 
+describe('a job in another country is asked about that country (#424)', () => {
+  const us = aTarget({
+    requirements: [req('r_w', 'Legally authorized to work in the United States without sponsorship')]
+  })
+  const work = (where: Parameters<typeof dealBreakers>[5], answers: EligibilityAnswer[] = []) =>
+    dealBreakers(us, [], answers, null, TODAY, where).find((d) => d.check === 'work')!
+
+  it('names the job’s country, not where the person is searching, and keeps the answer under that country', () => {
+    for (const searching of ['uk', 'canada', 'india'] as const) {
+      const d = work({ searching })
+      expect(d.country).toBe('the US')
+      expect(d.key).toBe('work-authorization:us')
+    }
+  })
+  it('a Yes for the country the person searches in never marks another country’s must-have Met', () => {
+    expect(work({ searching: 'india' }, [said(WORK_KEY, 'yes')]).state).toBe('unknown')
+    expect(work({ searching: 'india' }, [said('work-authorization:us', 'yes')]).state).toBe('met')
+    expect(work({ searching: 'india' }, [said('work-authorization:us', 'no')]).state).toBe('not-met')
+  })
+  it('searching in the job’s own country, the one answer for every job still holds', () => {
+    const d = work({ searching: 'us' }, [said(WORK_KEY, 'yes')])
+    expect([d.key, d.country, d.state]).toEqual([WORK_KEY, 'the US', 'met'])
+  })
+})
+
 describe('reading figures', () => {
   it.each([
     ['5 or more years in product management', 5],

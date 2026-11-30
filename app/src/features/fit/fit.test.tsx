@@ -217,6 +217,14 @@ describe('the notice period, asked once (#293)', () => {
       target: { requirements: [...TARGET.requirements, notice] }
     })
     await repo.setPrefs({ searching: 'uk' })
+    // Searching in the UK, a US job's work authorisation is its own question (#424): answered here for the US.
+    await repo.setAnswer({
+      key: 'work-authorization:us',
+      kind: 'work-authorization',
+      asked: TARGET.requirements[0].text,
+      answer: 'yes',
+      updatedAt: '2026-11-01T00:00:00.000Z'
+    })
     mount()
     await readFit()
     const ask = await screen.findByRole('group', { name: 'How soon could you start? Able to join within 30 days' })
