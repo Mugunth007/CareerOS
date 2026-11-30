@@ -3,8 +3,9 @@ import { AiError, aiNotice } from '../../ai/errors'
 import { addSourceAndRead, applyDrafts } from '../../ai/tasks/readResume'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
-import type { Achievement, BreakLabel, CareerBreak, Contact, Id, Rec, Review, Source } from '../../model/types'
+import type { Achievement, CareerBreak, Contact, Id, Rec, Review, Source } from '../../model/types'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
+import { checkBreak, type BreakFields } from '../../domain/breaks'
 import type { Runtime } from '../../runtime/types'
 import { eachLogged, factDone, logActivity } from '../../state/activity'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
@@ -119,13 +120,7 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
 }
 
 /** A career break as the form holds it. */
-export interface BreakFields {
-  start: string
-  end: string
-  label: BreakLabel
-  reason: string
-}
-const BREAK_DATE = /^\d{4}(-(0[1-9]|1[0-2]))?$/
+export type { BreakFields }
 
 /**
  * `quiet`: the read says nothing to screen readers itself, for a screen that already says the step and what was
@@ -501,19 +496,13 @@ export function createProfileStore(
       contacts: [],
       breaks: [],
       async saveBreak(f, bid) {
-        const start = f.start.trim()
-        const end = f.end.trim().toLowerCase() === 'present' ? 'present' : f.end.trim()
-        if (!BREAK_DATE.test(start)) return BREAK_START_BAD
-        if (end && end !== 'present' && (!BREAK_DATE.test(end) || end < start)) return BREAK_END_BAD
+        const checked = checkBreak(f)
+        if (!checked.ok) return checked.bad === 'start' ? BREAK_START_BAD : BREAK_END_BAD
         const at = new Date().toISOString()
         const had = bid ? get().breaks.find((b) => b.id === bid) : undefined
-        const reason = f.reason.replace(/\s+/g, ' ').trim()
         const b: CareerBreak = {
           id: had?.id ?? newId('brk'),
-          start,
-          ...(end ? { end } : {}),
-          label: f.label,
-          ...(reason ? { reason } : {}),
+          ...checked.fields,
           addedAt: had?.addedAt ?? at,
           updatedAt: at,
           ...(had?.rev !== undefined ? { rev: had.rev } : {})

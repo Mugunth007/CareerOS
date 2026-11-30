@@ -21,6 +21,7 @@ import { BatchCard, FitCard, JobCard, QuestionCard, QuestionsCard, RunCard, Work
 import { BridgeCard, BridgeOfferCard, GapsCard, HandoverCard, PlanCard, RolesCard } from './SkillCards'
 import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
 import { CredentialCard } from './CredentialCards'
+import { BreakCard } from './BreakCards'
 import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
 import { coachOf } from './coaches'
 import {
@@ -164,6 +165,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <CredentialCard msg={msg} card={card} a={a} />
         case 'aliases':
           return <AliasesCard recordId={card.recordId} a={a} />
+        case 'career-break':
+          return <BreakCard msg={msg} card={card} a={a} />
         case 'work-questions':
           return <WorkQuestionsCard a={a} />
       }

@@ -418,4 +418,21 @@ describe('things a reader may ask about', () => {
     expect(within(card).queryByRole('button', { name: /^Add a career break/ })).toBeNull()
     expect(within(card).queryByRole('button', { name: /^Explain it in my own words: A career break/ })).toBeNull()
   })
+
+  it('a draft built for someone whose break has a private note never holds it (#300)', async () => {
+    const reason = 'My father’s surgery'
+    await boot({
+      contacts: [PRIYA],
+      data: {
+        careerBreaks: [
+          { id: 'brk_1', start: '2022-03', end: '2023-02', label: 'caring', reason, addedAt: AT, updatedAt: AT }
+        ]
+      }
+    })
+    await fitButton('Draft a referral ask')
+    const note = await waitFor(() => lastCard(REFERRAL))
+    expect(note.textContent).toContain('Priya')
+    expect(note.textContent).not.toContain(reason)
+    expect(note.textContent).not.toContain('Caring for someone')
+  })
 })

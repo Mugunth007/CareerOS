@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { BreakFields } from '../../domain/breaks'
 import type { ContactFields } from '../../domain/contacts'
 import type { Where } from '../../domain/country'
 import type { DealBreakerCheck } from '../../domain/dealBreakers'
@@ -114,6 +115,13 @@ export interface MessageActions {
   /** Name aliases: "Other spellings" on a fact in Facts found, and the card's saved list (null when saved, else why not). */
   onOfferAliases(recordId: Id): void
   onAliases(recordId: Id, aliases: string[]): Promise<string | null>
+  /** The Career break card: save its form or a change (null when saved, else why not), close it, remove and undo. */
+  removedBreaks: Map<Id, CareerBreak>
+  onAddBreak(messageId: Id, f: BreakFields): Promise<string | null>
+  onUpdateBreak(id: Id, f: BreakFields): Promise<string | null>
+  onDismissBreak(messageId: Id): void
+  onRemoveBreak(id: Id): void
+  onUndoBreak(id: Id): void
   /** A draft: leave out a sentence, the person's edit (null undoes it), and what only the person can say. */
   onLeaveOut(messageId: Id, key: string): void
   onEditDraft(messageId: Id, text: string | null): void

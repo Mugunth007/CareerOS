@@ -7,6 +7,7 @@ import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import { SAVE_FAILED, aRecord, fakeRuntime } from '../../test/builders'
 import { fresh, lineItem, setup, write, type Line } from '../../test/screens/resume'
 import { buildResume } from './build'
+import { layout, pageText } from '../../export/resumeModel'
 
 afterEach(() => {
   cleanup()
@@ -32,6 +33,22 @@ describe('buildResume', () => {
     ])
     expect(new Set(doc.lines.map((l) => l.id)).size).toBe(doc.lines.length)
     expect(await repo.resumes.get(doc.id)).toEqual(doc)
+  })
+  it('never sends or writes a career break’s private note (#300)', async () => {
+    const { repo, rt, prompts } = await setup()
+    const reason = 'My father’s surgery'
+    await repo.careerBreaks.put({
+      id: 'brk_1',
+      start: '2022-03',
+      end: '2023-02',
+      label: 'caring',
+      reason,
+      addedAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z'
+    })
+    const { doc } = await buildResume(repo, rt, TARGET.id)
+    expect(prompts.join('\n')).not.toContain(reason)
+    expect(pageText(layout(doc, await repo.records.all()))).not.toContain(reason)
   })
   it('sends only non-rejected records', async () => {
     const { repo, rt, prompts } = await setup()

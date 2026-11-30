@@ -472,6 +472,11 @@ type Card =
    * they are searching in and "Will you need them to sponsor you?", asked once and kept for every job. Drawn live.
    */
   | { type: 'work-questions' }
+  /**
+   * A career break (PRD 6.5), drawn live from it. With no `breakId` it is the "Add a career break" form; once saved it
+   * points at the break. `dismissed` when the person closed the form without saving.
+   */
+  | { type: 'career-break'; breakId?: Id; dismissed?: boolean }
 /** The kinds of draft message (PRD 9.10). */
 export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up'
 

@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { exportBackup } from '../../model/backup'
@@ -58,5 +60,22 @@ describe('career breaks', () => {
     await waitFor(async () => expect(await repo.careerBreaks.all()).toHaveLength(0))
     fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
     await waitFor(async () => expect((await repo.careerBreaks.all())[0]?.label).toBe('study'))
+  })
+
+  // #300: the private note can only leak through code that holds a break, so nothing that builds a resume, a draft or
+  // what Claude reads may get one. (Its `reason` is the break's only private field.)
+  it('is never read by anything that talks to Claude, builds a resume or builds a draft', () => {
+    const files: string[] = [join(__dirname, '../chat/drafts.ts')]
+    const walk = (d: string) => {
+      for (const n of readdirSync(d)) {
+        const p = join(d, n)
+        if (statSync(p).isDirectory()) walk(p)
+        else if (/\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n)) files.push(p)
+      }
+    }
+    walk(join(__dirname, '../../ai'))
+    walk(join(__dirname, '../../export'))
+    for (const f of files)
+      expect(readFileSync(f, 'utf8')).not.toMatch(/careerBreaks|CareerBreak|BreakLabel|BreakFields|\bbrk\b/)
   })
 })

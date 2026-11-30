@@ -377,7 +377,8 @@ const CardSchema = z.discriminatedUnion('type', [
     credType: z.enum(['licence', 'certification', 'clearance', 'recognition']).optional()
   }),
   z.object({ type: z.literal('aliases'), recordId: str }),
-  z.object({ type: z.literal('work-questions') })
+  z.object({ type: z.literal('work-questions') }),
+  z.object({ type: z.literal('career-break'), breakId: opt, dismissed: z.boolean().optional() })
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {

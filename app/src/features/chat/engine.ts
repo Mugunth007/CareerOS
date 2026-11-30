@@ -42,7 +42,7 @@ import {
   BREAK_OFFER,
   BRIDGE_OFFER_INTRO,
   CREDENTIAL_OFFER,
-  OPENING_BREAK,
+  ADD_BREAK_HOW,
   ADD_CREDENTIAL_HOW,
   ADD_CLEARANCE_HOW,
   CLEARANCE_OFFER,
@@ -512,7 +512,7 @@ export const guidedEngine: CoachEngine = {
           blocks: [say(ADD_CLEARANCE_HOW), { kind: 'card', card: { type: 'credential', credType: 'clearance' } }]
         }
       case 'add-break':
-        return { kind: 'say', blocks: [say(OPENING_BREAK)], after: { go: '#/profile?break' } }
+        return { kind: 'say', blocks: [say(ADD_BREAK_HOW), { kind: 'card', card: { type: 'career-break' } }] }
       case 'see-sample':
         return {
           kind: 'say',

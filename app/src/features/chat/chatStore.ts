@@ -104,10 +104,14 @@ import {
   andMore,
   authorisedIn,
   CREDENTIAL_NEEDS_NAME,
-  credentialSaved
+  credentialSaved,
+  BREAK_END_BAD,
+  BREAK_SAVED,
+  BREAK_START_BAD
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany, spellingsOf } from './drafts'
+import { checkBreak, type BreakFields } from '../../domain/breaks'
 import { offerRoles } from './facts'
 import { labelOf } from '../../domain/labels'
 import { tickPlan } from './plans'
@@ -252,6 +256,17 @@ export interface ChatState extends AsyncSlice {
    */
   offerAliases(recordId: Id): Promise<void>
   setAliases(recordId: Id, aliases: string[]): Promise<string | null>
+  /** Career breaks removed from a Career break card in this session, which Undo puts back. */
+  removedBreaks: Map<Id, CareerBreak>
+  /**
+   * The Career break card (PRD 6.5): saves the "Add a career break" form, or changes a saved break (null when saved, else
+   * why not), closes the form unsaved, removes a break and puts it back. Dates are checked as Profile checks them.
+   */
+  addBreak(messageId: Id, f: BreakFields): Promise<string | null>
+  updateBreak(id: Id, f: BreakFields): Promise<string | null>
+  dismissBreak(messageId: Id): Promise<void>
+  removeBreak(id: Id): Promise<void>
+  undoRemoveBreak(id: Id): Promise<void>
   /** A draft sentence waiting on an unconfirmed fact: the person leaves it out (by its key). */
   leaveOut(messageId: Id, key: string): Promise<void>
   /** The person's edit of a draft's whole text, or null to go back to the draft as code built it. */
@@ -927,6 +942,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       drafts: new Map(),
       removedContacts: new Map(),
       removedFacts: new Map(),
+      removedBreaks: new Map(),
       missingJob: false,
       step: null,
       stoppable: false,
@@ -1478,6 +1494,53 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           set({ removedFacts: rest })
         }
         await get().reloadRecords()
+      },
+      async addBreak(messageId, f) {
+        const block = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'career-break')
+        if (block?.kind !== 'card' || block.card.type !== 'career-break' || block.card.breakId || get().busy)
+          return null
+        const checked = checkBreak(f)
+        if (!checked.ok) return checked.bad === 'start' ? BREAK_START_BAD : BREAK_END_BAD
+        const b: CareerBreak = { id: newId('brk'), ...checked.fields, addedAt: now(), updatedAt: now() }
+        if (!(await runSave(ctx, () => repo.careerBreaks.put(b)))) return SAVE_FAILED
+        await changeCard(messageId, (x) =>
+          x.card.type === 'career-break' ? { kind: 'card', card: { type: 'career-break', breakId: b.id } } : null
+        )
+        await coachSays(say(BREAK_SAVED))
+        return null
+      },
+      async updateBreak(bid, f) {
+        const had = get().breaks.find((b) => b.id === bid)
+        if (!had) return null
+        const checked = checkBreak(f)
+        if (!checked.ok) return checked.bad === 'start' ? BREAK_START_BAD : BREAK_END_BAD
+        // What the person cleared (the end, the note) is dropped, not kept from before.
+        const { end: _e, reason: _r, ...rest } = had
+        void [_e, _r]
+        const next: CareerBreak = { ...rest, ...checked.fields, updatedAt: now() }
+        return (await runSave(ctx, () => repo.careerBreaks.put(next))) ? null : SAVE_FAILED
+      },
+      dismissBreak: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'career-break' && !b.card.breakId
+            ? { kind: 'card', card: { type: 'career-break', dismissed: true } }
+            : null
+        ),
+      async removeBreak(bid) {
+        const had = get().breaks.find((b) => b.id === bid)
+        if (!had) return
+        if (!(await runSave(ctx, () => repo.careerBreaks.remove(bid)))) return
+        set({ removedBreaks: new Map([...get().removedBreaks, [bid, had]]) })
+      },
+      async undoRemoveBreak(bid) {
+        const had = get().removedBreaks.get(bid)
+        if (!had) return
+        if (!(await runSave(ctx, () => repo.careerBreaks.put(had)))) return
+        const rest = new Map(get().removedBreaks)
+        rest.delete(bid)
+        set({ removedBreaks: rest })
       },
       dismissContact: (messageId) =>
         changeCard(messageId, (b) =>

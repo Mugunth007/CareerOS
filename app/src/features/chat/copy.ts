@@ -135,7 +135,6 @@ export const WORK_QUESTIONS_INTRO =
 export const WORK_QUESTIONS_KIND = 'Work permits'
 export const authorisedIn = (country?: string) =>
   `Are you authorised to work in ${country ?? 'the country you’re searching in'}?`
-export const OPENING_BREAK = 'Opening Profile at Career breaks.'
 /** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
 export const MOOD_ACK = {
   'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
@@ -906,6 +905,30 @@ export const credentialSaved = (name: string) => `${name} is in your profile now
 export const credentialRemoved = (name: string) => `${name} is removed from your profile.`
 export const removeCredential = (name: string) => `Remove ${name}`
 export const undoCredential = (name: string) => `Undo removing ${name}`
+// The Career break card (PRD 6.5): dates and a label, drawn live from the break. The note is the person's alone.
+export const ADD_BREAK_HOW = 'Add the dates and a label. A note is optional, and only you see it.'
+export const BREAK_KIND = 'Career break'
+export const ADD_BREAK_KIND = 'Add a career break'
+export const BREAK_FIELDS = 'The career break'
+export const BREAK_START = 'From (YYYY-MM)'
+export const BREAK_END = 'To (YYYY-MM)'
+export const BREAK_ONGOING = 'I’m still on it'
+export const BREAK_LABEL = 'Label'
+export const BREAK_NOTE = 'Private note (optional)'
+export const BREAK_NOTE_HINT = 'Only you see this. It isn’t sent to Claude or put in a resume or a draft.'
+export const SAVE_BREAK = 'Save career break'
+export const BREAK_START_BAD = 'Write the start as YYYY or YYYY-MM.'
+export const BREAK_END_BAD = 'Write the end as YYYY or YYYY-MM, not before the start.'
+export const BREAK_DISMISSED = 'No career break added. You can add one any time on Profile.'
+export const BREAK_GONE = 'This career break isn’t in your profile any more.'
+export const BREAK_SAVED = 'Your career break is saved. Any note stays private.'
+export const PRIVATE_NOTE = 'Private note'
+export const breakWhen = (start: string, end?: string) =>
+  end === 'present' ? `${start} to now` : end ? `${start} to ${end}` : `Since ${start}`
+export const editBreak = (what: string) => `Edit the career break: ${what}`
+export const removeBreak = (what: string) => `Remove the career break: ${what}`
+export const undoBreak = (what: string) => `Undo removing the career break: ${what}`
+export const breakRemoved = (what: string) => `Removed the career break: ${what}.`
 /** The Fit read card's rows for licence and clearance must-haves, read against the credential's status. */
 export const CREDENTIAL_CHECKS = 'Licences and clearances'
 
