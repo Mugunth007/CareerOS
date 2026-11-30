@@ -1,4 +1,4 @@
-import type { ReplyId } from '../../model/types'
+import type { ReplyId, Searching } from '../../model/types'
 import type { LineProblem } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
@@ -175,7 +175,7 @@ export const IM_SAFE = 'Close'
 export const WELLBEING_DISMISSED = 'The support lines stay here if you need them.'
 export const SHOW_LINES = 'Show the support lines'
 
-// ───────── the First-week plan (fixed; only item 4 is adapted, from a record)
+// ───────── the First-week plan (fixed; "proud" names a record, "money" follows the country, and some are ticked from data)
 export const FIRST_WEEK_KIND = 'First-week plan'
 export const FIRST_WEEK_TITLE = 'This week, gently'
 export const FIRST_WEEK_LABEL = 'First-week plan'
@@ -184,10 +184,31 @@ export const FIRST_WEEK = {
   tell: 'Tell two or three people you trust what happened.',
   job: "Look at one job you're curious about.",
   dates: 'Write down your last day and the dates your pay and benefits end.',
+  money: 'If money is a worry, look up what support your government offers people between jobs.',
   proud: "Note three pieces of work you're proud of.",
   break: "Do one thing each day that isn't the search."
 } as const
 export const proudAt = (organization: string) => `Note three pieces of work at ${organization} you're proud of.`
+/**
+ * The money item for each answer to "Where are you searching?" (PRD 6.5): where to look for help, as general
+ * information only. Somewhere else, or no answer yet, gets the neutral line in FIRST_WEEK.
+ */
+export const FIRST_WEEK_MONEY: Record<Searching, string> = {
+  us: 'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim.',
+  uk: 'If money is a worry, look up Universal Credit on GOV.UK to see whether you can claim it.',
+  canada: 'If money is a worry, look up Employment Insurance with Service Canada to see whether you can claim it.',
+  india:
+    'If money is a worry, ask HR when your final settlement will be paid, and note the dates for your provident fund.',
+  australia: 'If money is a worry, look up what Services Australia offers people looking for work.',
+  elsewhere: FIRST_WEEK.money
+}
+/** Why an item is ticked already: what in the person's data shows it done. */
+export const FIRST_WEEK_WHY = {
+  resume: 'Your resume is in your profile.',
+  linkedin: 'Your LinkedIn profile is in your profile.',
+  job: "You've saved a job."
+} as const
+export const proudDone = (organization: string) => `Your profile has three achievements at ${organization}.`
 export const LOOK_AT_A_JOB = 'Look at a job'
 export const ADD_MY_RESUME = 'Add my resume'
 

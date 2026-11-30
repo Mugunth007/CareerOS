@@ -18,6 +18,7 @@ import type {
   ReplyId,
   Review,
   Run,
+  Source,
   Target
 } from '../../model/types'
 
@@ -33,6 +34,8 @@ export interface MessageActions {
   latestReplies: Id | null
   records: Rec[]
   sources: Map<Id, string>
+  /** The kind of each source, for the First-week plan. */
+  sourceKinds: Source['kind'][]
   /** What the person said they want and won't accept; null until answered or skipped. */
   direction: Direction | null
   /** Where the person is searching and their notice period: the work and pay questions, notice must-haves and support lines read it. */

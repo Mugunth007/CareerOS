@@ -112,8 +112,8 @@ describe('deleting a conversation', () => {
     expect(within(plans).getByText('From the conversation My plan, which you deleted')).toBeTruthy()
     expect(within(plans).queryByRole('link', { name: /Open the conversation/ })).toBeNull()
     expect(within(plans).getByRole('checkbox', { name: /Tell two or three people/ })).toHaveProperty('checked', true)
-    fireEvent.click(within(plans).getByRole('checkbox', { name: /Look at one job/ }))
-    await waitFor(async () => expect((await repo.plans.get('plan_week'))?.done).toEqual(['tell', 'job']))
+    fireEvent.click(within(plans).getByRole('checkbox', { name: /Write down your last day/ }))
+    await waitFor(async () => expect((await repo.plans.get('plan_week'))?.done).toEqual(['tell', 'dates']))
   })
 })
 

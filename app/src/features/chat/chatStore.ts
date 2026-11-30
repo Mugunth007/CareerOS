@@ -131,6 +131,8 @@ export interface ChatState extends AsyncSlice {
   records: Rec[]
   /** The name of each source, for the cards that point at one. */
   sources: Map<string, string>
+  /** The kind of each source, which the First-week plan reads ("Add your resume" is done with a resume or LinkedIn). */
+  sourceKinds: Source['kind'][]
   showChecks: boolean
   /** How the composer sends (Settings, #215). */
   sendKey: 'enter' | 'ctrl-enter'
@@ -307,7 +309,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
   return createStore<ChatState>()((set, get) => {
     const readRecords = async () => {
       const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
-      set({ records, sources: new Map(sources.map((x) => [x.id, x.name])) })
+      set({ records, sources: new Map(sources.map((x) => [x.id, x.name])), sourceKinds: sources.map((x) => x.kind) })
     }
     /**
      * Every saved job, the latest fit read of each, and the answers about must-haves: the cards point at some jobs, and
@@ -871,6 +873,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       loadError: false,
       records: [],
       sources: new Map(),
+      sourceKinds: [],
       showChecks: false,
       sendKey: 'enter',
       direction: null,

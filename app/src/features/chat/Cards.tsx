@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Card, Checklist, FactStatus, Field, Redline, Row, Rows, Tag, focusSoon } from '../../ui'
 import { labelOf } from '../../domain/labels'
-import { FIRST_WEEK_ITEMS, type FirstWeekItem, type Id, type Message, type Rec } from '../../model/types'
+import { firstWeekPlan } from '../../domain/firstWeek'
+import type { FirstWeekItem, Id, Message, Rec } from '../../model/types'
 import { bulkConfirmable, reworded } from '../profile'
 import type { MessageActions } from './actions'
 import {
@@ -15,7 +16,6 @@ import {
   DIRECTION_TITLE,
   EDIT,
   FACTS_KIND,
-  FIRST_WEEK,
   FIRST_WEEK_KIND,
   FIRST_WEEK_LABEL,
   FIRST_WEEK_TITLE,
@@ -44,7 +44,6 @@ import {
   fromSource,
   groupCount,
   moreFrom,
-  proudAt,
   quoted,
   rejectOne,
   rejectedCount,
@@ -60,9 +59,9 @@ import {
   REWORDED,
   REWORDED_DIFF
 } from './copy'
-import { currentRole } from '../../domain/profile'
 import { groupFacts } from './facts'
 import { Chip } from './Chip'
+import { firstWeekItems } from './plans'
 
 /**
  * A control inside this card, found again after the screen is drawn: focus moves there when the pressed one goes.
@@ -223,22 +222,32 @@ export function FactsFoundCard({ sourceId, a }: { sourceId: Id; a: MessageAction
 }
 
 /**
- * The First-week plan: a fixed checklist. Only "work you're proud of" is adapted, and only from a record: it names
- * the person's most recent employer, with that record's chip. Ticks are saved with the conversation.
+ * The First-week plan: a fixed checklist (firstWeekPlan). "Work you're proud of" names the person's most recent
+ * employer, with that record's chip, and the money item follows the country. An item the person's data shows done is
+ * ticked with why, and can't be unticked; the person's own ticks are saved with the plan.
  */
 export function FirstWeekCard({ msg, done, a }: { msg: Message; done: FirstWeekItem[]; a: MessageActions }) {
-  const role = currentRole(a.records)
+  const plan = firstWeekPlan({
+    records: a.records,
+    sources: a.sourceKinds.map((kind) => ({ kind })),
+    targets: [...a.targets.values()],
+    searching: a.where.searching,
+    done
+  })
+  const { role } = plan
   return (
     <Card kind={FIRST_WEEK_KIND} title={FIRST_WEEK_TITLE} className="chat-plan">
       <Checklist
         label={FIRST_WEEK_LABEL}
         onChange={(id, on) => a.onPlan(msg.id, id as FirstWeekItem, on)}
-        items={FIRST_WEEK_ITEMS.map((id) => ({
+        items={firstWeekItems(plan).map(({ id, done, label, why }) => ({
           id,
-          checked: done.includes(id),
-          label: id === 'proud' && role ? proudAt(role.organization) : FIRST_WEEK[id],
+          checked: done,
+          disabled: why !== undefined,
+          label,
+          meanwhile: why,
           action:
-            id === 'resume' ? (
+            id === 'resume' && !why ? (
               <Button size="sm" variant="primary" disabled={a.busy} onClick={() => a.onAsk('add-resume')}>
                 {ADD_MY_RESUME}
               </Button>

@@ -58,9 +58,17 @@ The 1.x step-by-step first run is now one conversation with the Career coach, ti
 
 ## First-week plan
 
-- A fixed checklist from copy, never Claude: "Tell two or three people you trust what happened.", "Look at one job you're curious about." (with "Look at a job", which sends that as the person's message and gets the job path that exists today), "Write down your last day and the dates your pay and benefits end.", "Note three pieces of work you're proud of." and "Do one thing each day that isn't the search."
-- Only the fourth is adapted, and only by code from a record: with a position that is not rejected, it names the most recent employer ("Note three pieces of work at Northwind Labs you're proud of.") and shows that record's fact chip.
-- The plan is its own document (`plans`, model.md), which the card points at. Ticks are saved to it and are there when the conversation is opened again. Today lists the plan too, and a tick there is the same saved change (today.md).
+- A fixed checklist from copy, never Claude, in this order (`FIRST_WEEK_ITEMS`; `firstWeekPlan` in `domain/firstWeek.ts` builds it): "Add your resume when you’re ready, so the next steps use your own facts." (with "Add my resume"), "Tell two or three people you trust what happened.", "Look at one job you're curious about." (with "Look at a job", which sends that as the person's message and gets the job path that exists today), "Write down your last day and the dates your pay and benefits end.", the money item, "Note three pieces of work you're proud of." and "Do one thing each day that isn't the search."
+- "Work you're proud of" is adapted only by code from a record: with a position that is not rejected, it names the most recent employer ("Note three pieces of work at Northwind Labs you're proud of.") and shows that record's fact chip.
+- The money item follows the answer to "Where are you searching?" (#293), with fixed words that point to the right kind of help and give general information only:
+  - US: "If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim."
+  - UK: "If money is a worry, look up Universal Credit on GOV.UK to see whether you can claim it."
+  - Canada: "If money is a worry, look up Employment Insurance with Service Canada to see whether you can claim it."
+  - India: "If money is a worry, ask HR when your final settlement will be paid, and note the dates for your provident fund."
+  - Australia: "If money is a worry, look up what Services Australia offers people looking for work."
+  - Somewhere else, or no answer yet: "If money is a worry, look up what support your government offers people between jobs."
+- Some items are ticked from the person's data, with why on the line under them, and can't be unticked: "Add your resume" when a resume or LinkedIn source exists ("Your resume is in your profile." or "Your LinkedIn profile is in your profile."; "Add my resume" is then gone), "Look at one job" when a job is saved ("You've saved a job."), and "Work you're proud of" when the most recent role has three achievements that aren't rejected ("Your profile has three achievements at Northwind Labs."). The rest are ticks the person makes, and their tick on any item still counts.
+- The plan is its own document (`plans`, model.md), which the card points at. The person's ticks are saved to it and are there when the conversation is opened again; ticks from the data are read each time, never saved. A plan stored before the money item shows it unticked. Today lists the plan too, read the same way, and a tick there is the same saved change (today.md).
 
 ## Wellbeing (PRD 9.6)
 

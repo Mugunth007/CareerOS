@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import readResumeJordan from '../../../fixtures/ai/readResume.jordan.json'
 import { AiError } from '../../runtime/types'
 import { jobVerdict, openQuestions } from '../../domain/dealBreakers'
-import { aConversation, aRecord, aSource } from '../../test/builders'
+import { aConversation, aFirstWeek, aRecord, aSource, aTarget } from '../../test/builders'
 import { TARGET } from '../../test/fixtures/fitFixtures'
 import { chatLog as log, openChat } from '../../test/screens/chat'
 import {
@@ -512,18 +512,52 @@ describe('the First-week plan', () => {
 
   it('is the fixed checklist, naming the most recent employer from its record, with the fact chip', async () => {
     const { list } = await plan()
-    const boxes = within(list).getAllByRole('checkbox')
-    expect(boxes.map((b) => (b as HTMLInputElement).labels?.[0].textContent)).toEqual([
-      'Add your resume when you’re ready, so the next steps use your own facts.',
+    const boxes = within(list).getAllByRole('checkbox') as HTMLInputElement[]
+    expect(boxes.map((b) => b.labels?.[0].textContent)).toEqual([
+      'Add your resume when you’re ready, so the next steps use your own facts.Your resume is in your profile.',
       'Tell two or three people you trust what happened.',
       "Look at one job you're curious about.",
       'Write down your last day and the dates your pay and benefits end.',
+      // The money line for the country the person is searching in (#294).
+      'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim.',
       "Note three pieces of work at Northwind Labs you're proud of.",
       "Do one thing each day that isn't the search."
     ])
+    // The resume read ticks "Add your resume" from the data, with why; it can't be unticked, and its button is gone.
+    expect([boxes[0].checked, boxes[0].disabled]).toEqual([true, true])
+    expect(boxes.slice(1).map((b) => b.checked || b.disabled)).toEqual([false, false, false, false, false, false])
+    expect(within(list).queryByRole('button', { name: 'Add my resume' })).toBeNull()
     expect(
       within(list).getByRole('button', { name: /^Fact: Senior Product Manager, Monetization at Northwind Labs\./ })
     ).toBeTruthy()
+  })
+
+  it('draws a card stored before the money item, ticked from the data with why (#294)', async () => {
+    const card = {
+      id: 'msg_plan',
+      at: '2026-11-01T00:00:00.000Z',
+      from: 'coach' as const,
+      coach: 'career' as const,
+      blocks: [{ kind: 'card' as const, card: { type: 'first-week' as const, planId: 'plan_week' } }]
+    }
+    await openChat({
+      id: 'conv_plan',
+      data: {
+        conversations: [aConversation({ id: 'conv_plan', messages: [card] })],
+        plans: [aFirstWeek({ id: 'plan_week', done: ['tell'], madeIn: { id: 'conv_plan', title: 'Plan' } })],
+        targets: [aTarget({ id: 'tgt_1' })]
+      }
+    })
+    const list = await screen.findByRole('list', { name: 'First-week plan' })
+    const boxes = within(list).getAllByRole('checkbox') as HTMLInputElement[]
+    expect(boxes.map((b) => b.checked)).toEqual([false, true, true, false, false, false, false])
+    expect(boxes[2].disabled).toBe(true)
+    expect(within(list).getByText("You've saved a job.")).toBeTruthy()
+    // No answer to "Where are you searching?": the neutral money line.
+    expect(boxes[4].labels?.[0].textContent).toBe(
+      'If money is a worry, look up what support your government offers people between jobs.'
+    )
+    expect(within(list).getByRole('button', { name: 'Add my resume' })).toBeTruthy()
   })
 
   it('keeps its ticks after the conversation is opened again', async () => {

@@ -11,6 +11,7 @@ import {
   aRecord,
   aTarget,
   aProv,
+  aSource,
   failPuts,
   fakeRuntime,
   seededRepo
@@ -128,9 +129,9 @@ describe("this week's plan", () => {
     })
     const week = await screen.findByRole('list', { name: 'This week, gently' })
     const boxes = within(week).getAllByRole('checkbox') as HTMLInputElement[]
-    expect(boxes).toHaveLength(6)
-    // The first step is adding the resume (#207); "tell" is the second.
-    expect(boxes.map((b) => b.checked)).toEqual([false, true, false, false, false, false])
+    expect(boxes).toHaveLength(7)
+    // The first step is adding the resume (#207); "tell" is the second. "job" is ticked from the saved job (#294).
+    expect(boxes.map((b) => b.checked)).toEqual([false, true, true, false, false, false, false])
     const plan = screen.getByRole('list', { name: 'Three weeks toward SQL' })
     expect((within(plan).getAllByRole('checkbox') as HTMLInputElement[]).map((b) => b.checked)).toEqual([
       false,
@@ -198,6 +199,47 @@ describe("this week's plan", () => {
     render(<TodayScreen repo={repo} today={() => NOW} />)
     const week = await screen.findByRole('list', { name: 'This week, gently' })
     expect((within(week).getAllByRole('checkbox')[1] as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('ticks the First-week items the data shows done, with why, and the money line for the country (#294)', async () => {
+    const rt = fakeRuntime({})
+    const role = aRecord('position', { id: 'rec_role', title: 'PM', organization: 'Northwind Labs', start: '2022-01' })
+    const wins = ['a', 'b', 'c'].map((n) =>
+      aRecord('achievement', { id: `rec_win_${n}`, positionId: 'rec_role', text: `Win ${n}` })
+    )
+    const repo = await seededRepo(rt, {
+      records: [role, ...wins],
+      sources: [aSource({ id: 'src_li', kind: 'linkedin', name: 'LinkedIn' })],
+      targets: [aTarget({ id: 'tgt_due' })],
+      conversations: [conv()],
+      plans: plansOf()
+    })
+    await repo.setPrefs({ searching: 'uk' })
+    render(<TodayScreen repo={repo} today={() => NOW} />)
+    const week = await screen.findByRole('list', { name: 'This week, gently' })
+    const boxes = within(week).getAllByRole('checkbox') as HTMLInputElement[]
+    expect(boxes.map((b) => b.checked)).toEqual([true, false, true, false, false, true, false])
+    expect(boxes.map((b) => b.disabled)).toEqual([true, false, true, false, false, true, false])
+    expect(within(week).getByText('Your LinkedIn profile is in your profile.')).toBeTruthy()
+    expect(within(week).getByText("You've saved a job.")).toBeTruthy()
+    expect(within(week).getByText('Your profile has three achievements at Northwind Labs.')).toBeTruthy()
+    expect(boxes[4].labels?.[0].textContent).toBe(
+      'If money is a worry, look up Universal Credit on GOV.UK to see whether you can claim it.'
+    )
+  })
+
+  it('still shows a plan stored before the money item, with it unticked', async () => {
+    await open({
+      conversations: [conv()],
+      plans: [aFirstWeek({ id: 'plan_week', done: ['tell', 'dates', 'break'], madeIn })]
+    })
+    const week = await screen.findByRole('list', { name: 'This week, gently' })
+    const boxes = within(week).getAllByRole('checkbox') as HTMLInputElement[]
+    expect(boxes.map((b) => b.checked)).toEqual([false, true, false, true, false, false, true])
+    // No answer to "Where are you searching?" yet: the neutral line.
+    expect(boxes[4].labels?.[0].textContent).toBe(
+      'If money is a worry, look up what support your government offers people between jobs.'
+    )
   })
 
   it('puts a tick back and says so when it does not save', async () => {

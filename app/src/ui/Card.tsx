@@ -139,6 +139,8 @@ interface ChecklistItem {
   action?: ReactNode
   /** A line under the label, such as "Meanwhile: apply to Globex." */
   meanwhile?: ReactNode
+  /** The box can't be changed, such as a step already done from what is stored; the line under it says why. */
+  disabled?: boolean
 }
 
 /** A checklist of real checkboxes with labels. */
@@ -162,6 +164,7 @@ export function Checklist({
               type="checkbox"
               id={id}
               checked={it.checked}
+              disabled={it.disabled}
               defaultChecked={it.checked === undefined ? false : undefined}
               onChange={(e) => onChange?.(it.id, e.target.checked)}
             />

@@ -129,7 +129,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
     let alive = true
     void (async () => {
       try {
-        const [targets, recs, resumes, reads, answers, direction, heads, plansStored, drafts, prefs, log] =
+        const [targets, recs, resumes, reads, answers, direction, heads, plansStored, drafts, prefs, log, sources] =
           await Promise.all([
             repo.targets.all(),
             repo.records.all(),
@@ -141,7 +141,8 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
             repo.plans.all(),
             repo.drafts.all(),
             repo.prefs(),
-            repo.activity.since()
+            repo.activity.since(),
+            repo.sources.all()
           ])
         // One verdict for each job, as on every screen (jobVerdict): a failed deal-breaker is a Skip here too.
         const now = today()
@@ -151,7 +152,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           .filter((t) => !OVER.includes(t.status))
           .map((t) => ({ target: t, asks: openQuestions(verdicts.get(t.id)!) }))
           .filter((q) => q.asks.length > 0)
-        const plans = weekPlans(plansStored, heads, recs, targets)
+        const plans = weekPlans(plansStored, heads, { records: recs, sources, targets, searching: prefs.searching })
         // From the activity log, so removing a job or a conversation doesn't lower them; jobs read has no entry yet.
         const c = doneCounts(log)
         const done = (
@@ -333,7 +334,8 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
                   id: it.id,
                   label: it.label,
                   checked: it.done,
-                  meanwhile: it.meanwhile
+                  disabled: it.why !== undefined,
+                  meanwhile: it.why ?? it.meanwhile
                 }))}
               />
               {p.conversationId !== null && (

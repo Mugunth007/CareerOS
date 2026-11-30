@@ -371,7 +371,7 @@ export interface SentenceItem {
   facts: Id[]
 }
 /** The items of the First-week plan, in order. Their words are in the chat feature's copy. */
-export const FIRST_WEEK_ITEMS = ['resume', 'tell', 'job', 'dates', 'proud', 'break'] as const
+export const FIRST_WEEK_ITEMS = ['resume', 'tell', 'job', 'dates', 'money', 'proud', 'break'] as const
 export type FirstWeekItem = (typeof FIRST_WEEK_ITEMS)[number]
 /**
  * A card: a typed result that points at the records it shows, never a copy of their text. Later cards (job, fit read,
