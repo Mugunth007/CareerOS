@@ -28,6 +28,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
+      - name: Coach definitions match a fresh build from the persona files
+        run: npm run build:coaches && git diff --exit-code -- src/features/coaches
       - run: npm test
       - name: Build tests
         run: npm run test:build
