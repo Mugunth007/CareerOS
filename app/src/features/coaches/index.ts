@@ -1,6 +1,7 @@
 import { CAREER_COACH } from './career'
 import { INTERVIEW_COACH } from './interview'
 import { SKILL_COACH } from './skill'
+export { INTERVIEWER_CARES } from './interviewers'
 
 /**
  * The coaches' fixed definitions (#332), by the id the display data in features/chat/coaches.ts uses. The chat feature
