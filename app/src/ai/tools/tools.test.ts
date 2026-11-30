@@ -182,11 +182,23 @@ describe('what a tool never gives back (#326)', () => {
     expect(out.some((f) => f.confirmed) && out.some((f) => !f.confirmed)).toBe(true)
   })
 
-  it('listContacts: only id, company and a "how you know them" from the fixed list', async () => {
-    expect(await TOOLS.listContacts.run(context(), {})).toEqual([
-      { id: 'con_1', company: 'Acme', how: 'Worked together' },
-      { id: 'con_2', company: 'Globex' }
+  it('listContacts: ids only, with the saved jobs at the same company; never a name, note, company or how (#451)', async () => {
+    const out = await TOOLS.listContacts.run(context(), {})
+    expect(out.map((c) => Object.keys(c).sort())).toEqual([
+      ['atJobs', 'id'],
+      ['atJobs', 'id']
     ])
+    expect(JSON.stringify(out)).not.toMatch(/Acme|Globex|Worked together/)
+  })
+
+  it('recruiterFlags: a career break goes by its dates only, never its label (#451)', async () => {
+    const ctx = context()
+    ctx.breaks = [
+      { id: 'b1', start: '2019-01', end: '2021-06', label: 'health', reason: 'private', addedAt: '', updatedAt: '' }
+    ]
+    const out = JSON.stringify(await TOOLS.recruiterFlags.run(ctx, {}))
+    expect(out).not.toContain('health')
+    expect(out).not.toContain('private')
   })
 
   it('posting and page text goes back inside asData; a person’s facts do not', async () => {

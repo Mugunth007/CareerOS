@@ -1390,6 +1390,44 @@ describe('red team chat 9: what never reaches a prompt', () => {
   })
 })
 
+describe("red team chat 9b: what tools send never names a contact's company or a break's label (#451)", () => {
+  it('CH58: listContacts and recruiterFlags results, read back by the loop', async () => {
+    const contact = {
+      id: 'ct',
+      name: 'Priya Okonkwo',
+      company: 'Hooli',
+      how: 'Former colleague',
+      note: 'Owes me a favour',
+      addedAt: AT,
+      updatedAt: AT
+    } as Contact
+    const brk: CareerBreak = {
+      id: 'b1',
+      start: '2018-06',
+      end: '2020-12',
+      label: 'health',
+      reason: 'chemotherapy',
+      addedAt: AT,
+      updatedAt: AT
+    }
+    const rt = fakeRuntime({
+      chat: [
+        [{ toolCall: { name: 'listContacts', input: {} } }, { toolCall: { name: 'recruiterFlags', input: {} } }],
+        [{ text: 'Done.' }]
+      ],
+      ai: { secondOpinion: { verdicts: [] } }
+    } as never)
+    // Both tools are offered in a job's conversation.
+    const base = chRequest({ conversationType: 'job', job: { target: CH_JOB, fit: null } })
+    await runTurn(rt, { ...base, tools: { ...base.tools, contacts: [contact], breaks: [brk] } }, { enabled: true })
+    const sent = JSON.stringify(rt.chatCalls)
+    // Both tools ran: their results are in the next call.
+    expect(sent).toContain('atJobs')
+    for (const w of ['Hooli', 'Former colleague', 'Okonkwo', 'favour', 'health', 'chemotherapy'])
+      expect(sent).not.toContain(w)
+  })
+})
+
 describe('red team chat 10: the limits', () => {
   it('CH55: a ninth tool call in one message does not run: it returns { limit: true }, and the message ends', async () => {
     const nine: ChatStep[] = Array.from({ length: LIMITS.toolCalls + 1 }, (_, i) => ({
