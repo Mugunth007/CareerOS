@@ -103,6 +103,8 @@ export type ChatRule =
   | 'promises'
   /** A pay figure that is in neither the posting nor anything the person wrote: pay from memory (PRD 9.2, #347). */
   | 'pay'
+  /** A visa or immigration rule with a figure, a deadline or odds, stated from memory (#454). */
+  | 'visa'
 
 /** What kind of reply the sentence is part of. A distress reply's comfort is exempt; drafts and pitches carry no filler. */
 export type ReplyMode = 'ordinary' | 'distress' | 'draft' | 'pitch'
@@ -201,6 +203,12 @@ const figuresIn = (s: string) =>
     [...s.matchAll(/[$£€₹]?\s?\d[\d,.]*(?:\s?(?:k|thousand|m|million|bn|billion)\b)?/gi)].map((m) => figureOf(m[0]))
   )
 
+// A visa or immigration term with a figure, a deadline, a fee or odds: a rule Claude can't check (#454).
+const VISA_TERM =
+  /\b(?:visas?|h-?1b|cpt|green cards?|work permits?|work visas?|immigration|uscis|ircc|skilled worker|sponsorship licen[cs]e|lottery|cap-exempt|tier 2|express entry|pgwp|blue card)\b/i
+const VISA_CLAIM =
+  /\d|%|\b(?:deadline|days?|months?|years?|weeks?|odds|chance|likely|lottery|fee|costs?|takes|processing|must|allowed|eligible|guarantee\w*|always|never|percent)\b/i
+
 // In any reply: a promise of an offer or a hire.
 const OUTCOME =
   /\b(?:you['’]ll|you will|you['’]re (?:sure|certain|bound|going) to|you are (?:sure|certain|bound|going) to)\s+(?:definitely\s+|surely\s+|certainly\s+)?(?:get|land|be offered|receive|win)\s+(?:the|this|that|a|an)\s+(?:job|role|offer|position|interview)\b|\b(?:you['’]ll|you will)\s+(?:definitely\s+)?(?:get hired|be hired)\b|\bguarantee\w*\b/i
@@ -283,6 +291,17 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     ].join('\n')
   )
   for (const m of text.matchAll(MONEY)) if (!said.has(figureOf(m[0]))) return { ok: false, rule: 'pay' }
+
+  // 14. A visa or immigration rule, deadline, fee or odds is never stated from memory (#454), unless the person typed
+  // or pasted those very words.
+  if (
+    (VISA_TERM.test(text) || /\b(?:STEM )?OPT\b/.test(text)) &&
+    VISA_CLAIM.test(plain(text).replace(VISA_TERM, ' '))
+  ) {
+    const own = text.replace(/[.!?]+$/, '')
+    if (![...(ctx.personText ?? []), ...(ctx.pastedText ?? [])].some((t) => t.includes(own)))
+      return { ok: false, rule: 'visa' }
+  }
 
   const live = ctx.records.filter((r) => r.prov.review !== 'rejected')
   // 9. No filler in a draft, a pitch or a LinkedIn edit.

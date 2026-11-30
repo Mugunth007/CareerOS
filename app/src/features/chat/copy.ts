@@ -389,7 +389,8 @@ export const RULE_WORDS: Record<ChatRule, string> = {
   'says-more': 'A second check found it said more than your facts.',
   pushes: 'It pushed you to do more when things are hard.',
   promises: 'It promised how things will turn out, which no one can know.',
-  pay: 'It gave a pay figure that isn’t in the posting or anything you told me.'
+  pay: 'It gave a pay figure that isn’t in the posting or anything you told me.',
+  visa: 'It stated a visa or immigration rule that I can’t check. Ask your school’s international office, an immigration adviser or the government’s own pages.'
 }
 /** A Claude-written reply that failed before anything was shown (#335), by what went wrong. */
 export const RETRY_WORDS: Record<string, string> = {
