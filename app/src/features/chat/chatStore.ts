@@ -22,6 +22,7 @@ import type {
   Block,
   CoachId,
   Contact,
+  CareerBreak,
   Conversation,
   Direction,
   Draft,
@@ -134,6 +135,8 @@ export interface ChatState extends AsyncSlice {
   missing: boolean
   loadError: boolean
   records: Rec[]
+  /** The career breaks the person recorded: Things a reader may ask about reads their labels and dates. */
+  breaks: CareerBreak[]
   /** The name of each source, for the cards that point at one. */
   sources: Map<string, string>
   /** The kind of each source, which the First-week plan reads ("Add your resume" is done with a resume or LinkedIn). */
@@ -322,8 +325,17 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
 
   return createStore<ChatState>()((set, get) => {
     const readRecords = async () => {
-      const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
-      set({ records, sources: new Map(sources.map((x) => [x.id, x.name])), sourceKinds: sources.map((x) => x.kind) })
+      const [records, sources, breaks] = await Promise.all([
+        repo.records.all(),
+        repo.sources.all(),
+        repo.careerBreaks.all()
+      ])
+      set({
+        records,
+        breaks,
+        sources: new Map(sources.map((x) => [x.id, x.name])),
+        sourceKinds: sources.map((x) => x.kind)
+      })
     }
     /**
      * Every saved job, the latest fit read of each, and the answers about must-haves: the cards point at some jobs, and
@@ -888,6 +900,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       missing: false,
       loadError: false,
       records: [],
+      breaks: [],
       sources: new Map(),
       sourceKinds: [],
       showChecks: false,

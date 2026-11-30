@@ -88,6 +88,8 @@ import {
   editContact,
   editNote,
   explainFlag,
+  flagBreak,
+  FLAG_BREAK_LABELS,
   flagGap,
   flagOverlap,
   flagShort,
@@ -663,6 +665,7 @@ function flagWords(f: Flag, byId: Map<Id, Rec>): string | null {
     .map((r) => (r?.kind === 'position' ? roleAt(r.title, r.organization) : null))
   if (roles.some((r) => !r)) return null
   const [x, y] = roles as string[]
+  if (f.kind === 'break') return f.brk ? flagBreak(FLAG_BREAK_LABELS[f.brk.label], f.brk.start, f.brk.end) : null
   if (f.kind === 'short') return flagShort(x, f.months)
   if (f.kind === 'overlap') return flagOverlap(x, y, f.months)
   return y ? flagGap(x, y, f.months) : flagSince(x, f.months)
@@ -671,6 +674,19 @@ function flagWords(f: Flag, byId: Map<Id, Rec>): string | null {
 function FlagRow({ f, text, note, msg, a }: { f: Flag; text: string; note?: string; msg: Message; a: MessageActions }) {
   const ref = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<string | null>(null)
+  // A gap the person recorded as a career break is a quiet row: the break's label and dates, and nothing to do.
+  if (f.kind === 'break')
+    return (
+      <Row label={text} trailing={<Tag>{FLAG_KINDS[f.kind]}</Tag>}>
+        <div className="chat-flag">
+          <span>
+            {f.ids.map((id) => (
+              <Chip key={id} id={id} a={a} />
+            ))}
+          </span>
+        </div>
+      </Row>
+    )
   return (
     <Row label={text} trailing={<Tag>{FLAG_KINDS[f.kind]}</Tag>}>
       <div ref={ref} className="chat-flag">
@@ -735,7 +751,8 @@ function FlagRow({ f, text, note, msg, a }: { f: Flag; text: string; note?: stri
 }
 
 /**
- * Flags a recruiter will see (PRD 6.5, 9.10): found by code from the dates and titles of the person's roles, drawn live.
+ * Things a reader may ask about (PRD 6.5, 9.10): found by code from the dates and titles of the person's roles and their
+ * career breaks, drawn live.
  * An explanation is the person's own words, saved with the conversation; the coach never writes the reason.
  */
 export function FlagsCard({
@@ -753,7 +770,7 @@ export function FlagsCard({
         <p>{NO_ROLES_FOR_FLAGS}</p>
       </Card>
     )
-  const flags = recruiterFlags(a.records, a.today)
+  const flags = recruiterFlags(a.records, a.breaks, a.today)
     .map((f) => ({ f, text: flagWords(f, a.byId) }))
     .filter((x): x is { f: Flag; text: string } => !!x.text)
   if (!flags.length)

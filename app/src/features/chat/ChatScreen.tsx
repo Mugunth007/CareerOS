@@ -265,6 +265,7 @@ export function ChatScreen({
     firstSkip: firstSkipIn(conv, { ...s, today }),
     latestReplies: [...conv.messages].reverse().find((m) => m.blocks.some((b) => b.kind === 'replies'))?.id ?? null,
     records: s.records,
+    breaks: s.breaks,
     sources: s.sources,
     sourceKinds: s.sourceKinds,
     direction: s.direction,

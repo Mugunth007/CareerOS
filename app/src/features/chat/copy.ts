@@ -827,7 +827,7 @@ export const contactSaved = (name: string) => `${name} is saved as a contact.`
 export const contactKnown = (name: string, company: string) => `${name} at ${company} is already one of your contacts.`
 export const draftForContact = (first: string) => `Draft a referral ask to ${first}`
 
-// Flags a recruiter will see
+// Things a reader may ask about
 export const FLAGS_KIND = 'Things a reader may ask about'
 export const flagsTitle = (n: number) =>
   n === 1 ? '1 thing a reader may ask about' : `${n} things a reader may ask about`
@@ -845,7 +845,7 @@ export const flagOverlap = (a: string, b: string, n: number) => `Overlapping dat
 export const flagGap = (a: string, b: string, n: number) => `A break of ${months(n)} between ${a} and ${b}.`
 export const flagSince = (a: string, n: number) => `A break of ${months(n)} since ${a} ended.`
 export const roleAt = (title: string, organization: string) => `${title} at ${organization}`
-export const FLAG_KINDS = { short: 'Short job', overlap: 'Overlap', gap: 'Gap' } as const
+export const FLAG_KINDS = { short: 'Short job', overlap: 'Overlap', gap: 'Gap', break: 'Career break' } as const
 export const EXPLAIN = 'Explain it in my own words'
 export const explainFlag = (flag: string) => `Explain it in my own words: ${flag}`
 export const EXPLAIN_LABEL = 'Your explanation, in your own words'
@@ -854,6 +854,25 @@ export const yourWordsOn = (text: string) => `In your words: ${text}`
 export const editNote = (flag: string) => `Edit your explanation: ${flag}`
 export const ADD_BREAK = 'Add a career break'
 export const addBreakFor = (flag: string) => `Add a career break on Profile: ${flag}`
+// A gap the person recorded as a career break: its label and dates, never its private reason.
+export const FLAG_BREAK_LABELS = {
+  personal: 'Personal reasons',
+  caring: 'Caring for someone',
+  health: 'Health',
+  study: 'Study',
+  relocation: 'Relocation',
+  other: 'Other'
+} as const
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const monthWords = (d: string) => {
+  const x = /^(\d{4})-(\d{2})$/.exec(d.trim())
+  if (x && Number(x[2]) >= 1 && Number(x[2]) <= 12) return `${MON[Number(x[2]) - 1]} ${x[1]}`
+  return /^(?:present|current|now)$/i.test(d.trim()) ? 'now' : d.trim()
+}
+export const flagBreak = (label: string, start: string, end?: string) =>
+  end
+    ? `A career break (${label}), ${monthWords(start)} to ${monthWords(end)}.`
+    : `A career break (${label}), since ${monthWords(start)}.`
 export const NO_ROLES_FOR_FLAGS = 'These come from the dates of your roles, and your facts have no dated roles yet.'
 
 // ───────── deleting a conversation (PRD 6.7)

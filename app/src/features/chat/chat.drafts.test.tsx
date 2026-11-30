@@ -365,7 +365,7 @@ describe('the follow-up', () => {
   })
 })
 
-describe('flags a recruiter will see', () => {
+describe('things a reader may ask about', () => {
   it('are found by code from the dates; the explanation is the person’s own words, saved with the conversation', async () => {
     const repo = await boot()
     type('Are there red flags in my dates?')
@@ -391,5 +391,31 @@ describe('flags a recruiter will see', () => {
     const breaks = await screen.findByRole('region', { name: 'Career breaks' })
     expect(within(breaks).getByRole('form', { name: 'Career break' })).toBeTruthy()
     expect((within(breaks).getByLabelText('Label') as HTMLSelectElement).value).toBe('Personal reasons')
+  })
+
+  it('a gap the person recorded as a career break is a quiet row: its label and dates, never its reason', async () => {
+    await boot({
+      data: {
+        careerBreaks: [
+          {
+            id: 'brk_1',
+            start: '2022-03',
+            end: '2023-02',
+            label: 'caring',
+            reason: 'My father’s surgery',
+            addedAt: AT,
+            updatedAt: AT
+          }
+        ]
+      }
+    })
+    type('Are there red flags in my dates?')
+    const card = await waitFor(() => lastCard('Things a reader may ask about'))
+    expect(card.textContent).toContain('A career break (Caring for someone), Mar 2022 to Feb 2023.')
+    expect(card.textContent).toContain('Career break')
+    expect(card.textContent).not.toContain('A break of 12 months')
+    expect(card.textContent).not.toContain('surgery')
+    expect(within(card).queryByRole('button', { name: /^Add a career break/ })).toBeNull()
+    expect(within(card).queryByRole('button', { name: /^Explain it in my own words: A career break/ })).toBeNull()
   })
 })

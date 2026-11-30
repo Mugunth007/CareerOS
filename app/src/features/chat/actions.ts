@@ -3,6 +3,7 @@ import type { ContactFields } from '../../domain/contacts'
 import type { Where } from '../../domain/country'
 import type { DealBreakerCheck } from '../../domain/dealBreakers'
 import type {
+  CareerBreak,
   Contact,
   Direction,
   Draft,
@@ -33,6 +34,8 @@ export interface MessageActions {
   /** The newest message with replies: older groups can't be picked any more (#219). */
   latestReplies: Id | null
   records: Rec[]
+  /** The career breaks the person recorded, for Things a reader may ask about. */
+  breaks: CareerBreak[]
   sources: Map<Id, string>
   /** The kind of each source, for the First-week plan. */
   sourceKinds: Source['kind'][]
