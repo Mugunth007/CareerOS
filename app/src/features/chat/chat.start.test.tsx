@@ -372,7 +372,7 @@ describe('Getting started: the ways to begin', () => {
     pick('Just ask a question')
     expect(await within(log()).findByText(JUST_ASK)).toBeTruthy()
     await waitFor(() => expect(document.activeElement).toBe(box()))
-    fireEvent.change(box(), { target: { value: 'How do I explain a gap?' } })
+    fireEvent.change(box(), { target: { value: 'What should I wear on the first day?' } })
     fireEvent.keyDown(box(), { key: 'Enter' })
     expect(await within(log()).findByText(NOT_YET)).toBeTruthy()
   })

@@ -17,7 +17,7 @@ import {
 } from '../../ui'
 import type { Block, Id, Message, ReplyId } from '../../model/types'
 import type { MessageActions } from './actions'
-import { AliasesCard, DirectionCard, FactsFoundCard, FirstWeekCard, WellbeingCard } from './Cards'
+import { AliasesCard, DirectionCard, FactsFoundCard, FirstWeekCard, RoutesCard, WellbeingCard } from './Cards'
 import { BatchCard, FitCard, JobCard, QuestionCard, QuestionsCard, RunCard, WorkQuestionsCard } from './JobCards'
 import { BridgeCard, BridgeOfferCard, GapsCard, HandoverCard, PlanCard, RolesCard } from './SkillCards'
 import { ShortlistCard } from './ShortlistCard'
@@ -179,6 +179,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
             <DraftCard msg={msg} card={{ ...draft, kind: draft.kind }} a={a} />
           ) : null
         }
+        case 'routes':
+          return <RoutesCard a={a} />
         case 'screen-prep':
           return <ScreenPrepCard msg={msg} card={card} a={a} />
         case 'pitch': {

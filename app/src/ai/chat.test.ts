@@ -122,7 +122,12 @@ describe('the limits', () => {
       tool('batchRead', { text: 'https://a.example/1' }),
       ...Array.from({ length: 8 }, (_, i) => tool('listFacts', { words: `w${i}` }))
     ]
-    const { rt, outcome } = run([calls, [{ text: 'Reading them now.' }]], {}, { startRun: (t) => started.push(t) })
+    // A batch read starts from the person's "Read these jobs" button: it is the tool that button names.
+    const { rt, outcome } = run(
+      [calls, [{ text: 'Reading them now.' }]],
+      {},
+      { startRun: (t) => started.push(t), pressedTool: 'batchRead' }
+    )
     const out = await outcome
     expect(started).toEqual(['https://a.example/1'])
     expect(out.end).toBe('end')

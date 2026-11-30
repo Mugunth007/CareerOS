@@ -148,6 +148,12 @@ test('Coming back after a break: the resume, the career break, and its note stay
   await card.getByLabel('Private note (optional)').fill(NOTE)
   await log(page).getByRole('button', { name: 'Save career break' }).click()
   await expect(said(page, 'Your career break is saved. Any note stays private.')).toBeVisible()
+  // Then the routes back in (#339): three routes, each with what it means.
+  const routes = log(page).locator('.ui-card').filter({ hasText: 'Three routes people take after a break' })
+  await expect(routes).toBeVisible()
+  await routes.getByText('What does this mean? A returnship').click()
+  await expect(routes.getByText(/A returnship is a paid placement/)).toBeVisible()
+  await expectAccessible(page, 'Coming back: the routes back in')
   await aJobAndAWayIn(page)
   await expect(log(page)).not.toContainText(NOTE)
 

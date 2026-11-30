@@ -95,6 +95,8 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'add-clearance': 'Add a clearance',
   'my-pitch': 'Help with “Tell me about yourself”',
   'screen-prep': 'Prepare for the recruiter screen',
+  'see-routes': 'Ways back in after a break',
+  'explain-break': 'How do I explain my break?',
   'show-lines': 'Show the support lines',
   'see-sample': 'See a sample first',
   'just-ask': 'Just ask a question',
@@ -1069,6 +1071,82 @@ export const BREAK_END_BAD = 'Write the end as YYYY or YYYY-MM, not before the s
 export const BREAK_DISMISSED = 'No career break added. You can add one any time on Profile.'
 export const BREAK_GONE = 'This career break isn’t in your profile any more.'
 export const BREAK_SAVED = 'Your career break is saved. Any note stays private.'
+
+// ───────── routes back in, for returners (#339, PRD 9.7, D6). Fixed words per country: no programme, employer or
+// figure is named. Somewhere the routes aren't written for, neutral words that say help is limited.
+export type RouteId = 'returnship' | 'contract' | 'part-time'
+export const ROUTE_IDS: RouteId[] = ['returnship', 'contract', 'part-time']
+export const ROUTES_KIND = 'Ways back in'
+export const ROUTES_TITLE = 'Three routes people take after a break'
+export const ROUTES_INTRO =
+  'After a break, a full-time role isn’t the only way back. Here are three routes people take, with what each means.'
+export const WHAT_DOES_IT_MEAN = 'What does this mean?'
+export const ROUTES_LIMITED =
+  'These are general. I know less about how they work where you are searching, so check what is common there.'
+interface RouteWords {
+  name: string
+  short: string
+  what: string
+}
+const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
+  returnship: {
+    name: 'A return-to-work programme',
+    short: 'A paid placement for people coming back after a break.',
+    what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Many lead to a permanent role. Search for “return to work programme” with your field.'
+  },
+  contract: {
+    name: 'Contract or temporary work',
+    short: 'A fixed-term role, often through an agency.',
+    what: 'A role for a set time or project, often found through a staffing agency. It adds recent work to your resume and can lead to a permanent offer.'
+  },
+  'part-time': {
+    name: 'Part-time work',
+    short: 'Fewer hours, to build back up.',
+    what: 'A role with fewer hours a week. It can fit around other commitments while you build your confidence and recent experience.'
+  }
+}
+export const ROUTE_WORDS: Record<Searching, Record<RouteId, RouteWords>> = {
+  us: {
+    ...ROUTES_GENERAL,
+    returnship: {
+      name: 'A returnship',
+      short: 'A paid placement for people coming back after a break.',
+      what: 'A returnship is a paid placement of a few months for people returning after a break, with training and support. Many lead to a full-time offer. Search for “returnship” with your field.'
+    }
+  },
+  uk: {
+    ...ROUTES_GENERAL,
+    returnship: {
+      name: 'A returner programme',
+      short: 'A paid placement for people coming back after a break.',
+      what: 'A returner programme is a paid placement of a few months for people coming back after a career break, with training and support. Many lead to a permanent role. Search for “returner programme” with your field.'
+    },
+    contract: {
+      ...ROUTES_GENERAL.contract,
+      what: 'A role for a set time or project, often through a recruitment agency. It adds recent work to your CV and can lead to a permanent offer.'
+    }
+  },
+  canada: {
+    ...ROUTES_GENERAL,
+    returnship: {
+      name: 'A returnship or return-to-work programme',
+      short: 'A paid placement for people coming back after a break.',
+      what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Many lead to a permanent role. Search for “returnship” or “return to work program” with your field.'
+    }
+  },
+  india: ROUTES_GENERAL,
+  australia: ROUTES_GENERAL,
+  elsewhere: ROUTES_GENERAL
+}
+/** Where the routes are written for; elsewhere they are general, and the card says help is limited. */
+export const ROUTES_WRITTEN_FOR: Searching[] = ['us', 'uk', 'canada']
+/** "How do I explain my break?" (#339): help to word the person's own explanation. The coach never gives the reason. */
+export const EXPLAIN_BREAK_INTRO =
+  'You don’t owe anyone the details. A short, calm line is enough, and the reason is yours to give or not. Here is a shape you can fill in:'
+export const EXPLAIN_BREAK_SHAPE =
+  '“I took a break from [when] to [when] for [your reason, as much as you want to share]. During that time I [anything you kept up, if you want to say it]. I’m now ready to [what you want next].”'
+export const EXPLAIN_BREAK_AFTER =
+  'Say it once, then move to what you can do now. If you add the break in your profile, its dates show on a resume; any note you write stays private.'
 export const PRIVATE_NOTE = 'Private note'
 export const breakWhen = (start: string, end?: string) =>
   end === 'present' ? `${start} to now` : end ? `${start} to ${end}` : `Since ${start}`

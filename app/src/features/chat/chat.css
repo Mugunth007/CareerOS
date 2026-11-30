@@ -470,3 +470,10 @@
   margin-top: var(--space-1, 0.25rem);
   padding-left: 1em;
 }
+
+/* The routes back in (#339). */
+.chat-routes {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  padding-left: 1.1em;
+}

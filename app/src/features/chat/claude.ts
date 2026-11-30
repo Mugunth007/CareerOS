@@ -149,6 +149,8 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
     }
     case 'break':
       return { kind: 'card', card: { type: 'career-break' } }
+    case 'routes':
+      return { kind: 'card', card: { type: 'routes' } }
     case 'credential':
       return { kind: 'card', card: { type: 'credential' } }
     case 'contact': {

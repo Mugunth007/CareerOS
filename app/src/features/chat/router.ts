@@ -27,7 +27,9 @@ const ROUTABLE: ReplyId[] = [
   'add-break',
   'add-credential',
   'my-pitch',
-  'screen-prep'
+  'screen-prep',
+  'see-routes',
+  'explain-break'
 ]
 /** Actions that read a link or a file or call Claude: offered as a button, never run by the router. */
 const OFFER_ONLY = new Set<ReplyId>([

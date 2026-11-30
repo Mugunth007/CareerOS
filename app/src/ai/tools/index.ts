@@ -27,6 +27,7 @@ import { readLink } from './readLink'
 import { readPosting } from './readPosting'
 import { readResume } from './readResume'
 import { recruiterFlags } from './recruiterFlags'
+import { routes } from './routes'
 import { savePlan } from './savePlan'
 import { setDirection } from './setDirection'
 import { shortlist } from './shortlist'
@@ -70,6 +71,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   readPosting,
   readResume,
   recruiterFlags,
+  routes,
   savePlan,
   setDirection,
   shortlist,
@@ -126,13 +128,14 @@ const OFFERED: Record<ConversationType, string[]> = {
 }
 
 /**
- * The tools that read fetched or pasted text. `readLink` and `readPosting` run only after the person pressed their
- * offer (ai/chat.ts), so a turn with no paste and no pressed button can't use them: their places go to coaching tools.
+ * The tools that read fetched or pasted text. `readLink`, `readPosting` and `batchRead` start from the person's paste or
+ * the button they pressed (ai/chat.ts), so a typed question with neither doesn't need them: their places go to coaching
+ * tools.
  */
-const FETCHING = ['readResume', 'readLink', 'readPosting']
+const FETCHING = ['readResume', 'readLink', 'readPosting', 'batchRead']
 /** What a topic conversation offers in their places, when nothing was pasted or pressed (M7). */
 const COACHING: Record<ConversationType, string[]> = {
-  topic: ['draftPitch', 'savePlan', 'proposeCareerBreak'],
+  topic: ['draftPitch', 'savePlan', 'proposeCareerBreak', 'routes'],
   job: []
 }
 

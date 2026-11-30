@@ -412,6 +412,9 @@ export type ReplyId =
   | 'my-pitch'
   /** In a job's conversation: a sheet for the recruiter screen (#338). */
   | 'screen-prep'
+  /** Returners (#339): the routes back in, and help to word an explanation of a break. */
+  | 'see-routes'
+  | 'explain-break'
 /** One checked sentence: its text and the records it rests on (none for a general sentence). */
 export interface SentenceItem {
   text: string
@@ -502,6 +505,8 @@ type Card =
    * with the records it rests on, Claude-written and checked or none. The lines on work, place, notice and pay are
    * drawn live by code from the person's answers, never stored here.
    */
+  /** The routes back in after a break (#339), drawn by code from where the person is searching. */
+  | { type: 'routes' }
   | {
       type: 'screen-prep'
       targetId: Id

@@ -67,7 +67,14 @@ import {
   SPELLING_LABEL,
   otherSpellingsLabel,
   removeSpellingLabel,
-  spellingsFor
+  spellingsFor,
+  ROUTE_IDS,
+  ROUTE_WORDS,
+  ROUTES_KIND,
+  ROUTES_LIMITED,
+  ROUTES_TITLE,
+  ROUTES_WRITTEN_FOR,
+  WHAT_DOES_IT_MEAN
 } from './copy'
 import { FROM_YOUR_RESUME, listedUnder } from '../messages'
 import { groupFacts } from './facts'
@@ -497,5 +504,35 @@ export function DirectionCard({ a }: { a: MessageActions }) {
         )}
       </Card>
     </div>
+  )
+}
+
+/**
+ * The routes back in after a break (#339, PRD 9.7, D6): three routes in fixed words for where the person is searching,
+ * each with "What does this mean?". No programme, employer or figure is named. Somewhere the words aren't written for,
+ * they are general, and the card says help is limited.
+ */
+export function RoutesCard({ a }: { a: MessageActions }) {
+  const searching = a.where.searching ?? 'elsewhere'
+  const words = ROUTE_WORDS[searching]
+  return (
+    <Card kind={ROUTES_KIND} title={ROUTES_TITLE}>
+      <ul className="chat-routes">
+        {ROUTE_IDS.map((id) => (
+          <li key={id}>
+            <strong>{words[id].name}</strong> {words[id].short}
+            <details className="chat-details">
+              {/* The visible words start the name, so voice control finds it; the route's name follows, unseen. */}
+              <summary>
+                {WHAT_DOES_IT_MEAN}
+                <span className="sr-only"> {words[id].name}</span>
+              </summary>
+              <p>{words[id].what}</p>
+            </details>
+          </li>
+        ))}
+      </ul>
+      {!ROUTES_WRITTEN_FOR.includes(searching) && <p className="chat-meta">{ROUTES_LIMITED}</p>}
+    </Card>
   )
 }

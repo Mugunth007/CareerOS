@@ -219,8 +219,8 @@ export async function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions
         if (FETCHES.has(t.name)) pasted = true
         // A record a tool gave back may be cited after this round, as one in the digest may.
         for (const id of idsIn(value, known)) sent.add(id)
-        // A propose tool's card, or a generating tool's (the Pitch card, #337), is drawn by code for the person.
-        if ((t.kind === 'propose' || t.kind === 'generate') && isCard(value)) out.cards.push(value)
+        // A tool's card (a propose tool's, the Pitch card #337, the Routes card #339) is drawn by code for the person.
+        if (isCard(value)) out.cards.push(value)
         results.push({ call, content: resultText(t, value) })
       } catch (e) {
         const code = e instanceof AiError ? e.code : 'failed'

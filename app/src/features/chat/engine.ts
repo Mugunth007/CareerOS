@@ -98,6 +98,10 @@ import {
   PITCH_NONE,
   PREP_INTRO,
   PREP_NO_JOB,
+  ROUTES_INTRO,
+  EXPLAIN_BREAK_INTRO,
+  EXPLAIN_BREAK_SHAPE,
+  EXPLAIN_BREAK_AFTER,
   PITCH_TEMPLATE_NOTE,
   yourRole
 } from './copy'
@@ -464,6 +468,22 @@ function pitchTurn(ctx: EngineContext): Turn {
     : { kind: 'say', blocks: [say(PITCH_NONE), replies(['open-profile'])] }
 }
 
+/** Returners (#339): asking how to explain a break, and asking about ways back in. */
+const ASKS_EXPLAIN_BREAK =
+  /\b(?:explain|talk about|account for|cover|answer questions about)\b[^.?!]{0,40}\b(?:break|gap|time (?:off|away))\b/i
+const ASKS_ROUTES =
+  /\b(?:returnships?|return(?:er)?[- ]to[- ]work|returner programmes?|ways? back (?:in|to work)|part[- ]time (?:work|jobs?|roles?)|contract (?:work|jobs?|roles?))\b/i
+/** The routes back in (#339), drawn by code for where the person is searching. */
+const routesTurn = (): Turn => ({
+  kind: 'say',
+  blocks: [say(ROUTES_INTRO), { kind: 'card', card: { type: 'routes' } }]
+})
+/** Help to word the person's own explanation of a break: blanks to fill, never a reason from the coach. */
+const explainBreakTurn = (): Turn => ({
+  kind: 'say',
+  blocks: [say(EXPLAIN_BREAK_INTRO, EXPLAIN_BREAK_SHAPE, EXPLAIN_BREAK_AFTER), replies(['add-break'])]
+})
+
 /** A recruiter screen coming up (#338). */
 const ASKS_SCREEN =
   /\b(?:recruiter (?:screen|call)|phone screen|screening (?:call|interview)|(?:prep|prepare) (?:for )?(?:the |a )?(?:screen|recruiter))\b/i
@@ -545,6 +565,8 @@ export const guidedEngine: CoachEngine = {
     // Someone the person named, in their own words only: never from anything pasted.
     const contact = contactTurn(ownWords(message), ctx)
     if (contact) return contact
+    if (ASKS_EXPLAIN_BREAK.test(ownWords(message))) return explainBreakTurn()
+    if (ASKS_ROUTES.test(ownWords(message))) return routesTurn()
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     if (asksForPitch(ownWords(message))) return pitchTurn(ctx)
     if (ASKS_SCREEN.test(ownWords(message))) return prepTurn(ctx)
@@ -582,6 +604,10 @@ export const guidedEngine: CoachEngine = {
         return pitchTurn(ctx)
       case 'screen-prep':
         return prepTurn(ctx)
+      case 'see-routes':
+        return routesTurn()
+      case 'explain-break':
+        return explainBreakTurn()
       case 'add-clearance':
         return {
           kind: 'say',
