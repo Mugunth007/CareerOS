@@ -10,7 +10,7 @@ import { AT, aConversation, aCoachMessage, fakeRuntime, seededRepo } from '../..
 import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import type { MessageActions } from './actions'
 import { createChatStore } from './chatStore'
-import { PREP_GENERAL, PREP_INTRO } from './copy'
+import { LEAVE_HELP, PREP_GENERAL, PREP_INTRO } from './copy'
 import { MessageView } from './MessageView'
 import { prepLines } from './screenPrep'
 
@@ -231,5 +231,7 @@ describe('the Screen prep card', () => {
     )
     expect(screen.getByText('You said you are authorized to work in the US.')).toBeTruthy()
     expect(screen.getByText(PREP_GENERAL[0])).toBeTruthy()
+    // #465: "why did you leave?" has a shape with blanks, never a reason.
+    expect(screen.getByText(LEAVE_HELP)).toBeTruthy()
   })
 })

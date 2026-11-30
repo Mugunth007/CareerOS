@@ -852,6 +852,11 @@ export const PREP_GENERAL = [
   'Where are you in your search? Any other interviews or offers?',
   'Do you have any questions for me?'
 ]
+/** A question about why the person left, which gets its own fixed help (#465). */
+export const ASKS_WHY_LEAVE = /\bwhy\b.*\bleav(?:e|ing)\b|\bwhy did you leave\b/i
+/** The help under "Why did you leave?": a shape with blanks, never a reason from CareerOS (#465). */
+export const LEAVE_HELP =
+  'One way to answer, in your own words: “My role at [company] ended in [month] because [the reason, briefly, such as a restructuring]. Since then I have [what you have done]. Now I am looking for [what you want next].” Keep it short and say nothing against anyone.'
 export const PREP_NOTE =
   'The answers about work, place, notice and pay come from what you told CareerOS. They are never sent to Claude. No market pay figures are used.'
 export const prepRule = (rule: 'pay' | 'facts') =>
