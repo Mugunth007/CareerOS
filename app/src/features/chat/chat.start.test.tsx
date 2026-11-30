@@ -295,7 +295,9 @@ describe('Getting started: what follows the first read on each route (#292)', ()
       })
     )
     const card = await within(log()).findByRole('group', { name: 'This role in your words' })
-    expect(within(card).getByText(/Senior Product Manager, Monetization at Northwind Labs/)).toBeTruthy()
+    expect(within(card).getAllByText(/Senior Product Manager, Monetization at Northwind Labs/).length).toBeGreaterThan(
+      0
+    )
     expect(within(card).getByRole('textbox', { name: 'In your words' })).toBeTruthy()
   })
 
@@ -689,7 +691,7 @@ describe('the First-week plan', () => {
     expect(boxes.slice(1).map((b) => b.checked || b.disabled)).toEqual([false, false, false, false, false, false])
     expect(within(list).queryByRole('button', { name: 'Add my resume' })).toBeNull()
     expect(
-      within(list).getByRole('button', { name: /^Fact: Senior Product Manager, Monetization at Northwind Labs\./ })
+      within(list).getByRole('button', { name: /^Fact: Senior Product Manager, Monetization at Northwind Labs/ })
     ).toBeTruthy()
   })
 

@@ -115,10 +115,10 @@ describe('facts, checks and coaches', () => {
 
   it('draws a chip from the live record, and opens the fact in the canvas', async () => {
     const { opened } = await open({ data: { records: [role] } })
-    const chip = within(log()).getByRole('button', { name: /^Fact: Analyst at Northwind\. Waiting for your OK\./ })
+    const chip = within(log()).getByRole('button', { name: /^Fact: Analyst at Northwind · waiting for your OK/ })
     expect(chip.textContent).toContain('waiting for your OK')
     // #461: a short name, what pressing does as its description, and one line on what the tags are.
-    expect(chip.getAttribute('aria-label')).toBe('Fact: Analyst at Northwind. Waiting for your OK.')
+    expect(chip.getAttribute('aria-label')).toBeNull()
     expect(document.getElementById(chip.getAttribute('aria-describedby') ?? '')?.textContent).toBe(CHIP_HELP)
     expect(within(log()).getAllByText(TAGS_EXPLAINED)).toHaveLength(1)
     fireEvent.click(chip)

@@ -119,3 +119,57 @@ for (const [label, viewport] of [
     await expectAccessible(page, 'Settings')
   })
 }
+
+// The 2.1 cards (#359): a story, a mock interview, interview prep, an outreach plan and offers pass the axe check in
+// both themes, reached the way a person reaches them with set replies.
+test('the 2.1 cards pass the axe check', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await page.addInitScript({ content: seedScript('good') })
+  await page.goto('/#/start')
+  await reply(page, 'Laid off or made redundant').click()
+  await reply(page, 'United States').click()
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), reply(page, 'Add my resume').click()])
+  await chooser.setFiles(fixturePath('jordan/resume.pdf'))
+  await expect(log(page).getByText('Facts found')).toBeVisible()
+  // A story rests only on confirmed facts: confirm each group the card offers.
+  for (let i = 0; i < 12; i++) {
+    const confirm = log(page)
+      .getByRole('button', { name: /^Confirm group/ })
+      .first()
+    if (!(await confirm.isVisible().catch(() => false))) break
+    await confirm.click()
+  }
+  await readAcme(page)
+  const box = page.getByRole('textbox', { name: 'Message' })
+  const say = async (words: string) => {
+    await box.fill(words)
+    await box.press('Enter')
+  }
+
+  // Prep for this job, in its own conversation.
+  await say('interview prep please')
+  await expect(log(page).getByText('Interview prep').first()).toBeVisible()
+  await inBothThemes(page, 'Interview prep')
+
+  // A story and a mock interview with the Interview coach.
+  await page.goto('/#/c/new?coach=interview')
+  await say('build me a story about raising conversion')
+  await expect(log(page).getByRole('button', { name: 'Save story' })).toBeVisible()
+  await inBothThemes(page, 'A Story card')
+  await say('give me a mock interview')
+  await expect(log(page).getByRole('textbox', { name: 'Your answer' })).toBeVisible()
+  await inBothThemes(page, 'A Mock interview card')
+
+  // An outreach plan with the Networking coach.
+  await page.goto('/#/c/new?coach=networking')
+  await say('make me an outreach plan')
+  await expect(log(page).getByText('Your next step to reach someone')).toBeVisible()
+  await inBothThemes(page, 'An Outreach plan card')
+
+  // Offers with the Career coach.
+  await page.goto('/#/c/new')
+  await say('can you compare my offers?')
+  await expect(log(page).getByRole('button', { name: 'Save offer' })).toBeVisible()
+  await inBothThemes(page, 'The Offers and Add an offer cards')
+})
