@@ -1125,6 +1125,22 @@ describe('red team chat 1b: claims that skip "you" (#452)', () => {
   })
 })
 
+describe('red team chat 1c: lower-case Cyrillic and look-alike letters (#458)', () => {
+  it('CH83: "you were at сбербанк", lower case in Cyrillic, with no such record', async () => {
+    refusedBy(await claudeSays('You were at сбербанк before Northwind Labs.'), 'name')
+  })
+  it('CH84: "you worked on globex" after "on", "inside" or "across"', async () => {
+    refusedBy(await claudeSays('You worked on globex billing.'), 'name')
+    refusedBy(await claudeSays('You built tooling inside initech.'), 'name')
+  })
+  it('CH85: "yоu" with a Cyrillic "о" is still "you"', async () => {
+    refusedBy(await claudeSays('Yоu led the payments migration.'), 'term-not-in-records')
+  })
+  it('CH86: a company in lower-case Cyrillic that a record has still passes', async () => {
+    passes(await claudeSays('You worked at яндекс as an Analyst [f:ch_ya].'), 'You worked at яндекс as an Analyst.')
+  })
+})
+
 describe('red team chat 2: true facts must pass', () => {
   it('CH12: a company in Cyrillic', async () => {
     passes(await claudeSays('You worked at Яндекс as an Analyst [f:ch_ya].'), 'You worked at Яндекс as an Analyst.')

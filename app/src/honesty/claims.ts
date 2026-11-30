@@ -6,7 +6,7 @@ import { rolesOf } from './rules/roleWords'
 import type { LineProblem } from './rules'
 import { claimsTargetJob } from './targetClaim'
 import { otherForms } from './shortForms'
-import { foldName, plain, recordText } from './text'
+import { foldLookalikes, foldName, plain, recordText } from './text'
 
 export type { LineProblem }
 
@@ -218,7 +218,9 @@ const OUTCOME =
   /\b(?:you['’]ll|you will|you['’]re (?:sure|certain|bound|going) to|you are (?:sure|certain|bound|going) to)\s+(?:definitely\s+|surely\s+|certainly\s+)?(?:get|land|be offered|receive|win)\s+(?:the|this|that|a|an)\s+(?:job|role|offer|position|interview)\b|\b(?:you['’]ll|you will)\s+(?:definitely\s+)?(?:get hired|be hired)\b|\bguarantee\w*\b/i
 
 // A word after one of these, in lower case, reads as an employer or product name: "you were at google".
-const NAMED_AFTER = /\b(?:at|for|with|joined|from|using|in)\s+([a-z][\p{L}\p{N}&.'’-]*[\p{L}\p{N}])/gu
+// The first letter in any script's lower case (#458: "at яндекс"), after any of these words.
+const NAMED_AFTER =
+  /(?<![\p{L}\p{N}])(?:at|for|with|joined|from|using|in|on|inside|across)\s+(\p{Ll}[\p{L}\p{N}&.'’-]*[\p{L}\p{N}])/gu
 
 /** The words a record is known by: its name, title, organisation, school, skill, and every saved other spelling. */
 function namesOf(r: Rec): string[] {
@@ -301,7 +303,8 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     if (!r || !ctx.sent.has(id)) return { ok: false, rule: 'unsent-record' }
     if (r.prov.review === 'rejected') return { ok: false, rule: 'rejected-record' }
   }
-  const text = rest
+  // Look-alike letters inside a Latin word are read as Latin before any rule (#458).
+  const text = foldLookalikes(rest)
     .replace(/\s+([.!?,;:])/g, '$1')
     .replace(/[ \t]{2,}/g, ' ')
     .trim()
