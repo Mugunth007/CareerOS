@@ -1,0 +1,20 @@
+Screen prep: Acme · Senior Product Manager, Payments
+Here is a sheet for a first call with the recruiter. The answers about work, place, notice and pay are yours, filled in from what you told me.
+
+Your answers on the deal-breakers
+- Work authorization: You said you are authorized to work in the US. (From your answer)
+- Sponsorship: You said you won’t need sponsorship. The posting: Doesn’t sponsor. (From your answer)
+- Location and office: The posting says: Chicago, IL (hybrid, 2 days in office). (From the posting)
+- Notice period: You can start in 1 month. (From your answer)
+- Pay: Your walk-away figure: $160,000. It is the lowest you’d take, not what you ask for: keep it to yourself. The posting’s range: $150,000 - $180,000 plus bonus. (Your figure: from what you said you won’t accept; From the posting)
+
+What they’ll likely ask
+- Tell me about yourself.
+- Why are you interested in this role?
+- Why are you looking to leave, or why did you leave, your last role?
+- What are you looking for in your next role?
+- What are your salary expectations? Your pay line above has your own figure and the posting’s range.
+- Where are you in your search? Any other interviews or offers?
+- Do you have any questions for me?
+
+The answers about work, place, notice and pay come from what you told CareerOS. They are never sent to Claude. No market pay figures are used.

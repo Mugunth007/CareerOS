@@ -123,7 +123,8 @@ export function templatePitch(ctx: PitchContext & { wants: string }): CheckedPit
 }
 
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
-const article = (title: string) => `${/^[aeiou]/i.test(title) ? 'an' : 'a'} ${title}`
+/** "a" or "an" before a title, by its first letter. */
+export const article = (title: string) => `${/^[aeiou]/i.test(title) ? 'an' : 'a'} ${title}`
 
 /**
  * The first problem in the person's edit of their pitch (#337), as draft edits are checked: each sentence that is not

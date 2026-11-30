@@ -949,8 +949,8 @@ export const INFO_NO = 'If you’re busy, no worries at all.'
 export const followApplied = (role: string, company: string) => `I applied for the ${role} role at ${company} on `
 export const STILL_KEEN = '. I’m still keen on it.'
 export const FOLLOW_MORE = 'Since I applied: '
-/** A plain line on availability, never a vague offer to send more (#446). */
-export const FOLLOW_ASK = 'I’m available to talk whenever suits you.'
+/** One specific ask, never a vague offer to send more (#446, #348: readers wanted something to answer). */
+export const FOLLOW_ASK = 'Is there an update on timing, or a good time for a short call?'
 
 // The draft rules, as the card lists them
 export const ruleWords = (n: number, max: number) => `${n} of ${max} words`

@@ -1,0 +1,3 @@
+Here is a short answer to “Tell me about yourself”, from the facts you confirmed. Say it out loud once or twice, then make it yours.
+
+I work as a Senior Product Manager, Monetization at Northwind Labs. I led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn. I raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign. Next, I am looking for a product role in payments.

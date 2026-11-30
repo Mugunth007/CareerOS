@@ -102,7 +102,7 @@ describe('the referral ask', () => {
     expect(r.text).toContain('Hi Priya,')
     expect(r.text).toContain('https://boards.acme.example/jobs/4012. Would you be willing to refer me for it?')
     expect(r.text).toContain(
-      'A summary you can forward: “I’m Senior Product Manager, Monetization at Northwind Labs, with 4 years of experience. Raised trial-to-active conversion by 18%. Led the migration to usage-based pricing.”'
+      'A summary you can forward: “I’m a Senior Product Manager, Monetization at Northwind Labs, with 4 years of experience. Raised trial-to-active conversion by 18%. Led the migration to usage-based pricing.”'
     )
     expect(r.text).toContain('I can send my resume, and the posting is linked above.')
     expect(r.text).toContain('If now isn’t a good time, that’s completely fine.')
@@ -201,8 +201,8 @@ describe('the informational-interview request and the follow-up', () => {
     const { r, rules } = draft(c)
     expect(r.text).toContain('I applied for the Senior Product Manager, Payments role at Acme on 15 November 2026.')
     expect(r.text).toContain('Since I applied: I finished a payments course.')
-    // A plain line on availability, never "anything else I can send" (#446).
-    expect(r.text).toContain('I’m available to talk whenever suits you.')
+    // One specific ask, never "anything else I can send" (#446, #348).
+    expect(r.text).toContain('Is there an update on timing, or a good time for a short call?')
     expect(r.text).not.toMatch(/anything else/)
     expect(failing(rules)).toEqual([])
     expect(rules[0].text).toMatch(/of 80 words$/)

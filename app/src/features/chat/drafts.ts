@@ -1,6 +1,7 @@
 import { sameCompany, spellingsOf } from '../../domain/contacts'
 import { countYears } from '../../domain/dealBreakers'
 import { draftFacts, strongest } from '../../domain/drafts'
+import { article } from '../../honesty/pitch'
 import { checkLine, checkProse } from '../../honesty/checks'
 import {
   DRAFT_LIMITS,
@@ -208,7 +209,7 @@ export function buildDraft(
         summary.push(
           factOf(
             [role.id],
-            `${SUMMARY_ROLE}${role.title} at ${role.organization}`,
+            `${SUMMARY_ROLE}${article(role.title)} at ${role.organization}`,
             [],
             years > 0 ? withYears(years) : '.'
           )
@@ -243,7 +244,7 @@ export function buildDraft(
           ]
         : [{ kind: 'ask', ask: 'new-thing' }]
       return [
-        para(...greet()),
+        para(...greet(o.to?.name)),
         para(
           { kind: 'text', text: followApplied(t.role, t.company) },
           day ? { kind: 'text', text: dayWords(day) } : { kind: 'ask', ask: 'applied' },
