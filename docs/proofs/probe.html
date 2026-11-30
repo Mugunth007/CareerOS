@@ -96,6 +96,33 @@
   </section>
 
   <section>
+    <div class="head"><h2>7. Chat (sample messages, streaming, Stop, tools)</h2></div>
+    <p>Each button asks Claude something short. Press them one at a time and wait for each to finish. The tools test makes two calls and can take a minute.</p>
+
+    <div class="head"><h2>7a. Messages</h2><span class="chip" id="chip-messages">Not run</span></div>
+    <div class="row"><button id="b-messages" type="button">Send a three-message conversation</button></div>
+    <pre id="d-messages"></pre>
+
+    <div class="head"><h2>7b. Streaming</h2><span class="chip" id="chip-stream">Not run</span></div>
+    <div class="row"><button id="b-stream" type="button">Stream four sentences</button></div>
+    <pre id="live-stream" aria-live="polite"></pre>
+    <pre id="d-stream"></pre>
+
+    <div class="head"><h2>7c. Stop</h2><span class="chip" id="chip-stop">Not run</span></div>
+    <p>Starts a long answer and presses Stop for you one second after the first words arrive.</p>
+    <div class="row"><button id="b-stop" type="button">Start a long answer, then Stop</button></div>
+    <pre id="d-stop"></pre>
+
+    <div class="head"><h2>7d. Tools</h2><span class="chip" id="chip-tools">Not run</span></div>
+    <div class="row"><button id="b-tools" type="button">Offer 16 tools, then 17</button></div>
+    <pre id="d-tools"></pre>
+
+    <div class="head"><h2>7e. Limits</h2><span class="chip" id="chip-limits">Not run</span></div>
+    <div class="row"><button id="b-limits" type="button">Read sample.limits()</button></div>
+    <pre id="d-limits"></pre>
+  </section>
+
+  <section>
     <div class="head"><h2>Results</h2></div>
     <div class="row">
       <button class="primary" id="b-copy" type="button">Copy results</button>
@@ -383,16 +410,203 @@ function fmtBrowser(e, i) {
     (e.msg ? "\n  error message: " + e.msg : "");
 }
 
+// ---- 7. chat  (sample.d.ts: turns input, onText, signal, tools, limits())
+// Model replies are shown cut short and are about fixed test prompts only, so
+// nothing personal reaches the results text.
+const clip = (s, n) => { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "..." : s; };
+async function sampleOrNull(id, r, t0) {
+  await getCaps();
+  if (!caps.sample) { line(r, "not available here: use('sample') resolved null"); finish(id, "null", "", t0); return null; }
+  return caps.sample;
+}
+function failed(id, r, label, e, t0) {
+  const i = errInfo(e);
+  line(r, label + " error: " + i.code + " - " + i.message);
+  if (e && e.text) line(r, "partial text kept: " + e.text.length + " chars");
+  finish(id, "error", i.code, t0);
+}
+
+// 7a. three turns (user, assistant, user); the answer must use the first turn
+async function runMessages() {
+  const t0 = now(); const r = begin("messages");
+  const sample = await sampleOrNull("messages", r, t0); if (!sample) return;
+  const turns = [
+    { role: "user", content: "For this test, my favourite colour is teal. Just say noted." },
+    { role: "assistant", content: "Noted." },
+    { role: "user", content: "What is my favourite colour? Reply with exactly one lowercase word." },
+  ];
+  line(r, "turns sent: " + turns.map((x) => x.role).join(", "));
+  try {
+    const res = await sample(turns, { modelTier: "quick", cache: false });
+    line(r, 'reply: "' + clip(res.text, 60) + '"');
+    const ok = /teal/i.test(res.text);
+    line(r, "reply uses the earlier turn (says teal): " + ok);
+    line(r, "truncated: " + res.truncated + ", modelTierApplied: " + res.modelTierApplied);
+    finish("messages", ok ? "granted" : "error", ok ? "" : "wrong_answer", t0);
+  } catch (e) { failed("messages", r, "sample(turns)", e, t0); }
+}
+
+// 7b. streaming: time to first delta and to the first finished sentence
+function sentenceSplitter(onSentence) {
+  let pending = "";
+  return {
+    push(delta) {
+      pending += delta;
+      let m;
+      while ((m = /[.!?]\s/.exec(pending))) {
+        const s = pending.slice(0, m.index + 1).trim();
+        pending = pending.slice(m.index + 2);
+        if (s) onSentence(s);
+      }
+    },
+    flush() { const s = pending.trim(); pending = ""; if (s) onSentence(s); },
+  };
+}
+async function runStream() {
+  const t0 = now(); const r = begin("stream");
+  $("live-stream").textContent = "";
+  const sample = await sampleOrNull("stream", r, t0); if (!sample) return;
+  $("live-stream").textContent = "Thinking...";
+  let deltas = 0, firstDelta = null, firstSentence = null, sentences = 0, deltaSizes = [];
+  const split = sentenceSplitter(() => { sentences++; if (firstSentence == null) firstSentence = ms(t0); });
+  try {
+    const res = await sample(
+      "Write exactly four short sentences about the sea. Plain text in one paragraph, no list, no heading.",
+      {
+        cache: false,
+        onText: ({ text, delta }) => {
+          deltas++;
+          if (firstDelta == null) firstDelta = ms(t0);
+          if (deltaSizes.length < 40) deltaSizes.push(delta.length);
+          $("live-stream").textContent = text;
+          split.push(delta);
+        },
+      },
+    );
+    split.flush();
+    if (firstSentence == null && sentences) firstSentence = ms(t0);
+    line(r, "model tier: default (not set)");
+    line(r, "time to first delta: " + (firstDelta == null ? "never" : firstDelta + " ms"));
+    line(r, "time to first finished sentence: " + (firstSentence == null ? "never" : firstSentence + " ms"));
+    line(r, "deltas: " + deltas + " (sizes in chars, first 40: " + deltaSizes.join(",") + ")");
+    line(r, "sentences found by splitter: " + sentences);
+    line(r, "answer length: " + res.text.length + " chars, truncated: " + res.truncated + ", modelTierApplied: " + res.modelTierApplied);
+    line(r, "streamed in more than one piece: " + (deltas > 1));
+    finish("stream", "granted", "", t0);
+  } catch (e) {
+    line(r, "deltas before failure: " + deltas + ", first delta: " + (firstDelta == null ? "never" : firstDelta + " ms"));
+    failed("stream", r, "sample(onText)", e, t0);
+  }
+}
+
+// 7c. Stop: abort one second after the first delta, then measure the stop
+async function runStop() {
+  const t0 = now(); const r = begin("stop");
+  const sample = await sampleOrNull("stop", r, t0); if (!sample) return;
+  const ctl = new AbortController();
+  let firstDelta = null, abortedAt = null, charsAtAbort = 0, textAfterAbort = 0, timer = null, lastLen = 0;
+  try {
+    const res = await sample("Count from 1 to 400 in words, one number per line, nothing else.", {
+      modelTier: "quick", cache: false, signal: ctl.signal,
+      onText: ({ text }) => {
+        lastLen = text.length;
+        if (abortedAt != null) { textAfterAbort++; return; }
+        if (firstDelta == null) {
+          firstDelta = ms(t0);
+          timer = setTimeout(() => { abortedAt = now(); charsAtAbort = lastLen; ctl.abort(); }, 1000);
+        }
+      },
+    });
+    clearTimeout(timer);
+    line(r, "first delta: " + firstDelta + " ms");
+    line(r, "finished before Stop was pressed: " + res.text.length + " chars, truncated: " + res.truncated);
+    finish("stop", "error", "finished_before_stop", t0);
+  } catch (e) {
+    clearTimeout(timer);
+    const i = errInfo(e);
+    line(r, "first delta: " + (firstDelta == null ? "never" : firstDelta + " ms"));
+    if (abortedAt == null) return failed("stop", r, "sample(signal) before Stop", e, t0);
+    line(r, "rejected with: " + i.code);
+    line(r, "Stop to rejection: " + Math.round(now() - abortedAt) + " ms");
+    line(r, "chars on screen at Stop: " + charsAtAbort + ", partial text on error: " + (e && e.text ? e.text.length : 0) + " chars");
+    line(r, "onText calls after Stop: " + textAfterAbort);
+    const ok = i.code === "cancelled" && textAfterAbort === 0;
+    finish("stop", ok ? "granted" : "error", ok ? "" : i.code, t0);
+  }
+}
+
+// 7d. tools: 16 echo tools, a prompt that should call echo_3, then 17 tools
+function echoTools(n, calls, t0) {
+  return Array.from({ length: n }, (_, k) => {
+    const name = "echo_" + (k + 1);
+    return {
+      name,
+      description: "Test tool " + (k + 1) + ". Returns {tool, value} with the value you sent. Call it only when asked to call " + name + ".",
+      inputSchema: { type: "object", properties: { value: { type: "string", description: "Text to echo back." } }, required: ["value"] },
+      execute: (input) => {
+        const value = String((input && input.value) == null ? "" : input.value);
+        calls.push(name + "(" + JSON.stringify(clip(value, 40)) + ") at " + ms(t0) + " ms");
+        return { tool: name, value };
+      },
+    };
+  });
+}
+const TOOL_PROMPT = 'Call the tool echo_3 exactly once with value "probe-3". After it returns, reply with exactly the value field it returned and nothing else.';
+async function toolRound(sample, n, r, label) {
+  const t0 = now(); const calls = [];
+  try {
+    const res = await sample(TOOL_PROMPT, { modelTier: "quick", tools: echoTools(n, calls, t0) });
+    line(r, label + ": ok " + ms(t0) + " ms");
+    line(r, "  tool calls: " + (calls.length ? calls.join("; ") : "none"));
+    line(r, '  answer: "' + clip(res.text, 80) + '"');
+    const ok = calls.some((c) => c.startsWith("echo_3(")) && /probe-3/.test(res.text);
+    line(r, "  called echo_3 and answered with its result: " + ok);
+    return { ok, code: ok ? "" : "wrong_tool_use" };
+  } catch (e) {
+    const i = errInfo(e);
+    line(r, label + ": rejected " + i.code + " " + ms(t0) + " ms - " + i.message);
+    if (calls.length) line(r, "  tool calls before failure: " + calls.join("; "));
+    return { ok: false, code: i.code };
+  }
+}
+async function runTools() {
+  const t0 = now(); const r = begin("tools");
+  const sample = await sampleOrNull("tools", r, t0); if (!sample) return;
+  try {
+    const lim = await sample.limits();
+    line(r, "limits().tools: " + (lim && lim.tools ? JSON.stringify(lim.tools) : "absent (this view may not run tools)"));
+  } catch (e) { line(r, "limits() error: " + errInfo(e).code); }
+  draw("tools");
+  const a = await toolRound(sample, 16, r, "16 tools");
+  draw("tools");
+  const b = await toolRound(sample, 17, r, "17 tools");
+  r.tools17 = b.ok ? "accepted" : b.code;
+  finish("tools", a.ok ? "granted" : "error", a.code, t0);
+}
+
+// 7e. limits in full
+async function runLimits() {
+  const t0 = now(); const r = begin("limits");
+  const sample = await sampleOrNull("limits", r, t0); if (!sample) return;
+  if (typeof sample.limits !== "function") { line(r, "not available here: sample.limits is not a function"); return finish("limits", "null", "no_limits", t0); }
+  try {
+    const lim = await sample.limits();
+    line(r, "limits(): " + JSON.stringify(lim, null, 2));
+    finish("limits", "granted", "", t0);
+  } catch (e) { failed("limits", r, "limits()", e, t0); }
+}
+
 // ---- results block
 function block() {
   const out = ["CareerOS probe results", "taken: " + new Date().toISOString(), ""];
-  for (const id of ["env", "sample", "user", "db", "desktop", "downloads", "browser"]) {
+  for (const id of ["env", "sample", "user", "db", "desktop", "downloads", "browser", "messages", "stream", "stop", "tools", "limits"]) {
     const r = R[id];
     out.push("== " + id + " ==");
     if (!r) { out.push("outcome: not run", ""); continue; }
     out.push("outcome: " + r.outcome, "error code: " + (r.code || "none"), "time: " + r.ms + " ms");
     if (id === "sample" && r.limits) out.push("sample.limits().maxPromptBytes: " + r.limits.maxPromptBytes);
     if (id === "db" && r.maxDocBytes != null) out.push("db max document bytes measured: " + r.maxDocBytes);
+    if (id === "tools" && r.tools17) out.push("17 tools: " + r.tools17);
     out.push(...r.lines, "");
   }
   return out.join("\n");
@@ -416,6 +630,8 @@ const wire = (id, fn) => $(id).addEventListener("click", async () => {
 wire("b-env", runEnv); wire("b-sample", runSample); wire("b-user", runUser); wire("b-db", runDb);
 wire("b-desktop", runDesktop); wire("b-install", runInstall); wire("b-downloads", runDownloads);
 wire("b-browser", runBrowser); wire("b-copy", copy);
+wire("b-messages", runMessages); wire("b-stream", runStream); wire("b-stop", runStop);
+wire("b-tools", runTools); wire("b-limits", runLimits);
 updateOut();
 runEnv();
 </script>

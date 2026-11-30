@@ -20,6 +20,20 @@ Decision values: `works`, `degrades to <what>`, `blocks`. Account columns: write
 | browser read: Greenhouse | ok inside the Claude desktop app (run 3); `server_not_connected` in the installed window (run 1) | not run | not run | works in a chat in the Claude desktop app; degrades to pasted text in the installed window (owner only) |
 | browser read: Workday | no result: still running when copied (run 3) | not run | not run | not run |
 
+### Chat, tools, streaming and Stop by surface (#275)
+
+Six runs: each surface on a free account and on a paid account. Write what the "Copy results" text says (granted / null / error code, and the figures asked for). Surfaces: **Desktop chat** is the page opened from a chat in the Claude desktop app; **Installed window** is the page installed as an app and opened in its own window; **Web** is claude.ai in a web browser.
+
+| Capability | Desktop chat, paid | Desktop chat, free | Installed window, paid | Installed window, free | Web, paid | Web, free | Decision |
+|---|---|---|---|---|---|---|---|
+| sample messages (three turns, answer uses the first) | not run | not run | not run | not run | not run | not run | not run |
+| sample tools: 16 tools, calls `echo_3`, answers with its result | not run | not run | not run | not run | not run | not run | not run |
+| sample tools: 17 tools | not run | not run | not run | not run | not run | not run | not run |
+| sample streaming: first delta / first sentence (ms) | not run | not run | not run | not run | not run | not run | not run |
+| sample Stop: code, Stop to rejection (ms), text after Stop | not run | not run | not run | not run | not run | not run | not run |
+| `sample.limits()` | not run | not run | not run | not run | not run | not run | not run |
+| browser read (one job posting link) | not run | not run | not run | not run | not run | not run | not run |
+
 Gate (from the task brief): if publishing from a skill fails on both Claude Code and Cowork, or `sample` or `db` is missing on a paid individual plan, stop and tell the owner.
 
 Documented limits to compare against what the probe measures (from the runtime type definitions, version 0.2.99; not measured yet):
@@ -34,18 +48,27 @@ Note: the brief's 900 KB document is above the documented 256 KiB cap, so the pr
 
 ## How to run (for a non-technical person)
 
-You need the Claude app (desktop app for the browser test), signed in. Do this once per account you are testing, and once in each place you are asked to (Claude Code, Cowork).
+You need the Claude app (desktop app for the browser test), signed in. Do this once per account you are testing, and once in each place you are asked to.
 
 1. Get the folder `docs/proofs/careeros-probe` from the person who sent you this. Keep the folder as it is.
 2. Install the plugin from that folder:
    - Claude Code: in a terminal, go to the folder that holds `careeros-probe` and run `claude --plugin-dir ./careeros-probe`. This loads the plugin for that session only.
    - Cowork: add the plugin from the folder with the plugin upload or "add plugin" option, as the sender shows you. (The exact Cowork steps were not checked here.)
 3. Start a new chat and type: `run the CareerOS probe`
-4. Claude will publish a test page and give you a link. Open the link.
-5. On the page, press each button from top to bottom. If Claude asks you to allow something, allow it. The storage test can take a minute. For the browser test, use the Claude desktop app, type one page address in the box, press the button, and repeat for: a LinkedIn profile, a LinkedIn job, a Greenhouse job, a Workday job.
-6. Press **Copy results**. If the page says copying was blocked, the text is already selected: press Ctrl+C (Cmd+C on a Mac).
-7. Paste the text into a message back to the sender, and say which account (owner, paid, or free) and which place (Claude Code or Cowork) you used. Nothing personal is in the text except the page addresses you typed.
-8. When done, remove the plugin. Delete the test page from the artifact menu if you like; the storage test cleans up after itself.
+4. Claude will publish a test page and give you a link. Open the link on the surface you are testing:
+   - **Desktop chat:** open it from the chat in the Claude desktop app.
+   - **Installed window:** on the page, press "Ask to install as app", then open the page from its own app window.
+   - **Web:** open the same link in a web browser (claude.ai), signed in to the same account.
+5. On the page, press each button from top to bottom. If Claude asks you to allow something, allow it. The storage test can take a minute. For the browser test, type one page address in the box, press the button, and repeat for: a LinkedIn profile, a LinkedIn job, a Greenhouse job, a Workday job. On the web and in the installed window, one job posting is enough; "not available" is a result.
+6. Section 7 (Chat) has five buttons. Press them one at a time and wait for each to finish:
+   - **Send a three-message conversation:** the answer should be "teal".
+   - **Stream four sentences:** the answer appears as it is written.
+   - **Start a long answer, then Stop:** the page presses Stop for you after one second.
+   - **Offer 16 tools, then 17:** two calls; can take a minute.
+   - **Read sample.limits():** shows the limits at once.
+7. Press **Copy results**. If the page says copying was blocked, the text is already selected: press Ctrl+C (Cmd+C on a Mac).
+8. Paste the text into a message back to the sender, and say which account (paid or free) and which surface (desktop chat, installed window or web) you used. Nothing personal is in the text except the page addresses you typed.
+9. When done, remove the plugin. Delete the test page from the artifact menu if you like; the storage test cleans up after itself.
 
 If Claude cannot publish the page, send back the exact error message it shows. That is also a result.
 
@@ -91,6 +114,32 @@ Read on 2026-11-26. Pages were fetched through a web fetch tool that returns a m
 ## Raw results
 
 (Paste each account's "Copy results" text here, under a heading such as `### Owner, Claude Code`.)
+
+For #275, paste the six chat runs under these headings, each in a fenced code block:
+
+### Run 5: paid account, desktop chat
+
+(not run)
+
+### Run 6: free account, desktop chat
+
+(not run)
+
+### Run 7: paid account, installed window
+
+(not run)
+
+### Run 8: free account, installed window
+
+(not run)
+
+### Run 9: paid account, web (claude.ai in a browser)
+
+(not run)
+
+### Run 10: free account, web (claude.ai in a browser)
+
+(not run)
 
 ## Run 1: owner account, installed app window (2026-11-27)
 
