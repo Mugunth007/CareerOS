@@ -111,6 +111,9 @@ it('is offered after a Batch summary', async () => {
   fireEvent.change(box, { target: { value: text } })
   fireEvent.keyDown(box, { key: 'Enter' })
   fireEvent.click(await within(log()).findByRole('button', { name: 'Read all (up to 10)' }))
+  // The run waits on the batch's questions (#302); Continue goes on without them, to the Batch summary.
+  const run = await waitFor(() => lastCard('Jobs to read'))
+  fireEvent.click(await within(run).findByRole('button', { name: 'Continue' }))
   await waitFor(() => lastCard('Batch summary'))
   fireEvent.click(await within(log()).findByRole('button', { name: ASK }))
   const card = await waitFor(() => lastCard('This week’s shortlist'))
