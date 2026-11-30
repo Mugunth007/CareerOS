@@ -867,8 +867,8 @@ export const prepRule = (rule: 'pay' | 'facts') =>
 export const CANADIAN_EXPERIENCE = [
   '“Canadian experience” usually means employers want to see that you know the words, tools and standards used in your field in Canada.',
   'Work you did elsewhere counts. Describe it in the words Canadian postings use, and add anything you have done in Canada, paid or volunteer.',
-  'If your field is regulated, such as engineering or nursing, your provincial regulator says how your licence and degree are recognised. A credential assessment can help in other fields.',
-  'In some provinces, such as Ontario, employers may not require Canadian experience. This is general information, not advice: a settlement agency or an employment lawyer can tell you what applies where you live.'
+  'A regulated job is one you need a licence for, such as engineer, nurse or electrician. Each province has its own regulator for each such job, and it says how your licence and degree are recognized: search for your job’s name, the word “regulator” and your province. In other jobs, a credential assessment can help an employer read your degree.',
+  'In some provinces, such as Ontario, human rights rules say an employer generally can’t make Canadian experience a firm requirement. This is general information, not advice: a settlement agency or an employment lawyer can tell you what applies where you live.'
 ]
 export const UK_CV = [
   'A UK CV is often two pages, unless the employer says otherwise: your contact details, a short profile, your experience with the newest first, then education and skills.',
@@ -968,7 +968,7 @@ export const FILL_JOB_LINK = 'the job link or requisition ID'
 export const THANKS = 'Thanks,'
 export const whoAsk = (role: string, company: string) =>
   `I’m looking at a ${role} role at ${company}. Do you know anyone who works there?`
-export const WHO_NO = 'A name is all I’m after, and no worries if nobody comes to mind.'
+export const WHO_NO = 'A name is all I’m after, and it’s fine if nobody comes to mind.'
 export const schoolAsk = (role: string, company: string) =>
   `I’m looking at ${role} roles at ${company}. Do you know any alumni who work there?`
 export const referralApplying = (role: string, company: string) => `I’m applying for the ${role} role at ${company}: `
@@ -998,7 +998,7 @@ export const REFERRAL_NO = 'If now isn’t a good time, that’s completely fine
 export const infoWhy = (role: string, company: string) =>
   `I’m looking at ${role} roles and would like to understand the work better from someone at ${company}.`
 export const INFO_ASK = 'Would you have 20 minutes some time to tell me what your work on the team is like day to day?'
-export const INFO_NO = 'If you’re busy, no worries at all.'
+export const INFO_NO = 'If you’re busy, that’s completely fine.'
 export const followApplied = (role: string, company: string) => `I applied for the ${role} role at ${company} on `
 export const STILL_KEEN = '. I’m still keen on it.'
 export const FOLLOW_MORE = 'Since I applied: '

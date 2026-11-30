@@ -254,8 +254,15 @@ export const FROM_YOUR_RESUME = 'From your resume:'
 /** The employer line a role sits under, kept apart from the role's own lines (#433). */
 export const listedUnder = (line: string) => `Listed under “${line}”`
 /** "authorized" for the US, "authorised" for every other country: one spelling per country (#430). */
+// Canada writes "authorized" too (#467).
 export const authorisedWord = (country?: string) =>
-  country && /\bUS\b|\bU\.S\.|United States/i.test(country) ? 'authorized' : 'authorised'
+  country && (/\bUS\b|\bU\.S\.|United States/i.test(country) || isCanada(country)) ? 'authorized' : 'authorised'
+/** Canada, its provinces and territories, and their two-letter codes after a comma ("Toronto, ON") (#467). */
+const CANADA_NAMES =
+  /\bCanada\b|\b(?:Ontario|Quebec|Québec|British Columbia|Alberta|Manitoba|Saskatchewan|Nova Scotia|New Brunswick|Newfoundland(?: and Labrador)?|Prince Edward Island|Yukon|Northwest Territories|Nunavut)\b/i
+// Codes in capitals only: ", on" is a word, ", ON" is Ontario.
+const CANADA_CODES = /,\s*(?:ON|QC|BC|AB|MB|SK|NS|NB|NL|PE|PEI|YT|NT|NU)\b/
+export const isCanada = (s: string) => CANADA_NAMES.test(s) || CANADA_CODES.test(s)
 /**
  * The lines that depend on where the person is searching (PRD v2.1 sections 9.5, 9.9 and 14, #340), keyed by country so
  * a later country is data, not code. The US, the UK and Canada are written; anywhere else gets the general words.
@@ -289,11 +296,11 @@ export const COUNTRY_LINES: Record<CountryKey, CountryLines> = {
       'Check whether the figure is a yearly salary before tax in pounds, an hourly or day rate, or an NHS band, and whether it includes pension, allowances or bonus.'
   },
   canada: {
-    workQuestion: (c) => `Are you authorised to work in ${c}?`,
+    workQuestion: (c) => `Are you authorized to work in ${c}?`,
     workHelp:
       'This asks whether you can work there, as a citizen, a permanent resident or with a work permit. You don’t need to say which. Sponsorship is a separate question.',
     noticeHelp:
-      'In Canada, two weeks’ notice is common, and the minimums are set by each province. Give yours as it is in your contract, and check your province’s employment standards if you aren’t sure.',
+      'This is the notice you would give your current employer before you start. In Canada, two weeks is common, and the minimums are set by each province. Give yours as it is in your contract, and check your province’s employment standards if you aren’t sure.',
     payHelp:
       'Check whether the figure is a yearly salary or an hourly rate, before tax, in Canadian dollars, and whether it includes bonus or benefits.'
   },
@@ -311,7 +318,7 @@ export function countryLines(where?: Searching | string): CountryLines {
   if (typeof where !== 'string') return COUNTRY_LINES.general
   if (/\bUS\b|\bU\.S\.|United States/i.test(where)) return COUNTRY_LINES.us
   if (/\bUK\b|United Kingdom|Britain/i.test(where)) return COUNTRY_LINES.uk
-  if (/\bCanada\b/i.test(where)) return COUNTRY_LINES.canada
+  if (isCanada(where)) return COUNTRY_LINES.canada
   return COUNTRY_LINES.general
 }
 /** The work question for a country named in a sentence, or for the job's country when none is known. */
