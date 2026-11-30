@@ -103,6 +103,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'nobody-yet': 'Nobody yet',
   'draft-informational': 'Draft an informational-interview request',
   'draft-follow-up': 'Draft a follow-up',
+  'draft-school': 'Draft a note to your school',
   'see-flags': 'What might a reader ask about?',
   'roles-fit': 'What roles fit my background?',
   'try-again': 'Try again',
@@ -704,6 +705,8 @@ export const INFO_INTRO =
 export const INFO_HOW =
   'Find someone on the team through the company’s page or a professional network, and send it to one person at a time.'
 export const referralFor = (first: string) => `Here is a referral ask ${first} can act on in a minute.`
+export const SCHOOL_INTRO =
+  'Your school, alumni group or career office may know someone there. Here is a note that asks them for a name.'
 export const FOLLOW_INTRO = 'Here is a short follow-up. It names the role and when you applied, and adds one new thing.'
 export const NO_JOB_FOR_DRAFT =
   'A draft is for one job. Open the job’s own conversation and draft it from its fit read.'
@@ -715,9 +718,11 @@ export const DRAFT_KINDS = {
   who: 'Draft message · “who do you know?”',
   referral: 'Draft message · referral ask',
   informational: 'Draft message · informational interview',
-  'follow-up': 'Draft message · follow-up'
+  'follow-up': 'Draft message · follow-up',
+  school: 'Draft message · school or alumni group'
 } as const
 export const WHO_TITLE = 'A note to a few people you know'
+export const SCHOOL_TITLE = 'A note to your school, alumni group or career office'
 export const referralTitle = (name: string, company: string) => `To ${name} at ${company}`
 export const infoTitle = (company: string) => `A note to someone at ${company}`
 export const followTitle = (title: string) => `A follow-up on ${title}`
@@ -757,6 +762,8 @@ export const THANKS = 'Thanks,'
 export const whoAsk = (role: string, company: string) =>
   `I’m looking at a ${role} role at ${company}. Do you know anyone who works there?`
 export const WHO_NO = 'A name is all I’m after, and no worries if nobody comes to mind.'
+export const schoolAsk = (role: string, company: string) =>
+  `I’m a recent graduate looking at ${role} roles at ${company}. Do you know any alumni who work there?`
 export const referralApplying = (role: string, company: string) => `I’m applying for the ${role} role at ${company}: `
 export const REFERRAL_ASK = 'Would you be willing to refer me for it?'
 export const SUMMARY_LEAD = 'A summary you can forward: '

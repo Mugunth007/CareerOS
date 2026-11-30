@@ -62,6 +62,7 @@ import {
   AFTER_THE_NOTE,
   FLAGS_INTRO,
   FOLLOW_INTRO,
+  SCHOOL_INTRO,
   INFO_HOW,
   INFO_INTRO,
   NOBODY_THEN,
@@ -122,6 +123,8 @@ interface EngineContext {
   drafts?: Map<Id, Draft>
   /** The role the person wants and what they won't accept, once saved or skipped. Among gaps asked for equally, those from jobs like it lead. */
   direction?: Direction | null
+  /** The person's welcome answer in Getting started (welcomeOf), read in every conversation. */
+  welcome?: ReplyId | null
 }
 
 /** A new plan or draft, as a turn makes it: the screen saves it as its own document, and the card points at it. */
@@ -228,6 +231,8 @@ function moodOf(conv?: Conversation | null): Mood | null {
     for (const b of m.blocks) if (b.kind === 'replies' && b.picked && isMood(b.picked)) return b.picked
   return null
 }
+/** The welcome answer the person picked in Getting started, for the store to pass to other conversations. */
+export const welcomeOf = (conv?: Conversation | null): ReplyId | null => moodOf(conv)
 /** A new First-week plan, nothing ticked. */
 const FIRST_WEEK_PLAN: NewDoc = { kind: 'new-plan', plan: { kind: 'first-week', targetIds: [], done: [] } }
 const hasCard = (conv: Conversation | null | undefined, type: string) =>
@@ -388,21 +393,24 @@ function wayIn(ctx: EngineContext, referral = false): Turn {
       kind: 'say',
       blocks: [say(referralFor(firstName(at.to.name))), draftCard('referral', t, ctx, at.contact?.id)]
     }
+  // A new graduate or someone new to the country is offered the school note beside it (PRD principle 7, #308).
+  const isNew = (moodOf(ctx.conv) ?? ctx.welcome) === 'mood-new'
   return {
     kind: 'say',
     blocks: [
       say(...(referral ? [NO_CONTACT_FOR_REFERRAL] : []), WHO_INTRO),
       draftCard('who', t, ctx),
       say(ONE_AT_A_TIME, AFTER_THE_NOTE),
-      replies(['got-a-name', 'nobody-yet'])
+      replies(['got-a-name', 'nobody-yet', ...(isNew ? (['draft-school'] as const) : [])])
     ]
   }
 }
 
 /** A draft of one kind for this conversation's job, with the coach's fixed words around it. */
-function draftTurn(kind: 'informational' | 'follow-up', ctx: EngineContext): Turn {
+function draftTurn(kind: 'informational' | 'follow-up' | 'school', ctx: EngineContext): Turn {
   const t = jobOf(ctx)
   if (!t) return { kind: 'say', blocks: [say(NO_JOB_FOR_DRAFT)] }
+  if (kind === 'school') return { kind: 'say', blocks: [say(SCHOOL_INTRO), draftCard(kind, t, ctx)] }
   if (kind === 'informational')
     return { kind: 'say', blocks: [say(INFO_INTRO), draftCard(kind, t, ctx), say(INFO_HOW)] }
   return { kind: 'say', blocks: [say(FOLLOW_INTRO), draftCard(kind, t, ctx)] }
@@ -587,6 +595,8 @@ export const guidedEngine: CoachEngine = {
         return draftTurn('informational', ctx)
       case 'draft-follow-up':
         return draftTurn('follow-up', ctx)
+      case 'draft-school':
+        return draftTurn('school', ctx)
       case 'see-flags':
         return flagsTurn()
       case 'roles-fit':

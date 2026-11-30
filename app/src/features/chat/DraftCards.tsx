@@ -71,6 +71,7 @@ import {
   ROLE_LABEL,
   SAVE,
   SAVE_CONTACT,
+  SCHOOL_TITLE,
   SELECTED,
   SUMMARY_LEAD,
   UNDO,
@@ -169,6 +170,8 @@ function draftTitle(kind: DraftKind, t: Target, to: Recipient | null): string {
   switch (kind) {
     case 'who':
       return WHO_TITLE
+    case 'school':
+      return SCHOOL_TITLE
     case 'referral':
       return referralTitle(to?.name ?? t.company, t.company)
     case 'informational':

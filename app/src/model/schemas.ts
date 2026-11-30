@@ -309,6 +309,7 @@ const REPLY_IDS = [
   'nobody-yet',
   'draft-informational',
   'draft-follow-up',
+  'draft-school',
   'see-flags',
   'roles-fit',
   'try-again',
@@ -386,7 +387,7 @@ const CardSchema = z.discriminatedUnion('type', [
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {
-  kind: z.enum(['who', 'referral', 'informational', 'follow-up']),
+  kind: z.enum(['who', 'referral', 'informational', 'follow-up', 'school']),
   targetId: str,
   contactId: opt,
   facts: z.array(str),

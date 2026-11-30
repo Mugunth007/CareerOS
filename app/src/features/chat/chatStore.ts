@@ -120,6 +120,7 @@ import {
   START_ID,
   guidedEngine,
   searchingOf,
+  welcomeOf,
   type CoachEngine,
   type JobRequest,
   type NewDoc,
@@ -163,6 +164,8 @@ export interface ChatState extends AsyncSlice {
   /** The plans and drafts the cards point at, by id. */
   plans: Map<Id, Plan>
   drafts: Map<Id, Draft>
+  /** The person's welcome answer in Getting started, which the way in reads in a job's conversation (#308). */
+  welcomeAnswer: ReplyId | null
   /** Contacts removed from a card in this session, which Undo can put back. */
   removedContacts: Map<Id, Contact>
   /** Credentials removed from a Credential card in this session, with the review each had, which Undo puts back. */
@@ -379,12 +382,13 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({ targets: new Map(all.map((t) => [t.id, t])), fits, answers })
     }
     const refresh = async () => {
-      const [prefs, direction, contacts, plans, drafts] = await Promise.all([
+      const [prefs, direction, contacts, plans, drafts, start] = await Promise.all([
         repo.prefs(),
         repo.direction(),
         repo.contacts.all(),
         repo.plans.all(),
         repo.drafts.all(),
+        id === START_ID ? null : repo.chats.get(START_ID).catch(() => null),
         readRecords()
       ])
       set({
@@ -394,7 +398,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         where: { searching: prefs.searching, notice: prefs.notice },
         contacts,
         plans: new Map(plans.map((x) => [x.id, x])),
-        drafts: new Map(drafts.map((x) => [x.id, x]))
+        drafts: new Map(drafts.map((x) => [x.id, x])),
+        welcomeAnswer: welcomeOf(start)
       })
       await readJobs()
     }
@@ -410,7 +415,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       answers: get().answers,
       contacts: get().contacts,
       drafts: get().drafts,
-      direction: get().direction
+      direction: get().direction,
+      welcome: get().welcomeAnswer
     })
 
     /** New plans and drafts in coach messages not saved yet, by message id: saved just before their message. */
@@ -943,6 +949,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       contacts: [],
       plans: new Map(),
       drafts: new Map(),
+      welcomeAnswer: null,
       removedContacts: new Map(),
       removedFacts: new Map(),
       removedBreaks: new Map(),

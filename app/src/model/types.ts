@@ -367,6 +367,8 @@ export type ReplyId =
   | 'nobody-yet'
   | 'draft-informational'
   | 'draft-follow-up'
+  /** Next to the "who do you know?" note, for a new graduate or someone new to the country: the school note (#308). */
+  | 'draft-school'
   | 'see-flags'
   /** After "What can you do?": the Roles that fit card, in any conversation (#299). */
   | 'roles-fit'
@@ -485,8 +487,8 @@ type Card =
    * points at the break. `dismissed` when the person closed the form without saving.
    */
   | { type: 'career-break'; breakId?: Id; dismissed?: boolean }
-/** The kinds of draft message (PRD 9.10). */
-export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up'
+/** The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name. */
+export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school'
 
 /** Where a plan or draft was made: the conversation, and its title then (shown once the conversation is deleted). */
 export interface MadeIn {

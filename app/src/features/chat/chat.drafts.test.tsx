@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { App } from '../../App'
 import { localDay } from '../../domain/days'
-import type { Contact, FitRead, Rec, Target } from '../../model/types'
-import { AT, fakeRuntime, seededRepo, type StoreData } from '../../test/builders'
+import type { Contact, FitRead, Rec, ReplyId, Target } from '../../model/types'
+import { AT, aConversation, fakeRuntime, seededRepo, type StoreData } from '../../test/builders'
 import { RECORDS, TARGET } from '../../test/fixtures/fitFixtures'
 
 // Jordan's roles with fixed dates; the growth role and an achievement confirmed, the newest role not yet.
@@ -70,7 +70,9 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-async function boot(o: { data?: StoreData; contacts?: Contact[]; target?: Partial<Target>; hash?: string } = {}) {
+async function boot(
+  o: { data?: StoreData; contacts?: Contact[]; target?: Partial<Target>; hash?: string; welcome?: ReplyId } = {}
+) {
   const rt = fakeRuntime({})
   const repo = await seededRepo(rt, {
     records: RECS,
@@ -82,6 +84,22 @@ async function boot(o: { data?: StoreData; contacts?: Contact[]; target?: Partia
   await repo.setAnswer(WORK)
   await repo.setDirection({ wants: '', limits: '', skipped: true })
   for (const c of o.contacts ?? []) await repo.contacts.put(c)
+  // The welcome answer, as Getting started keeps it: the reply the person picked.
+  if (o.welcome)
+    await repo.chats.save(
+      aConversation({
+        id: 'conv_start',
+        messages: [
+          {
+            id: 'm_w',
+            at: AT,
+            from: 'coach',
+            coach: 'career',
+            blocks: [{ kind: 'replies', options: [o.welcome], picked: o.welcome }]
+          }
+        ]
+      })
+    )
   location.hash = o.hash ?? `#/c/new?job=${TARGET.id}`
   render(<App boot={() => Promise.resolve(rt)} />)
   await screen.findByRole('navigation', { name: 'Main' })
@@ -121,6 +139,7 @@ const fitButton = async (name: string) => {
 }
 const WHO = 'Draft message · “who do you know?”'
 const REFERRAL = 'Draft message · referral ask'
+const SCHOOL = 'Draft message · school or alumni group'
 
 describe('the way in, from the Fit read card', () => {
   it('with no contact: the “who do you know?” note, which uses no facts and copies as it reads', async () => {
@@ -190,6 +209,44 @@ describe('the way in, from the Fit read card', () => {
     expect(
       within(await waitFor(() => lastCard(REFERRAL))).getByRole('heading', { name: 'To Sam Lee at Acme' })
     ).toBeTruthy()
+  })
+})
+
+describe('the school note, for a new graduate or someone new to the country (#308)', () => {
+  it('is offered next to the “who do you know?” note, names the company and role, and asks only for a name', async () => {
+    const repo = await boot({ welcome: 'mood-new' })
+    await fitButton('Draft a “who do you know?” note')
+    await waitFor(() => lastCard(WHO))
+    fireEvent.click(await within(log()).findByRole('button', { name: 'Draft a note to your school' }))
+    const note = await waitFor(() => lastCard(SCHOOL))
+    expect(
+      within(note).getByRole('heading', { name: 'A note to your school, alumni group or career office' })
+    ).toBeTruthy()
+    expect(note.textContent).toContain(
+      'I’m a recent graduate looking at Senior Product Manager, Payments roles at Acme. Do you know any alumni who work there?'
+    )
+    expect(rules(note)).toEqual([
+      ['ok', 'Names the company and the kind of role'],
+      ['ok', 'Asks only for a name'],
+      ['ok', 'Uses no facts about your work, so there’s nothing to confirm'],
+      ['ok', 'No filler phrases']
+    ])
+    fireEvent.click(within(note).getByRole('button', { name: 'Copy' }))
+    await within(note).findByRole('status')
+    expect(clip[0]).toMatch(/^Hi,\n\nI’m a recent graduate looking at/)
+    await waitFor(async () =>
+      expect((await repo.drafts.all()).find((d) => d.kind === 'school')).toMatchObject({
+        facts: [],
+        copiedOn: localDay(new Date())
+      })
+    )
+  })
+
+  it('is not offered to someone with another welcome answer', async () => {
+    await boot({ welcome: 'mood-laid-off' })
+    await fitButton('Draft a “who do you know?” note')
+    await within(log()).findByRole('button', { name: 'Nobody yet' })
+    expect(within(log()).queryByRole('button', { name: 'Draft a note to your school' })).toBeNull()
   })
 })
 
@@ -301,7 +358,7 @@ describe('a draft leaves the app, so it rests on confirmed facts only', () => {
 
 describe('the person’s edit is checked again, and marked as theirs', () => {
   it('shows which rules still hold on the edit, never hiding one that fails, and Undo my edit goes back', async () => {
-    await boot()
+    const repo = await boot()
     await fitButton('Draft a “who do you know?” note')
     const note = await waitFor(() => lastCard(WHO))
     fireEvent.click(within(note).getByRole('button', { name: 'Edit' }))
@@ -320,9 +377,12 @@ describe('the person’s edit is checked again, and marked as theirs', () => {
       ['ok', 'No filler phrases'],
       ['waiting', 'Your edit has a figure that isn’t in the facts this draft rests on']
     ])
+    // The edit is kept on the draft's own document, which the card is drawn from.
+    await waitFor(async () => expect((await repo.drafts.all())[0].edited).toMatch(/^Hi Sam,/))
     fireEvent.click(within(edited).getByRole('button', { name: 'Undo my edit' }))
     await waitFor(() => expect(within(lastCard(WHO)).queryByText('Your edit')).toBeNull())
     expect(rules(lastCard(WHO)).every(([s]) => s === 'ok')).toBe(true)
+    await waitFor(async () => expect((await repo.drafts.all())[0].edited).toBeUndefined())
   })
 })
 

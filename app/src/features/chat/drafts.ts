@@ -62,6 +62,7 @@ import {
   leftOutDraft,
   referralApplying,
   ruleWords,
+  schoolAsk,
   tooManyWords,
   waitsOnYou,
   whoAsk,
@@ -175,7 +176,7 @@ export function strongest(records: Rec[], n: number, skip: Id[] = []): Achieveme
 /**
  * The records a new draft rests on, chosen once, when it is made, so it stays the same draft: for a referral ask the
  * most recent role and the two strongest achievements; for a follow-up one confirmed achievement no earlier draft in
- * the conversation used (`used`), or none, and then the person is asked. The other two use no facts.
+ * the conversation used (`used`), or none, and then the person is asked. The others use no facts.
  */
 export function draftFacts(kind: DraftKind, records: Rec[], used: Id[] = []): Id[] {
   if (kind === 'referral') {
@@ -210,6 +211,14 @@ export function buildDraft(
       return [
         para(...greet()),
         para({ kind: 'text', text: whoAsk(t.role, t.company) }),
+        para({ kind: 'text', text: WHO_NO }),
+        sign
+      ]
+    case 'school':
+      // To a school, an alumni group or a career office: no first name to fill in.
+      return [
+        para({ kind: 'text', text: `${HI.trim()},` }),
+        para({ kind: 'text', text: schoolAsk(t.role, t.company) }),
         para({ kind: 'text', text: WHO_NO }),
         sign
       ]
@@ -429,6 +438,7 @@ export function draftRules(
   }
   switch (card.kind) {
     case 'who':
+    case 'school':
       out.push(
         ok(says(text, t.company) && says(text, t.role), NAMES_COMPANY_ROLE, NO_COMPANY_ROLE),
         ok(asksOnlyForName(text, t.role), ONLY_A_NAME, MORE_THAN_A_NAME)
