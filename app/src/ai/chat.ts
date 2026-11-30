@@ -136,7 +136,20 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
       records: input.records,
       sent,
       ...(opts.bridgeTerms ? { bridgeTerms: opts.bridgeTerms } : {}),
-      ...(input.job ? { job: { company: input.job.target.company, role: input.job.target.role } } : {}),
+      // The job's own words (#452): a figure or name from the posting is about the job, and pay from it may be repeated.
+      ...(input.job
+        ? {
+            job: {
+              company: input.job.target.company,
+              role: input.job.target.role,
+              posting: [
+                input.job.target.location ?? '',
+                input.job.target.pay ?? '',
+                ...input.job.target.requirements.flatMap((q) => [q.text, q.quote])
+              ].join('\n')
+            }
+          }
+        : {}),
       ...(opts.mode ? { mode: opts.mode } : {}),
       personText: [
         ...(opts.personText ?? []),
@@ -155,7 +168,7 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
         const r = checkChatSentence(s, check)
         if (!r.ok) out.leftOut.push({ rule: r.rule })
         else if (r.text) {
-          const claim = { text: r.text, facts: r.facts }
+          const claim = { text: r.text, facts: r.facts, ...(r.unmarked ? { unmarked: true as const } : {}) }
           out.shown.push(claim)
           opts.onSentence?.(claim)
         }
@@ -279,12 +292,17 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
  */
 async function secondLook(rt: Runtime, out: TurnOutcome, input: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
   if (opts.mode === 'distress') return out
-  const cited = out.shown.map((s, i) => ({ s, i })).filter(({ s }) => s.facts.length > 0)
+  // Sentences that cite records, and unmarked sentences about the person, beside every record (#452).
+  const cited = out.shown.map((s, i) => ({ s, i })).filter(({ s }) => s.facts.length > 0 || s.unmarked)
   if (cited.length === 0) return out
   const byId = new Map(input.records.map((r) => [r.id, r]))
+  const everyRecord = input.records
+    .filter((r) => r.prov.review !== 'rejected' && r.kind !== 'person')
+    .slice(0, 40)
+    .map((r) => r.id)
   const sentences = cited.map(({ s }) => ({
     text: s.text,
-    records: s.facts.flatMap((id) => {
+    records: (s.facts.length ? s.facts : everyRecord).flatMap((id) => {
       const r = byId.get(id)
       return r ? [{ id, kind: r.kind, text: recordText(r) }] : []
     })

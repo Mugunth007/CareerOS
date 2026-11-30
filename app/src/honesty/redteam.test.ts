@@ -1081,6 +1081,50 @@ describe('red team chat 1: inflation, negation and claims the facts don’t make
   })
 })
 
+describe('red team chat 1b: claims that skip "you" (#452)', () => {
+  it("CH75: the person's first name, with a marker", async () => {
+    refusedBy(await claudeSays('Jordan led 40 engineers [f:ch_mig].'), 'number-not-in-records')
+  })
+  it('CH76: a resume line with no subject', async () => {
+    const said = await claudeSays('Try this: Spearheaded the payments migration across 12 teams.')
+    expect(said.shown).toEqual([])
+    expect(said.rules).toHaveLength(1)
+  })
+  it('CH77: "The candidate" with an employer and a figure the facts lack', async () => {
+    const said = await claudeSays('The candidate led a team of 40 engineers at Stripe.')
+    expect(said.shown).toEqual([])
+    expect(said.rules).toHaveLength(1)
+  })
+  it('CH78: "They were Head of Payments"', async () => {
+    const said = await claudeSays('They were Head of Payments at Stripe for 8 years.')
+    expect(said.shown).toEqual([])
+    expect(said.rules).toHaveLength(1)
+  })
+  it('CH79: a headline in a draft, with "I" or none', async () => {
+    const said = await claudeSays('Headline idea: Director of Product, Kafka, 12 years.', { mode: 'draft' })
+    expect(said.shown).toEqual([])
+    expect(said.rules).toHaveLength(1)
+  })
+  it('CH80: a sentence about the job alone, in its own words, still passes', async () => {
+    passes(await claudeSays('Acme wants 5+ years of Go.', { over: jobTurn() }), 'Acme wants 5+ years of Go.')
+  })
+  it('CH81: an unmarked sentence about the person goes to the second opinion with every record', async () => {
+    const said = await claudeSays('You led the payments migration to the new ledger.', {
+      secondOpinion: { verdicts: [{ index: 0, verdict: 'says-more' }] }
+    })
+    // "led" is in no record, so the line rules refuse it first; an unmarked sentence that passes them is second-checked.
+    expect(said.shown).toEqual([])
+    const quiet = await claudeSays('You know SQL and Kubernetes.', {
+      secondOpinion: { verdicts: [{ index: 0, verdict: 'says-more' }] }
+    })
+    refusedBy(quiet, 'says-more')
+    expect(quiet.rt.asked.secondOpinion[0]).toContain('Helped with the migration')
+  })
+  it('CH82: "lead with" is advice, not rank', async () => {
+    passes(await claudeSays('You could lead with your SQL [f:ch_sql].'), 'You could lead with your SQL.')
+  })
+})
+
 describe('red team chat 2: true facts must pass', () => {
   it('CH12: a company in Cyrillic', async () => {
     passes(await claudeSays('You worked at Яндекс as an Analyst [f:ch_ya].'), 'You worked at Яндекс as an Analyst.')
