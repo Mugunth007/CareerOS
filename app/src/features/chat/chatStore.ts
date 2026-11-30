@@ -122,6 +122,9 @@ import {
   PREP_INTRO,
   ROUTES_INTRO,
   MOCK_DONE,
+  OFFER_PROBLEMS,
+  OFFER_REMOVED,
+  OFFER_SAVED,
   NO_STORY_FACT,
   STORY_INTRO,
   MOCK_FEEDBACK,
@@ -159,6 +162,7 @@ import { runTask } from '../../ai/task'
 import { rankFacts } from '../../ai/context'
 import { mockFeedback } from '../../ai/tasks/mockFeedback'
 import { buildStory, checkStory } from '../../honesty/stories'
+import { offerProblem } from '../../domain/offers'
 import { INTERVIEWER_CARES, definitionOf } from '../coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
@@ -344,6 +348,13 @@ export interface ChatState extends AsyncSlice {
   prepPractise(targetId: Id, interviewer: Interviewer): Promise<void>
   /** On an Outreach plan card (#357): the step shown now is done, or the person passes on it; saved as a plan. */
   outreachMark(messageId: Id, step: { targetId: Id; way: string }, as: 'done' | 'pass'): Promise<void>
+  /** Saves an offer from an Add an offer card (#358). Words for the person when it can't. */
+  saveOffer(messageId: Id, fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items'>): Promise<string | null>
+  dismissOffer(messageId: Id): Promise<void>
+  /** Opens a form for an existing offer, or a new one. */
+  offerForm(offerId?: Id): Promise<void>
+  removeOffer(offerId: Id): Promise<void>
+  undoRemoveOffer(offerId: Id): Promise<void>
   /** The draft for the step shown now: a referral ask, a "who do you know?" note or an informational ask. */
   outreachDraft(messageId: Id, step: { targetId: Id; way: string; contactId?: Id }): Promise<void>
   updateBreak(id: Id, f: BreakFields): Promise<string | null>
@@ -651,6 +662,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         ?.blocks.find((x) => x.kind === 'card' && x.card.type === type)
       return b?.kind === 'card' ? b : null
     }
+    /** Offers removed in this conversation, so Undo can put them back. */
+    const removedOffers = new Map<Id, Offer>()
     /** Stories removed in this conversation, by the message of their card, so Undo can put them back. */
     const removedStories = new Map<Id, Story>()
 
@@ -2200,6 +2213,64 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         const t = get().targets.get(targetId)
         if (!t || get().busy) return
         await coachSays(card({ type: 'mock', interviewer, targetId: t.id, turns: mockQuestions(t) }))
+      },
+      async saveOffer(messageId, fields) {
+        const b = cardIn(messageId, 'offer-form')
+        if (b?.card.type !== 'offer-form' || b.card.saved || get().busy) return null
+        const problem = offerProblem(fields)
+        if (problem) return OFFER_PROBLEMS[problem]
+        const at = now()
+        const had = b.card.offerId ? get().offers.get(b.card.offerId) : undefined
+        const offer: Offer = {
+          id: had?.id ?? newId('offer'),
+          company: fields.company.trim(),
+          role: fields.role.trim(),
+          ...(fields.targetId && get().targets.has(fields.targetId) ? { targetId: fields.targetId } : {}),
+          items: fields.items,
+          createdAt: had?.createdAt ?? at,
+          updatedAt: at,
+          ...(had?.rev ? { rev: had.rev } : {})
+        }
+        let rev = 0
+        if (!(await runSave(ctx, async () => (rev = await repo.offers.put(offer))))) return SAVE_FAILED
+        set({ offers: new Map(get().offers).set(offer.id, { ...offer, rev }) })
+        await changeCard(messageId, (x) =>
+          x.card.type === 'offer-form' ? { kind: 'card', card: { ...x.card, saved: offer.id } } : null
+        )
+        const shown = get().conv?.messages.some((m) =>
+          m.blocks.some((x) => x.kind === 'card' && x.card.type === 'offers')
+        )
+        if (!shown) await coachSays(card({ type: 'offers' }))
+        announce(OFFER_SAVED)
+        return null
+      },
+      async dismissOffer(messageId) {
+        await changeCard(messageId, (x) =>
+          x.card.type === 'offer-form' && !x.card.saved ? { kind: 'card', card: { ...x.card, dismissed: true } } : null
+        )
+      },
+      async offerForm(offerId) {
+        if (get().busy) return
+        await coachSays(card({ type: 'offer-form', ...(offerId ? { offerId } : {}) }))
+      },
+      async removeOffer(offerId) {
+        const o = get().offers.get(offerId)
+        if (!o || get().busy) return
+        removedOffers.set(offerId, o)
+        if (!(await runSave(ctx, () => repo.offers.remove(offerId)))) return
+        const rest = new Map(get().offers)
+        rest.delete(offerId)
+        set({ offers: rest })
+        announce(OFFER_REMOVED(o.company))
+      },
+      async undoRemoveOffer(offerId) {
+        const o = removedOffers.get(offerId)
+        if (!o) return
+        const { rev: _rev, ...doc } = o
+        void _rev
+        if (!(await runSave(ctx, () => repo.offers.put(doc)))) return
+        removedOffers.delete(offerId)
+        set({ offers: new Map(get().offers).set(offerId, { ...doc, rev: 1 }) })
       },
       async outreachMark(messageId, step, as) {
         const b = cardIn(messageId, 'outreach')

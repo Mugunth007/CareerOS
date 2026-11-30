@@ -19,6 +19,7 @@ import { CAPABILITIES } from '../../workflows/capabilities'
 import { definitionOf } from '../coaches'
 import { enabledCoaches } from './coaches'
 import type { OutBlock } from './engine'
+import { ownFigures } from '../../domain/offers'
 import { storedBlocks } from './fallback'
 import { isInterviewer, mockQuestions } from './mockInterview'
 import { wellbeingOf } from './wellbeing'
@@ -161,7 +162,8 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
         enabled: hooks.enabled,
         bridgeTerms: input.bridgeTerms,
         personText: personText(conv),
-        pastedText: pastedText(conv),
+        // The person's own offer figures, and code's sums of them, may be repeated; any other pay figure fails (#358).
+        pastedText: [...pastedText(conv), ...ownFigures(input.tools.offers ?? [])],
         ...(input.mode ? { mode: input.mode } : {}),
         ...(hooks.signal ? { signal: hooks.signal } : {}),
         ...(hooks.onSentence ? { onSentence: hooks.onSentence } : {}),
@@ -244,6 +246,8 @@ function cardBlock(
         card: { type: 'mock', interviewer, ...(target ? { targetId: target.id } : {}), turns: mockQuestions(target) }
       }
     }
+    case 'offers':
+      return { kind: 'card', card: { type: 'offers' } }
     case 'outreach': {
       const ids = Array.isArray(c.targetIds) ? (c.targetIds as unknown[]).filter(isText) : []
       const known = ids.filter((id) => input.targets?.has(id))

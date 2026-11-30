@@ -24,6 +24,7 @@ export const CAREER_COACH: CoachDefinition & { cards: string[] } = {
   tools: [
     'assessFit',
     'batchRead',
+    'compareOffers',
     'draftMessage',
     'draftPitch',
     'explainLine',
@@ -70,5 +71,5 @@ export const CAREER_COACH: CoachDefinition & { cards: string[] } = {
     'plan',
     'handover'
   ],
-  hash: 'd6d531b3443132ef'
+  hash: '31b02ba3c54178b7'
 }

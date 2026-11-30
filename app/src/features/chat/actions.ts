@@ -14,6 +14,7 @@ import type {
   GateAnswer,
   Id,
   Interviewer,
+  Offer,
   Message,
   Notice,
   Plan,
@@ -138,6 +139,13 @@ export interface MessageActions {
   onPrepPractise(targetId: Id, interviewer: Interviewer): void
   onOutreachMark(messageId: Id, step: { targetId: Id; way: string }, as: 'done' | 'pass'): Promise<void>
   onOutreachDraft(messageId: Id, step: { targetId: Id; way: string; contactId?: Id }): void
+  /** The person's offers (#358), drawn live on the comparison card. */
+  offers: Map<Id, Offer>
+  onSaveOffer(messageId: Id, fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items'>): Promise<string | null>
+  onDismissOffer(messageId: Id): void
+  onOfferForm(offerId?: Id): void
+  onRemoveOffer(offerId: Id): void
+  onUndoRemoveOffer(offerId: Id): void
   onUpdateBreak(id: Id, f: BreakFields): Promise<string | null>
   onDismissBreak(messageId: Id): void
   onRemoveBreak(id: Id): void

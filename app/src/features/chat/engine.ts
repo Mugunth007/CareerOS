@@ -514,6 +514,9 @@ const storyTurn = (words: string, ctx: EngineContext): Turn => {
   if (!draft) return { kind: 'say', blocks: [say(NO_STORY_FACT)] }
   return { kind: 'say', blocks: [say(STORY_INTRO), { kind: 'card', card: { type: 'story', draft } }] }
 }
+/** Comparing offers (#358): the comparison and a form to add one. */
+const ASKS_OFFERS =
+  /\bcompar(?:e|ing) (?:my |the |these |two )?offers?\b|\b(?:got|have|received|had) (?:an |two |a few |some |a second )?(?:job )?offers?\b/i
 /** Asking for an outreach plan (#357). */
 const ASKS_OUTREACH =
   /\boutreach plan\b|\bwho should i (?:ask|reach out to|contact)\b|\bhow do i reach (?:people|someone)\b/i
@@ -648,6 +651,14 @@ export const guidedEngine: CoachEngine = {
     if (ASKS_STORY.test(ownWords(message))) return storyTurn(ownWords(message), ctx)
     if (ASKS_MOCK.test(ownWords(message))) return mockTurn(ctx)
     if (ASKS_OUTREACH.test(ownWords(message))) return outreachTurn(ctx)
+    if (ASKS_OFFERS.test(ownWords(message)))
+      return {
+        kind: 'say',
+        blocks: [
+          { kind: 'card', card: { type: 'offers' } },
+          { kind: 'card', card: { type: 'offer-form' } }
+        ]
+      }
     if (ASKS_INTERVIEW_PREP.test(ownWords(message))) return interviewPrepTurn(ctx)
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     if (asksForPitch(ownWords(message))) return pitchTurn(ctx)

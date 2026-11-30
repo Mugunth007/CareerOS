@@ -131,6 +131,54 @@ export const NOT_THIS_ONE = 'Not this one'
 export const OUTREACH_EMPTY = 'That’s a step for every saved job. Add a job to keep going, whenever you’re ready.'
 export const OUTREACH_NO_JOBS =
   'An outreach plan works from your saved jobs still to apply for, and there are none yet.'
+// ───────── comparing offers (#358, docs/specs/offers.md): the person's own figures, never a market figure
+export const OFFERS_KIND = 'Offers'
+export const OFFERS_TITLE = 'Your offers side by side'
+export const OFFER_FORM_KIND = 'Add an offer'
+export const OFFER_KINDS = {
+  base: 'Base pay',
+  bonus: 'Bonus',
+  equity: 'Equity',
+  'sign-on': 'Sign-on',
+  other: 'Other'
+} as const
+export const PERIODS = { year: 'a year', month: 'a month', hour: 'an hour', once: 'once' } as const
+export const OFFER_COMPANY = 'Company'
+export const OFFER_ROLE = 'Role'
+export const OFFER_JOB = 'For a saved job (optional)'
+export const OFFER_ITEM = 'What it is'
+export const OFFER_LABEL = 'Your name for it'
+export const OFFER_AMOUNT = 'Amount'
+export const OFFER_CURRENCY = 'Currency (three letters, such as USD, GBP or INR)'
+export const OFFER_PERIOD = 'How often'
+export const OFFER_INCLUDES = 'What it includes (optional)'
+export const OFFER_VESTING = 'Vesting, in your words'
+export const OFFER_CLIFF = 'Cliff, in your words (optional)'
+export const ADD_ITEM = 'Add another figure'
+export const REMOVE_ITEM = 'Remove this figure'
+export const SAVE_OFFER = 'Save offer'
+export const ADD_OFFER = 'Add an offer'
+export const OFFER_SAVED = 'Offer saved.'
+export const OFFER_CANCELLED = 'No offer added. You can add one any time.'
+export const OFFER_REMOVED = (company: string) => `Removed the offer from ${company}.`
+export const editOffer = (company: string) => `Edit the offer from ${company}`
+export const removeOffer = (company: string) => `Remove the offer from ${company}`
+export const FIRST_YEAR = 'First-year cash'
+export const FROM_YOUR_FIGURES = 'From your figures'
+export const YOUR_FIGURE = 'Your figure'
+export const OFFERS_MIXED = 'These are in different currencies, so CareerOS hasn’t compared them.'
+export const OFFERS_HOURLY = 'Hourly: not summed, since the hours aren’t known.'
+export const OFFERS_EQUITY = 'Equity is shown as you typed it. CareerOS never puts a value on it.'
+export const OFFERS_NOTE =
+  'CareerOS has no salary data. Every figure here is one you typed, and every sum is made from them.'
+export const NO_OFFERS = 'No offers yet. Add one with the figures from the offer letter.'
+export const OFFER_PROBLEMS = {
+  company: 'Add the company.',
+  items: 'Add at least one figure.',
+  amount: 'Each amount needs to be a number, such as 180000.',
+  currency: 'Each currency needs to be a three-letter code, such as USD.',
+  label: 'Give an “Other” figure your own name for it.'
+} as const
 /** The coach picker in a new, empty conversation (#352). */
 export const TALK_TO = 'Talk to'
 export const INTERVIEW_SCOPE = 'Stories, mock interviews, prep for one job'

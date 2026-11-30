@@ -4,6 +4,7 @@ import type { ChatTool } from '../../runtime/types'
 import { assessFit } from './assessFit'
 import { batchRead } from './batchRead'
 import { buildStory } from './buildStory'
+import { compareOffers } from './compareOffers'
 import { draftMessage } from './draftMessage'
 import { draftPitch } from './draftPitch'
 import { explainLine } from './explainLine'
@@ -54,6 +55,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   assessFit,
   batchRead,
   buildStory,
+  compareOffers,
   draftMessage,
   draftPitch,
   explainLine,

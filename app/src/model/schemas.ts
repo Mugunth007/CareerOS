@@ -275,7 +275,7 @@ const OfferItemSchema = z.object({
   vesting: z.string().max(120).optional(),
   cliff: z.string().max(80).optional()
 })
-export const OfferSchema = z.object({
+const OfferSchema = z.object({
   id: str,
   company: z.string().min(1).max(120),
   role: z.string().max(160),
