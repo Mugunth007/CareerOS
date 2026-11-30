@@ -107,7 +107,13 @@ describe('the list', () => {
   it('shows a reason and a next step on each row', async () => {
     const { repo } = setup()
     await seed(repo, [
-      { company: 'Brightpath', role: 'PM', reason: 'The core skills line up', nextStep: 'Ask for a referral' }
+      {
+        company: 'Brightpath',
+        role: 'PM',
+        reason: 'The core skills line up',
+        nextStep: 'Ask for a referral',
+        nextStepBy: 'person'
+      }
     ])
     expect(await screen.findByText(/The core skills line up/)).toBeTruthy()
     expect(screen.getAllByText(/Ask for a referral/).length).toBe(2)

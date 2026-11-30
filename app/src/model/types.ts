@@ -157,6 +157,8 @@ export interface Target {
   tierSetBy: 'app' | 'person'
   reason: string
   nextStep: string
+  /** Who wrote the next step: 'person' when they typed it, and then it wins on every screen (domain/nextStep.ts). Missing is 'app'. */
+  nextStepBy?: 'app' | 'person'
   status: Status
   /** The day the status last changed, 'YYYY-MM-DD' in the person's time zone. Missing on jobs saved before it was kept. */
   statusSince?: string

@@ -21,14 +21,14 @@ const priya: Contact = { id: 'c1', name: 'Priya', company: 'Acme', quote: 'Priya
 describe('the next step for each verdict', () => {
   it('Apply with a referral asks the network for a referral first', () => {
     expect(nextStepOf(t, v('apply-with-referral'), fit('apply-with-referral'))).toEqual({
-      text: expect.stringMatching(/^Ask your own network who they know at Acme/),
+      text: 'Ask who you know at Acme for a referral',
       draft: 'draft-note'
     })
   })
-  it('Apply asks who you know first, then applies, and says not to wait long', () => {
+  it('Apply asks who you know first, then applies', () => {
     const s = nextStepOf(t, v('apply'), fit('apply'))
     expect(s.draft).toBe('draft-note')
-    expect(s.text).toMatch(/^Ask who you know at Acme first.*Then apply/)
+    expect(s.text).toBe('Ask who you know at Acme, then apply')
   })
   it('a contact the person added is named, differently for each verdict', () => {
     const a = nextStepOf(t, v('apply'), fit('apply'), { contacts: [priya] })

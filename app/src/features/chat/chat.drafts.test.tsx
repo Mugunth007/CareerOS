@@ -169,7 +169,7 @@ describe('the way in, from the Fit read card', () => {
     await boot({ contacts: [PRIYA] })
     const fit = await waitFor(() => lastCard('Fit read'))
     expect(fit.textContent).toContain(
-      'Ask Priya Shah, the contact you added, about the role at Acme, or for a referral.'
+      'Ask Priya Shah, the contact you added, about the role at Acme, or for a referral'
     )
     fireEvent.click(within(fit).getByRole('button', { name: 'Draft a referral ask' }))
     const ask = await waitFor(() => lastCard(REFERRAL))
@@ -333,7 +333,7 @@ describe('the follow-up', () => {
   it('is the next step once a week has passed since applying, and names the day applied', async () => {
     await boot({ target: { status: 'Applied', statusSince: daysAgo(10) } })
     const fit = await waitFor(() => lastCard('Fit read'))
-    expect(fit.textContent).toContain('Follow up on your application if you haven’t heard back.')
+    expect(fit.textContent).toContain("Follow up with Acme if you haven't heard back")
     fireEvent.click(within(fit).getByRole('button', { name: 'Draft a follow-up' }))
     const f = await waitFor(() => lastCard('Draft message · follow-up'))
     expect(f.textContent).toContain('One more thing that may help: raised trial-to-active conversion by 18%.')

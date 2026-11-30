@@ -189,7 +189,7 @@ describe('reading a job in a conversation', () => {
     expect(sponsor.textContent).toContain('You said you won’t need sponsorship.')
     expect(within(fit).getByText('Apply, with a referral')).toBeTruthy()
     expect(within(fit).queryByText(SKIP_LINE)).toBeNull()
-    expect(within(fit).getByText(/Ask your own network who they know at Acme/)).toBeTruthy()
+    expect(within(fit).getByText(/Ask who you know at Acme for a referral/)).toBeTruthy()
     expect(asked.assessFit).toHaveLength(1)
 
     // The coach's sentences are built by code from the read and the records, with chips, and checked.

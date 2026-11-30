@@ -109,7 +109,8 @@ export async function settleTarget(repo: Repo, targetId: Id, today = new Date())
     await whereOf(repo)
   )
   if (!fit && !v.failed) return
-  const toApply = t.status === 'To apply'
+  // A step the person typed stays theirs (nextStepBy); the stored app step only fills the edit form's history.
+  const toApply = t.status === 'To apply' && t.nextStepBy !== 'person'
   const next: Target = v.failed
     ? { ...t, tier: 4, reason: dealBreakerReason(v.failed), nextStep: toApply ? NOTHING_TO_DO : t.nextStep }
     : {

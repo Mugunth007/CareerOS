@@ -31,7 +31,10 @@ const open = async (ts: Target[]) => {
 }
 
 it('has the heading Today and lists each action as a link to where it happens', async () => {
-  const repo = await open([target('a'), target('b', { tier: 1, nextStep: 'Send the note', company: 'Globex' })])
+  const repo = await open([
+    target('a'),
+    target('b', { tier: 1, nextStep: 'Send the note', nextStepBy: 'person', company: 'Globex' })
+  ])
   await repo.records.put({
     id: 'k1',
     kind: 'skill',
@@ -53,7 +56,9 @@ it('has the heading Today and lists each action as a link to where it happens', 
   expect(facts.getAttribute('href')).toBe('#/profile')
   // A plain list: each job links to its screen, with its verdict and its one next step (#210).
   const jobs = within(screen.getByRole('list', { name: 'Your jobs, with their verdict and one next step' }))
-  expect(jobs.getByText('Send the note · Globex')).toBeTruthy()
+  expect(jobs.getByText('Send the note')).toBeTruthy()
+  // The verdict is the job's one verdict, from its latest read (#301).
+  expect(jobs.getByText('Apply')).toBeTruthy()
   expect(jobs.getByText('Read the fit for Product lead at Acme')).toBeTruthy()
   expect(
     jobs

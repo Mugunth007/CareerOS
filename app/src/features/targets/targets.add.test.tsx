@@ -39,7 +39,8 @@ describe('adding a target by link', () => {
     const group = await screen.findByRole('region', { name: '3 · Opportunistic' })
     expect(within(group).getByText('Acme · Senior Product Manager, Payments')).toBeTruthy()
     expect(within(group).getByText('To apply')).toBeTruthy()
-    expect(within(group).getByText(/Read the fit/)).toBeTruthy()
+    // The way in starts with the deal-breakers the posting asks about (#301).
+    expect(within(group).getByText(/Next step: Answer the question about a deal-breaker at Acme/)).toBeTruthy()
     expect(screen.queryByRole('region', { name: /1 · Apply this week/ })).toBeNull()
     expect(await repo.targets.all()).toHaveLength(1)
   })

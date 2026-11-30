@@ -80,7 +80,7 @@ describe('a card per job', () => {
   it('shows the place, the next step, the day applied and the contact at the company', async () => {
     await five()
     expect(within(card('Acme · PM')).getByText('Remote')).toBeTruthy()
-    expect(within(card('Acme · PM')).getByText('Next step: Read the fit')).toBeTruthy()
+    expect(within(card('Acme · PM')).getByText('Next step: Ask who you know at Acme, then apply')).toBeTruthy()
     const nw = within(card('Northwind · Head of Product'))
     expect(nw.getByText('Applied on 2026-11-18')).toBeTruthy()
     expect(nw.getByText('Contact: Priya Shah')).toBeTruthy()

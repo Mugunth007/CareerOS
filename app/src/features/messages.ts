@@ -1,6 +1,8 @@
 import { MIN_CHARS } from '../ingest/pageText'
 import type { DealBreaker } from '../domain/dealBreakers'
-import type { FitResult, Notice, Searching, Verdict } from '../model/types'
+import type { Action } from '../domain/nextActions'
+import type { Meeting, NextStep } from '../domain/nextStep'
+import type { FitResult, Notice, Searching, Target, Verdict } from '../model/types'
 import { CAPS } from '../runtime/limits'
 
 // Copy that more than one feature shows. Copy used by one feature is in that feature's copy.ts.
@@ -313,3 +315,72 @@ export const SPELLINGS_HINT =
 export const SPELLING_LABEL = 'Another spelling'
 export const ADD_SPELLING = 'Add'
 export const removeSpellingLabel = (x: string) => `Remove the spelling ${x}`
+
+// The one next step for a job (domain/nextStep.ts, #301), in the same words on the Jobs table, the job conversation's
+// cards and Today. No day counts (PRD 6.8, #210): only "today" and "tomorrow" are named.
+const MEETING: Record<Meeting, string> = { screen: 'recruiter screen', interview: 'interview' }
+const soon = (n: number) => (n === 0 ? ': it’s today' : n === 1 ? ': it’s tomorrow' : '')
+const decide = (company: string, days?: number) =>
+  days === undefined
+    ? `Decide on the offer from ${company}, and ask when they need your answer`
+    : days < 0
+      ? `Check in with ${company} about the offer: the decide-by date has passed`
+      : days === 0
+        ? `Decide on the offer from ${company} today`
+        : days === 1
+          ? `Decide on the offer from ${company} by tomorrow`
+          : `Decide on the offer from ${company} by the date they gave`
+
+/** The words for a job's next step. */
+export function nextStepWords(step: NextStep, t: Pick<Target, 'company' | 'role'>): string {
+  const c = t.company
+  switch (step.kind) {
+    case 'own':
+      return step.text
+    case 'follow-up':
+      return step.daySet ? `Follow up with ${c}: it's the day you set` : `Follow up with ${c} if you haven't heard back`
+    case 'wait':
+      return step.on
+        ? `Wait for a reply, and follow up with ${c} on ${step.on}`
+        : `Wait for a reply, and follow up with ${c} a week after you applied`
+    case 'prepare':
+      return `Prepare for your ${MEETING[step.meeting]} at ${c}${step.inDays === undefined ? '' : soon(step.inDays)}`
+    case 'follow-up-meeting':
+      return `Follow up with ${c} after your ${MEETING[step.meeting]}`
+    case 'decide':
+      return decide(c, step.inDays)
+    case 'after-no':
+      return `${c} said no this time.`
+    case 'tell-others':
+      return 'Let the other companies know'
+    case 'done':
+      return 'Nothing more to do'
+    case 'skip':
+      return 'Put this time into a better-fit job. Your answers are kept for the others.'
+    case 'deal-breaker':
+      return `Answer the question about a deal-breaker at ${c} first`
+    case 'read':
+      return `Read the fit for ${t.role} at ${c}`
+    case 'answer':
+      return step.asks === 1
+        ? `Answer a question about a must-have at ${c} first`
+        : `Answer ${step.asks} questions about must-haves at ${c} first`
+    case 'contact':
+      return step.apply
+        ? `Apply to ${c}, and tell ${step.name}, the contact you added, so they can pass your name on`
+        : `Ask ${step.name}, the contact you added, about the role at ${c}, or for a referral`
+    case 'network':
+      return step.apply ? `Ask who you know at ${c}, then apply` : `Ask who you know at ${c} for a referral`
+  }
+}
+
+export const confirmFacts = (n: number, company: string) =>
+  `Confirm ${n} ${n === 1 ? 'fact' : 'facts'} your resume for ${company} relies on`
+/** A step the person typed, named with its company where it stands alone in a list. */
+export const stepAt = (step: string, company: string) => `${step} · ${company}`
+
+/** The words for one item on Today's list, or a suggestion above the Jobs table. */
+export function actionWords(a: Action): string {
+  if (a.kind === 'review-facts') return confirmFacts(a.count, a.company)
+  return a.step.kind === 'own' ? stepAt(a.step.text, a.target.company) : nextStepWords(a.step, a.target)
+}

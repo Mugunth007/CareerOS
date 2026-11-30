@@ -5,13 +5,17 @@ import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
 import { contactNameAt, spellingsOf } from '../../domain/contacts'
 import { jobVerdict, type JobVerdict } from '../../domain/dealBreakers'
-import type { Id, Verdict } from '../../model/types'
+import { localDay } from '../../domain/days'
+import { nextActions } from '../../domain/nextActions'
+import { nextStep } from '../../domain/nextStep'
+import type { Id, Target, Verdict } from '../../model/types'
 import { Button, Empty, PageHeader, Segmented, focusSoon } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { AddTarget } from './AddTarget'
 import { TargetRow } from './TargetRow'
-import { JobsTable } from './JobsTable'
+import { JobsTable, Suggestions } from './JobsTable'
+import { nextStepWords } from '../messages'
 import { PasteMany } from './PasteMany'
 import {
   ADD_A_JOB,
@@ -88,6 +92,29 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
   ).length
   const toSkip = stillToApply.filter((t) => verdictOf(t.id).verdict === 'skip').length
   const shown = s.targets.filter((t) => filter === 'all' || kindOf(verdictOf(t.id)) === filter)
+  const day = localDay(now)
+  const stepOf = (t: Target) =>
+    nextStepWords(
+      nextStep({
+        target: t,
+        fit: s.fits.get(t.id),
+        verdict: verdictOf(t.id),
+        contacts: s.contacts,
+        records: s.records,
+        today: day
+      }),
+      t
+    )
+  // Today's first items, as a start above the table (PRD 6.1).
+  const suggestions = nextActions({
+    targets: s.targets,
+    records: s.records,
+    resumes: s.resumes,
+    today: day,
+    fits: [...s.fits.values()],
+    verdicts,
+    contacts: s.contacts
+  })
   return (
     <main ref={page} className="page targets">
       <PageHeader
@@ -147,8 +174,16 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
         />
       )}
       {s.targets.length > 0 && shown.length === 0 && <Empty title={NONE_HERE}>{NONE_HERE_HINT}</Empty>}
+      {s.targets.length > 0 && <Suggestions actions={suggestions} />}
       {shown.length > 0 && (
-        <JobsTable targets={shown} verdictOf={verdictOf} fits={s.fits} records={s.records} today={now} />
+        <JobsTable
+          targets={shown}
+          verdictOf={verdictOf}
+          fits={s.fits}
+          records={s.records}
+          contacts={s.contacts}
+          today={now}
+        />
       )}
       {s.targets.length > 0 && (
         <section className="paste-many-section" aria-label={PASTE_MANY}>
@@ -170,6 +205,7 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
                     key={t.id}
                     target={t}
                     verdict={verdictOf(t.id)}
+                    step={stepOf(t)}
                     contact={contactNameAt(t, s.contacts, spellings)}
                     today={now}
                     saving={s.savingId === t.id}

@@ -1,7 +1,7 @@
 import { createStore } from 'zustand'
 import { aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
-import type { Contact, Direction, EligibilityAnswer, FitRead, Id, Rec, Target } from '../../model/types'
+import type { Contact, Direction, EligibilityAnswer, FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import type { Where } from '../../domain/country'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
@@ -39,6 +39,8 @@ export interface TargetsState extends AsyncSlice<Notice | null> {
   /** Where the person is searching: the pay deal-breaker reads its currency. */
   where: Where
   contacts: Contact[]
+  /** The resumes, so the suggestions above the table can count the facts each relies on (domain/nextActions.ts). */
+  resumes: ResumeDoc[]
   /** The first read failed: the screen says so and offers to try again. */
   loadError: boolean
   /** Claude is reading a posting. Row edits do not set this. */
@@ -58,14 +60,15 @@ export interface TargetsState extends AsyncSlice<Notice | null> {
 export function createTargetsStore(repo: Repo, rt: Runtime) {
   return createStore<TargetsState>()((set, get) => {
     const refresh = async () => {
-      const [targets, reads, records, answers, direction, contacts, prefs] = await Promise.all([
+      const [targets, reads, records, answers, direction, contacts, prefs, resumes] = await Promise.all([
         repo.targets.all(),
         repo.fitReads.all(),
         repo.records.all(),
         repo.answers(),
         repo.direction(),
         repo.contacts.all(),
-        repo.prefs()
+        repo.prefs(),
+        repo.resumes.all()
       ])
       const fits = new Map<Id, FitRead>()
       for (const f of reads) {
@@ -80,6 +83,7 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
         direction,
         where: { searching: prefs.searching, notice: prefs.notice },
         contacts,
+        resumes,
         loaded: true,
         loadError: false
       })
@@ -127,6 +131,7 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
       direction: null,
       where: {},
       contacts: [],
+      resumes: [],
       loadError: false,
       reading: false,
       savingId: null,

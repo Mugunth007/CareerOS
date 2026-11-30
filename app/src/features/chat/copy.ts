@@ -493,19 +493,6 @@ export const MUST_HAVE_TAG = 'Must-have'
 export const NICE_TAG = 'Nice to have'
 export const RELATED_WORK = 'Related work'
 export const NEXT_STEP_LEAD = 'Next step:'
-export const NEXT_SKIP = 'Put this time into a better-fit job. Your answers are kept for the others.'
-export const NEXT_ANSWER = 'Answer the question about a must-have below first.'
-export const nextContact = (contact: string, company: string) =>
-  `Ask ${contact}, the contact you added, about the role at ${company}, or for a referral.`
-export const nextNetwork = (company: string) =>
-  `Ask your own network who they know at ${company}. If nobody, an informational chat with someone there is next, and applying cold last.`
-/** Apply (not "with a referral"): the fit is strong enough to apply now; a word from someone inside still helps (#211). */
-export const nextApplyContact = (contact: string, company: string) =>
-  `Apply to ${company}, and tell ${contact}, the contact you added, so they can pass your name on.`
-export const nextApplyNetwork = (company: string) =>
-  `Ask who you know at ${company} first; a word from inside helps even here. Then apply, without waiting long for a reply.`
-export const NEXT_DEAL_BREAKER = 'Answer the question about a deal-breaker first: Read my fit asks it.'
-export const NEXT_READ = 'Read the fit once the deal-breakers are settled.'
 export const TAILOR = 'Tailor a resume'
 export const tailorFor = (title: string) => `Tailor a resume for ${title}`
 export const openFit = (title: string) => `Open the fit read for ${title} in Details`
@@ -706,7 +693,6 @@ export const NO_JOB_FOR_DRAFT =
   'A draft is for one job. Open the job’s own conversation and draft it from its fit read.'
 export const NO_CONTACT_FOR_REFERRAL =
   'You haven’t added a contact at this company yet, so I drafted the “who do you know?” note instead.'
-export const NEXT_FOLLOW_UP = 'Follow up on your application if you haven’t heard back.'
 
 // The Draft message card
 export const DRAFT_KINDS = {

@@ -148,6 +148,22 @@
 }
 .jobs-needs-ok {
   text-decoration: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.jobs-needs-ok:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.jobs-suggestions ul {
+  margin: 0 0 var(--space-3);
+  padding-left: 1.25em;
+}
+.jobs-suggestions li {
+  min-height: 24px;
 }
 .other-ways > summary {
   min-height: 44px;

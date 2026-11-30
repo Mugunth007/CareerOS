@@ -8,23 +8,22 @@ What needs the person next, in a few calm sections built from what is stored. Ne
 - Today is the person's day in their own time zone. Days are counted from the stored dates (see Status dates in the targets spec), never guessed.
 
 ## The steps (what's due, facts a resume relies on, next steps)
-These come from one list, at most seven items, in this order: facts a resume relies on that are still unreviewed first; then each job's step from its status, by tier (1, then 2, then 3, then 4); then jobs still to apply for, by tier (1, then 2, then 3), each with one action. Each item is a link: "Confirm n facts your resume for Company relies on" goes to the profile; the others go to that job. The steps from a status are under What's due, the facts under Facts waiting for you, and the rest under Next steps on your jobs.
+These come from one list, `nextActions` in `domain/nextActions.ts`, at most seven items, in this order: facts a resume relies on that are still unreviewed first; then each job's step from its status, by tier (1, then 2, then 3, then 4); then jobs still to apply for, by tier (1, then 2, then 3), each with one action. Each job's step is its one next step (`nextStep`, see One next step in targets.md), so Today, Jobs and the job conversation agree; the words are `actionWords` in `features/messages.ts`. Each item is a link: "Confirm n facts your resume for Company relies on" goes to the profile; the others go to that job. The steps from a status are under What's due, the facts under Facts waiting for you. The Jobs table shows the first three of the same list above it.
 
 ### What's due: jobs past To apply
-The step follows the status and its dates, in any tier, and the job's typed next step is not used.
-- Applied: with no follow-up date, from 7 days after the status was set, "Follow up with Company: applied 8 days ago" (the count goes up each day; nothing before day 7). With a follow-up date, nothing before it, and from that day the same words ("applied today", "applied yesterday", "applied n days ago"). A job saved before status dates were kept says "Follow up with Company if you haven't heard back"; with only a follow-up date, from that day, "Follow up with Company: it's the day you set". The rule is `domain/followUp.ts`, the same one the job conversation uses.
+The step follows the status and its dates, in any tier, unless the person typed a step of their own (then that is the step, with " · Company").
+- Applied: with no follow-up date, from 7 days after the status was set, "Follow up with Company if you haven't heard back" (nothing before day 7). With a follow-up date, nothing before it, and from that day the same words. A job saved before status dates were kept says the same; with only a follow-up date, from that day, "Follow up with Company: it's the day you set". The rule is `domain/followUp.ts`.
 - A follow-up on a job at Applied has "Draft the follow-up" (named "Draft the follow-up for <Company · Role>"), which opens the job's conversation, or starts it, and drafts the follow-up there at once, as its "Draft a follow-up" does (`#/c/new?job=<id>&then=follow-up`; see chat.md).
-- Recruiter screen and Interviewing: "Prepare for your recruiter screen at Company" or "Prepare for your interview at Company". With its date: "…: in 3 days", "…: tomorrow", "…: today"; after the date, "Follow up with Company: your interview was yesterday" (or "n days ago").
-- Offer stays on Today: without a date, "Decide on the offer from Company, and ask when they need your answer"; with a decide-by date, "Decide on the offer from Company: 4 days left", "… by tomorrow", "… today"; after it, "Check in with Company about the offer: the decide-by date has passed".
-- Rejected: for 7 days after the status was set (days 0 to 6), "Company said no this time. If you'd like, ask them for feedback". Then nothing. A rejection with no stored date gives nothing, and a rejected job asks for no facts.
+- Recruiter screen and Interviewing: "Prepare for your recruiter screen at Company" or "Prepare for your interview at Company". With its date: "…: it's tomorrow", "…: it's today"; after the date, "Follow up with Company after your interview" (or "recruiter screen"). No day counts (PRD 6.8).
+- Offer stays on Today: without a date, "Decide on the offer from Company, and ask when they need your answer"; with a decide-by date, "Decide on the offer from Company by the date they gave", "… by tomorrow", "… today"; after it, "Check in with Company about the offer: the decide-by date has passed".
+- Rejected: for 7 days after the status was set (days 0 to 6), "Company said no this time.", as a quiet line. Then nothing. A rejection with no stored date gives nothing, and a rejected job asks for no facts.
 - Accepted, Declined, Withdrawn and Skipped give nothing.
 - A date that is not a real day counts as missing.
 - A note the person copied (a draft other than a follow-up, read from `drafts`, model.md) for a job still To apply, 5 or more days ago, gives "Follow up on the note you sent about Company, if you haven't heard back", once per job. It opens the conversation the draft was made in, or the job's own conversation once that one is deleted.
 
-### Next steps on your jobs: jobs still to apply for
-- A job that has requirements and no fit read gives "Read the fit for Role at Company".
-- A job whose fit says apply or apply with a referral, and that has no resume yet, gives "Write your resume for Company". A job whose deal-breaker isn't met counts as a Skip here, as on every screen (`jobVerdict`).
-- Any other job in tier 1 or 2 gives its own next step followed by " · Company".
+### Your jobs: jobs still to apply for
+- Every job that isn't over is listed with its verdict (the one verdict, from its latest read, `jobVerdict`) and its one next step, in the same words as the Jobs table.
+- On the list of steps: a job that has requirements and no fit read gives "Read the fit for Role at Company". A job whose fit says apply or apply with a referral gives the way in, a resume or not: a contact the person added, else "Ask who you know at Company for a referral" (or ", then apply" for Apply). A step the person typed gives it followed by " · Company"; the read's must-have questions give "Answer a question about a must-have at Company first". A Skip, and a deal-breaker still to answer (asked under Questions waiting), give nothing here.
 - A job in tier 3 gives only the "Read the fit" action. A job in tier 4 gives nothing.
 
 ## Questions waiting

@@ -43,10 +43,29 @@ describe('editing in place', () => {
     expect(await repo.targets.get('tgt_0')).toMatchObject({
       reason: 'Strong fit on the core skills',
       nextStep: 'Email the recruiter',
+      nextStepBy: 'person',
       contact: 'Sam at Globex',
       tier: 3,
       tierSetBy: 'app'
     })
+  })
+
+  it("shows the person's own step in the field, and emptying it gives the step back to the app (#301)", async () => {
+    const { repo } = setup()
+    await seed(repo, [{ company: 'Globex', role: 'GPM', nextStep: 'Call Sam', nextStepBy: 'person' }])
+    await openRow('Globex · GPM')
+    const input = screen.getByLabelText('Next step') as HTMLInputElement
+    expect(input.value).toBe('Call Sam')
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.blur(input)
+    await waitFor(async () => expect((await repo.targets.get('tgt_0'))!.nextStepBy).toBeUndefined())
+  })
+
+  it('leaves the field empty for a step the app wrote', async () => {
+    const { repo } = setup()
+    await seed(repo, [{ company: 'Globex', role: 'GPM', nextStep: 'Read the fit' }])
+    await openRow('Globex · GPM')
+    expect((screen.getByLabelText('Next step') as HTMLInputElement).value).toBe('')
   })
 
   it('does not write when a field is left unchanged', async () => {

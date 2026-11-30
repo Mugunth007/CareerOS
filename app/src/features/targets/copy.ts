@@ -70,9 +70,11 @@ export const JOBS_TABLE = 'Your jobs at a glance'
 export const COLUMNS = ['Job', 'Tier', 'Verdict', 'Top gap', 'Next step', 'Applied', 'Replied', 'Follow-up'] as const
 export const tierShort = (tier: Target['tier']) => TIER_HEADINGS[tier]
 export const NO_VERDICT = 'Not read yet'
-export const NEEDS_OK = 'Needs your OK'
-export const checkFacts = (title: string) =>
-  `${NEEDS_OK}: the read for ${title} rests on facts you haven't confirmed. Check them in Profile.`
+export const needsOk = (n: number) => (n === 1 ? '1 fact needs your OK' : `${n} facts need your OK`)
+export const checkFacts = (title: string, n: number) =>
+  `${needsOk(n)}: the read for ${title} rests on ${n === 1 ? 'a fact' : 'facts'} you haven't confirmed. Check ${n === 1 ? 'it' : 'the first'} in Details.`
+/** The links above the Jobs table: the first of Today's items (PRD 6.1). */
+export const SUGGESTIONS = 'Suggestions from Today'
 export const REPLIED_YES = 'Yes'
 export const NOT_YET = 'Not yet'
 export const FOLLOW_UP_DUE = 'Due now'
@@ -126,6 +128,7 @@ export const TIER = 'Tier'
 export const STATUS = 'Status'
 export const REASON = 'Reason'
 export const NEXT_STEP = 'Next step'
+export const NEXT_STEP_HINT = 'Your own step, if you have one. Leave it empty and CareerOS suggests one.'
 export const CONTACT = 'Contact'
 export const CONTACT_HINT = 'Someone you know there, or the recruiter.'
 export const posted = (on: string) => `Posted ${on}`

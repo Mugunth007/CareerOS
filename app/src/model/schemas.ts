@@ -116,6 +116,7 @@ const TargetSchema = z.object({
   tierSetBy: z.enum(['app', 'person']),
   reason: str,
   nextStep: str,
+  nextStepBy: z.enum(['app', 'person']).optional(),
   status,
   statusSince: day.optional(),
   dueOn: day.optional(),

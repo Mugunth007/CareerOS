@@ -60,7 +60,14 @@ describe('the sections', () => {
   const targets: Target[] = [
     aTarget({ id: 'tgt_due', company: 'Acme', role: 'PM', status: 'Applied', statusSince: '2026-11-16' }),
     aTarget({ id: 'tgt_ask', company: 'Globex', role: 'GPM', requirements: [WORK] }),
-    aTarget({ id: 'tgt_step', company: 'Initech', role: 'Lead', tier: 1, nextStep: 'Send the note' })
+    aTarget({
+      id: 'tgt_step',
+      company: 'Initech',
+      role: 'Lead',
+      tier: 1,
+      nextStep: 'Send the note',
+      nextStepBy: 'person'
+    })
   ]
   const data: StoreData = {
     targets,
@@ -95,7 +102,7 @@ describe('the sections', () => {
     expect(
       within(region('Facts to look at when you can')).getByRole('link', { name: 'Open Profile' }).getAttribute('href')
     ).toBe('#/profile')
-    expect(within(region('Your jobs')).getByText('Send the note · Initech')).toBeTruthy()
+    expect(within(region('Your jobs')).getByText('Send the note')).toBeTruthy()
   })
 
   it('opens the job conversation at the follow-up draft from "Draft the follow-up"', async () => {

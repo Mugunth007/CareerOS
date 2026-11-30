@@ -2,28 +2,19 @@ import type { JobVerdict } from '../../domain/dealBreakers'
 import { labelOf } from '../../domain/labels'
 import { titleOf } from '../../domain/targets'
 import { localDay } from '../../domain/days'
-import { followUpDue } from '../../domain/followUp'
+import { nextStep, type NextStepKind } from '../../domain/nextStep'
+import { nextStepWords } from '../messages'
 import type { CoachId, Contact, Conversation, FitRead, Id, Rec, ReplyId, SentenceItem, Target } from '../../model/types'
 import {
   GAPS_FIRST,
-  NEXT_ANSWER,
-  NEXT_DEAL_BREAKER,
-  NEXT_FOLLOW_UP,
-  NEXT_READ,
-  NEXT_SKIP,
   SOME_UNCONFIRMED,
   closestRole,
   closestWork,
-  nextContact,
-  nextNetwork,
-  nextApplyContact,
-  nextApplyNetwork,
   restsOnFact,
   restsOnRole,
   restsOnSkill,
   restsOnWork
 } from './copy'
-import { contactAt, spellingsOf } from './drafts'
 
 // The job conversation (docs/specs/chat.md): one per job, its cards drawn live from the job, the answers and the
 // latest fit read. Everything here is code; Claude's only part is the fit read itself, which its task checks.
@@ -51,8 +42,8 @@ export function newJobConversation(id: Id, target: Target, coach: CoachId, at: s
 }
 
 /**
- * The next step, the way in (PRD principle 7): a contact the person added, else their own network, then an
- * informational chat, then applying cold. A contact is named only because the person added it.
+ * The next step (domain/nextStep.ts), in the words every screen uses, and the note that drafts it: a follow-up, a
+ * referral ask to a contact the person added, or a note to their own network.
  */
 export function nextStepOf(
   target: Target,
@@ -61,22 +52,23 @@ export function nextStepOf(
   /** `records` give the names the person saved for one company (spellingsOf), so a contact matches through them. */
   o: { contacts?: Contact[]; records?: Rec[]; today?: Date } = {}
 ): { text: string; draft?: ReplyId } {
-  // An application waiting on a reply comes first: a follow-up, once a week has passed or the day set has come.
-  if (o.today && followUpDue(target, localDay(o.today))) return { text: NEXT_FOLLOW_UP, draft: 'draft-follow-up' }
-  if (v.verdict === 'skip') return { text: NEXT_SKIP }
-  if (v.unknown) return { text: NEXT_DEAL_BREAKER }
-  if (!fit) return { text: NEXT_READ }
-  if (fit.asks?.length) return { text: NEXT_ANSWER }
-  // The way in (principle 7), and Apply and Apply with a referral differ (#211): a referral is the next step for one, a
-  // quick word from someone inside, then applying, for the other.
-  const at = contactAt(target, o.contacts ?? [], spellingsOf(o.records ?? []))
-  const apply = v.verdict === 'apply'
-  return at
-    ? {
-        text: apply ? nextApplyContact(at.to.name, target.company) : nextContact(at.to.name, target.company),
-        draft: 'draft-referral'
-      }
-    : { text: apply ? nextApplyNetwork(target.company) : nextNetwork(target.company), draft: 'draft-note' }
+  const step = nextStep({
+    target,
+    fit,
+    verdict: v,
+    contacts: o.contacts,
+    records: o.records,
+    today: o.today ? localDay(o.today) : undefined
+  })
+  const draft = DRAFTS[step.kind]
+  return { text: nextStepWords(step, target), ...(draft ? { draft } : {}) }
+}
+
+/** The note each step drafts, when it drafts one. */
+const DRAFTS: Partial<Record<NextStepKind, ReplyId>> = {
+  'follow-up': 'draft-follow-up',
+  contact: 'draft-referral',
+  network: 'draft-note'
 }
 
 /** The records a read rests on, not rejected, in the order its items cite them. */
