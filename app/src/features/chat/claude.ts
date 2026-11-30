@@ -76,6 +76,13 @@ export const DISTRESS_RULES = [
   'If it sounds like it has gone on a while, suggest talking to someone they trust or a professional.',
   'Say nothing about their facts, jobs or numbers.'
 ]
+/** Quieter mode and Take a break, as rules for the coach (#343). The honesty, wellbeing and fairness rules stay. */
+export const QUIET_RULES = [
+  'The person chose a quieter pace: answer in two or three short sentences, with one step at most, and give no counts.'
+]
+export const BREAK_RULES = [
+  'The person is taking a break from the search: answer what they ask, and suggest nothing more to do.'
+]
 export const LONG_SEARCH_RULE = 'They have been searching a long time: say first that a long search is hard.'
 
 /** Runs one Claude-written coach turn and returns the blocks to store. */

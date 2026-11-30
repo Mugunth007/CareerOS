@@ -317,6 +317,12 @@ export interface Prefs {
   sendKey?: 'enter' | 'ctrl-enter'
   /** When a screen reader hears a coach's reply: once it is complete, or as it arrives (streamed text is 2.0b). */
   hear?: 'complete' | 'as-it-arrives'
+  /** Quieter mode (#343): one card per coach answer, no counts, one thing on Today. */
+  quiet?: boolean
+  /** Take a break (#343): suggestions and nudges pause until this day ('YYYY-MM-DD'), or until picked up ('open'). */
+  breakUntil?: string
+  /** The day the person picked up again after a break: that day Today shows one thing, never an overdue list. */
+  backFrom?: string
   /** The last day the app was opened, 'YYYY-MM-DD', for "Welcome back" after weeks away. */
   lastSeen?: string
   /** The backup kept before an update whose notice the person dismissed (#281); a later update's notice shows again. */

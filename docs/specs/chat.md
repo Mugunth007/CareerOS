@@ -336,6 +336,10 @@ Every line that depends on where the person is searching (`prefs.searching`) has
 
 `countryLines.test.ts` holds the lines per country, with Jordan Rivera's UK counterpart (`JORDAN_UK` in `test/eval/personas.ts`).
 
+## Pace: quieter mode and Take a break (2.0b, #343)
+
+Set in Settings (Pace) or from the conversation's options menu (PRD 9.6). **Quieter mode**: each coach answer shows its first card, and the rest behind "More" ("Show the rest of this answer"); a sentence that counts the person's things ("3 of your 5 jobs") is left out of view; the Wellbeing card always shows. **Take a break**: the composer's starter suggestions are gone while it lasts. With chat on, both reach the coach as rules (`QUIET_RULES`, `BREAK_RULES` in `features/chat/claude.ts`): shorter answers with one step and no counts; nothing more to do. The honesty, wellbeing and fairness rules stay as they are.
+
 ## Tools (2.0b, #326)
 
 In 2.0b Claude calls page functions as tools (PRD v2.1 section 10). Each tool is one file in `app/src/ai/tools/` that wraps one capability from `workflows/capabilities.ts` and holds no logic of its own. It has a name, a kind, a description, a Claude-facing input schema (the person's data comes from the turn's context, never from Claude), an output schema, the checks its output has been through, and `run(ctx, input)`.

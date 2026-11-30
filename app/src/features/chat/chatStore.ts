@@ -140,7 +140,8 @@ import { coachFrom } from './coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
 import { chatFlag, coachMode, type CoachMode } from './mode'
-import { DISTRESS_RULES, LONG_SEARCH_RULE, cardBlocks, claudeReply } from './claude'
+import { BREAK_RULES, DISTRESS_RULES, LONG_SEARCH_RULE, QUIET_RULES, cardBlocks, claudeReply } from './claude'
+import { onBreak } from '../../domain/pace'
 import { longSearch, wellbeingOf } from './wellbeing'
 import { TOOLS, type CardRef } from '../../ai/tools'
 import type { Claim } from '../../honesty/claims'
@@ -168,6 +169,9 @@ export interface ChatState extends AsyncSlice {
   showChecks: boolean
   /** How the composer sends (Settings, #215). */
   sendKey: 'enter' | 'ctrl-enter'
+  /** Quieter mode, and whether a break is on (#343). */
+  quiet: boolean
+  onBreak: boolean
   /** What the person said they want and won't accept, as the fit read uses it; null until answered or skipped. */
   direction: Direction | null
   /** Where the person is searching and their notice period (prefs), as the deal-breakers and support lines read it. */
@@ -304,6 +308,10 @@ export interface ChatState extends AsyncSlice {
   /** The person's own explanation of a flag, or null to remove it. */
   saveFlagNote(messageId: Id, key: string, text: string | null): Promise<void>
   stop(): void
+  /** Quieter mode on or off (#343). */
+  setQuiet(on: boolean): Promise<void>
+  /** Take a break until a day or until picked up ('open'), or null to pick up again (#343). */
+  setBreak(until: string | null): Promise<void>
   /** "Try again" on a Claude-written reply that failed (#335): asks again for the message before it. */
   retry(messageId: Id): Promise<void>
   /**
@@ -423,6 +431,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({
         showChecks: prefs.showChecks,
         sendKey: prefs.sendKey ?? 'enter',
+        quiet: !!prefs.quiet,
+        onBreak: onBreak(prefs, localDay(today())),
         direction,
         where: { searching: prefs.searching, notice: prefs.notice },
         contacts,
@@ -904,6 +914,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             targets: get().targets,
             fits: get().fits,
             bridgeTerms: bridgeTerms(),
+            extraRules: [...(get().quiet ? QUIET_RULES : []), ...(get().onBreak ? BREAK_RULES : [])],
             tools: {
               sources,
               answers: get().answers,
@@ -1181,6 +1192,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       sourceKinds: [],
       showChecks: false,
       sendKey: 'enter',
+      quiet: false,
+      onBreak: false,
       direction: null,
       where: {},
       targets: new Map(),
@@ -1277,6 +1290,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (r.none) return answerWithClaude(msg)
         await play(r.turn)
         return true
+      },
+      async setQuiet(on) {
+        if (await runSave(ctx, () => repo.setPrefs({ quiet: on }))) set({ quiet: on })
+      },
+      async setBreak(until) {
+        const day = localDay(today())
+        const next = until ? { breakUntil: until } : { breakUntil: undefined, backFrom: day }
+        if (await runSave(ctx, () => repo.setPrefs(next))) set({ onBreak: !!until })
       },
       async retry(messageId) {
         const conv = get().conv

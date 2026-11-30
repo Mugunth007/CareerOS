@@ -16,7 +16,7 @@ import {
   useLayout,
   useToast
 } from '../../ui'
-import { KEYMAP, KEYMAP_CLOSE, KEYMAP_TITLE } from '../messages'
+import { KEYMAP, KEYMAP_CLOSE, KEYMAP_TITLE, PICK_UP_AGAIN, QUIET_OFF, QUIET_ON, TAKE_A_BREAK } from '../messages'
 import type { Repo } from '../../model/repo'
 import type { CoachId, Conversation, Id, Message, ReplyId } from '../../model/types'
 import { jobVerdict } from '../../domain/dealBreakers'
@@ -289,6 +289,7 @@ export function ChatScreen({
       const c = coachOf(m.coach)
       canvas?.open({ kind: 'panel', title: c.name, body: <CoachInfo coach={c} /> })
     },
+    quiet: s.quiet,
     onRetry: (mid) => void s.retry(mid),
     onOpenText: (title, text) =>
       canvas?.open({ kind: 'panel', title, body: <div className="chat-open-text">{text}</div> }),
@@ -465,6 +466,11 @@ export function ChatScreen({
                 {s.saved && conv.messages.length > 0 && (
                   <MenuItem onSelect={() => setPruning(true)}>{DELETE_A_MESSAGE}</MenuItem>
                 )}
+                {/* Pace (#343): the same choices as Settings. */}
+                <MenuItem onSelect={() => void s.setQuiet(!s.quiet)}>{s.quiet ? QUIET_OFF : QUIET_ON}</MenuItem>
+                <MenuItem onSelect={() => void s.setBreak(s.onBreak ? null : 'open')}>
+                  {s.onBreak ? PICK_UP_AGAIN : TAKE_A_BREAK}
+                </MenuItem>
               </>
             }
           />
@@ -545,7 +551,8 @@ export function ChatScreen({
           {s.modeNotice && <p className="hint">{GUIDED_NOTICE}</p>}
           <Suggestions
             label={SUGGESTIONS}
-            items={busy ? [] : s.suggestions().map((rid) => ({ id: rid, label: REPLY_WORDS[rid] }))}
+            // A break pauses the starter suggestions (#343).
+            items={busy || s.onBreak ? [] : s.suggestions().map((rid) => ({ id: rid, label: REPLY_WORDS[rid] }))}
             onPick={(rid) => {
               choose(rid as ReplyId)
               void s.ask(rid as ReplyId)

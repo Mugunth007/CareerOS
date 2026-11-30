@@ -606,3 +606,23 @@ export const NEVER_SENT = [
  */
 export const COACH_WORDS =
   "words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it."
+
+// ───────── pace (#343, PRD 9.6): Take a break and quieter mode, in Settings, the conversation menu and Today
+export const PACE = 'Pace'
+export const QUIET_MODE = 'Quieter mode'
+export const QUIET_HINT =
+  'One card at a time in each answer, no counts, and one thing on Today. The support lines always stay.'
+export const QUIET_ON = 'Turn on quieter mode'
+export const QUIET_OFF = 'Turn off quieter mode'
+export const TAKE_A_BREAK = 'Take a break'
+export const BREAK_HINT =
+  'Pauses Today’s suggestions, the coach’s starter suggestions and follow-up reminders. Nothing is lost, and nothing piles up while you’re away.'
+export const BREAK_FOR = { day: 'For today', week: 'For a week', open: 'Until I pick up again' } as const
+export const PICK_UP_AGAIN = 'Pick up again'
+export const onBreakUntil = (until: string) =>
+  until === 'open' ? 'You’re taking a break.' : `You’re taking a break until ${until}.`
+export const BREAK_TODAY_LINE =
+  'Nothing here will ask anything of you while you’re on a break. Come back whenever you like.'
+export const BACK_ONE_THING = 'One thing to start with. The rest can wait.'
+export const MORE_CARDS = 'More'
+export const moreCardsLabel = 'Show the rest of this answer'

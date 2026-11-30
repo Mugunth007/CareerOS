@@ -223,6 +223,9 @@ One word for one thing, everywhere on screen. `copy.ts` and `messages.ts` follow
 | Will you need them to sponsor you? | With sponsorship | The sponsorship question, its own Yes or No (#204). An older stored "with sponsorship" answer reads "Yes, if they sponsor you" |
 | Switch coach | Hand-over, handover | The card where a coach suggests another (2.1) |
 
+### Pace (#343)
+Quieter mode and Take a break change how much shows, never how it looks: no new colour or component. In quieter mode a coach answer shows one card and a small "More" button for the rest; Today shows one thing. On a break, Today is its heading, one plain line and "Pick up again". The Wellbeing card and the support lines are never hidden by either. Checked in light, dark and at phone width with the rest of M7.
+
 ## 10. Accessibility
 
 What a screen reader hears, and when, is the contract in [docs/specs/accessibility.md](../specs/accessibility.md).
