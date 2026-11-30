@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { seedActivity } from '../../model/migrations/activity'
 import { createRepo } from '../../model/repo'
 import type { Target } from '../../model/types'
 import { localRuntime } from '../../runtime/local'
@@ -114,6 +115,8 @@ describe('calm Today (#210)', () => {
   it('counts what was done only above zero, with no streak, and can hide it', async () => {
     const repo = createRepo(localRuntime().store)
     await repo.targets.put(target('a', { status: 'Recruiter screen' }))
+    // Stored as a 1.x profile would be: the upgrade's seed step gives the log what is true now.
+    await seedActivity(repo)
     render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
     const done = await screen.findByRole('region', { name: 'Done so far' })
     expect(
@@ -173,6 +176,8 @@ it('offers a follow-up for a note copied five or more days ago, while the job is
       }
     ]
   })
+  // Stored as a 1.x profile would be: the upgrade's seed step gives the log what is true now.
+  await seedActivity(repo)
   render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
   const link = await screen.findByRole('link', {
     name: "Follow up on the note you sent about Acme, if you haven't heard back"
@@ -200,4 +205,15 @@ it('a copied note from a deleted conversation opens the job’s own conversation
     name: "Follow up on the note you sent about Acme, if you haven't heard back"
   })
   expect(link.getAttribute('href')).toBe('#/c/new?job=a')
+})
+
+it('still counts a removed job as applied, from the activity log', async () => {
+  const repo = createRepo(localRuntime().store)
+  await repo.targets.put(target('a', { status: 'Applied' }))
+  await repo.targets.put(target('b', { company: 'Globex' }))
+  await seedActivity(repo)
+  await repo.targets.remove('a')
+  render(<TodayScreen repo={repo} today={() => new Date(2026, 10, 26, 9)} />)
+  const done = await screen.findByRole('region', { name: 'Done so far' })
+  expect(within(done).getByText('Applied to 1 job')).toBeTruthy()
 })

@@ -4,6 +4,7 @@ import type { Repo } from '../../model/repo'
 import type { Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError } from '../../domain/profile'
+import { factDone, logActivity } from '../../state/activity'
 import { asyncSlice, runClaude, type AsyncSlice } from '../../state/async'
 import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, STEP_FAILED, WRITING } from '../messages'
 import { announceStep } from '../../ui'
@@ -75,7 +76,10 @@ export function createEditsStore(repo: Repo, rt: Runtime) {
           set({ stale: false, dropped: null })
         }),
       confirm: async (recordId) => {
-        await run(() => repo.setReview(recordId, 'confirmed'))
+        await run(async () => {
+          await repo.setReview(recordId, 'confirmed')
+          await logActivity(repo, factDone('fact-confirmed', recordId))
+        })
       }
     }
   })

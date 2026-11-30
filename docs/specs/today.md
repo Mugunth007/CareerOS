@@ -39,6 +39,10 @@ The step follows the status and its dates, in any tier, and the job's typed next
 ## Facts waiting for you
 - The facts a resume relies on (above), then "n facts are waiting for you to confirm them." (or "1 fact is waiting for you to confirm it.") counting every fact not yet reviewed, and "Open Profile". Profile's filter is not an address, so this opens Profile as it is.
 
+## Done so far
+- Counts shown only above zero, with no streak, and a "Hide this" button that keeps the choice (prefs `hideDone`): facts confirmed, jobs read, drafts copied, plan steps done, jobs applied to, replies and screens booked.
+- Every count but jobs read comes from the activity log (model.md, Activity), so removing a job or a conversation doesn't lower it. A fact counts when its last confirm, reject or Undo left it confirmed (an edit leaves it confirmed), and a plan step when it was last ticked, not unticked. A job counts as applied once any status it had was Applied or later (Recruiter screen, Interviewing, Offer, Accepted, Declined or Rejected), as a reply once it reached Recruiter screen or later, and as a screen once it reached Recruiter screen, Interviewing, Offer, Accepted or Declined, even after it was removed. Jobs read counts the jobs with a fit read, as stored; the log has no entry for a read.
+
 ## When there is nothing
 - Given jobs exist and every section is empty: "Nothing needs you right now."
 - Given no jobs: "Add a job you're aiming for", with a button to the Jobs screen. A plan or facts waiting are still shown above it.

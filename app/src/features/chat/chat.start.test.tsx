@@ -453,6 +453,10 @@ describe('the First-week plan', () => {
         .find((b) => b.kind === 'card' && b.card.type === 'first-week')
       const planId = card?.kind === 'card' && card.card.type === 'first-week' ? card.card.planId : ''
       expect(await repo.plans.get(planId)).toMatchObject({ kind: 'first-week', done: ['tell'] })
+      // The tick is in the activity log, by the plan's id and the item, for Done so far.
+      expect(await repo.activity.since()).toMatchObject([
+        { kind: 'plan-step-done', ref: { collection: 'plans', id: planId, part: 'tell' } }
+      ])
     })
     remount()
     const again = await screen.findByRole('list', { name: 'First-week plan' })
