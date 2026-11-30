@@ -468,7 +468,15 @@ type Card =
    * offer. `savedId` is the "your words" record saved through the profile's own path; `dismissed` when the person chose
    * not to.
    */
-  | { type: 'bridge'; recordId: Id; gap?: string; savedId?: Id; dismissed?: boolean }
+  | {
+      type: 'bridge'
+      recordId: Id
+      gap?: string
+      savedId?: Id
+      dismissed?: boolean
+      /** Wordings Claude suggested that passed the Bridge check (#336). Nothing is saved until "Save as my words". */
+      suggested?: string[]
+    }
   /**
    * Getting started (PRD 6.2 step 5): after the first read for changing fields, leaving the military or coming back
    * after a break, "Say this in <field> words?" for up to three of the source's roles, drawn live. `dismissed` on Not now.

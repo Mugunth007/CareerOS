@@ -361,7 +361,8 @@ const CardSchema = z.discriminatedUnion('type', [
     recordId: str,
     gap: opt,
     savedId: opt,
-    dismissed: z.boolean().optional()
+    dismissed: z.boolean().optional(),
+    suggested: z.array(z.string().min(1)).max(3).optional()
   }),
   z.object({ type: z.literal('bridge-offer'), sourceId: str, dismissed: z.boolean().optional() }),
   z.object({ type: z.literal('roles'), picked: opt, dismissed: z.boolean().optional() }),

@@ -144,7 +144,8 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
     case 'bridge': {
       const recordId = str('recordId')
       if (!recordId || !input.records.some((r) => r.id === recordId)) return null
-      return { kind: 'card', card: { type: 'bridge', recordId } }
+      const suggested = Array.isArray(c.suggestions) ? (c.suggestions as unknown[]).filter(isText).slice(0, 3) : []
+      return { kind: 'card', card: { type: 'bridge', recordId, ...(suggested.length ? { suggested } : {}) } }
     }
     case 'break':
       return { kind: 'card', card: { type: 'career-break' } }

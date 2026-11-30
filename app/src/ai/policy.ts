@@ -30,6 +30,8 @@ export const POLICY = {
   chatTurn: { tier: 'default', evidence: 'none yet: chat eval set (#346)' },
   route: { tier: 'quick', evidence: 'none yet: 20 fixed phrasings in the eval harness (#333, #346)' },
   secondOpinion: { tier: 'quick', evidence: 'none yet: red-team case "Helped with the migration" (#329, #347)' },
+  // 2.0b coaching (M7)
+  suggestBridge: { tier: 'default', evidence: 'none yet: red-team cases in honesty/redteam.test.ts (#336)' },
   // Tools (ai/tools/, #326). A generating tool runs its task, so it takes the task's row above; the rest run by code
   // and call no Claude, so they have no tier.
   batchRead: { tier: null, evidence: 'code only: no Claude call' },
@@ -45,7 +47,7 @@ export const POLICY = {
   listJobs: { tier: null, evidence: 'code only: no Claude call' },
   privacyFacts: { tier: null, evidence: 'code only: no Claude call' },
   profileStatus: { tier: null, evidence: 'code only: no Claude call' },
-  proposeBridge: { tier: null, evidence: 'code only: no Claude call' },
+  proposeBridge: { tier: 'default', evidence: 'runs suggestBridge (#336)' },
   proposeCareerBreak: { tier: null, evidence: 'code only: no Claude call' },
   proposeContact: { tier: null, evidence: 'code only: no Claude call' },
   proposeCredential: { tier: null, evidence: 'code only: no Claude call' },

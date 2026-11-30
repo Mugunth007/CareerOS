@@ -663,6 +663,12 @@ export const BRIDGE_GONE = 'That fact is no longer in your profile.'
 export const SAVED_YOURS = 'Saved as your words. A resume tailored for these roles can use them.'
 export const SUGGESTIONS_LABEL = 'Words the new field often uses'
 export const SUGGESTION_TAG = 'Suggestion'
+/** Wordings Claude suggested for a fact, each checked against it (#336). */
+export const SUGGESTED_LABEL = 'Suggested wordings'
+export const SUGGESTED_TAG = 'Suggested'
+export const SUGGESTED_NOTE =
+  'Claude suggested these, and code checked each keeps to your fact. Pick one to edit it, or write your own. Nothing is saved until you save it.'
+export const wordingLabel = (w: string) => `Use this wording: ${w}`
 export const SUGGESTIONS_NOTE =
   'Suggestions from a fixed word list, not facts. They change the words, never what you did.'
 export const swapWord = (from: string, to: string) => `“${to}” for “${from}”`
