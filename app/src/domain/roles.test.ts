@@ -14,7 +14,7 @@ describe('suggestRoles (#299)', () => {
     const recs = [
       role('p1', 'English teacher', '2015'),
       ach('a1', 'Designed unit plans for 140 students'),
-      ach('a2', 'Rewrote the curriculum for year 10')
+      ach('a2', 'Built the scope and sequence for year 10')
     ]
     const roles = suggest(recs)
     expect(roles[0]).toEqual({ title: 'Instructional designer', factIds: ['a1', 'a2'], from: 'word-map' })

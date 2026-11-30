@@ -105,7 +105,7 @@ describe('Roles that fit', () => {
   })
   it('a role only one fact points at says so: "Based on one fact" (#441)', () => {
     render(<RolesCard msg={msg} card={{}} a={actions([ok('t1', 'Built rubrics for year 9')])} />)
-    const row = screen.getByText('Instructional designer').closest('li') as HTMLElement
+    const row = screen.getByText('Curriculum developer').closest('li') as HTMLElement
     expect(within(row).getByText('Based on one fact')).toBeTruthy()
   })
 })
