@@ -89,8 +89,12 @@ describe('the Networking coach in a conversation (#357)', () => {
       .getState()
       .conv!.messages.find((m) => m.blocks.some((b) => b.kind === 'card' && b.card.type === 'outreach'))!
     await store.getState().outreachMark(msg.id, { targetId: 'tgt_acme', way: 'referral' }, 'done')
-    const [plan] = await repo.plans.all()
-    expect(plan).toMatchObject({ kind: 'outreach', targetIds: ['tgt_acme', 'tgt_globex'], done: ['tgt_acme'] })
+    // Done on an ask moves Acme on to applying; Done on applying finishes it.
+    let [plan] = await repo.plans.all()
+    expect(plan).toMatchObject({ kind: 'outreach', targetIds: ['tgt_acme', 'tgt_globex'], done: [] })
+    await store.getState().outreachMark(msg.id, { targetId: 'tgt_acme', way: 'apply' }, 'done')
+    ;[plan] = await repo.plans.all()
+    expect(plan).toMatchObject({ done: ['tgt_acme'] })
   })
 
   it('sends no contact’s name or note to Claude, whatever tools it calls', async () => {

@@ -113,4 +113,26 @@ describe('a mock interview in a conversation (#355)', () => {
     }
     expect(new Set(prompts).size).toBe(1)
   })
+
+  it.each([
+    ['a stitched point with no fact named', 'You led the self-serve dashboards that added $2.4M ARR.'],
+    ['a figure only the typed answer has (a typo)', 'Lead with the $24M ARR result.'],
+    ['a point that calls the answer verified', 'Interviewers will see this result as verified.']
+  ])('drops %s (the 2.1 red team)', async (_what, text) => {
+    const a = await start({ mockFeedback: { points: [{ text, facts: [] }] } })
+    await a.store.getState().send([{ kind: 'words', text: 'can we practise for the Acme job?' }])
+    const msg = mockMsg(a.store.getState().conv!.messages)
+    await a.store.getState().answerMock(msg.id, 0, 'I added $24M ARR with self-serve dashboards.')
+    expect(mockCard(a.store.getState().conv!.messages).turns[0].feedback?.map((p) => p.text)).toEqual(MOCK_FIXED)
+  })
+
+  it('never sends a school to the feedback prompt, even for a degree requirement', async () => {
+    const a = await start()
+    await a.store.getState().send([{ kind: 'words', text: 'can we practise for the Acme job?' }])
+    const msg = mockMsg(a.store.getState().conv!.messages)
+    for (let i = 0; i < mockCard(a.store.getState().conv!.messages).turns.length; i++)
+      await a.store.getState().answerMock(msg.id, i, 'I did an MBA.')
+    for (const school of ALL.flatMap((r) => (r.kind === 'education' ? [r.school] : [])))
+      expect(JSON.stringify(a.rt.asked.mockFeedback)).not.toContain(school)
+  })
 })

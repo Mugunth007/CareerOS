@@ -34,10 +34,12 @@ export const NETWORKING_STARTERS = [
 export const STORY_KIND = 'Story'
 export const STORY_PARTS = { situation: 'Situation', task: 'Task', action: 'Action', result: 'Result' } as const
 export const STORY_BLANK_TASK = 'What was asked of you, in your own words'
-export const STORY_BLANK_RESULT = 'How it turned out, in your own words'
+export const STORY_BLANK_RESULT = 'How it turned out, and what it meant, in your own words'
 export const STORY_NOTE =
   'Built by CareerOS from your confirmed facts. The blanks are yours to fill: CareerOS never fills them for you.'
 export const SAVE_STORY = 'Save story'
+/** A blank the person filled: their own words, not checked against their facts. */
+export const YOUR_WORDS = 'your words'
 export const STORY_SAVED = 'Story saved.'
 export const STORY_CHANGED = 'A fact this story rests on changed. Build it again to use the facts as they are now.'
 export const storyPartFails = (part: string) =>
@@ -47,12 +49,20 @@ export const editStory = (title: string) => `Edit the story ${title}`
 export const removeStory = (title: string) => `Remove the story ${title}`
 export const STORY_INTRO =
   'Here is a story from your confirmed facts. The blanks are yours: say them in your own words when you practise.'
-export const NO_STORY_FACT = 'I need a confirmed fact to build a story on. Confirm one on Profile, then ask again.'
+export const NO_STORY_FACT =
+  'None of your confirmed facts matches this yet. Confirm one that does on Profile, or ask for a story about something you did.'
 // ───────── mock interviews (#355, docs/specs/interviews.md)
 export const MOCK_KIND = 'Mock interview'
-/** A question from one of the job's requirements, in the posting's words. */
-export const mockQuestion = (requirement: string) =>
-  `Tell me about a time your work showed this: ${requirement.replace(/[.]+$/, '')}.`
+/**
+ * A question from one of the job's requirements, in the posting's words (the 2.1 panel): years, experience and
+ * credentials are walked through; anything else asks for a time, with what was the person's own part.
+ */
+export const mockQuestion = (requirement: string) => {
+  const r = requirement.replace(/[.]+$/, '')
+  return /\b(?:years?|experience|degree|certif\w*|licen[cs]e\w*|qualif\w*)\b/i.test(r)
+    ? `Walk me through your experience with this: ${r}. What was your own part?`
+    : `Tell me about a time your work showed this: ${r}. What did you do yourself, and how did it turn out?`
+}
 /** The questions a mock asks when it has no job, or the job gives none. */
 export const MOCK_GENERAL_QUESTIONS = [
   'Tell me about yourself.',
@@ -82,9 +92,9 @@ export const STOP_MOCK = 'Stop the mock interview'
 export const questionOf = (i: number, n: number) => `Question ${i} of ${n}`
 /** The fixed general points when Claude can't read the answer (#355). */
 export const MOCK_FIXED = [
-  'Did you say what you did yourself, not only what the team did?',
-  'Did you say how it turned out?',
-  'Could you say it in under two minutes?'
+  'What was strongest in that answer? Keep it.',
+  'Did you say what you did yourself, and give a figure for how it turned out?',
+  'Could you say it in under two minutes, and did it answer the question they asked?'
 ]
 export const MOCK_FIXED_NOTE = 'Claude couldn’t read this answer, so these are CareerOS’s general points.'
 export const PICK_INTERVIEWER = 'Who should interview you?'
@@ -94,6 +104,8 @@ export const prepInterviewTitle = (role: string, company: string) => `Interview:
 export const PREP_AREAS = 'What they’ll likely ask about'
 export const PREP_AREAS_NOTE =
   'From the job’s requirements, in the posting’s words. Your stories that fit each are matched by CareerOS.'
+/** Before practising (the 2.1 panel): the best prep is someone who has sat that interview. */
+export const ASK_HOW_THEY_INTERVIEW = 'If you know someone who works there, ask them how their interviews run.'
 export const NO_STORY_YET = 'No story yet'
 export const BUILD_A_STORY = 'Build a story'
 export const buildStoryFor = (area: string) => `Build a story for: ${area}`
@@ -118,11 +130,11 @@ export const outreachStep = (
   name?: string
 ) =>
   way === 'referral'
-    ? `When you're ready: ask ${name ?? 'your contact'} at ${company} for a referral for ${role}.`
+    ? `When you're ready: ask ${name ?? 'your contact'} at ${company} for an introduction, or a conversation about the ${role} role.`
     : way === 'network'
-      ? `When you're ready: ask your own network who knows someone at ${company}.`
+      ? `When you're ready: ask the people you know who has worked at ${company}, or knows someone there.`
       : way === 'informational'
-        ? `When you're ready: ask someone on the team at ${company} for a short informational chat.`
+        ? `When you're ready: ask someone at ${company} who does this kind of work for a conversation about it.`
         : `When you're ready: apply for ${role} at ${company}, with a resume made for it.`
 export const DRAFT_IT = 'Draft it'
 export const OPEN_JOB = 'Open the job'
@@ -164,6 +176,7 @@ export const OFFER_REMOVED = (company: string) => `Removed the offer from ${comp
 export const editOffer = (company: string) => `Edit the offer from ${company}`
 export const removeOffer = (company: string) => `Remove the offer from ${company}`
 export const FIRST_YEAR = 'First-year cash'
+export const ONE_OFF = 'Of which one-off (sign-on)'
 export const FROM_YOUR_FIGURES = 'From your figures'
 export const YOUR_FIGURE = 'Your figure'
 export const OFFERS_MIXED = 'These are in different currencies, so CareerOS hasn’t compared them.'

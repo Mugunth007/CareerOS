@@ -7,6 +7,7 @@ import { INTERVIEWERS, type Id, type Interviewer, type Message, type Story, type
 import type { MessageActions } from './actions'
 import { Chip } from './Chip'
 import {
+  ASK_HOW_THEY_INTERVIEW,
   BUILD_A_STORY,
   CANCEL,
   COPIED,
@@ -34,6 +35,7 @@ import {
   STOP,
   STOP_MOCK,
   YOUR_ANSWER,
+  YOUR_WORDS,
   mockTitle,
   questionOf,
   OPEN,
@@ -66,7 +68,12 @@ function storyText(title: string, parts: Story['parts']): string {
 function PartRow({ k, part, a }: { k: PartKey; part: StoryPart; a: MessageActions }) {
   return (
     <Row label={STORY_PARTS[k]}>
-      {part.text.trim() ? (
+      {part.text.trim() && part.blank ? (
+        // The person's own words in a blank: theirs, never checked against facts, so said so (the 2.1 red team).
+        <span>
+          {part.text} <span className="chat-meta">· {YOUR_WORDS}</span>
+        </span>
+      ) : part.text.trim() ? (
         <span>
           {part.text}{' '}
           {part.facts.map((id) => (
@@ -328,7 +335,7 @@ export function InterviewPrepCard({ targetId, a }: { targetId: Id; a: MessageAct
   const stories = [...a.stories.values()]
   const areas = t.requirements
     .filter((q) => q.tier !== 'gate')
-    .map((q) => ({ q, fits: storiesFor(q.id, t, fit, stories) }))
+    .map((q) => ({ q, fits: storiesFor(q.id, t, fit, stories, a.records) }))
   const sd = hasSystemDesign(t.role, t.requirements)
   const title = prepInterviewTitle(t.role, t.company)
   const text = [
@@ -390,6 +397,7 @@ export function InterviewPrepCard({ targetId, a }: { targetId: Id; a: MessageAct
           ))}
         </div>
       )}
+      <p className="chat-meta">{ASK_HOW_THEY_INTERVIEW}</p>
       <div className="row-start">
         <label className="chat-meta" htmlFor={`interviewer-${t.id}`}>
           {INTERVIEWER}

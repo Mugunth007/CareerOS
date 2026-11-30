@@ -54,7 +54,7 @@ The way in for each saved job, in the PRD's order (principle 7):
 4. Otherwise, apply, with the tailored resume.
 
 - **`saveOutreachPlan`** (propose): `{ targetIds? }`, the saved jobs to cover, or every job not yet applied to and not marked Skip. Code builds the steps; Claude only offers it.
-- **The Outreach plan card,** drawn by code: one step at a time, worded as an offer ("When you're ready: ask Priya Okonkwo at Acme for a referral"), with **Draft it**, **Done** and **Not this one**. Then the next step. Never a daily quota or a count to hit. "Save plan" saves it as a plan of kind `outreach` (`targetIds`, `done`), with the other plans.
+- **The Outreach plan card,** drawn by code: one step at a time, worded as an offer ("When you're ready: ask Priya Okonkwo at Acme for a referral"), with **Draft it**, **Done** and **Not this one**. Then the next step. Done on an ask (a referral, the person's network, a conversation) moves that job on to applying, since an ask still needs an application; Done on applying finishes the job (the 2.1 panel). The steps say "an introduction, or a conversation about the role", never "a referral" alone, so they read right at any level. Never a daily quota or a count to hit. "Save plan" saves it as a plan of kind `outreach` (`targetIds`, `done`), with the other plans.
 - Done and Not this one are kept on the plan. A job removed later drops out of the plan.
 
 ## Drafts

@@ -23,6 +23,7 @@ Offers are stored in a new `offers` collection, started by schema 3 (`3-stories-
 `domain/offers.ts`. It never calls Claude, and it computes only plain sums from the person's own figures:
 
 - **First-year cash**, per offer and per currency: base for a year (a monthly figure times 12), plus a yearly bonus, plus sign-on. An hourly figure is not summed (the hours aren't known); the card says "Hourly: not summed".
+- **One-off cash** (sign-on) is shown again on its own line, "Of which one-off (sign-on)", so the first year isn't read as every year (the 2.1 panel).
 - **Different currencies** are never converted. Each offer's sums are shown per currency, and the card says: "These are in different currencies, so CareerOS hasn't compared them."
 - **Equity** is never valued. The card shows the grant, the vesting and the cliff as typed.
 - Every figure is labelled "Your figure", and every sum "From your figures". No market figure or range, from memory or anywhere else.

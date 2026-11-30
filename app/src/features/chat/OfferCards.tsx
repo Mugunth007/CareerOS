@@ -19,6 +19,7 @@ import {
   OFFERS_MIXED,
   OFFERS_NOTE,
   OFFERS_TITLE,
+  ONE_OFF,
   OFFER_AMOUNT,
   OFFER_CANCELLED,
   OFFER_CLIFF,
@@ -284,6 +285,15 @@ export function OffersCard({ a }: { a: MessageActions }) {
             ))}
             {Object.entries(col.firstYear).map(([cur, n]) => (
               <Row key={cur} label={FIRST_YEAR} trailing={<span className="chat-meta">{FROM_YOUR_FIGURES}</span>}>
+                {money(n, cur)}
+              </Row>
+            ))}
+            {Object.entries(col.oneOff).map(([cur, n]) => (
+              <Row
+                key={`once-${cur}`}
+                label={ONE_OFF}
+                trailing={<span className="chat-meta">{FROM_YOUR_FIGURES}</span>}
+              >
                 {money(n, cur)}
               </Row>
             ))}

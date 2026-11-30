@@ -20,7 +20,10 @@ describe('building a story (#354)', () => {
     expect(s.parts.action.text).toMatch(/^I raised trial-to-active conversion/)
     expect(s.parts.task).toEqual({ text: '', facts: [], blank: true })
     // The fact has figures, so the result names them; the situation is the confirmed role.
-    expect(s.parts.result.text).toMatch(/^End on the figure: /)
+    expect(s.parts.result.text).toMatch(/^Finish with the figures your fact gives: /)
+    // A label, never a claim about the person; and no story at all when no fact shares a word with the theme.
+    expect(s.title).toMatch(/^Story from /)
+    expect(buildStory('Kubernetes in production', ALL)).toBeNull()
     expect(s.parts.situation.facts).toHaveLength(1)
     expect(checkStory(s, ALL)).toBeNull()
   })
@@ -75,7 +78,13 @@ describe('matching stories to a job’s requirements (#356)', () => {
     const fit = {
       items: [{ requirementId: req.id, result: 'met', recordIds: [conv.id], note: '' }]
     } as unknown as FitRead
-    expect(storiesFor(req.id, TARGET, fit, [story({ recordIds: [conv.id] })])).toHaveLength(1)
+    expect(storiesFor(req.id, TARGET, fit, [story({ recordIds: [conv.id] })], ALL)).toHaveLength(1)
+    // A role on its own is never evidence.
+    const role = ALL.find((r) => r.kind === 'position')!
+    const roleFit = {
+      items: [{ requirementId: req.id, result: 'met', recordIds: [role.id], note: '' }]
+    } as unknown as FitRead
+    expect(storiesFor(req.id, TARGET, roleFit, [story({ recordIds: [role.id] })], ALL)).toHaveLength(0)
     expect(storiesFor(req.id, TARGET, null, [story({ recordIds: [conv.id] })])).toHaveLength(0)
     const main = req.text
       .toLowerCase()

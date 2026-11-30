@@ -28,7 +28,10 @@ export const interviewPrep = tool({
     const fit = ctx.fits.get(t.id) ?? null
     const areas = t.requirements
       .filter((q) => q.tier !== 'gate')
-      .map((q) => ({ requirementId: q.id, storyIds: storiesFor(q.id, t, fit, ctx.stories ?? []).map((s) => s.id) }))
+      .map((q) => ({
+        requirementId: q.id,
+        storyIds: storiesFor(q.id, t, fit, ctx.stories ?? [], ctx.records).map((s) => s.id)
+      }))
     return { card: 'interview-prep', targetId: t.id, areas, systemDesign: hasSystemDesign(t.role, t.requirements) }
   }
 })

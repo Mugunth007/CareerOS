@@ -10,7 +10,7 @@ type Position = Extract<Rec, { kind: 'position' }>
 /** The blanks a story leaves for the person: what was asked of them, and how it turned out when no figure says. */
 export const STORY_BLANKS = {
   task: '[What was asked of you, in your own words]',
-  result: '[How it turned out, in your own words]'
+  result: '[How it turned out, and what it meant, in your own words]'
 } as const
 
 const confirmed = (r: Rec) => r.prov.review === 'confirmed'
@@ -21,6 +21,8 @@ const sentenceOf = (s: string) => {
   return t ? `${t}.` : ''
 }
 const blank = (): StoryPart => ({ text: '', facts: [], blank: true })
+/** "a, b and c". */
+const listOf = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
 
 /**
  * The confirmed achievement that best fits a theme: most words shared with it, then one with a figure, then the one
@@ -35,7 +37,9 @@ function storyFact(theme: string, records: Rec[], recordId?: Id): Achievement | 
     for (const w of words(a.text)) if (want.has(w)) n++
     return n * 10 + (a.numbers.length ? 1 : 0)
   }
-  return live.map((a, i) => ({ a, i, s: score(a) })).sort((x, y) => y.s - x.s || x.i - y.i)[0]?.a ?? null
+  // A fact that shares no word with the theme is never picked (the 2.1 panel): a story must be about what was asked.
+  const best = live.map((a, i) => ({ a, i, s: score(a) })).sort((x, y) => y.s - x.s || x.i - y.i)[0]
+  return best && best.s >= 10 ? best.a : null
 }
 
 /** A story's draft, unsaved: built from one confirmed achievement and its confirmed role. */
@@ -60,13 +64,15 @@ export function buildStory(
     ? { text: `At ${role.organization}, as ${role.plainTitle || role.title}.`, facts: [role.id] }
     : blank()
   const action: StoryPart = { text: sentenceOf(`I ${lowerFirst(use.text)}`), facts: [use.id] }
+  // The figures the fact gives, to finish on; what they meant is the person's to say (the 2.1 panel).
   const result: StoryPart = a.numbers.length
-    ? { text: `End on the figure: ${a.numbers.join(' and ')}.`, facts: [a.id] }
+    ? { text: `Finish with the figures your fact gives: ${listOf(a.numbers)}.`, facts: [a.id] }
     : blank()
   const parts = { situation, task: blank(), action, result }
   const t = theme.trim().replace(/[.?!]+$/, '') || 'A story'
   return {
-    title: `${t[0].toUpperCase()}${t.slice(1)}${role ? `: ${role.organization}` : ''}`,
+    // A label, not a claim: the theme is what was asked, never something the story says the person did.
+    title: role ? `Story from ${role.organization}: ${t}` : `Story: ${t}`,
     theme: theme.trim(),
     parts,
     recordIds: [...new Set(Object.values(parts).flatMap((p) => p.facts))],
@@ -100,14 +106,27 @@ export function checkStory(
 }
 
 /**
- * The saved stories that fit one of a job's requirements (#356): code, never Claude. A story fits when it rests on a
- * record the job's latest fit read gives for that requirement, or its theme or title names the requirement's main
+ * The saved stories that fit one of a job's requirements (#356): code, never Claude. A story fits when it rests on an
+ * achievement or skill the job's latest fit read gives for that requirement, or its theme or title names the requirement's main
  * word.
  */
-export function storiesFor(requirementId: Id, target: Target, fit: FitRead | null, stories: Story[]): Story[] {
+export function storiesFor(
+  requirementId: Id,
+  target: Target,
+  fit: FitRead | null,
+  stories: Story[],
+  records: Rec[] = []
+): Story[] {
   const req = target.requirements.find((q) => q.id === requirementId)
   if (!req) return []
-  const evidence = new Set(fit?.items.find((i) => i.requirementId === requirementId)?.recordIds ?? [])
+  // A role is never evidence on its own (the 2.1 panel): sharing a job with a requirement isn't a story for it. Only an
+  // achievement or a skill the fit read gave for this requirement is.
+  const kinds = new Map(records.map((r) => [r.id, r.kind]))
+  const evidence = new Set(
+    (fit?.items.find((i) => i.requirementId === requirementId)?.recordIds ?? []).filter(
+      (id) => kinds.get(id) === 'achievement' || kinds.get(id) === 'skill'
+    )
+  )
   // The requirement's longest word, as words() keeps it: the word most likely to name the skill.
   const main = (req.text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).sort((x, y) => y.length - x.length)[0]?.slice(0, 6)
   return stories.filter(

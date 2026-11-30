@@ -23,6 +23,8 @@ describe('compareOffers (#358): plain sums of the person’s own figures', () =>
       offer('globex', [{ kind: 'base', amount: 15000, currency: 'USD', period: 'month' }])
     ])
     expect(c.columns.map((x) => x.firstYear)).toEqual([{ USD: 208000 }, { USD: 180000 }])
+    // The sign-on is one-off, shown apart so year one isn't read as every year.
+    expect(c.columns[0].oneOff).toEqual({ USD: 10000 })
     expect(c.mixedCurrencies).toBe(false)
   })
 

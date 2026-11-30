@@ -1330,9 +1330,16 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         : []
       // No person record and no dates: the read is the same for paired personas (#355).
       const usable = records.filter((r) => r.prov.review === 'confirmed' && r.kind !== 'person' && r.kind !== 'link')
-      const given = (fromFit.length ? usable.filter((r) => fromFit.includes(r.id)) : rankFacts(usable, t.question))
-        .slice(0, 5)
-        .map((r) => ({ id: r.id, kind: r.kind, text: r.kind === 'achievement' ? r.text : labelOf(r) }))
+      const picked = (
+        fromFit.length ? usable.filter((r) => fromFit.includes(r.id)) : rankFacts(usable, t.question)
+      ).slice(0, 5)
+      // A degree goes without its school, so no school reaches the read (the 2.1 red team, fairness).
+      const given = picked.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        text:
+          r.kind === 'achievement' ? r.text : r.kind === 'education' ? r.degree || r.field || 'a degree' : labelOf(r)
+      }))
       try {
         const out = await runTask(
           rt,
@@ -1341,14 +1348,17 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           signal
         )
         const sent = new Set(given.map((g) => g.id))
+        // Held to the facts it was sent and nothing else (the 2.1 red team): not the whole profile, which can stitch
+        // one fact's verb to another's figure, and not the typed answer, whose typo a point would otherwise endorse.
+        // A point about the person with no fact named is dropped, and so is one that calls anything verified.
         const items = out.points.flatMap((p): SentenceItem[] => {
           const facts = p.facts.filter((f) => sent.has(f))
+          if (/\b(?:verified|confirmed|checked|approved|vetted)\b/i.test(p.text)) return []
           const r = checkChatSentence(`${p.text} ${facts.map((f) => `[f:${f}]`).join(' ')}`.trim(), {
-            records,
-            sent,
-            personText: [t.answer ?? '']
+            records: picked,
+            sent
           })
-          return r.ok && r.text ? [{ text: r.text, facts: r.facts }] : []
+          return r.ok && r.text && !r.unmarked ? [{ text: r.text, facts: r.facts }] : []
         })
         return items.length ? { items: items.slice(0, 3) } : fixed
       } catch (e) {
@@ -2292,10 +2302,15 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               }
         if (base.kind !== 'outreach') return
         const key = `${step.targetId}:${step.way}`
+        // Done on an ask moves the job on to applying, since a referral or a conversation still needs an application
+        // (the 2.1 panel); Done on applying finishes the job. Not this one passes on that way in only.
+        const asks = ['referral', 'network', 'informational'].map((w) => `${step.targetId}:${w}`)
         const next: Plan =
-          as === 'done'
+          as === 'done' && step.way === 'apply'
             ? { ...base, done: [...new Set([...base.done, step.targetId])], updatedAt: at }
-            : { ...base, passed: [...new Set([...base.passed, key])], updatedAt: at }
+            : as === 'done'
+              ? { ...base, passed: [...new Set([...base.passed, ...asks])], updatedAt: at }
+              : { ...base, passed: [...new Set([...base.passed, key])], updatedAt: at }
         let rev = 0
         if (!(await runSave(ctx, async () => (rev = await repo.plans.put(next))))) return
         set({ plans: new Map(get().plans).set(next.id, { ...next, rev }) })

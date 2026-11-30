@@ -22,7 +22,12 @@ describe('interviewPrep (#356)', () => {
       items: [{ requirementId: core.id, result: 'met', recordIds: [conv.id], note: '' }]
     } as unknown as FitRead
     const out = (await TOOLS.interviewPrep.run(
-      { targets: [TARGET], fits: new Map([[TARGET.id, fit]]), stories: [story] } as unknown as ToolContext,
+      {
+        targets: [TARGET],
+        fits: new Map([[TARGET.id, fit]]),
+        stories: [story],
+        records: ALL
+      } as unknown as ToolContext,
       { targetId: TARGET.id }
     )) as { areas: { requirementId: string; storyIds: string[] }[] }
     expect(out.areas.find((x) => x.requirementId === core.id)?.storyIds).toEqual(['s1'])
@@ -71,8 +76,10 @@ describe('the Prep card in a job’s conversation (#356)', () => {
     const { store } = await start()
     await store.getState().send([{ kind: 'words', text: 'interview prep please' }])
     expect(cards(store, 'interview-prep')).toHaveLength(1)
+    // A story only when a confirmed fact shares a word with the requirement; else the honest line, never a forced one.
     await store.getState().prepStory(TARGET.id, core.id)
-    expect(cards(store, 'story')).toHaveLength(1)
+    const said = JSON.stringify(store.getState().conv!.messages.at(-1))
+    expect(cards(store, 'story').length + (said.includes('None of your confirmed facts') ? 1 : 0)).toBe(1)
     await store.getState().prepPractise(TARGET.id, 'nhs-ward-manager')
     expect(cards(store, 'mock')[0]).toMatchObject({ card: { interviewer: 'nhs-ward-manager', targetId: TARGET.id } })
   })

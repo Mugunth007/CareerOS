@@ -8,6 +8,8 @@ interface OfferColumn {
   offer: Offer
   /** First-year cash by currency: base for a year, a yearly bonus, and sign-on. From the person's figures only. */
   firstYear: Record<string, number>
+  /** The one-off part of the first year (sign-on), by currency: it won't come again in year two. */
+  oneOff: Record<string, number>
   /** It has an hourly figure, which isn't summed: the hours aren't known. */
   hourly: boolean
   /** Equity as typed: the grant, the vesting and the cliff. Never a value. */
@@ -30,6 +32,7 @@ function forYear(item: OfferItem): number | null {
 export function compareOffers(offers: Offer[]): Comparison {
   const columns = offers.map((offer): OfferColumn => {
     const firstYear: Record<string, number> = {}
+    const oneOff: Record<string, number> = {}
     let hourly = false
     for (const item of offer.items) {
       if (item.kind === 'equity' || item.kind === 'other' || !item.currency) continue
@@ -40,8 +43,9 @@ export function compareOffers(offers: Offer[]): Comparison {
         continue
       }
       firstYear[item.currency] = (firstYear[item.currency] ?? 0) + amount
+      if (item.kind === 'sign-on') oneOff[item.currency] = (oneOff[item.currency] ?? 0) + amount
     }
-    return { offer, firstYear, hourly, equity: offer.items.filter((i) => i.kind === 'equity') }
+    return { offer, firstYear, oneOff, hourly, equity: offer.items.filter((i) => i.kind === 'equity') }
   })
   const currencies = new Set(columns.flatMap((c) => Object.keys(c.firstYear)))
   return { columns, mixedCurrencies: currencies.size > 1 }
