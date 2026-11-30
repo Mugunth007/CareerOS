@@ -2,7 +2,7 @@ import type { ReplyId, Searching } from '../../model/types'
 import type { ChatRule } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
-import { COACH_WORDS, KEPT, authorisedWord } from '../messages'
+import { COACH_WORDS, KEPT, authorisedWord, countryLines, workQuestion } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -157,7 +157,7 @@ export const WORK_QUESTIONS_INTRO =
   'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again.'
 export const WORK_QUESTIONS_KIND = 'Work permits'
 export const authorisedIn = (country?: string) =>
-  `Are you ${authorisedWord(country)} to work in ${country ?? 'the country you’re searching in'}?`
+  country ? workQuestion(country) : 'Are you authorised to work in the country you’re searching in?'
 /** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
 export const MOOD_ACK = {
   'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
@@ -818,13 +818,30 @@ export const prepRule = (rule: 'pay' | 'facts') =>
   rule === 'pay'
     ? 'Pay uses only your own figure and the posting’s range.'
     : 'Every outline sentence about you rests on a fact you confirmed.'
-/** The fixed words of the code-filled lines, by where the person is searching. UK and Canada are #340. */
-export const PREP_LINES = (_searching?: Searching) => ({
-  workLabel: 'Work authorization',
+// ───────── searching outside the US (#340, PRD 7 and 9.8): fixed general lines, never advice, with who to ask.
+export const CANADIAN_EXPERIENCE = [
+  '“Canadian experience” usually means employers want to see that you can work the way teams there do: the words, the tools and the habits of the field.',
+  'Work you did elsewhere counts. Describe it in the words Canadian postings use, and add anything you have done there, paid or volunteer.',
+  'Some employers can’t ask for Canadian experience alone, but the rules depend on the province. This is general information, not advice: a settlement agency or an employment lawyer can tell you more.'
+]
+export const UK_CV = [
+  'A UK CV is usually two pages: your contact details, a short profile, your experience with the newest first, then education and skills.',
+  'Leave out a photo, your date of birth, marital status and nationality. Say whether you have the right to work in the UK if a posting asks.',
+  'For the NHS and other public jobs, the supporting statement matters as much as the CV: answer each point of the person specification in turn.',
+  'For visas or your right to work, this is general information, not advice: check GOV.UK or ask a regulated immigration adviser.'
+]
+
+/** The fixed words of the code-filled lines, by where the person is searching (#340: the UK and Canada). */
+export const PREP_LINES = (searching?: Searching) => ({
+  workLabel: searching === 'uk' ? 'Right to work' : searching === 'us' ? 'Work authorization' : 'Work authorisation',
   workYes: (country?: string) =>
-    `You said you are ${authorisedWord(country)} to work in ${country ?? 'the country of this job'}.`,
+    searching === 'uk'
+      ? `You said you have the right to work in ${country ?? 'the UK'}.`
+      : `You said you are ${authorisedWord(country)} to work in ${country ?? 'the country of this job'}.`,
   workNo: (country?: string) =>
-    `You said you are not ${authorisedWord(country)} to work in ${country ?? 'the country of this job'} yet.`,
+    searching === 'uk'
+      ? `You said you don’t have the right to work in ${country ?? 'the UK'} yet.`
+      : `You said you are not ${authorisedWord(country)} to work in ${country ?? 'the country of this job'} yet.`,
   workUnknown: 'You haven’t said yet. Answer it once, and it is used for every job.',
   sponsorLabel: 'Sponsorship',
   sponsorYes: 'You said you will need them to sponsor you.',

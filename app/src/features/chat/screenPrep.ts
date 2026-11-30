@@ -2,7 +2,7 @@ import { countryOf, type Where } from '../../domain/country'
 import { payFloor, SPONSOR_KEY, WORK_KEY } from '../../domain/dealBreakers'
 import { answerIn, sponsorshipOf } from '../../domain/eligibility'
 import type { Direction, EligibilityAnswer, Target } from '../../model/types'
-import { NOTICE_WORDS, SPONSOR_SAYS } from '../messages'
+import { NOTICE_WORDS, PAY_CURRENCIES_DIFFER, SPONSOR_SAYS } from '../messages'
 import { PREP_LINES } from './copy'
 
 // The Screen prep card's code-filled lines (#338): work authorisation, sponsorship, place, notice period and pay, from
@@ -49,9 +49,16 @@ export function prepLines(
   })
   const floor = payFloor(direction, where.searching)
   const range = target.pay?.trim()
+  // Figures in two currencies are never converted or compared (#340).
+  const mark = (t?: string) => t?.match(/[$£€₹]/)?.[0]
+  const differ = !!floor && !!mark(range) && !!mark(floor.text) && mark(range) !== mark(floor.text)
   out.push({
     label: words.payLabel,
-    text: [floor ? words.yourFloor(floor.text) : words.noFloor, range ? words.theirRange(range) : words.noRange]
+    text: [
+      floor ? words.yourFloor(floor.text) : words.noFloor,
+      range ? words.theirRange(range) : words.noRange,
+      differ ? PAY_CURRENCIES_DIFFER : ''
+    ]
       .filter(Boolean)
       .join(' '),
     from:

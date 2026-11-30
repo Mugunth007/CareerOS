@@ -99,6 +99,8 @@ import {
   PREP_INTRO,
   PREP_NO_JOB,
   ROUTES_INTRO,
+  CANADIAN_EXPERIENCE,
+  UK_CV,
   EXPLAIN_BREAK_INTRO,
   EXPLAIN_BREAK_SHAPE,
   EXPLAIN_BREAK_AFTER,
@@ -468,6 +470,10 @@ function pitchTurn(ctx: EngineContext): Turn {
     : { kind: 'say', blocks: [say(PITCH_NONE), replies(['open-profile'])] }
 }
 
+/** Searching outside the US (#340): fixed general lines, never advice. */
+const ASKS_CANADIAN = /\bcanadian (?:work )?experience\b/i
+const ASKS_UK_CV = /\b(?:uk|british|english) (?:cv|resume)\b|\bwhat (?:goes|should go|do i put) (?:on|in) a cv\b/i
+
 /** Returners (#339): asking how to explain a break, and asking about ways back in. */
 const ASKS_EXPLAIN_BREAK =
   /\b(?:explain|talk about|account for|cover|answer questions about)\b[^.?!]{0,40}\b(?:break|gap|time (?:off|away))\b/i
@@ -565,6 +571,8 @@ export const guidedEngine: CoachEngine = {
     // Someone the person named, in their own words only: never from anything pasted.
     const contact = contactTurn(ownWords(message), ctx)
     if (contact) return contact
+    if (ASKS_CANADIAN.test(ownWords(message))) return { kind: 'say', blocks: [say(...CANADIAN_EXPERIENCE)] }
+    if (ASKS_UK_CV.test(ownWords(message))) return { kind: 'say', blocks: [say(...UK_CV)] }
     if (ASKS_EXPLAIN_BREAK.test(ownWords(message))) return explainBreakTurn()
     if (ASKS_ROUTES.test(ownWords(message))) return routesTurn()
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()

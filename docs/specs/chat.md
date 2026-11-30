@@ -323,6 +323,18 @@ With the flag off, or where chat isn't available, the guided engine answers and 
 - **Without Claude.** The card shows the code-filled lines and five fixed general questions ("Tell me about yourself.", "Why are you interested in this role?"…).
 - **The card.** "Screen prep" · "Recruiter screen: <role> at <company>": the person's answers first, then the questions with their outlines (chips; a sentence on a fact rejected since is dropped), and "The answers about work, place, notice and pay come from what you told CareerOS. They are never sent to Claude. No market pay figures are used." Copy and Open.
 
+## Country lines: the US, the UK and Canada (2.0b, #340)
+
+Every line that depends on where the person is searching (`prefs.searching`) has US, UK and Canada words, kept as data keyed by country (`COUNTRY_LINES` and `countryLines` in `features/messages.ts`; `PREP_LINES`, `ROUTE_WORDS` and the First-week money item in `features/chat/copy.ts`), so a later country is data, not code. Anywhere else gets general words.
+
+- **Work authorisation.** US: "Are you authorized to work in the US?"; UK: "Do you have the right to work in the UK?"; Canada: "Are you authorised to work in Canada?". Under it: "This asks whether you can work there, as a citizen, a permanent resident or with a work permit, not which one. Sponsorship is a separate question." (the UK names settled status or a visa). Sponsorship stays its own question, with its own help.
+- **Pay.** Under a pay question: "Check whether the figure is for a year or an hour, in pounds (Canadian dollars, US dollars), and whether it includes bonus, pension or benefits." The posting's range is read in its own currency and never converted: a floor and a range in different currencies are not compared (`currencies: 'differ'` on the pay deal-breaker), and the question and the Screen prep card say "Your lowest figure and the posting’s range are in different currencies, so I haven’t compared them. Answer it yourself."
+- **Notice period.** Asked once and carried across jobs; in the UK, under "How soon could you start?": "In the UK, notice periods are often a month or longer. Give yours as it is in your contract."
+- **First-week items and support lines.** The money item points to the government's support for people between jobs in each country, with no figures; the support lines (US and Canada 988, UK Samaritans 116 123) are unchanged and checked.
+- **Searching outside the US.** "What counts as Canadian experience?" and "What goes on a UK CV?" get fixed general lines (`CANADIAN_EXPERIENCE`, `UK_CV`) that end with the professional limit of PRD 9.8: general information, not advice, and who to ask (a settlement agency or an employment lawyer; GOV.UK or a regulated immigration adviser).
+
+`countryLines.test.ts` holds the lines per country, with Jordan Rivera's UK counterpart (`JORDAN_UK` in `test/eval/personas.ts`).
+
 ## Tools (2.0b, #326)
 
 In 2.0b Claude calls page functions as tools (PRD v2.1 section 10). Each tool is one file in `app/src/ai/tools/` that wraps one capability from `workflows/capabilities.ts` and holds no logic of its own. It has a name, a kind, a description, a Claude-facing input schema (the person's data comes from the turn's context, never from Claude), an output schema, the checks its output has been through, and `run(ctx, input)`.

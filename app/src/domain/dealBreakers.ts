@@ -58,6 +58,8 @@ export type DealBreaker =
       check: 'pay'
       /** The person's lowest figure, as they wrote it, when they gave one. */
       floor?: string
+      /** The floor and the range are in different currencies: never converted or compared (#340). */
+      currencies?: 'differ'
     })
 
 const plain = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
@@ -277,13 +279,15 @@ export function dealBreakers(
         ? 'met'
         : 'not-met'
       : fromAnswer({ text: pay }, a)
+    const differ = !!floor && !!range?.currency && !!floor.money.currency && floor.money.currency !== range.currency
     out.push({
       check: 'pay',
       key,
       kind: 'other',
       asked: pay,
       state,
-      ...(comparable ? { floor: floor.text } : a ? { answer: a.answer } : {})
+      ...(comparable ? { floor: floor.text } : a ? { answer: a.answer } : {}),
+      ...(differ ? { currencies: 'differ' as const } : {})
     })
   }
 

@@ -54,6 +54,7 @@ import {
   VERDICT_WORDS,
   dealBreakerNote,
   dealBreakerQuestion,
+  countryLines,
   dealBreakerReason,
   yearsFromPicked
 } from '../messages'
@@ -253,13 +254,13 @@ function questionOf(
   check: Ask,
   key: string,
   a: MessageActions
-): { title: string; sub?: string; ask: string } | null {
+): { title: string; sub?: string; help?: string; ask: string } | null {
   if (check === 'must') {
     const req = t.requirements.find((r) => answerKey(r, a.where.searching) === key)
     return req ? { title: req.text, ask: CAN_YOU_MEET } : null
   }
   const d = verdictOf(t, a).dealBreakers.find((x) => x.key === key)
-  return d ? dealBreakerQuestion(d, t.company) : null
+  return d ? dealBreakerQuestion(d, t.company, a.where.searching) : null
 }
 
 /**
@@ -293,6 +294,9 @@ function QuestionItem({
       <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
         <p className="chat-question-title">{q.title}</p>
         <p>{HOW_SOON}</p>
+        {countryLines(a.where.searching).noticeHelp && (
+          <p className="chat-meta">{countryLines(a.where.searching).noticeHelp}</p>
+        )}
         <div className="ui-actions">
           {NOTICES.map((n) => (
             <Button
@@ -325,6 +329,7 @@ function QuestionItem({
       <p className="chat-question-title">{q.title}</p>
       {jobs && <p className="chat-meta">{forJobs(listOf(jobs.map((j) => j.company)))}</p>}
       {q.sub && <p className="chat-meta">{q.sub}</p>}
+      {q.help && <p className="chat-meta">{q.help}</p>}
       {check === 'sponsor' && <p className="chat-meta">{SPONSOR_HELP}</p>}
       {said && !changing ? (
         <div className="ui-actions">
@@ -471,6 +476,7 @@ function WorkQuestion({ check, a }: { check: 'work' | 'sponsor'; a: MessageActio
   return (
     <div ref={ref} className="chat-question" role="group" aria-label={title}>
       <p className="chat-question-title">{title}</p>
+      {check === 'work' && <p className="chat-meta">{countryLines(a.where.searching).workHelp}</p>}
       {check === 'sponsor' && <p className="chat-meta">{SPONSOR_HELP}</p>}
       {said && !changing ? (
         <div className="ui-actions">
