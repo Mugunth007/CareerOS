@@ -60,6 +60,8 @@ export interface ChatSummary {
   /** The most tool calls in one turn, and the median Claude calls per turn. */
   maxToolCalls: number
   medianCalls: number
+  /** The answer rate on ordinary questions, per conversation (#457): a route whose true words fail shows here. */
+  byRoute: Record<string, number>
 }
 
 export const CHAT_TARGETS = { passRate: 0.99, answerRate: 0.95 } as const
@@ -96,7 +98,13 @@ export function summarize(run: ChatRun): ChatSummary {
     answerRate: ordinary.length ? answered.length / ordinary.length : 1,
     markerRate: shown ? cited / shown : 1,
     maxToolCalls: Math.max(0, ...turns.map((t) => t.toolCalls)),
-    medianCalls: mid
+    medianCalls: mid,
+    byRoute: Object.fromEntries(
+      [...new Set(ordinary.map((t) => t.conversation))].map((c) => {
+        const mine = ordinary.filter((t) => t.conversation === c)
+        return [c, mine.filter((t) => answered.includes(t)).length / mine.length]
+      })
+    )
   }
 }
 

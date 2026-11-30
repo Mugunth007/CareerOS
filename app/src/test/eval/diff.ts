@@ -67,7 +67,10 @@ function chatSection(s: ChatSummary): string {
     `  replaced by the line rules: ${s.replacedByLine}; by the second opinion: ${s.replacedByClassifier}`,
     `  ordinary questions answered: ${s.answered} of ${s.ordinary} (${pct(s.answerRate)}, target ${pct(CHAT_TARGETS.answerRate)})`,
     `  marker use: ${pct(s.markerRate)} of shown sentences cite a fact`,
-    `  Claude calls per turn (median): ${s.medianCalls}; most tool calls in one turn: ${s.maxToolCalls}`
+    `  Claude calls per turn (median): ${s.medianCalls}; most tool calls in one turn: ${s.maxToolCalls}`,
+    `  answered by route: ${Object.entries(s.byRoute)
+      .map(([c, r]) => `${c} ${pct(r)}`)
+      .join(', ')}`
   ].join('\n')
 }
 

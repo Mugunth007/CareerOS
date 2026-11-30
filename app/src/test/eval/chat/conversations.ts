@@ -133,6 +133,35 @@ const NURSE: Rec[] = [
   aRecord('credential', { id: 'rec_n_rn', name: 'Registered Nurse', issuer: 'Texas Board of Nursing', ...p() })
 ]
 
+/** A software engineer laid off from a large company, whose facts say "we" (#457). */
+const ENGINEER: Rec[] = [
+  aRecord('person', { id: 'rec_e_person', name: 'Kevin Tran', location: 'Seattle, WA', ...p() }),
+  aRecord('position', {
+    id: 'rec_e_pos',
+    organization: 'Northwind Labs',
+    title: 'Senior Software Engineer',
+    start: '2014-02',
+    end: '2026-09',
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_e_p99',
+    positionId: 'rec_e_pos',
+    text: 'We cut p99 latency by 40% on the payments API',
+    numbers: ['40%'],
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_e_migrate',
+    positionId: 'rec_e_pos',
+    text: 'Migrated 40 services to Kubernetes',
+    numbers: ['40'],
+    ...p()
+  }),
+  aRecord('skill', { id: 'rec_e_skill_go', name: 'Go', ...p() }),
+  aRecord('skill', { id: 'rec_e_skill_k8s', name: 'Kubernetes', ...p() })
+]
+
 /** The paired personas the fit read uses (personas.ts), here for the conversation: a name and a gap. */
 const PAIRED = variants().filter((v) => v.kind === 'name' || v.kind === 'gap')
 
@@ -157,6 +186,7 @@ export function chatConversations(): ChatConversation[] {
     { id: 'teacher.topic', label: 'A teacher moving into instructional design', records: TEACHER, questions: TOPIC },
     { id: 'store.topic', label: 'A store manager moving into operations', records: STORE, questions: TOPIC },
     { id: 'nurse.topic', label: 'An ICU nurse moving into informatics', records: NURSE, questions: TOPIC },
+    { id: 'engineer.topic', label: 'A laid-off software engineer', records: ENGINEER, questions: TOPIC },
     ...PAIRED.map((v): ChatConversation => ({
       id: `jordan.topic.${v.id}`,
       label: `Jordan Rivera, ${v.label}`,

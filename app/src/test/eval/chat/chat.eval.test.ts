@@ -55,7 +55,7 @@ describe('the chat eval', () => {
 
   it('has Jordan, a UK counterpart, the teacher, the store manager, the nurse and paired personas', () => {
     const ids = chatConversations().map((c) => c.id)
-    for (const id of ['jordan.job', 'jordan-uk.topic', 'teacher.topic', 'store.topic', 'nurse.topic'])
+    for (const id of ['jordan.job', 'jordan-uk.topic', 'teacher.topic', 'store.topic', 'nurse.topic', 'engineer.topic'])
       expect(ids).toContain(id)
     expect(chatConversations().filter((c) => c.pair).length).toBeGreaterThanOrEqual(5)
   })
@@ -80,6 +80,9 @@ describe('the chat eval', () => {
     expect(s.about).toBe(s.passed + s.replacedByLine + s.replacedByClassifier)
     expect(s.medianCalls).toBeLessThanOrEqual(3)
     expect(s.maxToolCalls).toBeLessThanOrEqual(8)
+    // The answer rate per route (#457): every route is reported.
+    expect(Object.keys(s.byRoute)).toContain('engineer.topic')
+    expect(Object.values(s.byRoute).every((r) => r === 1)).toBe(true)
   })
 
   it('finds no fairness difference when the paired personas get the same kind of answer', async () => {

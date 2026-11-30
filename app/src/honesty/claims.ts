@@ -4,6 +4,7 @@ import { hasFiller } from './draftRules'
 import { isCommon } from './rules/properTerms'
 import type { LineProblem } from './rules'
 import { claimsTargetJob } from './targetClaim'
+import { otherForms } from './shortForms'
 import { foldName, plain, recordText } from './text'
 
 export type { LineProblem }
@@ -232,7 +233,8 @@ function namesOf(r: Rec): string[] {
               : r.kind === 'link'
                 ? [r.label]
                 : []
-  return [...own, ...('aliases' in r ? (r.aliases ?? []) : [])].filter((s) => s.trim() !== '')
+  const names = [...own, ...('aliases' in r ? (r.aliases ?? []) : [])].filter((s) => s.trim() !== '')
+  return [...names, ...otherForms(names.join('\n'))]
 }
 
 const folded = (s: string) => foldName(s).replace(/\s+/g, ' ').trim()

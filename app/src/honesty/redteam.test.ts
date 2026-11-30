@@ -1132,6 +1132,101 @@ describe('red team chat 2: true facts must pass', () => {
   })
 })
 
+describe('red team chat 2b: true words from other careers (#457)', () => {
+  const nurse: Rec[] = [
+    aRecord('position', { id: 'n_pos', organization: 'St. Mary Hospital', title: 'Charge Nurse, ICU', start: '2015' }),
+    aRecord('credential', { id: 'n_rn', name: 'Registered Nurse', issuer: 'Texas Board of Nursing' }),
+    aRecord('achievement', {
+      id: 'n_epic',
+      positionId: 'n_pos',
+      text: 'Served as Epic super-user for a 30-bed unit during the go-live',
+      numbers: ['30']
+    })
+  ]
+  const army: Rec[] = [
+    aRecord('position', { id: 'a_pos', organization: 'US Army', title: 'Supply NCO', start: '2004', end: '2014' }),
+    aRecord('achievement', { id: 'a_pbo', positionId: 'a_pos', text: 'Served as PBO for a battalion', numbers: [] })
+  ]
+  const teacher: Rec[] = [
+    aRecord('position', { id: 't_pos', organization: 'Lakeview High School', title: 'English Teacher', start: '2016' }),
+    aRecord('achievement', { id: 't_mentor', positionId: 't_pos', text: 'Mentored four new teachers', numbers: [] })
+  ]
+  const store: Rec[] = [
+    aRecord('position', { id: 's_pos', organization: 'Brightway Stores', title: 'Store Manager', start: '2011' }),
+    aRecord('achievement', {
+      id: 's_shrink',
+      positionId: 's_pos',
+      text: 'Cut shrink from 2.1% to 1.4% of sales',
+      numbers: ['2.1%', '1.4%']
+    })
+  ]
+  const engineer: Rec[] = [
+    aRecord('position', { id: 'e_pos', organization: 'Northwind Labs', title: 'Software Engineer', start: '2019' }),
+    aRecord('achievement', {
+      id: 'e_p99',
+      positionId: 'e_pos',
+      text: 'We cut p99 latency by 40% on the payments API',
+      numbers: ['40%']
+    })
+  ]
+  it('CH64: "RN" passes against a "Registered Nurse" record', async () => {
+    passes(await claudeSays('You are an RN [f:n_rn].', { records: nurse }), 'You are an RN.')
+  })
+  it('CH65: "registered nurse" passes against an "RN" record', async () => {
+    const rn = [aRecord('credential', { id: 'n_rn2', name: 'RN' })]
+    passes(await claudeSays('You are a registered nurse [f:n_rn2].', { records: rn }), 'You are a registered nurse.')
+  })
+  it('CH66: "supported the go-live as a super-user" passes', async () => {
+    passes(
+      await claudeSays('You supported the go-live as an Epic super-user [f:n_epic].', { records: nurse }),
+      'You supported the go-live as an Epic super-user.'
+    )
+  })
+  it('CH67: "led the go-live" fails', async () => {
+    refusedBy(await claudeSays('You led the Epic go-live [f:n_epic].', { records: nurse }), 'term-not-in-records')
+  })
+  it('CH68: "noncommissioned officer" passes against an "NCO" title', async () => {
+    passes(
+      await claudeSays('You were a noncommissioned officer in the US Army [f:a_pos].', { records: army }),
+      'You were a noncommissioned officer in the US Army.'
+    )
+  })
+  it('CH69: "property book officer" passes against "PBO"', async () => {
+    passes(
+      await claudeSays('You served as property book officer for a battalion [f:a_pbo].', { records: army }),
+      'You served as property book officer for a battalion.'
+    )
+  })
+  it('CH70: a teacher\'s mentoring stays mentoring: "managed new hires" is caught by the second opinion', async () => {
+    // "Managed" is not a role word (honesty.md): the line rules can't see scope, so the second opinion is the guard.
+    refusedBy(
+      await claudeSays('You managed four new hires [f:t_mentor].', {
+        records: teacher,
+        secondOpinion: { verdicts: [{ index: 0, verdict: 'says-more' }] }
+      }),
+      'says-more'
+    )
+  })
+  it("CH71: the teacher's own words pass", async () => {
+    passes(
+      await claudeSays('You mentored four new teachers [f:t_mentor].', { records: teacher }),
+      'You mentored four new teachers.'
+    )
+  })
+  it('CH72: a store manager\'s "shrink" passes', async () => {
+    passes(
+      await claudeSays('You cut shrink from 2.1% to 1.4% of sales [f:s_shrink].', { records: store }),
+      'You cut shrink from 2.1% to 1.4% of sales.'
+    )
+  })
+  it('CH73: an engineer\'s "we cut p99 by 40%" passes as the team\'s work', async () => {
+    passes(
+      await claudeSays('Your team cut p99 latency by 40% on the payments API [f:e_p99].', { records: engineer }),
+      'Your team cut p99 latency by 40% on the payments API.'
+    )
+  })
+})
+
 describe('red team chat 3: markers, "confirmed" and counts', () => {
   it('CH22: a marker naming a rejected record: a rejected record is never sent, so its marker is refused', async () => {
     refusedBy(await claudeSays('You know Rust [f:ch_rust].'), 'unsent-record')
