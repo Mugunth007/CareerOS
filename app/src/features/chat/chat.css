@@ -472,10 +472,13 @@
 }
 
 /* A mock interview (#355): each question, the person's own answer set off as a quote, and the points on it. */
+/* "Question 1 of 5" says each one's place, so the list draws no numbers of its own. */
 .chat-mock {
   display: grid;
   gap: var(--space-4, 1rem);
-  padding-left: 1.25em;
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
 }
 .chat-mock ul {
   margin-top: var(--space-1, 0.25rem);
