@@ -384,3 +384,21 @@ export function actionWords(a: Action): string {
   if (a.kind === 'review-facts') return confirmFacts(a.count, a.company)
   return a.step.kind === 'own' ? stepAt(a.step.text, a.target.company) : nextStepWords(a.step, a.target)
 }
+
+// What a delete keeps (PRD 6.7, #311): one list for Settings and every delete toast, so they say the same thing.
+/** What deleting a message, a conversation or all conversations keeps. Delete everything removes all of them. */
+export const DELETE_KEEPS = [
+  'facts',
+  'jobs',
+  'fit reads',
+  'resumes',
+  'plans',
+  'drafts',
+  'contacts',
+  'credentials',
+  'other spellings',
+  'career breaks'
+] as const
+const keptWords = `${DELETE_KEEPS.slice(0, -1).join(', ')} and ${DELETE_KEEPS[DELETE_KEEPS.length - 1]}`
+/** "Your facts, jobs, … and career breaks are kept." */
+export const KEPT = `Your ${keptWords} are kept.`

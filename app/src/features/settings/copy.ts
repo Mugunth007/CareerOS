@@ -6,6 +6,7 @@ import {
   supportLines
 } from '../messages'
 import { DOWNLOAD_PRE_UPDATE as PRE_UPDATE, ENGLISH_PHRASES, KIND_WORDS } from '../messages'
+import { DELETE_KEEPS, KEPT } from '../messages'
 import { CAPS } from '../../runtime/limits'
 
 // Every user-facing string the settings screen shows.
@@ -78,14 +79,18 @@ export const SHOW_CHECKS_HINT =
 export const CONVERSATIONS = 'Conversations'
 export const conversationCount = (n: number) =>
   n === 0 ? 'You have no conversations.' : n === 1 ? 'You have 1 conversation.' : `You have ${n} conversations.`
+// What a delete keeps (#311): the same list as the delete toasts, from features/messages.ts.
+export const WHAT_A_DELETE_KEEPS = 'What a delete keeps'
 export const CONVERSATIONS_KEEP =
-  'Deleting a conversation removes its messages only. The facts, jobs, plans and resumes made in it stay.'
+  'Deleting a message, a conversation or all your conversations removes only the messages. These stay:'
+export const DELETE_KEEPS_LIST = DELETE_KEEPS.map((k) => k[0].toUpperCase() + k.slice(1))
+export const EVERYTHING_REMOVES = 'Delete everything, further down, removes all of them, your conversations too.'
 export const DELETE_ALL_CONVERSATIONS = 'Delete all conversations'
 export const deleteAllWarning = (n: number) =>
-  `This deletes ${n === 1 ? 'your 1 conversation' : `all ${n} conversations`} and can't be undone. Your facts, jobs, plans and resumes stay.`
+  `This deletes ${n === 1 ? 'your 1 conversation' : `all ${n} conversations`} and can't be undone. ${KEPT}`
 export const deleteConversations = (n: number) => (n === 1 ? 'Delete 1 conversation' : `Delete ${n} conversations`)
 export const conversationsDeleted = (n: number) =>
-  `Deleted ${n === 1 ? '1 conversation' : `${n} conversations`}. Your facts, jobs, plans and resumes are kept.`
+  `Deleted ${n === 1 ? '1 conversation' : `${n} conversations`}. ${KEPT}`
 export const CONVERSATIONS_NOT_DELETED =
   'Not every conversation was deleted. Check your connection and press Delete all conversations again.'
 

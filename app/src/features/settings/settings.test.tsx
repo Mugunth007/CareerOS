@@ -12,6 +12,9 @@ beforeEach(() => {
   location.hash = '#/settings'
 })
 const T = '2026-11-01T00:00:00.000Z'
+/** What every delete toast says is kept (#311). */
+const KEPT_LINE =
+  'Your facts, jobs, fit reads, resumes, plans, drafts, contacts, credentials, other spellings and career breaks are kept.'
 const PRIVACY =
   "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."
 
@@ -493,20 +496,41 @@ describe('Settings', () => {
       )
     })
 
+    it('lists what a delete keeps, and says Delete everything removes all of it (#311)', async () => {
+      await openWith(conversations)
+      expect(await screen.findByRole('heading', { level: 3, name: 'What a delete keeps' })).toBeTruthy()
+      expect(
+        screen.getByText(
+          'Deleting a message, a conversation or all your conversations removes only the messages. These stay:'
+        )
+      ).toBeTruthy()
+      const kept = within(screen.getByRole('list', { name: 'What a delete keeps' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+      expect(kept).toEqual([
+        'Facts',
+        'Jobs',
+        'Fit reads',
+        'Resumes',
+        'Plans',
+        'Drafts',
+        'Contacts',
+        'Credentials',
+        'Other spellings',
+        'Career breaks'
+      ])
+      expect(
+        screen.getByText('Delete everything, further down, removes all of them, your conversations too.')
+      ).toBeTruthy()
+    })
+
     it('Delete all conversations asks first in the page, and Cancel changes nothing', async () => {
       const confirm = vi.spyOn(window, 'confirm')
       const { repo } = await openWith(conversations)
       expect(await screen.findByText('You have 2 conversations.')).toBeTruthy()
-      expect(
-        screen.getByText(
-          'Deleting a conversation removes its messages only. The facts, jobs, plans and resumes made in it stay.'
-        )
-      ).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Delete all conversations' }))
       const ask = screen.getByRole('group', { name: 'Delete all conversations' })
-      expect(ask.textContent).toContain(
-        "This deletes all 2 conversations and can't be undone. Your facts, jobs, plans and resumes stay."
-      )
+      expect(ask.textContent).toContain(`This deletes all 2 conversations and can't be undone. ${KEPT_LINE}`)
       await waitFor(() => expect(document.activeElement?.textContent).toBe('Cancel'))
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
       expect(screen.queryByRole('group', { name: 'Delete all conversations' })).toBeNull()
@@ -535,7 +559,7 @@ describe('Settings', () => {
       })
       fireEvent.click(await screen.findByRole('button', { name: 'Delete all conversations' }))
       fireEvent.click(screen.getByRole('button', { name: 'Delete 2 conversations' }))
-      const said = 'Deleted 2 conversations. Your facts, jobs, plans and resumes are kept.'
+      const said = `Deleted 2 conversations. ${KEPT_LINE}`
       expect((await screen.findByRole('note')).textContent).toBe(said)
       expect(screen.getByTestId('announcer').textContent).toBe(said)
       expect(await screen.findByText('You have no conversations.')).toBeTruthy()

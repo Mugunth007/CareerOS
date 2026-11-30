@@ -32,6 +32,9 @@ import {
   CONVERSATIONS_KEEP,
   CONVERSATIONS_NOT_DELETED,
   DELETE_ALL_CONVERSATIONS,
+  DELETE_KEEPS_LIST,
+  EVERYTHING_REMOVES,
+  WHAT_A_DELETE_KEEPS,
   DOWNLOAD_PRE_UPDATE,
   LEDE,
   SHOW_CHECKS,
@@ -519,7 +522,14 @@ export function SettingsScreen({
       <section className="settings-section" aria-label={CONVERSATIONS} ref={convCard}>
         <Card title={CONVERSATIONS} titleAs="h2">
           {convs !== null && <p>{conversationCount(convs)}</p>}
+          <h3>{WHAT_A_DELETE_KEEPS}</h3>
           <p className="hint">{CONVERSATIONS_KEEP}</p>
+          <ul className="settings-lines" aria-label={WHAT_A_DELETE_KEEPS}>
+            {DELETE_KEEPS_LIST.map((k) => (
+              <li key={k}>{k}</li>
+            ))}
+          </ul>
+          <p className="hint">{EVERYTHING_REMOVES}</p>
           {!confirmAll ? (
             <div className="row-start">
               <Button data-focus="delete-all" disabled={busy || !convs} onClick={askDeleteAll}>

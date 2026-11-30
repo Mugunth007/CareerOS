@@ -240,10 +240,15 @@ Claude-written text (behind `__CHAT__`, not shown in a conversation yet: #335, #
 
 - "Delete conversation" is in the header's menu ("Conversation options", shown once the conversation is saved, off while a coach is working) and in the menu beside it in the rail (shell.md).
 - It deletes the conversation's messages only. Facts, jobs, resumes, contacts, plans and drafts made in it are stored on their own and stay (model.md), so Today still lists its plans.
-- A toast says "Deleted “<title>”. Your facts, jobs, plans and resumes are kept." with Undo for ten seconds. Undo puts the conversation back as it was (its plans back in it), opens it again if it was open, and focuses it: its heading if it was open, else its link in the rail. If it can't be put back: "The conversation couldn't be put back. Check your connection and try again." If the delete fails: "The conversation wasn't deleted. Check your connection and try again."
+- A toast says "Deleted “<title>”. Your facts, jobs, fit reads, resumes, plans, drafts, contacts, credentials, other spellings and career breaks are kept." with Undo for ten seconds. Every delete names the same list (`DELETE_KEEPS` in `features/messages.ts`), which Settings shows too (settings.md). Undo puts the conversation back as it was (its plans back in it), opens it again if it was open, and focuses it: its heading if it was open, else its link in the rail. If it can't be put back: "The conversation couldn't be put back. Check your connection and try again." If the delete fails: "The conversation wasn't deleted. Check your connection and try again."
 - Deleting the open conversation goes to the home address (shell.md), which opens the most recent one left, or Today; in the drawer rail it closes the drawer. Focus goes to the new screen's heading.
 - Work a coach started in a conversation before it was deleted (from the rail, while a read or reply is still running) ends without saving it again; once Undo puts it back, it saves as usual.
 - "Delete all conversations" is in Settings (settings.md).
+
+## Deleting one message (PRD 6.7, #215, #311)
+
+- "Delete a message…" in the header's menu gives each message a Delete button ("Delete this message, from <who>"), with "Deleting a message removes only its words from this conversation." and the kept list, until "Done".
+- A plan or a draft is its own document; its card only points at it. Deleting the message that holds the card keeps the plan or draft, so Today still lists the plan. The toast says "Deleted the message." and the kept list, with Undo, which puts the message back where it was, its card pointing at the same plan or draft: no second copy is made.
 
 ## Limits
 

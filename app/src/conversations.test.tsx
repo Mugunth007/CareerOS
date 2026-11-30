@@ -65,7 +65,9 @@ describe('deleting a conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Conversation options' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete conversation' }))
     expect(
-      await within(toast()).findByText('Deleted “My plan”. Your facts, jobs, plans and resumes are kept.')
+      await within(toast()).findByText(
+        'Deleted “My plan”. Your facts, jobs, fit reads, resumes, plans, drafts, contacts, credentials, other spellings and career breaks are kept.'
+      )
     ).toBeTruthy()
     // Home opens Jobs, the daily surface, once there is a job (#209).
     await waitFor(() => expect(location.hash).toBe('#/targets'))

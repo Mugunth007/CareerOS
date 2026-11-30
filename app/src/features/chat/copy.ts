@@ -2,6 +2,7 @@ import type { ReplyId, Searching } from '../../model/types'
 import type { LineProblem } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
+import { KEPT } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -301,9 +302,8 @@ export const DELETE_A_MESSAGE = 'Delete a message…'
 export const DELETE = 'Delete'
 export const YOUR_MESSAGE = 'your message'
 export const deleteThisMessage = (who: string) => `Delete this message, from ${who}`
-export const MESSAGE_DELETED = 'Deleted the message. Facts, jobs, contacts and plans it added are kept.'
-export const WHAT_SURVIVES =
-  'Deleting a message removes only its words from this conversation. Your facts, jobs, contacts, plans, drafts and resumes stay.'
+export const MESSAGE_DELETED = `Deleted the message. ${KEPT}`
+export const WHAT_SURVIVES = `Deleting a message removes only its words from this conversation. ${KEPT}`
 export const DONE_DELETING = 'Done'
 export const HINT_CTRL = 'Ctrl+Enter to send · Enter for a new line'
 /** Beside the composer when the person types about a visa, their health or a patient (PRD 6.3). */
@@ -886,8 +886,7 @@ export const NO_ROLES_FOR_FLAGS = 'These come from the dates of your roles, and 
 export const CONVERSATION_OPTIONS = 'Conversation options'
 export const optionsFor = (title: string) => `Options for ${title}`
 export const DELETE_CONVERSATION = 'Delete conversation'
-export const conversationDeleted = (title: string) =>
-  `Deleted “${title}”. Your facts, jobs, plans and resumes are kept.`
+export const conversationDeleted = (title: string) => `Deleted “${title}”. ${KEPT}`
 export const DELETE_CONVERSATION_FAILED = "The conversation wasn't deleted. Check your connection and try again."
 export const UNDO_DELETE_FAILED = "The conversation couldn't be put back. Check your connection and try again."
 

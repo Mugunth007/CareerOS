@@ -8,9 +8,10 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 - A choice shows at once. If it doesn't save, it goes back and the page says "That didn't save. Check your connection and try again."
 
 ## Conversations
-- How many there are ("You have 3 conversations.", "You have 1 conversation.", "You have no conversations.") and "Deleting a conversation removes its messages only. The facts, jobs, plans and resumes made in it stay."
-- "Delete all conversations" (off when there are none) asks first, in the page: "This deletes all 3 conversations and can't be undone. Your facts, jobs, plans and resumes stay." with "Delete 3 conversations" and "Cancel". Focus goes to Cancel; Cancel changes nothing and gives focus back to Delete all conversations.
-- It deletes conversations only, never the facts, jobs, plans or resumes made in them (PRD 6.7): their plans are kept for Today first (model.md). Then "Deleted 3 conversations. Your facts, jobs, plans and resumes are kept.", said to a screen reader too, and focus goes to the section's heading. If one isn't deleted: "Not every conversation was deleted. Check your connection and press Delete all conversations again."
+- How many there are ("You have 3 conversations.", "You have 1 conversation.", "You have no conversations.").
+- "What a delete keeps" (#311): "Deleting a message, a conversation or all your conversations removes only the messages. These stay:" and a list: Facts, Jobs, Fit reads, Resumes, Plans, Drafts, Contacts, Credentials, Other spellings, Career breaks. Then "Delete everything, further down, removes all of them, your conversations too." The list is `DELETE_KEEPS` in `features/messages.ts`, the same one every delete toast names, so the two can't drift apart.
+- "Delete all conversations" (off when there are none) asks first, in the page: "This deletes all 3 conversations and can't be undone. Your facts, jobs, fit reads, resumes, plans, drafts, contacts, credentials, other spellings and career breaks are kept." with "Delete 3 conversations" and "Cancel". Focus goes to Cancel; Cancel changes nothing and gives focus back to Delete all conversations.
+- It deletes conversations only, never what is on that list (PRD 6.7): plans and drafts are stored on their own (model.md). Then "Deleted 3 conversations." and the kept list, said to a screen reader too, and focus goes to the section's heading. If one isn't deleted: "Not every conversation was deleted. Check your connection and press Delete all conversations again."
 - One conversation is deleted, with Undo, from its own header or the rail (chat.md).
 
 ## Where you’re searching
