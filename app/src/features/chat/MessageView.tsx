@@ -117,8 +117,10 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <SourceCard sourceId={card.sourceId} a={a} />
         case 'facts':
           return <FactsFoundCard sourceId={card.sourceId} a={a} />
-        case 'first-week':
-          return <FirstWeekCard msg={msg} done={card.done} a={a} />
+        case 'first-week': {
+          const plan = a.plans.get(card.planId)
+          return plan?.kind === 'first-week' ? <FirstWeekCard msg={msg} done={plan.done} a={a} /> : null
+        }
         case 'wellbeing':
           return <WellbeingCard msg={msg} dismissed={card.dismissed} a={a} />
         case 'direction':
@@ -141,10 +143,14 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <BridgeCard msg={msg} card={card} a={a} />
         case 'roles':
           return <RolesCard msg={msg} card={card} a={a} />
-        case 'plan':
-          return <PlanCard msg={msg} card={card} a={a} />
-        case 'draft':
-          return <DraftCard msg={msg} card={card} a={a} />
+        case 'plan': {
+          const plan = a.plans.get(card.planId)
+          return plan?.kind === 'learning' ? <PlanCard msg={msg} card={plan} a={a} /> : null
+        }
+        case 'draft': {
+          const draft = a.drafts.get(card.draftId)
+          return draft ? <DraftCard msg={msg} card={draft} a={a} /> : null
+        }
         case 'contact':
           return <ContactCard msg={msg} card={card} a={a} />
         case 'flags':

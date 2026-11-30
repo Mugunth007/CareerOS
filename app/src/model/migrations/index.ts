@@ -1,6 +1,7 @@
 import type { Repo } from '../repo'
 import { BackupSchema } from '../schemas'
 import { SCHEMA_VERSION, type SchemaDoc } from '../types'
+import { cardsToDocs } from './cards'
 
 /**
  * One change to the data format (docs/specs/model.md, "Schema and migrations"). Steps add and never destroy: a field
@@ -53,7 +54,10 @@ export const STEPS: Step[] = [
   { id: '2-schema', to: 2 },
   { id: '2-upgrade-backup', to: 2, after: moveUpgradeBackup },
   // Records, sources, jobs, fit reads and resumes move into their buckets (repo.ts, splitFlat).
-  { id: '2-shards', to: 2, after: (repo) => repo.splitFlat() }
+  { id: '2-shards', to: 2, after: (repo) => repo.splitFlat() },
+  // Plan and draft cards held the plan or draft; each becomes its own document, and the card points at it (cards.ts).
+  { id: '2-plans', to: 2, after: cardsToDocs('plans') },
+  { id: '2-drafts', to: 2, after: cardsToDocs('drafts') }
 ]
 
 /** The schema document for data that every step has run on. */

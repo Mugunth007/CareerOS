@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { WHY_CAREEROS } from '../messages'
 import { describe, expect, it } from 'vitest'
-import type { Block, Message, ReplyId } from '../../model/types'
+import type { Message, ReplyId } from '../../model/types'
 import { aConversation, aPersonMessage, aRecord, AT } from '../../test/builders'
 import {
   CAREER_HELLO,
@@ -31,13 +31,13 @@ import {
   SKILL_HELLO,
   yourRole
 } from './copy'
-import { START_ID, guidedEngine as engine } from './engine'
+import { START_ID, guidedEngine as engine, type OutBlock } from './engine'
 
 const posting = readFileSync(join(__dirname, '../../../fixtures/postings/acme-senior-pm.txt'), 'utf8')
 const resume = readFileSync(join(__dirname, '../../../fixtures/jordan/resume.txt'), 'utf8')
 const ctx = { coach: 'career' as const, records: [] }
-const texts = (blocks: Block[]) => blocks.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : []))
-const repliesOf = (blocks: Block[]) => blocks.find((b) => b.kind === 'replies')
+const texts = (blocks: OutBlock[]) => blocks.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : []))
+const repliesOf = (blocks: OutBlock[]) => blocks.find((b) => b.kind === 'replies')
 const pasted = (as: 'link' | 'text', text: string, id = 'm_paste'): Message => ({
   id,
   at: AT,
@@ -221,7 +221,7 @@ describe('Getting started', () => {
   it('after the first read, a layoff gets the First-week plan, then the questions', () => {
     const out = engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, conv: welcome('mood-laid-off') })
     expect(out.map(texts)).toEqual([['Found 9 facts.', CONFIRM_LATER], [PLAN_INTRO], [DIRECTION_INTRO]])
-    expect(out[1].at(-1)).toEqual({ kind: 'card', card: { type: 'first-week', done: [] } })
+    expect(out[1].at(-1)).toEqual({ kind: 'new-plan', plan: { kind: 'first-week', targetIds: [], done: [] } })
     expect(out[2].at(-1)).toEqual({ kind: 'card', card: { type: 'direction' } })
   })
 
@@ -236,7 +236,7 @@ describe('Getting started', () => {
     (mood) => {
       const out = engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, conv: welcome(mood) })
       expect(out.map(texts)).toEqual([['Found 9 facts.', CONFIRM_LATER], [DIRECTION_INTRO], [GOT_A_JOB]])
-      expect(JSON.stringify(out)).not.toContain('first-week')
+      expect(JSON.stringify(out)).not.toContain('new-plan')
     }
   )
 

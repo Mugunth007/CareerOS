@@ -3,8 +3,10 @@ import type {
   CoachId,
   Contact,
   Conversation,
+  Draft,
   DraftKind,
   EligibilityAnswer,
+  FirstWeekItem,
   FitRead,
   Id,
   Message,
@@ -106,7 +108,21 @@ interface EngineContext {
   answers?: EligibilityAnswer[]
   /** The contacts the person added: the way in starts with one at the job's company. */
   contacts?: Contact[]
+  /** The drafts the conversation's cards point at. */
+  drafts?: Map<Id, Draft>
 }
+
+/** A new plan or draft, as a turn makes it: the screen saves it as its own document, and the card points at it. */
+export type NewDoc =
+  | {
+      kind: 'new-plan'
+      plan:
+        | { kind: 'first-week'; targetIds: Id[]; done: FirstWeekItem[] }
+        | { kind: 'learning'; gap: string; targetIds: Id[]; done: number[] }
+    }
+  | { kind: 'new-draft'; draft: Omit<Draft, 'id' | 'madeIn' | 'createdAt' | 'updatedAt' | 'rev'> }
+/** A block of a coach's turn: one to store as it is, or a new plan or draft. */
+export type OutBlock = Block | NewDoc
 
 /** A read the screen runs through the existing resume path (the profile feature), never through the coach. */
 export type ReadRequest = { kind: 'text'; text: string } | { kind: 'link'; url: string }
@@ -119,12 +135,12 @@ export type JobRequest = { url: string } | { text: string }
  * ask the screen to run a read, or open another screen.
  */
 export type Turn =
-  | { kind: 'say'; blocks: Block[]; after?: { go: string } | { focus: 'composer' } }
+  | { kind: 'say'; blocks: OutBlock[]; after?: { go: string } | { focus: 'composer' } }
   | { kind: 'read'; read: ReadRequest }
   | { kind: 'job'; jobs: JobRequest[] }
   | { kind: 'go'; hash: string }
   /** Another coach joins (a divider says so) and answers at once with these blocks. */
-  | { kind: 'switch'; coach: CoachId; blocks: Block[] }
+  | { kind: 'switch'; coach: CoachId; blocks: OutBlock[] }
 
 /** How a read went, in the profile's own words, and the source it saved. */
 export interface ReadResult {
@@ -152,7 +168,7 @@ export interface CoachEngine {
   /** The person answered a Hand-over card: Switch to the coach it names, or Stay with this one. */
   handover(choice: 'switch' | 'stay', ctx: EngineContext): Turn
   /** A read the screen ran has finished: one or more coach messages. */
-  afterRead(result: ReadResult, ctx: EngineContext): Block[][]
+  afterRead(result: ReadResult, ctx: EngineContext): OutBlock[][]
 }
 
 const say = (...items: (string | SentenceItem)[]): Block => ({
@@ -200,20 +216,20 @@ function moodOf(conv?: Conversation | null): Mood | null {
     for (const b of m.blocks) if (b.kind === 'replies' && b.picked && isMood(b.picked)) return b.picked
   return null
 }
+/** A new First-week plan, nothing ticked. */
+const FIRST_WEEK_PLAN: NewDoc = { kind: 'new-plan', plan: { kind: 'first-week', targetIds: [], done: [] } }
 const hasCard = (conv: Conversation | null | undefined, type: string) =>
   !!conv?.messages.some((m) => m.blocks.some((b) => b.kind === 'card' && b.card.type === type))
 
 /** What comes after the first resume read in Getting started: the plan for a layoff, the questions, the next job. */
-function nextSteps(conv?: Conversation | null): Block[][] {
+function nextSteps(conv?: Conversation | null): OutBlock[][] {
   if (!isStart(conv) || hasCard(conv, 'direction')) return []
   const direction = [say(DIRECTION_INTRO), { kind: 'card', card: { type: 'direction' } } as Block]
   const mood = moodOf(conv)
   const job = [say(GOT_A_JOB)]
   // A layoff gets the First-week plan before the resume in 2.1; an older conversation gets it here.
   if (mood === 'mood-laid-off')
-    return hasCard(conv, 'first-week')
-      ? [direction, job]
-      : [[say(PLAN_INTRO), { kind: 'card', card: { type: 'first-week', done: [] } }], direction]
+    return hasCard(conv, 'first-week') ? [direction, job] : [[say(PLAN_INTRO), FIRST_WEEK_PLAN], direction]
   // Changing fields and leaving the military: role titles from the facts come before the role wanted (PRD 6.2).
   if (mood === 'mood-changing' || mood === 'mood-military')
     return [[say(ROLES_INTRO), { kind: 'card', card: { type: 'roles' } }], direction, job]
@@ -289,21 +305,22 @@ const jobOf = (ctx: EngineContext) =>
   ctx.conv?.topic.kind === 'job' ? ctx.targets?.get(ctx.conv.topic.targetId) : undefined
 
 /** The records earlier drafts in this conversation rest on, so a follow-up adds something new. */
-const usedByDrafts = (conv?: Conversation | null): Id[] =>
-  (conv?.messages ?? []).flatMap((m) =>
-    m.blocks.flatMap((b) => (b.kind === 'card' && b.card.type === 'draft' ? b.card.facts : []))
+const usedByDrafts = (ctx: EngineContext): Id[] =>
+  (ctx.conv?.messages ?? []).flatMap((m) =>
+    m.blocks.flatMap((b) =>
+      b.kind === 'card' && b.card.type === 'draft' ? (ctx.drafts?.get(b.card.draftId)?.facts ?? []) : []
+    )
   )
 
-/** A draft card for the job, resting on the records code chooses for its kind. */
-function draftCard(kind: DraftKind, target: Target, ctx: EngineContext, contactId?: Id): Block {
+/** A new draft for the job, resting on the records code chooses for its kind. */
+function draftCard(kind: DraftKind, target: Target, ctx: EngineContext, contactId?: Id): NewDoc {
   return {
-    kind: 'card',
-    card: {
-      type: 'draft',
+    kind: 'new-draft',
+    draft: {
       kind,
       targetId: target.id,
       ...(contactId ? { contactId } : {}),
-      facts: draftFacts(kind, ctx.records, usedByDrafts(ctx.conv)),
+      facts: draftFacts(kind, ctx.records, usedByDrafts(ctx)),
       leftOut: []
     }
   }
@@ -450,7 +467,7 @@ export const guidedEngine: CoachEngine = {
       if (mood === 'mood-laid-off')
         return {
           kind: 'say',
-          blocks: [say(ENGLISH_ONLY, PLAN_INTRO), { kind: 'card', card: { type: 'first-week', done: [] } }]
+          blocks: [say(ENGLISH_ONLY, PLAN_INTRO), FIRST_WEEK_PLAN]
         }
       return { kind: 'say', blocks: [say(ENGLISH_ONLY, ...note), ...resumeOffer(mood)] }
     }

@@ -40,16 +40,7 @@ const full = (): Conversation =>
           { kind: 'note', text: 'A note' },
           {
             kind: 'card',
-            card: {
-              type: 'draft',
-              kind: 'follow-up',
-              targetId: 'tgt_1',
-              facts: ['rec_1'],
-              leftOut: ['rec_2'],
-              edited: 'Hi Sam,\n\nThanks.',
-              appliedOn: '2026-11-02',
-              newThing: 'I finished a course'
-            }
+            card: { type: 'draft', draftId: 'draft_1' }
           },
           {
             kind: 'card',

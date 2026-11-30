@@ -4,8 +4,8 @@ import { jobVerdict, openQuestions, type DealBreaker, type JobVerdict } from '..
 import { titleOf } from '../../domain/targets'
 import { ConflictError } from '../../model/errors'
 import type { Repo } from '../../model/repo'
-import type { Conversation, KeptPlans, Prefs, Status, Target } from '../../model/types'
-import { chatHash, jobFollowUpHash } from '../../router'
+import type { ConversationHead, Draft, Plan, Prefs, Status, Target } from '../../model/types'
+import { chatHash, jobChatHash, jobFollowUpHash } from '../../router'
 import { Button, Card, Checklist, Empty, Field, PageHeader, Row, Rows, Tag } from '../../ui'
 import { tickPlan, weekPlans, type WeekPlan } from '../chat'
 import { LoadFailed } from '../LoadFailed'
@@ -63,19 +63,21 @@ const SCREENED: Status[] = ['Recruiter screen', 'Interviewing', 'Offer', 'Accept
 const COPIED_FOLLOW_UP_DAYS = 5
 const RUNWAY_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 
-/** Notes the person copied for a job still to apply for, long enough ago to follow up (#210). */
-function copiedNotes(convs: Conversation[], targets: Target[], today: Date) {
+/**
+ * Notes the person copied for a job still to apply for, long enough ago to follow up (#210), oldest first. Each opens
+ * the conversation it was made in, or the job's own conversation once that one is deleted.
+ */
+function copiedNotes(drafts: Draft[], heads: ConversationHead[], targets: Target[], today: Date) {
   const byId = new Map(targets.map((t) => [t.id, t]))
+  const live = new Set(heads.map((h) => h.id))
   const out: CopiedNote[] = []
-  for (const c of convs)
-    for (const m of c.messages)
-      for (const b of m.blocks) {
-        if (b.kind !== 'card' || b.card.type !== 'draft' || !b.card.copiedOn || b.card.kind === 'follow-up') continue
-        const t = byId.get(b.card.targetId)
-        const days = (today.getTime() - new Date(`${b.card.copiedOn}T12:00:00`).getTime()) / 86_400_000
-        if (t && t.status === 'To apply' && days >= COPIED_FOLLOW_UP_DAYS && !out.some((o) => o.target.id === t.id))
-          out.push({ convId: c.id, target: t })
-      }
+  for (const d of [...drafts].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    if (!d.copiedOn || d.kind === 'follow-up') continue
+    const t = byId.get(d.targetId)
+    const days = (today.getTime() - new Date(`${d.copiedOn}T12:00:00`).getTime()) / 86_400_000
+    if (t && t.status === 'To apply' && days >= COPIED_FOLLOW_UP_DAYS && !out.some((o) => o.target.id === t.id))
+      out.push({ href: d.madeIn && live.has(d.madeIn.id) ? chatHash(d.madeIn.id) : jobChatHash(t.id), target: t })
+  }
   return out
 }
 /** A job that is over asks nothing more. */
@@ -83,8 +85,8 @@ const OVER: Status[] = ['Accepted', 'Declined', 'Withdrawn', 'Skipped', 'Rejecte
 
 /** One verdict for each job, by its id. */
 type Verdicts = Map<string, JobVerdict>
-/** A note the person copied for a job, and the conversation it is in. */
-type CopiedNote = { convId: string; target: Target }
+/** A note the person copied for a job, and where to open its conversation. */
+type CopiedNote = { href: string; target: Target }
 /** One of the Done so far counts. */
 type DoneCount = { key: keyof typeof doneCount; n: number }
 
@@ -92,9 +94,6 @@ interface Loaded {
   targets: Target[]
   actions: Action[]
   questions: { target: Target; asks: DealBreaker[] }[]
-  convs: Conversation[]
-  /** The plans of deleted conversations, listed with the rest. */
-  kept: KeptPlans[]
   plans: WeekPlan[]
   unconfirmed: number
   verdicts: Verdicts
@@ -125,20 +124,19 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
     let alive = true
     void (async () => {
       try {
-        const [targets, recs, resumes, reads, answers, direction, heads, kept, prefs] = await Promise.all([
-          repo.targets.all(),
-          repo.records.all(),
-          repo.resumes.all(),
-          repo.fitReads.all(),
-          repo.answers(),
-          repo.direction(),
-          repo.chats.list(),
-          repo.keptPlans.all(),
-          repo.prefs()
-        ])
-        const convs = (await Promise.all(heads.map((h) => repo.chats.get(h.id)))).filter(
-          (c): c is Conversation => c !== null
-        )
+        const [targets, recs, resumes, reads, answers, direction, heads, plansStored, drafts, prefs] =
+          await Promise.all([
+            repo.targets.all(),
+            repo.records.all(),
+            repo.resumes.all(),
+            repo.fitReads.all(),
+            repo.answers(),
+            repo.direction(),
+            repo.chats.list(),
+            repo.plans.all(),
+            repo.drafts.all(),
+            repo.prefs()
+          ])
         // One verdict for each job, as on every screen (jobVerdict): a failed deal-breaker is a Skip here too.
         const now = today()
         const verdicts = new Map(targets.map((t) => [t.id, jobVerdict(t, null, recs, answers, direction, now)]))
@@ -147,17 +145,12 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           .filter((t) => !OVER.includes(t.status))
           .map((t) => ({ target: t, asks: openQuestions(verdicts.get(t.id)!) }))
           .filter((q) => q.asks.length > 0)
-        const plans = weekPlans([...convs, ...kept], recs, targets)
-        const drafts = convs.flatMap((c) =>
-          c.messages.flatMap((m) =>
-            m.blocks.filter((b) => b.kind === 'card' && b.card.type === 'draft' && b.card.copiedOn)
-          )
-        )
+        const plans = weekPlans(plansStored, heads, recs, targets)
         const done = (
           [
             ['confirmed', recs.filter((r) => r.prov.review === 'confirmed').length],
             ['read', new Set(reads.map((f) => f.targetId)).size],
-            ['copied', drafts.length],
+            ['copied', drafts.filter((d) => d.copiedOn).length],
             ['steps', plans.reduce((n, p) => n + p.items.filter((i) => i.done).length, 0)],
             ['applied', targets.filter((t) => APPLIED.includes(t.status)).length],
             ['replied', targets.filter((t) => REPLIED.includes(t.status)).length],
@@ -172,12 +165,10 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
             targets,
             actions: nextActions(targets, recs, resumes, localDay(now), fits),
             questions,
-            convs,
-            kept,
             plans,
             unconfirmed: recs.filter((r) => r.prov.review === 'unreviewed').length,
             verdicts,
-            copied: copiedNotes(convs, targets, now),
+            copied: copiedNotes(drafts, heads, targets, now),
             done,
             prefs
           })
@@ -192,39 +183,26 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   }, [attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** A tick here is the same saved change as a tick in the conversation; it is put back if the save fails. */
-  const tick = async (plan: WeekPlan, item: string, done: boolean) => {
+  const tick = async (wp: WeekPlan, item: string, done: boolean) => {
     if (!state) return
-    const kept = state.kept.some((k) => k.id === plan.conversationId)
-    const conv = (kept ? state.kept : state.convs).find((c) => c.id === plan.conversationId)
-    const next = conv && tickPlan(conv, plan, item, done, new Date().toISOString())
-    if (!next) return
+    const next = tickPlan(wp.plan, item, done, new Date().toISOString())
     const before = state
-    const swap = <C extends Conversation>(cs: C[]) => cs.map((c) => (c.id === next.id ? next : c))
-    const show = (s: Loaded | null) =>
+    const show = (plan: Plan, items?: WeekPlan['items']) => (s: Loaded | null) =>
       s && {
         ...s,
-        ...(kept ? { kept: swap(s.kept) } : { convs: swap(s.convs) }),
-        plans: s.plans.map((p) =>
-          p.conversationId === plan.conversationId && p.messageId === plan.messageId && p.block === plan.block
-            ? { ...p, items: p.items.map((it) => (it.id === item ? { ...it, done } : it)) }
-            : p
-        )
+        plans: s.plans.map((p) => (p.plan.id === plan.id ? { ...p, plan, items: items ?? p.items } : p))
       }
-    setState(show)
+    setState(
+      show(
+        next,
+        wp.items.map((it) => (it.id === item ? { ...it, done } : it))
+      )
+    )
     setSaveError(null)
     try {
-      const rev = await (kept ? repo.keptPlans.put(next) : repo.chats.save(next))
+      const rev = await repo.plans.put(next)
       // The next tick saves over this one, so it carries the rev just written.
-      const saved = { ...next, rev }
-      setState(
-        (s) =>
-          s && {
-            ...s,
-            ...(kept
-              ? { kept: s.kept.map((c) => (c.id === next.id ? saved : c)) }
-              : { convs: s.convs.map((c) => (c.id === next.id ? saved : c)) })
-          }
-      )
+      setState(show({ ...next, rev }))
     } catch (e) {
       setState(before)
       if (e instanceof ConflictError) {
@@ -236,7 +214,6 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   }
 
   const byId = new Map(state?.targets.map((t) => [t.id, t]))
-  const deleted = new Set(state?.kept.map((k) => k.id))
   const due = state?.actions.filter((a) => DUE_KINDS.includes(a.kind)) ?? []
   const facts = state?.actions.filter((a) => a.kind === 'review-facts') ?? []
   const steps =
@@ -269,11 +246,11 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
       {(due.length > 0 || (state?.copied.length ?? 0) > 0) && (
         <Section title={DUE}>
           <Rows label={DUE}>
-            {state?.copied.map(({ convId, target: t }) => (
+            {state?.copied.map(({ href, target: t }) => (
               <Row
                 key={`copied-${t.id}`}
                 label={
-                  <a className="today-item" href={chatHash(convId)}>
+                  <a className="today-item" href={href}>
                     {copiedFollowUp(t.company)}
                   </a>
                 }
@@ -330,11 +307,11 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
       {state && state.plans.length > 0 && (
         <Section title={PLANS}>
           {state.plans.map((p) => (
-            <div className="today-plan" key={`${p.conversationId}-${p.messageId}-${p.block}`}>
+            <div className="today-plan" key={p.plan.id}>
               <div className="ui-card-kind">{p.kind}</div>
               <h3 className="today-plan-title type-display">{p.title}</h3>
               <p className="hint">
-                {deleted.has(p.conversationId) ? fromDeleted(p.conversationTitle) : inConversation(p.conversationTitle)}
+                {p.conversationId === null ? fromDeleted(p.conversationTitle) : inConversation(p.conversationTitle)}
               </p>
               <Checklist
                 label={p.title}
@@ -346,7 +323,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
                   meanwhile: it.meanwhile
                 }))}
               />
-              {!deleted.has(p.conversationId) && (
+              {p.conversationId !== null && (
                 <div className="ui-actions">
                   <a className="btn sm" href={chatHash(p.conversationId)} aria-label={openConversation(p.title)}>
                     {OPEN_CONVERSATION}

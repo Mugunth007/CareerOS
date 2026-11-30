@@ -6,7 +6,7 @@ import { App } from './App'
 import { createRepo, type Repo } from './model/repo'
 import type { Message } from './model/types'
 import { localRuntime, type LocalRuntime } from './runtime/local'
-import { AT, aCoachMessage, aConversation, aRecord, aSource, aTarget } from './test/builders'
+import { AT, aCoachMessage, aConversation, aFirstWeek, aRecord, aSource, aTarget } from './test/builders'
 
 const width = window.innerWidth
 afterEach(() => {
@@ -26,7 +26,7 @@ const planMessage: Message = {
   coach: 'career',
   blocks: [
     { kind: 'sentences', items: [{ text: 'Here is a plan.', facts: [] }], leftOut: [], checkedAgainst: [] },
-    { kind: 'card', card: { type: 'first-week', done: ['tell'] } }
+    { kind: 'card', card: { type: 'first-week', planId: 'plan_week' } }
   ]
 }
 const at = (d: string) => `2026-11-${d}T00:00:00.000Z`
@@ -36,6 +36,7 @@ async function fill(repo: Repo) {
   await repo.records.put(aRecord('skill', { id: 'rec_sql', name: 'SQL' }))
   await repo.targets.put(aTarget({ id: 'tgt_1', company: 'Acme', role: 'PM' }))
   await repo.setDirection({ wants: '', limits: '', skipped: true })
+  await repo.plans.put(aFirstWeek({ id: 'plan_week', done: ['tell'], madeIn: { id: 'c_plan', title: 'My plan' } }))
   await repo.chats.save(aConversation({ id: 'c_plan', title: 'My plan', messages: [planMessage], updatedAt: at('05') }))
   await repo.chats.save(
     aConversation({ id: 'c_old', title: 'Old topic', messages: [aCoachMessage(['Hello.'])], updatedAt: at('01') })
@@ -71,17 +72,14 @@ describe('deleting a conversation', () => {
     expect(await repo.chats.get('c_plan')).toBeNull()
     expect((await repo.records.all()).map((r) => r.id)).toEqual(['rec_sql'])
     expect((await repo.targets.all()).map((t) => t.id)).toEqual(['tgt_1'])
-    const [kept] = await repo.keptPlans.all()
-    expect(kept.title).toBe('My plan')
-    expect(kept.messages.flatMap((m) => m.blocks)).toEqual([
-      { kind: 'card', card: { type: 'first-week', done: ['tell'] } }
-    ])
+    // Its plan stays as it was, with nothing kept apart.
+    expect((await repo.plans.all()).map((p) => [p.id, p.done])).toEqual([['plan_week', ['tell']]])
+    expect(await repo.keptPlans.all()).toEqual([])
     await waitFor(() => expect(railTitles()).toEqual(['COld topicCareer coach']))
 
     fireEvent.click(within(toast()).getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(location.hash).toBe('#/c/c_plan'))
     expect((await repo.chats.get('c_plan'))?.messages).toEqual([planMessage])
-    expect(await repo.keptPlans.all()).toEqual([])
     await waitFor(() => expect(document.activeElement?.textContent).toBe('My plan'))
   })
 
@@ -95,7 +93,6 @@ describe('deleting a conversation', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New conversation' }))
     await waitFor(() => expect(railTitles()).toEqual(['CMy planCareer coach']))
     expect(await repo.chats.get('c_old')).toBeNull()
-    // It held no plan, so nothing is kept apart.
     expect(await repo.keptPlans.all()).toEqual([])
 
     fireEvent.click(within(toast()).getByRole('button', { name: 'Undo' }))
@@ -116,11 +113,7 @@ describe('deleting a conversation', () => {
     expect(within(plans).queryByRole('link', { name: /Open the conversation/ })).toBeNull()
     expect(within(plans).getByRole('checkbox', { name: /Tell two or three people/ })).toHaveProperty('checked', true)
     fireEvent.click(within(plans).getByRole('checkbox', { name: /Look at one job/ }))
-    await waitFor(async () => {
-      const [kept] = await repo.keptPlans.all()
-      const card = kept.messages[0].blocks[0]
-      expect(card.kind === 'card' && card.card.type === 'first-week' && card.card.done).toEqual(['tell', 'job'])
-    })
+    await waitFor(async () => expect((await repo.plans.get('plan_week'))?.done).toEqual(['tell', 'job']))
   })
 })
 

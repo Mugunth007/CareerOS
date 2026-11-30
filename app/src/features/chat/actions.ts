@@ -4,12 +4,14 @@ import type { DealBreakerCheck } from '../../domain/dealBreakers'
 import type {
   Contact,
   Direction,
+  Draft,
   EligibilityAnswer,
   FirstWeekItem,
   FitRead,
   GateAnswer,
   Id,
   Message,
+  Plan,
   Rec,
   ReplyId,
   Target
@@ -39,6 +41,9 @@ export interface MessageActions {
   onConfirm(ids: Id[]): void
   onReject(id: Id): void
   onBringBack(ids: Id[]): void
+  /** The plans and drafts the cards point at, drawn live. */
+  plans: Map<Id, Plan>
+  drafts: Map<Id, Draft>
   onPlan(messageId: Id, item: FirstWeekItem, done: boolean): void
   onSafe(messageId: Id): void
   onDirection(d: Direction): Promise<boolean>

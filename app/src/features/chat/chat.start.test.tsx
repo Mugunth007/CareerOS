@@ -451,7 +451,8 @@ describe('the First-week plan', () => {
       const card = conv!.messages
         .flatMap((m) => m.blocks)
         .find((b) => b.kind === 'card' && b.card.type === 'first-week')
-      expect(card).toEqual({ kind: 'card', card: { type: 'first-week', done: ['tell'] } })
+      const planId = card?.kind === 'card' && card.card.type === 'first-week' ? card.card.planId : ''
+      expect(await repo.plans.get(planId)).toMatchObject({ kind: 'first-week', done: ['tell'] })
     })
     remount()
     const again = await screen.findByRole('list', { name: 'First-week plan' })

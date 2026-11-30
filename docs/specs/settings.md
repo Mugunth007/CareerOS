@@ -30,7 +30,7 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 
 ## Delete everything
 - The button is off until the person types DELETE. Then it wipes all data, with the same progress line (said once at the start and once at the end: "Everything is deleted.") and the same lock on navigation, and goes to Getting started (`#/start`, see [chat.md](chat.md)) only when the wipe completed.
-- Above it: "This removes your resume facts, jobs, fit reads, resumes and answers from here, and checks that nothing is left. Backups and resumes you downloaded are files on your device, which it does not touch: delete those yourself. Export a backup first if you might want them back."
+- Above it: "This removes your resume facts, jobs, fit reads, resumes, answers, conversations, plans, drafts, contacts and career breaks from here, and checks that nothing is left. Backups and resumes you downloaded are files on your device, which it does not touch: delete those yourself. Export a backup first if you might want them back."
 - One read of the store returns at most 1,000 items, so the wipe reads each collection again until it is empty (the progress total can grow as it finds more). Then it checks that every collection is empty and every named document is gone. If anything is left, it says "Not everything was deleted…" as below, never success.
 - If a removal fails, the person stays on Settings and sees "Not everything was deleted. Check your connection and press Delete everything again." DELETE stays typed, so one more press retries; deleting again over partial data is safe.
 

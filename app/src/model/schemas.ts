@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { CONTACT_LIMITS } from '../runtime/limits'
-import { BREAK_LABELS, FIRST_WEEK_ITEMS, MAX_OWN_WORDS, SCHEMA_VERSION } from './types'
+import { ALIAS_KINDS, BREAK_LABELS, FIRST_WEEK_ITEMS, MAX_OWN_WORDS, SCHEMA_VERSION } from './types'
 
 const str = z.string()
 const opt = z.string().optional()
@@ -286,7 +286,7 @@ const TopicSchema = z.discriminatedUnion('kind', [
 const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('source'), sourceId: str }),
   z.object({ type: z.literal('facts'), sourceId: str }),
-  z.object({ type: z.literal('first-week'), done: z.array(z.enum(FIRST_WEEK_ITEMS)) }),
+  z.object({ type: z.literal('first-week'), planId: str }),
   z.object({ type: z.literal('direction') }),
   z.object({ type: z.literal('wellbeing'), dismissed: z.boolean().optional() }),
   z.object({ type: z.literal('job'), targetId: str }),
@@ -319,25 +319,8 @@ const CardSchema = z.discriminatedUnion('type', [
     dismissed: z.boolean().optional()
   }),
   z.object({ type: z.literal('roles'), picked: opt, dismissed: z.boolean().optional() }),
-  z.object({
-    type: z.literal('plan'),
-    gap: str,
-    targetIds: z.array(str),
-    done: z.array(z.number().int().nonnegative()),
-    removed: z.boolean().optional()
-  }),
-  z.object({
-    type: z.literal('draft'),
-    kind: z.enum(['who', 'referral', 'informational', 'follow-up']),
-    targetId: str,
-    contactId: opt,
-    facts: z.array(str),
-    leftOut: z.array(str),
-    edited: z.string().max(CONTACT_LIMITS.edit).optional(),
-    appliedOn: day.optional(),
-    newThing: z.string().max(CONTACT_LIMITS.note).optional(),
-    copiedOn: day.optional()
-  }),
+  z.object({ type: z.literal('plan'), planId: str }),
+  z.object({ type: z.literal('draft'), draftId: str }),
   z.object({
     type: z.literal('contact'),
     quote: z.string().max(MAX_OWN_WORDS),
@@ -350,6 +333,57 @@ const CardSchema = z.discriminatedUnion('type', [
     notes: z.array(z.object({ key: str, text: z.string().max(CONTACT_LIMITS.note) }))
   })
 ])
+const doneSteps = z.array(z.number().int().nonnegative())
+const draftFields = {
+  kind: z.enum(['who', 'referral', 'informational', 'follow-up']),
+  targetId: str,
+  contactId: opt,
+  facts: z.array(str),
+  leftOut: z.array(str),
+  edited: z.string().max(CONTACT_LIMITS.edit).optional(),
+  appliedOn: day.optional(),
+  newThing: z.string().max(CONTACT_LIMITS.note).optional(),
+  copiedOn: day.optional()
+}
+/**
+ * Plan and draft cards from before migration steps `2-plans` and `2-drafts`, which held the plan or draft itself. A
+ * file or store from before them still has these; the steps turn each into a document and a card that points at it.
+ */
+const OldCardSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('first-week'), done: z.array(z.enum(FIRST_WEEK_ITEMS)) }),
+  z.object({
+    type: z.literal('plan'),
+    gap: str,
+    targetIds: z.array(str),
+    done: doneSteps,
+    removed: z.boolean().optional()
+  }),
+  z.object({ type: z.literal('draft'), ...draftFields })
+])
+const madeIn = z.object({ id: str, title: str }).optional()
+const planBase = {
+  id: str,
+  targetIds: z.array(str),
+  removed: z.boolean().optional(),
+  madeIn,
+  createdAt: str,
+  updatedAt: str,
+  rev
+}
+const PlanSchema = z.discriminatedUnion('kind', [
+  z.object({ ...planBase, kind: z.literal('first-week'), done: z.array(z.enum(FIRST_WEEK_ITEMS)) }),
+  z.object({ ...planBase, kind: z.literal('learning'), gap: str, done: doneSteps })
+])
+const DraftSchema = z.object({ id: str, ...draftFields, madeIn, createdAt: str, updatedAt: str, rev })
+const AliasSchema = z.object({
+  id: str,
+  name: z.string().min(1).max(200),
+  other: z.array(z.string().min(1).max(200)).max(20),
+  kind: z.enum(ALIAS_KINDS),
+  addedAt: str,
+  updatedAt: str,
+  rev
+})
 const BlockSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('words'),
@@ -366,7 +400,7 @@ const BlockSchema = z.discriminatedUnion('kind', [
     leftOut: z.array(z.object({ rule: str })),
     checkedAgainst: z.array(str)
   }),
-  z.object({ kind: z.literal('card'), card: CardSchema }),
+  z.object({ kind: z.literal('card'), card: z.union([CardSchema, OldCardSchema]) }),
   z.object({ kind: z.literal('divider'), coach }),
   z.object({ kind: z.literal('note'), text: str }),
   z.object({ kind: z.literal('replies'), options: z.array(reply).min(1), picked: reply.optional(), about: opt })
@@ -409,6 +443,9 @@ export const BackupSchema = z.object({
   /** Contacts the person added; a backup without them restores none. */
   contacts: z.array(ContactSchema).optional(),
   careerBreaks: z.array(CareerBreakSchema).optional(),
-  /** The plans of deleted conversations (KeptPlans); a backup without them restores none. */
-  keptPlans: z.array(ConversationSchema).optional()
+  /** The plans of conversations deleted before 2-plans (KeptPlans); a backup without them restores none. */
+  keptPlans: z.array(ConversationSchema).optional(),
+  plans: z.array(PlanSchema).optional(),
+  drafts: z.array(DraftSchema).optional(),
+  aliases: z.array(AliasSchema).optional()
 })

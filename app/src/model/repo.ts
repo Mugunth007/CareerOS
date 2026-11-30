@@ -3,17 +3,20 @@ import type { Runtime } from '../runtime/types'
 import { ConflictError, FullError } from './errors'
 import { newId } from './ids'
 import type {
+  Alias,
   BackupHead,
   CareerBreak,
   Contact,
   Conversation,
   ConversationHead,
   Direction,
+  Draft,
   EligibilityAnswer,
   FitRead,
   Id,
   KeptPlans,
   Message,
+  Plan,
   Prefs,
   Rec,
   Review,
@@ -71,12 +74,18 @@ export interface Repo {
   contacts: Col<Contact>
   /** Career breaks the person added (PRD 6.5). */
   careerBreaks: Col<CareerBreak>
+  /** The First-week plan and learning plans; cards in conversations point at them (PRD 11.1). */
+  plans: Col<Plan>
+  /** Draft messages; cards in conversations point at them (PRD 9.10, 11.1). */
+  drafts: Col<Draft>
+  /** Other names for organisations, schools and products that are not a record's own (PRD 11.1). */
+  aliases: Col<Alias>
   /** Small single documents the app keeps by name (the LinkedIn snapshot and its edits). */
   meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<number>; remove(id: Id): Promise<void> }
   chats: Chats
   /** Taken before a migration (model/migrate.ts). Delete everything removes them; backup files never hold them. */
   backups: Backups
-  /** The plans of deleted conversations (see KeptPlans), which Today still lists. */
+  /** The plans of conversations deleted before 2-plans (see KeptPlans): read by that step, never written since. */
   keptPlans: Col<KeptPlans>
   /** The person's display choices; the defaults when none are saved. */
   prefs(): Promise<Prefs>
@@ -144,6 +153,9 @@ export const COLLECTIONS: readonly string[] = [
   ...BUCKETS,
   'contacts',
   'careerBreaks',
+  'plans',
+  'drafts',
+  'aliases',
   'conversations',
   'messages',
   'keptPlans',
@@ -291,6 +303,9 @@ export function createRepo(store: Runtime['store']): Repo {
   const contacts = col<Contact>('contacts')
   const careerBreaks = col<CareerBreak>('careerBreaks')
   const keptPlans = col<KeptPlans>('keptPlans')
+  const plans = col<Plan>('plans')
+  const drafts = col<Draft>('drafts')
+  const aliases = col<Alias>('aliases')
   const chats: Chats = {
     async list() {
       const heads = await store.list<StoredHead>('conversations')
@@ -394,6 +409,9 @@ export function createRepo(store: Runtime['store']): Repo {
     resumes,
     contacts,
     careerBreaks,
+    plans,
+    drafts,
+    aliases,
     chats,
     backups,
     keptPlans,

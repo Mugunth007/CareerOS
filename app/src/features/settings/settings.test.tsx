@@ -372,7 +372,16 @@ describe('Settings', () => {
     }
     const conversations = async (repo: Repo) => {
       await fill(repo)
-      for (const id of ['c1', 'c2'])
+      for (const id of ['c1', 'c2']) {
+        await repo.plans.put({
+          id: `plan_${id}`,
+          kind: 'first-week',
+          targetIds: [],
+          done: [],
+          madeIn: { id, title: `Topic ${id}` },
+          createdAt: T,
+          updatedAt: T
+        })
         await repo.chats.save({
           id,
           title: `Topic ${id}`,
@@ -387,10 +396,11 @@ describe('Settings', () => {
               at: T,
               from: 'coach',
               coach: 'career',
-              blocks: [{ kind: 'card', card: { type: 'first-week', done: [] } }]
+              blocks: [{ kind: 'card', card: { type: 'first-week', planId: `plan_${id}` } }]
             }
           ]
         })
+      }
     }
 
     it('keeps how a message is sent and when a reply is heard, and shows the keyboard map (#215)', async () => {
@@ -476,7 +486,8 @@ describe('Settings', () => {
       expect((await repo.records.all()).map((r) => r.id)).toEqual(['k1'])
       expect((await repo.targets.all()).map((t) => t.id)).toEqual(['t1'])
       expect((await repo.sources.all()).map((x) => x.id)).toEqual(['s1'])
-      expect((await repo.keptPlans.all()).map((k) => k.title).sort()).toEqual(['Topic c1', 'Topic c2'])
+      expect((await repo.plans.all()).map((p) => p.id)).toEqual(['plan_c1', 'plan_c2'])
+      expect(await repo.keptPlans.all()).toEqual([])
       expect((screen.getByRole('button', { name: 'Delete all conversations' }) as HTMLButtonElement).disabled).toBe(
         true
       )

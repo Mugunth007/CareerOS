@@ -16,12 +16,14 @@ import type {
   Contact,
   Conversation,
   Direction,
+  Draft,
   EligibilityAnswer,
   FirstWeekItem,
   FitRead,
   GateAnswer,
   Id,
   Message,
+  Plan,
   Rec,
   ReplyId,
   ResumeDoc,
@@ -84,13 +86,15 @@ import {
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany } from './drafts'
-import { tickCard } from './plans'
+import { tickPlan } from './plans'
 import {
   START_ID,
   guidedEngine,
   searchingOf,
   type CoachEngine,
   type JobRequest,
+  type NewDoc,
+  type OutBlock,
   type ReadRequest,
   type ReadResult,
   type Turn
@@ -119,6 +123,9 @@ export interface ChatState extends AsyncSlice {
   answers: EligibilityAnswer[]
   /** The contacts the person added. */
   contacts: Contact[]
+  /** The plans and drafts the cards point at, by id. */
+  plans: Map<Id, Plan>
+  drafts: Map<Id, Draft>
   /** Contacts removed from a card in this session, which Undo can put back. */
   removedContacts: Map<Id, Contact>
   /** Jobs removed from a Job card in this session, with their titles, which Undo can put back. */
@@ -269,13 +276,22 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({ targets: new Map(all.map((t) => [t.id, t])), fits, answers })
     }
     const refresh = async () => {
-      const [prefs, direction, contacts] = await Promise.all([
+      const [prefs, direction, contacts, plans, drafts] = await Promise.all([
         repo.prefs(),
         repo.direction(),
         repo.contacts.all(),
+        repo.plans.all(),
+        repo.drafts.all(),
         readRecords()
       ])
-      set({ showChecks: prefs.showChecks, sendKey: prefs.sendKey ?? 'enter', direction, contacts })
+      set({
+        showChecks: prefs.showChecks,
+        sendKey: prefs.sendKey ?? 'enter',
+        direction,
+        contacts,
+        plans: new Map(plans.map((x) => [x.id, x])),
+        drafts: new Map(drafts.map((x) => [x.id, x]))
+      })
       await readJobs()
     }
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
@@ -286,23 +302,70 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       targets: get().targets,
       fits: get().fits,
       answers: get().answers,
-      contacts: get().contacts
+      contacts: get().contacts,
+      drafts: get().drafts
     })
 
-    /** A coach message, with every sentence run through the claim check before it can be stored. */
-    const fromCoach = (coach: CoachId, blocks: Block[]): Message => {
+    /** New plans and drafts in coach messages not saved yet, by message id: saved just before their message. */
+    const unsaved = new Map<Id, ({ id: Id; at: string } & NewDoc)[]>()
+
+    /**
+     * A coach message, with every sentence run through the claim check before it can be stored. A new plan or draft
+     * becomes a card that points at it, and is saved with the message (see commit).
+     */
+    const fromCoach = (coach: CoachId, blocks: OutBlock[]): Message => {
       const records = get().records
-      return {
-        id: newId('msg'),
-        at: now(),
+      const id = newId('msg')
+      const at = now()
+      const docs: ({ id: Id; at: string } & NewDoc)[] = []
+      const msg: Message = {
+        id,
+        at,
         from: 'coach',
         coach,
         blocks: blocks.flatMap((b): Block[] => {
+          if (b.kind === 'new-plan') {
+            const planId = newId('plan')
+            docs.push({ ...b, id: planId, at })
+            return [
+              {
+                kind: 'card',
+                card: b.plan.kind === 'first-week' ? { type: 'first-week', planId } : { type: 'plan', planId }
+              }
+            ]
+          }
+          if (b.kind === 'new-draft') {
+            const draftId = newId('draft')
+            docs.push({ ...b, id: draftId, at })
+            return [{ kind: 'card', card: { type: 'draft', draftId } }]
+          }
           if (b.kind !== 'sentences') return [b]
           const checked = checkClaims(b.items, records)
           if (!checked.items.length && !checked.leftOut.length) return []
           return [{ kind: 'sentences', ...checked }]
         })
+      }
+      if (docs.length) unsaved.set(id, docs)
+      return msg
+    }
+
+    /** Saves the new plans and drafts of these messages, each before the card that points at it is saved. */
+    async function saveNew(conv: Conversation): Promise<void> {
+      const madeIn = { id: conv.id, title: conv.title }
+      for (const m of conv.messages) {
+        for (const d of unsaved.get(m.id) ?? []) {
+          const base = { id: d.id, madeIn, createdAt: d.at, updatedAt: d.at }
+          if (d.kind === 'new-plan') {
+            const plan: Plan = { ...d.plan, ...base }
+            const rev = await repo.plans.put(plan)
+            set({ plans: new Map(get().plans).set(plan.id, { ...plan, rev }) })
+          } else {
+            const draft: Draft = { ...d.draft, ...base }
+            const rev = await repo.drafts.put(draft)
+            set({ drafts: new Map(get().drafts).set(draft.id, { ...draft, rev }) })
+          }
+        }
+        unsaved.delete(m.id)
       }
     }
 
@@ -363,6 +426,58 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (!(await commit({ ...conv, messages, updatedAt: now() })) && get().conv?.rev === conv.rev) set({ conv })
     }
 
+    /**
+     * Saves one plan or draft changed from its card, shown at once and put back if the save fails. A conflict shows
+     * the stored version, so the next change starts from it.
+     */
+    function changeDoc<T extends { id: Id; rev?: number; updatedAt: string }>(
+      read: () => Map<Id, T>,
+      write: (m: Map<Id, T>) => void,
+      col: { get(id: Id): Promise<T | null>; put(d: T): Promise<number> }
+    ) {
+      return async (id: Id | undefined, change: (d: T) => T | null) => {
+        const had = id ? read().get(id) : undefined
+        const next = had && get().saved ? change(had) : null
+        if (!had || !next) return
+        const show = (d: T) => write(new Map(read()).set(d.id, d))
+        show(next)
+        const ok = await runSave(ctx, async () => {
+          try {
+            const at = now()
+            const rev = await col.put({ ...next, updatedAt: at })
+            show({ ...next, updatedAt: at, rev })
+          } catch (e) {
+            if (e instanceof ConflictError) {
+              const stored = await col.get(had.id)
+              if (stored) show(stored)
+            }
+            throw e
+          }
+        })
+        if (!ok && read().get(had.id) === next) show(had)
+      }
+    }
+    const changePlan = changeDoc<Plan>(
+      () => get().plans,
+      (plans) => set({ plans }),
+      repo.plans
+    )
+    const changeDraft = changeDoc<Draft>(
+      () => get().drafts,
+      (drafts) => set({ drafts }),
+      repo.drafts
+    )
+    /** The plan or draft a card of this type in this message points at. */
+    const docIn = (messageId: Id, type: 'first-week' | 'plan' | 'draft'): Id | undefined => {
+      const msg = get().conv?.messages.find((m) => m.id === messageId)
+      for (const b of msg?.blocks ?? []) {
+        if (b.kind !== 'card' || b.card.type !== type) continue
+        if (b.card.type === 'draft') return b.card.draftId
+        if (b.card.type === 'first-week' || b.card.type === 'plan') return b.card.planId
+      }
+      return undefined
+    }
+
     /** Writes to the records, then reads them again so every chip and card shows what is stored. */
     async function review(fn: () => Promise<void>): Promise<boolean> {
       const ok = await runSave(ctx, fn)
@@ -377,6 +492,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (!wasSaved) savedAgain(next.id)
       const ok = await runSave(ctx, async () => {
         try {
+          await saveNew(next)
           const rev = await repo.chats.save(next)
           set({ conv: { ...next, rev }, saved: true, notice: null })
         } catch (e) {
@@ -468,7 +584,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       checkedAgainst: []
     })
     const card = (c: (Block & { kind: 'card' })['card']): Block => ({ kind: 'card', card: c })
-    const coachSays = (...blocks: Block[]) => append(fromCoach(get().conv?.coach ?? opts.coach, blocks))
+    const coachSays = (...blocks: OutBlock[]) => append(fromCoach(get().conv?.coach ?? opts.coach, blocks))
     const today = () => opts.today?.() ?? new Date()
 
     let jobRun: AbortController | null = null
@@ -628,6 +744,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       answers: [],
       undoable: new Map(),
       contacts: [],
+      plans: new Map(),
+      drafts: new Map(),
       removedContacts: new Map(),
       missingJob: false,
       step: null,
@@ -761,10 +879,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           for (const fid of ids) await repo.setReview(fid, 'unreviewed')
         }),
       setPlanItem: (messageId, item, done) =>
-        changeCard(messageId, (b) => {
-          const card = b.card.type === 'first-week' ? tickCard(b.card, item, done) : null
-          return card ? { kind: 'card', card } : null
-        }),
+        changePlan(docIn(messageId, 'first-week'), (p) =>
+          p.kind === 'first-week' ? tickPlan(p, item, done, now()) : null
+        ),
       dismissWellbeing: (messageId) =>
         changeCard(messageId, (b) =>
           b.card.type === 'wellbeing' ? { kind: 'card', card: { type: 'wellbeing', dismissed: true } } : null
@@ -909,7 +1026,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           )
         else
           await coachSays(
-            card({ type: 'plan', gap: gap.text, targetIds: gap.targetIds, done: [] }),
+            { kind: 'new-plan', plan: { kind: 'learning', gap: gap.text, targetIds: gap.targetIds, done: [] } },
             say(NO_COURSES, HANDS_ON)
           )
       },
@@ -954,16 +1071,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           b.card.type === 'bridge' && !b.card.savedId ? { kind: 'card', card: { ...b.card, dismissed: true } } : null
         ),
       setPlanStep: (messageId, step, done) =>
-        changeCard(messageId, (b) => {
-          const card = b.card.type === 'plan' ? tickCard(b.card, String(step), done) : null
-          return card ? { kind: 'card', card } : null
-        }),
+        changePlan(docIn(messageId, 'plan'), (p) =>
+          p.kind === 'learning' ? tickPlan(p, String(step), done, now()) : null
+        ),
       removePlan: (messageId, removed) =>
-        changeCard(messageId, (b) => {
-          if (b.card.type !== 'plan') return null
-          const { removed: _was, ...rest } = b.card
+        changePlan(docIn(messageId, 'plan'), (p) => {
+          const { removed: _was, ...rest } = p
           void _was
-          return { kind: 'card', card: removed ? { ...rest, removed: true } : rest }
+          return removed ? { ...rest, removed: true } : rest
         }),
       async addContact(messageId, fields) {
         const block = get()
@@ -1025,22 +1140,19 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           b.card.type === 'contact' && !b.card.contactId ? { kind: 'card', card: { ...b.card, dismissed: true } } : null
         ),
       leaveOut: (messageId, key) =>
-        changeCard(messageId, (b) =>
-          b.card.type === 'draft' && !b.card.leftOut.includes(key)
-            ? { kind: 'card', card: { ...b.card, leftOut: [...b.card.leftOut, key] } }
-            : null
+        changeDraft(docIn(messageId, 'draft'), (d) =>
+          d.leftOut.includes(key) ? null : { ...d, leftOut: [...d.leftOut, key] }
         ),
       editDraft: (messageId, text) =>
-        changeCard(messageId, (b) => {
-          if (b.card.type !== 'draft') return null
-          const { edited: _e, ...rest } = b.card
+        changeDraft(docIn(messageId, 'draft'), (d) => {
+          const { edited: _e, ...rest } = d
           void _e
           const t = text
             ?.replace(/\r/g, '')
             .replace(/\n{3,}/g, '\n\n')
             .trim()
             .slice(0, CONTACT_LIMITS.edit)
-          return { kind: 'card', card: t ? { ...rest, edited: t } : rest }
+          return t ? { ...rest, edited: t } : rest
         }),
       async deleteMessage(messageId) {
         const conv = get().conv
@@ -1063,18 +1175,13 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         await commit({ ...conv, messages, updatedAt: now() })
       },
       draftCopied: (messageId) =>
-        changeCard(messageId, (b) =>
-          b.card.type === 'draft' && !b.card.copiedOn
-            ? { kind: 'card', card: { ...b.card, copiedOn: localDay(new Date()) } }
-            : null
-        ),
+        changeDraft(docIn(messageId, 'draft'), (d) => (d.copiedOn ? null : { ...d, copiedOn: localDay(new Date()) })),
       answerDraft: (messageId, field, value) =>
-        changeCard(messageId, (b) => {
-          if (b.card.type !== 'draft') return null
+        changeDraft(docIn(messageId, 'draft'), (d) => {
           const v = value.replace(/\s+/g, ' ').trim()
           if (field === 'appliedOn' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null
           if (!v) return null
-          return { kind: 'card', card: { ...b.card, [field]: v.slice(0, CONTACT_LIMITS.note) } }
+          return { ...d, [field]: v.slice(0, CONTACT_LIMITS.note) }
         }),
       saveFlagNote: (messageId, key, text) =>
         changeCard(messageId, (b) => {
