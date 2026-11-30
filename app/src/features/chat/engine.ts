@@ -1,3 +1,4 @@
+import { buildStory } from '../../honesty/stories'
 import type {
   Block,
   CoachId,
@@ -83,6 +84,8 @@ import {
   SKILL_ANYTIME,
   START_WITH_WORDS,
   STAY_NO_GAPS,
+  NO_STORY_FACT,
+  STORY_INTRO,
   stayed,
   closestRole,
   closestWork,
@@ -495,6 +498,19 @@ const ASKS_EXPLAIN_BREAK =
   /\b(?:explain|talk about|account for|cover|answer questions about)\b[^.?!]{0,40}\b(?:break|gap|time (?:off|away))\b/i
 const ASKS_ROUTES =
   /\b(?:returnships?|return(?:er)?[- ]to[- ]work|returner programmes?|ways? back (?:in|to work)|part[- ]time (?:work|jobs?|roles?)|contract (?:work|jobs?|roles?))\b/i
+/** Asking for an interview story (#354). */
+const ASKS_STORY =
+  /\b(?:build|make|write|give|need|want|help me (?:with|build))\b[^.?!]{0,30}\bstor(?:y|ies)\b|\btell me about a time\b/i
+/** A story's theme from the person's words: what follows "about" or "for", or the words themselves. */
+const themeOf = (words: string) =>
+  (/\b(?:about|for|on)\s+(.+?)[.?!]*$/i.exec(words)?.[1] ?? words).replace(/^(?:a|an|the)\s+time\s+/i, '').trim()
+/** A story built by code from the confirmed facts (#354), as an unsaved Story card; an honest line when none fits. */
+const storyTurn = (words: string, ctx: EngineContext): Turn => {
+  const job = ctx.conv?.topic.kind === 'job' ? [ctx.conv.topic.targetId] : []
+  const draft = buildStory(themeOf(words), ctx.records, { targetIds: job })
+  if (!draft) return { kind: 'say', blocks: [say(NO_STORY_FACT)] }
+  return { kind: 'say', blocks: [say(STORY_INTRO), { kind: 'card', card: { type: 'story', draft } }] }
+}
 /** The routes back in (#339), drawn by code for where the person is searching. */
 const routesTurn = (): Turn => ({
   kind: 'say',
@@ -592,6 +608,7 @@ export const guidedEngine: CoachEngine = {
     if (ASKS_UK_CV.test(ownWords(message))) return { kind: 'say', blocks: [say(...UK_CV)] }
     if (ASKS_EXPLAIN_BREAK.test(ownWords(message))) return explainBreakTurn()
     if (ASKS_ROUTES.test(ownWords(message))) return routesTurn()
+    if (ASKS_STORY.test(ownWords(message))) return storyTurn(ownWords(message), ctx)
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     if (asksForPitch(ownWords(message))) return pitchTurn(ctx)
     if (ASKS_SCREEN.test(ownWords(message))) return prepTurn(ctx)

@@ -36,6 +36,7 @@ import type {
   Id,
   Message,
   Notice,
+  Offer,
   Plan,
   Rec,
   ReplyId,
@@ -44,6 +45,7 @@ import type {
   Run,
   SentenceItem,
   Source,
+  Story,
   Target
 } from '../../model/types'
 import { CONTACT_LIMITS, MAX_CONTACTS, MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PASTE_BYTES } from '../../runtime/limits'
@@ -116,7 +118,10 @@ import {
   STOPPED,
   leftOut,
   PREP_INTRO,
-  ROUTES_INTRO
+  ROUTES_INTRO,
+  STORY_CHANGED,
+  STORY_SAVED,
+  storyPartFails
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany, spellingsOf } from './drafts'
@@ -140,6 +145,7 @@ import {
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { coachFrom } from './coaches'
+import { checkStory } from '../../honesty/stories'
 import { definitionOf } from '../coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
@@ -201,6 +207,9 @@ export interface ChatState extends AsyncSlice {
   contacts: Contact[]
   /** The plans and drafts the cards point at, by id. */
   plans: Map<Id, Plan>
+  /** Saved interview stories (#354) and offers (#358), by id. */
+  stories: Map<Id, Story>
+  offers: Map<Id, Offer>
   drafts: Map<Id, Draft>
   /** The person's welcome answer in Getting started, which the way in reads in a job's conversation (#308). */
   welcomeAnswer: ReplyId | null
@@ -306,6 +315,13 @@ export interface ChatState extends AsyncSlice {
    * why not), closes the form unsaved, removes a break and puts it back. Dates are checked as Profile checks them.
    */
   addBreak(messageId: Id, f: BreakFields): Promise<string | null>
+  /** Saves a Story card's draft as a story (#354). Words for the person when it can't. */
+  saveStory(messageId: Id): Promise<string | null>
+  /** Changes a saved story's parts; each part that rests on facts is checked again. Words for the person when it fails. */
+  editStory(storyId: Id, parts: Story['parts']): Promise<string | null>
+  /** Removes a saved story; Undo puts it back while the conversation is open. */
+  removeStory(messageId: Id): Promise<void>
+  undoRemoveStory(messageId: Id): Promise<void>
   updateBreak(id: Id, f: BreakFields): Promise<string | null>
   dismissBreak(messageId: Id): Promise<void>
   removeBreak(id: Id): Promise<void>
@@ -453,14 +469,16 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({ targets: new Map(all.map((t) => [t.id, t])), fits, answers })
     }
     const refresh = async () => {
-      const [prefs, direction, contacts, plans, drafts, start] = await Promise.all([
+      const [prefs, direction, contacts, plans, drafts, start, , stories, offers] = await Promise.all([
         repo.prefs(),
         repo.direction(),
         repo.contacts.all(),
         repo.plans.all(),
         repo.drafts.all(),
         id === START_ID ? null : repo.chats.get(START_ID).catch(() => null),
-        readRecords()
+        readRecords(),
+        repo.stories.all(),
+        repo.offers.all()
       ])
       set({
         showChecks: prefs.showChecks,
@@ -473,6 +491,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         contacts,
         plans: new Map(plans.map((x) => [x.id, x])),
         drafts: new Map(drafts.map((x) => [x.id, x])),
+        stories: new Map(stories.map((x) => [x.id, x])),
+        offers: new Map(offers.map((x) => [x.id, x])),
         welcomeAnswer: welcomeOf(start)
       })
       await readJobs()
@@ -600,6 +620,16 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     }
 
     /** Saves the conversation with one card block changed, in the message that holds it. */
+    /** The first card of this type in a message, if any. */
+    const cardIn = (messageId: Id, type: string) => {
+      const b = get()
+        .conv?.messages.find((m) => m.id === messageId)
+        ?.blocks.find((x) => x.kind === 'card' && x.card.type === type)
+      return b?.kind === 'card' ? b : null
+    }
+    /** Stories removed in this conversation, by the message of their card, so Undo can put them back. */
+    const removedStories = new Map<Id, Story>()
+
     async function changeCard(messageId: Id, change: (card: Block & { kind: 'card' }) => Block | null) {
       const conv = get().conv
       if (!conv || !get().saved) return
@@ -841,6 +871,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       direction: get().direction,
       contacts: get().contacts,
       plans: [...get().plans.values()],
+      stories: [...get().stories.values()],
+      offers: [...get().offers.values()],
       today: today(),
       where: get().where,
       rt,
@@ -1015,6 +1047,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               breaks,
               resumes,
               plans: [...get().plans.values()],
+              stories: [...get().stories.values()],
+              offers: [...get().offers.values()],
               today: today(),
               where: get().where
             }
@@ -1343,6 +1377,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       contacts: [],
       plans: new Map(),
       drafts: new Map(),
+      stories: new Map(),
+      offers: new Map(),
       welcomeAnswer: null,
       removedContacts: new Map(),
       removedFacts: new Map(),
@@ -1973,6 +2009,59 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         )
         await coachSays(say(BREAK_SAVED), ...(returning && !shown ? [say(ROUTES_INTRO), card({ type: 'routes' })] : []))
         return null
+      },
+      async saveStory(messageId) {
+        const block = cardIn(messageId, 'story')
+        if (!block || block.card.type !== 'story' || !block.card.draft || block.card.storyId || get().busy) return null
+        // The facts may have changed since the card was made: the parts are checked again before it is saved.
+        if (checkStory(block.card.draft, get().records)) return STORY_CHANGED
+        const at = now()
+        const story: Story = { id: newId('story'), ...block.card.draft, createdAt: at, updatedAt: at }
+        if (!(await runSave(ctx, () => repo.stories.put(story)))) return SAVE_FAILED
+        set({ stories: new Map(get().stories).set(story.id, { ...story, rev: 1 }) })
+        await changeCard(messageId, () => ({ kind: 'card', card: { type: 'story', storyId: story.id } }))
+        announce(STORY_SAVED)
+        return null
+      },
+      async editStory(storyId, parts) {
+        const had = get().stories.get(storyId)
+        if (!had) return null
+        // A part the person wrote in place of a blank is theirs, with no tags; any part on facts is held to them.
+        const next: Story = {
+          ...had,
+          parts,
+          recordIds: [...new Set(Object.values(parts).flatMap((p) => p.facts))],
+          updatedAt: now()
+        }
+        const bad = checkStory(next, get().records)
+        if (bad) return storyPartFails(bad.part)
+        if (!(await runSave(ctx, () => repo.stories.put(next)))) return SAVE_FAILED
+        set({ stories: new Map(get().stories).set(storyId, { ...next, rev: (had.rev ?? 0) + 1 }) })
+        return null
+      },
+      async removeStory(messageId) {
+        const block = cardIn(messageId, 'story')
+        if (!block || block.card.type !== 'story' || !block.card.storyId) return
+        const story = get().stories.get(block.card.storyId)
+        if (!story) return
+        removedStories.set(messageId, story)
+        await repo.stories.remove(story.id)
+        const rest = new Map(get().stories)
+        rest.delete(story.id)
+        set({ stories: rest })
+        await changeCard(messageId, (b) =>
+          b.card.type === 'story' ? { kind: 'card', card: { ...b.card, removed: true } } : null
+        )
+      },
+      async undoRemoveStory(messageId) {
+        const story = removedStories.get(messageId)
+        if (!story) return
+        const { rev: _rev, ...doc } = story
+        void _rev
+        if (!(await runSave(ctx, () => repo.stories.put(doc)))) return
+        removedStories.delete(messageId)
+        set({ stories: new Map(get().stories).set(story.id, { ...doc, rev: 1 }) })
+        await changeCard(messageId, () => ({ kind: 'card', card: { type: 'story', storyId: story.id } }))
       },
       async updateBreak(bid, f) {
         const had = get().breaks.find((b) => b.id === bid)

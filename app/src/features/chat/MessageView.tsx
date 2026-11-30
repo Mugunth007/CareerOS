@@ -30,6 +30,7 @@ import { PitchCard } from './PitchCard'
 import { countsThings } from '../../domain/pace'
 import { MORE_CARDS, moreCardsLabel } from '../messages'
 import { ScreenPrepCard } from './ScreenPrepCard'
+import { StoryCard } from './InterviewCards'
 import { isListItem, richText } from './richText'
 import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
 import { coachOf } from './coaches'
@@ -163,6 +164,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <RunCard runId={card.runId} a={a} />
         case 'handover':
           return <HandoverCard msg={msg} card={card} a={a} />
+        case 'story':
+          return <StoryCard msg={msg} card={card} a={a} />
         case 'gaps':
           return <GapsCard a={a} />
         case 'skill-map':

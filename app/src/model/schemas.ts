@@ -6,7 +6,10 @@ import {
   ALIAS_KINDS,
   BREAK_LABELS,
   FIRST_WEEK_ITEMS,
+  INTERVIEWERS,
   MAX_OWN_WORDS,
+  OFFER_ITEM_KINDS,
+  PAY_PERIODS,
   RUN_STATUSES,
   SCHEMA_VERSION,
   STEP_STATUSES
@@ -238,6 +241,50 @@ export const CareerBreakSchema = z.object({
   updatedAt: str,
   rev
 })
+const StoryPartSchema = z.object({
+  text: z.string().max(1200),
+  facts: z.array(str).max(10),
+  blank: z.literal(true).optional()
+})
+export const StorySchema = z.object({
+  id: str,
+  title: z.string().min(1).max(160),
+  theme: z.string().max(160),
+  parts: z.object({
+    situation: StoryPartSchema,
+    task: StoryPartSchema,
+    action: StoryPartSchema,
+    result: StoryPartSchema
+  }),
+  recordIds: z.array(str).max(20),
+  targetIds: z.array(str).max(20),
+  createdAt: str,
+  updatedAt: str,
+  rev
+})
+const OfferItemSchema = z.object({
+  kind: z.enum(OFFER_ITEM_KINDS),
+  label: z.string().max(80).optional(),
+  amount: z.number().finite().nonnegative(),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .optional(),
+  period: z.enum(PAY_PERIODS),
+  includes: z.string().max(200).optional(),
+  vesting: z.string().max(120).optional(),
+  cliff: z.string().max(80).optional()
+})
+export const OfferSchema = z.object({
+  id: str,
+  company: z.string().min(1).max(120),
+  role: z.string().max(160),
+  targetId: str.optional(),
+  items: z.array(OfferItemSchema).min(1).max(20),
+  createdAt: str,
+  updatedAt: str,
+  rev
+})
 export const ContactSchema = z.object({
   id: str,
   ...contactFields,
@@ -378,6 +425,42 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pitch'), draftId: str }),
   z.object({ type: z.literal('routes') }),
   z.object({
+    type: z.literal('story'),
+    storyId: str.optional(),
+    draft: StorySchema.omit({ id: true, createdAt: true, updatedAt: true, rev: true }).optional(),
+    removed: z.literal(true).optional()
+  }),
+  z.object({
+    type: z.literal('mock'),
+    runId: str.optional(),
+    targetId: str.optional(),
+    interviewer: z.enum(INTERVIEWERS),
+    turns: z
+      .array(
+        z.object({
+          question: z.string().max(400),
+          requirementId: str.optional(),
+          answer: z.string().max(4000).optional(),
+          feedback: z
+            .array(z.object({ text: z.string().min(1), facts: z.array(str) }))
+            .max(3)
+            .optional(),
+          fixed: z.literal(true).optional()
+        })
+      )
+      .max(5),
+    ended: z.enum(['done', 'stopped']).optional()
+  }),
+  z.object({ type: z.literal('interview-prep'), targetId: str }),
+  z.object({ type: z.literal('offers') }),
+  z.object({
+    type: z.literal('offer-form'),
+    offerId: str.optional(),
+    saved: str.optional(),
+    dismissed: z.literal(true).optional()
+  }),
+  z.object({ type: z.literal('outreach'), planId: str.optional(), targetIds: z.array(str).max(50) }),
+  z.object({
     type: z.literal('screen-prep'),
     targetId: str,
     questions: z
@@ -508,7 +591,14 @@ const BlockSchema = z.discriminatedUnion('kind', [
 ])
 const MessageSchema = z.discriminatedUnion('from', [
   z.object({ id: str, at: str, from: z.literal('person'), blocks: z.array(BlockSchema).min(1) }),
-  z.object({ id: str, at: str, from: z.literal('coach'), coach, blocks: z.array(BlockSchema).min(1), hash: str.optional() })
+  z.object({
+    id: str,
+    at: str,
+    from: z.literal('coach'),
+    coach,
+    blocks: z.array(BlockSchema).min(1),
+    hash: str.optional()
+  })
 ])
 const ConversationHeadSchema = z.object({
   id: str,
@@ -623,5 +713,8 @@ export const BackupSchema = z.object({
   drafts: z.array(DraftSchema).optional(),
   aliases: z.array(AliasSchema).optional(),
   /** The activity log's day documents (schema 2); a backup without them restores none. */
-  activity: z.array(ActivityDaySchema).optional()
+  activity: z.array(ActivityDaySchema).optional(),
+  /** Interview stories and offers (schema 3); a backup without them restores none. */
+  stories: z.array(StorySchema).optional(),
+  offers: z.array(OfferSchema).optional()
 })

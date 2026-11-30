@@ -107,6 +107,8 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
   writeResume: { ok: { targetId: TARGET.id }, bad: {} },
   writeLinkedInEdits: { ok: {}, bad: null },
   batchRead: { ok: { text: 'https://a.example/1 https://b.example/2' }, bad: { text: 3 } },
+  buildStory: { ok: { theme: 'a pricing change' }, bad: { theme: '' } },
+  listStories: { ok: {}, bad: null },
   draftMessage: { ok: { kind: 'who', targetId: TARGET.id }, bad: { kind: 'spam', targetId: TARGET.id } },
   proposeFact: {
     ok: { sourceId: 'src_resume', draft: { kind: 'skill', name: 'SQL', prov: { quote: 'SQL' } } },
@@ -236,6 +238,9 @@ describe('handOver (#352)', () => {
   })
   it('is offered only to a coach whose list names it', () => {
     expect(toolsFor('topic', { coach: ['listFacts'] }).map((t) => t.name)).toEqual(['listFacts'])
-    expect(toolsFor('topic', { coach: ['listFacts', 'handOver'] }).map((t) => t.name)).toEqual(['handOver', 'listFacts'])
+    expect(toolsFor('topic', { coach: ['listFacts', 'handOver'] }).map((t) => t.name)).toEqual([
+      'handOver',
+      'listFacts'
+    ])
   })
 })

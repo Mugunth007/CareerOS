@@ -30,6 +30,24 @@ export const NETWORKING_STARTERS = [
   'Who should I ask about my saved jobs?',
   'Draft an informational interview request'
 ]
+// ───────── interview stories (#354, docs/specs/interviews.md)
+export const STORY_KIND = 'Story'
+export const STORY_PARTS = { situation: 'Situation', task: 'Task', action: 'Action', result: 'Result' } as const
+export const STORY_BLANK_TASK = 'What was asked of you, in your own words'
+export const STORY_BLANK_RESULT = 'How it turned out, in your own words'
+export const STORY_NOTE =
+  'Built by CareerOS from your confirmed facts. The blanks are yours to fill: CareerOS never fills them for you.'
+export const SAVE_STORY = 'Save story'
+export const STORY_SAVED = 'Story saved.'
+export const STORY_CHANGED = 'A fact this story rests on changed. Build it again to use the facts as they are now.'
+export const storyPartFails = (part: string) =>
+  `The ${part} says something your facts don’t: a figure, a name or a role word they don’t have. Keep to what the fact says, or write it as your own words in place of a blank.`
+export const STORY_REMOVED = 'Story removed.'
+export const editStory = (title: string) => `Edit the story ${title}`
+export const removeStory = (title: string) => `Remove the story ${title}`
+export const STORY_INTRO =
+  'Here is a story from your confirmed facts. The blanks are yours: say them in your own words when you practise.'
+export const NO_STORY_FACT = 'I need a confirmed fact to build a story on. Confirm one on Profile, then ask again.'
 /** The coach picker in a new, empty conversation (#352). */
 export const TALK_TO = 'Talk to'
 export const INTERVIEW_SCOPE = 'Stories, mock interviews, prep for one job'

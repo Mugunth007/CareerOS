@@ -3,6 +3,7 @@ import { AiError } from '../../ai/errors'
 import type { CardRef, ToolContext } from '../../ai/tools'
 import type { Claim, ReplyMode } from '../../honesty/claims'
 import type {
+  Block,
   CoachId,
   Conversation,
   Direction,
@@ -223,6 +224,11 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
       return c.reply === 'roles-fit' ? { kind: 'replies', options: ['roles-fit'] } : null
     case 'routes':
       return { kind: 'card', card: { type: 'routes' } }
+    case 'story': {
+      // Built by code from confirmed facts (#354); the card keeps the draft until the person saves it.
+      const draft = c.draft as Extract<Block & { kind: 'card' }, { card: { type: 'story' } }>['card']['draft']
+      return draft ? { kind: 'card', card: { type: 'story', draft } } : null
+    }
     case 'handover': {
       // Only the person's Switch moves the conversation (#352); the card names the coach, nothing else.
       const to = str('to')

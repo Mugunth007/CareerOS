@@ -81,11 +81,11 @@ Plain-words behaviour for the cases the tests cover.
 - Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too, and so are conversations, their pages, plans, drafts, aliases, runs, the activity log, the diagnostics log, the plans kept from conversations deleted before 2-plans, the person's choices, their contacts, their career breaks, the backups kept in the account and the schema document.
 
 ## Backup
-- Given data in every collection, when exported and imported into an empty repo, then all data is equal, and the file says app careeros, schema 2, and an ISO exportedAt. The store is then marked schema 2 (meta `schema`).
+- Given data in every collection, when exported and imported into an empty repo, then all data is equal, and the file says app careeros, schema 3, and an ISO exportedAt. The store is then marked schema 3 (meta `schema`).
 - Given existing data, when a valid backup is imported, then existing data is replaced, not merged.
 - Given `{}` (or other JSON that is not CareerOS), then the result is not-careeros and nothing changes.
 - Given a backup with schema 3 (newer than this version), then the result is newer-schema and nothing changes.
-- Given a schema 1 file (1.x, with no conversations), when imported, then it is migrated in memory with the same steps as the store (see Schema and migrations), restored, and the store is marked schema 2; it restores no conversations. A file of any schema up to the current one is accepted.
+- Given a schema 1 file (1.x, with no conversations), when imported, then it is migrated in memory with the same steps as the store (see Schema and migrations), restored, and the store is marked schema 3; it restores no conversations. A file of any schema up to the current one is accepted.
 - A restore keeps the backups kept in the account (`backups`); backup files never include them.
 - Given text that is not JSON, then the result is bad-json and nothing changes.
 - Given a CareerOS file whose contents do not fit the model, then the result is bad-json and nothing changes.
@@ -97,6 +97,7 @@ Plain-words behaviour for the cases the tests cover.
 - Given that first-run setup was skipped (1.x "Set up later"), when exported and imported, then it stays skipped (an optional top-level field `setup`; added while schema was 1). A backup without it leaves setup not skipped.
 - Given conversations and the person's choices, when exported and imported, then they are restored as they were (optional top-level fields `conversations`, with their messages, `keptPlans` and `prefs`; added while schema was 1). A backup without them restores none.
 - Given plans, drafts and aliases, when exported and imported, then they are restored as they were (optional top-level fields `plans`, `drafts` and `aliases`, schema 2). A backup without them restores none; one that doesn't fit makes the result bad-json and nothing changes. An older file's plan and draft cards may still hold their plan or draft: they are accepted, and steps 2-plans and 2-drafts rewrite them once the file is restored.
+- Given stories and offers (schema 3, step `3-stories-offers`, which changes no document), when exported and imported, then they are restored as they were (optional top-level fields `stories` and `offers`); a backup without them restores none, and Delete everything removes them. An offer item's currency is a three-letter code; one that isn't makes the result bad-json (docs/specs/interviews.md, docs/specs/offers.md).
 - Given records with `prov.gen` and `prov.reviewedAt`, and a job, fit read, resume and LinkedIn edits with `gen`, when exported and imported, then they are restored as they were. They are optional (schema 2), so a backup without them restores without them. A `gen` that does not fit (for example version 0) makes the result bad-json and nothing changes.
 - Given a write fails during an import, then what was stored before is put back and the import throws RestoreError with `undone` true. If putting it back fails too, `undone` is false and what is stored is partial; importing the same file again ends in exactly the backup's contents.
 

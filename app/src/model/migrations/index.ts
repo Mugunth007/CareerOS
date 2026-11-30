@@ -60,7 +60,9 @@ export const STEPS: Step[] = [
   { id: '2-plans', to: 2, after: cardsToDocs('plans') },
   { id: '2-drafts', to: 2, after: cardsToDocs('drafts') },
   // Done so far reads the activity log: what is already true gets entries, so counts don't drop (activity.ts).
-  { id: '2-activity-seed', to: 2, after: (repo) => seedActivity(repo) }
+  { id: '2-activity-seed', to: 2, after: (repo) => seedActivity(repo) },
+  // Schema 3 starts the stories and offers collections (#354, #358); no document changes.
+  { id: '3-stories-offers', to: 3 }
 ]
 
 /** The schema document for data that every step has run on. */

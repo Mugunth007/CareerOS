@@ -21,6 +21,7 @@ import type {
   Review,
   Run,
   Source,
+  Story,
   Target
 } from '../../model/types'
 
@@ -124,6 +125,12 @@ export interface MessageActions {
   /** The Career break card: save its form or a change (null when saved, else why not), close it, remove and undo. */
   removedBreaks: Map<Id, CareerBreak>
   onAddBreak(messageId: Id, f: BreakFields): Promise<string | null>
+  /** Saved interview stories (#354), drawn live on their cards. */
+  stories: Map<Id, Story>
+  onSaveStory(messageId: Id): Promise<string | null>
+  onEditStory(storyId: Id, parts: Story['parts']): Promise<string | null>
+  onRemoveStory(messageId: Id): void
+  onUndoRemoveStory(messageId: Id): void
   onUpdateBreak(id: Id, f: BreakFields): Promise<string | null>
   onDismissBreak(messageId: Id): void
   onRemoveBreak(id: Id): void

@@ -22,7 +22,7 @@ import {
 } from './copy'
 
 /** Coaches turned on once their definition is built: the Interview coach (#353) and the Networking coach (#357). */
-const ON = { interview: false, networking: false }
+const ON = { interview: true, networking: false }
 
 /** A coach as the app shows it. Its colour comes from `data-coach="<id>"` (ui/coach.css). */
 export interface CoachDef {

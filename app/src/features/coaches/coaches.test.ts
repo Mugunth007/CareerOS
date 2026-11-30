@@ -2,10 +2,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { careerCoach, section, skillCoach, toolNames } from '../../../scripts/build-coaches.mjs'
+import { careerCoach, interviewCoach, section, skillCoach, toolNames } from '../../../scripts/build-coaches.mjs'
 import { TOOLS } from '../../ai/tools'
 import { COACHES_NOT_PEOPLE } from '../settings/copy'
 import { CAREER_COACH } from './career'
+import { INTERVIEW_COACH } from './interview'
 import { SKILL_COACH } from './skill'
 import { DEFINITIONS } from './index'
 
@@ -71,5 +72,23 @@ describe('the Skill coach definition (#444)', () => {
     expect(SKILL_COACH.tools).toContain('skillMap')
     expect(SKILL_COACH.tools).not.toContain('writeResume')
     for (const n of ['Hana', 'Lindqvist']) expect(JSON.stringify(SKILL_COACH)).not.toMatch(new RegExp(`\\b${n}\\b`))
+  })
+})
+
+describe('the Interview coach definition (#353)', () => {
+  it('is the checked-in file a fresh build makes, with a stable hash, and is in DEFINITIONS', () => {
+    expect(INTERVIEW_COACH).toEqual(interviewCoach(coachMd, toolNames()))
+    expect(interviewCoach(coachMd, toolNames()).hash).toBe(INTERVIEW_COACH.hash)
+    expect(DEFINITIONS.interview).toBe(INTERVIEW_COACH)
+    expect(INTERVIEW_COACH.role).toBe('Interview coach')
+  })
+  it('has its own tools and none of the Career coach’s writers, the rule against the blind spot, and no name', () => {
+    expect(INTERVIEW_COACH.tools).toEqual(expect.arrayContaining(['buildStory', 'listStories', 'getJob', 'handOver']))
+    for (const t of ['writeResume', 'draftMessage', 'assessFit']) expect(INTERVIEW_COACH.tools).not.toContain(t)
+    expect(INTERVIEW_COACH.rules[0]).toMatch(/one thing to practise now/)
+    expect(JSON.stringify(INTERVIEW_COACH)).not.toMatch(/blind spot|\bElaine\b|\bOkafor\b/i)
+  })
+  it('the Career coach no longer has the Interview coach’s tools', () => {
+    for (const t of ['buildStory', 'listStories']) expect(CAREER_COACH.tools).not.toContain(t)
   })
 })

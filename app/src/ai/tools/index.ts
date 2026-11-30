@@ -3,6 +3,7 @@ import { asData } from '../../honesty/checks'
 import type { ChatTool } from '../../runtime/types'
 import { assessFit } from './assessFit'
 import { batchRead } from './batchRead'
+import { buildStory } from './buildStory'
 import { draftMessage } from './draftMessage'
 import { draftPitch } from './draftPitch'
 import { explainLine } from './explainLine'
@@ -15,6 +16,7 @@ import { leaveOut } from './leaveOut'
 import { listContacts } from './listContacts'
 import { listFacts } from './listFacts'
 import { listJobs } from './listJobs'
+import { listStories } from './listStories'
 import { prepSheet } from './prepSheet'
 import { privacyFacts } from './privacyFacts'
 import { profileStatus } from './profileStatus'
@@ -48,6 +50,7 @@ export type { CardRef, Tool, ToolContext } from './types'
 export const TOOLS: Record<string, Tool<any, any>> = {
   assessFit,
   batchRead,
+  buildStory,
   draftMessage,
   draftPitch,
   explainLine,
@@ -60,6 +63,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   listContacts,
   listFacts,
   listJobs,
+  listStories,
   prepSheet,
   privacyFacts,
   profileStatus,
@@ -140,8 +144,16 @@ const FETCHING = ['readResume', 'readLink', 'readPosting', 'batchRead']
  * tools, and handOver). The Career coach's 2.0 lists above stay as they were.
  */
 const COACH_ONLY: Record<ConversationType, string[]> = {
-  topic: ['handOver'],
-  job: ['handOver']
+  topic: [
+    'handOver',
+    'compareOffers',
+    'buildStory',
+    'listStories',
+    'mockInterview',
+    'interviewPrep',
+    'saveOutreachPlan'
+  ],
+  job: ['handOver', 'buildStory', 'listStories', 'mockInterview', 'interviewPrep', 'saveOutreachPlan']
 }
 /** What a topic conversation offers in their places, when nothing was pasted or pressed (M7). */
 const COACHING: Record<ConversationType, string[]> = {

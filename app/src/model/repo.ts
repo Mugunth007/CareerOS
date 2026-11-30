@@ -28,6 +28,7 @@ import type {
   FitRead,
   Id,
   KeptPlans,
+  Offer,
   Message,
   Plan,
   Prefs,
@@ -36,6 +37,7 @@ import type {
   ResumeDoc,
   Run,
   Source,
+  Story,
   Target
 } from './types'
 
@@ -128,6 +130,10 @@ export interface Repo {
   drafts: Col<Draft>
   /** Other names for organisations, schools and products that are not a record's own (PRD 11.1). */
   aliases: Col<Alias>
+  /** Interview stories built from the person's facts (#354, docs/specs/interviews.md). */
+  stories: Col<Story>
+  /** Offers the person received, with the figures they typed (#358, docs/specs/offers.md). */
+  offers: Col<Offer>
   /**
    * Multi-step workflows, so a reload resumes one (docs/specs/model.md, Runs; model/runs.ts). Working state: Delete
    * everything removes them, and backups never hold them.
@@ -213,6 +219,8 @@ export const COLLECTIONS: readonly string[] = [
   'plans',
   'drafts',
   'aliases',
+  'stories',
+  'offers',
   'runs',
   'activity',
   'diagnostics',
@@ -370,6 +378,8 @@ export function createRepo(store: Runtime['store']): Repo {
   const careerBreaks = col<CareerBreak>('careerBreaks')
   const keptPlans = col<KeptPlans>('keptPlans')
   const plans = col<Plan>('plans')
+  const stories = col<Story>('stories')
+  const offers = col<Offer>('offers')
   const drafts = col<Draft>('drafts')
   const aliases = col<Alias>('aliases')
   const runCol = col<Run>('runs')
@@ -593,6 +603,8 @@ export function createRepo(store: Runtime['store']): Repo {
     careerBreaks,
     plans,
     drafts,
+    stories,
+    offers,
     aliases,
     runs,
     activity,

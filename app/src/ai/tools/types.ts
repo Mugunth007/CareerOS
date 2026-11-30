@@ -7,10 +7,12 @@ import type {
   EligibilityAnswer,
   FitRead,
   Id,
+  Offer,
   Plan,
   Rec,
   ResumeDoc,
   Source,
+  Story,
   Target
 } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
@@ -33,6 +35,9 @@ export interface ToolContext {
   breaks: CareerBreak[]
   resumes: ResumeDoc[]
   plans: Plan[]
+  /** Saved interview stories (#354) and offers (#358); missing where a surface has none. */
+  stories?: Story[]
+  offers?: Offer[]
   /** The person's LinkedIn text, when they gave it, for writeLinkedInEdits. */
   linkedin?: { headline: string; about: string; positions: { id: Id; description: string }[] }
   today: Date

@@ -521,6 +521,28 @@ type Card =
    */
   /** The routes back in after a break (#339), drawn by code from where the person is searching. */
   | { type: 'routes' }
+  /** A story (#354): its draft until the person saves it, then drawn live from the saved story. */
+  | { type: 'story'; storyId?: Id; draft?: Omit<Story, 'id' | 'createdAt' | 'updatedAt' | 'rev'>; removed?: true }
+  /**
+   * A mock interview (#355): the questions code chose, the person's own answers and the feedback on each. A run
+   * document keeps its progress, so a reload resumes it.
+   */
+  | {
+      type: 'mock'
+      runId?: Id
+      targetId?: Id
+      interviewer: Interviewer
+      turns: MockTurn[]
+      ended?: 'done' | 'stopped'
+    }
+  /** Prep for one job's interview (#356), drawn live by code from the job, its fit read and the saved stories. */
+  | { type: 'interview-prep'; targetId: Id }
+  /** The person's offers side by side (#358), drawn live by code from their own figures. */
+  | { type: 'offers' }
+  /** Add or edit an offer (#358): the form, until saved or cancelled. */
+  | { type: 'offer-form'; offerId?: Id; saved?: Id; dismissed?: true }
+  /** An outreach plan (#357): one step at a time; saved as a plan of kind `outreach`. */
+  | { type: 'outreach'; planId?: Id; targetIds: Id[] }
   | {
       type: 'screen-prep'
       targetId: Id
@@ -758,6 +780,84 @@ export interface Conversation extends ConversationHead {
   messages: Message[]
 }
 
+/** The mock interviewers (#355), by the hiring-manager persona each is built from; shown by role name only. */
+export const INTERVIEWERS = [
+  'startup-cto',
+  'enterprise-director',
+  'gcc-engineering-head',
+  'nhs-ward-manager',
+  'retail-regional-manager'
+] as const
+export type Interviewer = (typeof INTERVIEWERS)[number]
+/** One question of a mock interview, with the person's answer and the feedback on it once given. */
+export interface MockTurn {
+  question: string
+  /** The job's requirement the question was made from, if any. */
+  requirementId?: Id
+  /** The person's own typed words. */
+  answer?: string
+  /** Up to three points, each checked: about the person (with its records) or general (no records). */
+  feedback?: SentenceItem[]
+  /** The feedback is CareerOS's fixed general points, because Claude couldn't answer. */
+  fixed?: true
+}
+
+/** One part of a story (docs/specs/interviews.md): a sentence resting on records, or a blank the person fills. */
+export interface StoryPart {
+  /** The sentence, or the person's own words for a blank; empty while a blank is unfilled. */
+  text: string
+  /** The records it rests on; none for a blank or the person's own words. */
+  facts: Id[]
+  /** A part no record supports: the person writes it, never the coach. */
+  blank?: true
+}
+/** An interview story built from the person's confirmed facts (#354). */
+export interface Story {
+  id: Id
+  title: string
+  /** What it answers, in the person's or the coach's words: "a conflict", "leading without authority". */
+  theme: string
+  parts: { situation: StoryPart; task: StoryPart; action: StoryPart; result: StoryPart }
+  /** Every record its parts rest on. */
+  recordIds: Id[]
+  /** The saved jobs it was built for, if any. */
+  targetIds: Id[]
+  createdAt: string
+  updatedAt: string
+  rev?: number
+}
+
+export const OFFER_ITEM_KINDS = ['base', 'bonus', 'equity', 'sign-on', 'other'] as const
+export const PAY_PERIODS = ['year', 'month', 'hour', 'once'] as const
+/** One figure of an offer, as the person typed it (docs/specs/offers.md). Never a market figure. */
+export interface OfferItem {
+  kind: (typeof OFFER_ITEM_KINDS)[number]
+  /** The person's own name for it; required for `other`. */
+  label?: string
+  /** The amount as a number; for an equity grant in shares, the number of shares or units. */
+  amount: number
+  /** A three-letter currency code; none for a grant in shares. */
+  currency?: string
+  period: (typeof PAY_PERIODS)[number]
+  /** What it includes, in their words. */
+  includes?: string
+  /** For equity: the vesting and the cliff, in their words. */
+  vesting?: string
+  cliff?: string
+}
+/** An offer the person received, with the figures they typed (#358). */
+export interface Offer {
+  id: Id
+  company: string
+  role: string
+  /** The saved job it is for, if any. */
+  targetId?: Id
+  items: OfferItem[]
+  createdAt: string
+  updatedAt: string
+  rev?: number
+}
+
 /**
  * The plans of a conversation deleted before plans were their own documents (PRD 6.7): the conversation's head under a
  * new id, with only the messages that hold a plan card and only those cards. Migration step `2-plans` moves their
@@ -766,7 +866,7 @@ export interface Conversation extends ConversationHead {
 export type KeptPlans = Conversation
 
 /** The version of the data format; a backup file says which it was written in (docs/specs/model.md). */
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 /**
  * Meta `schema`: which version the stored data is in and which migration steps have run on it (model/migrate.ts).
