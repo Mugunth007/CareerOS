@@ -13,8 +13,22 @@ const ROLE_WORDS = new Set([
   'principal',
   'manager',
   'executive',
-  'officer'
+  'officer',
+  // #453: a chair is a role ("staff" is a level only before a title, below).
+  'chair',
+  'chairman',
+  'chairwoman',
+  'chairperson'
 ])
+// Chief-officer short forms, in any case (#453: "you were the cto"): each reads as "chief".
+const CHIEF = new Set(['ceo', 'cto', 'cfo', 'coo', 'cpo', 'cmo', 'cio', 'cso', 'cro', 'ciso'])
+// "Ran into", "ran out" and "ran over" are not running a team.
+// "Staff engineer" is a level; "140 staff" and "staff training" are people (#453).
+const STAFF_TITLE = /^(?:engineers?|software|product|designers?|scientists?|analysts?|data|ml|developers?|architects?|researchers?|accountants?|nurses?|pharmacists?)$/
+// "Ran" claims ownership when what follows is a team, a unit or a programme, not "ran the weekly review" (#453).
+const RAN_WHAT =
+  /^(?:teams?|departments?|org|organi[sz]ations?|divisions?|groups?|functions?|units?|programs?|programmes?|migrations?|squads?|offices?|business|p&l|stores?|branch(?:es)?|operations|sections?|wards?|plants?|sites?|launch(?:es)?)$/
+const RAN_VERB = new Set(['into', 'out', 'over', 'across', 'late', 'short', 'low'])
 const roleForm = (w: string) =>
   w === 'vps' ? 'vp' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w
 // Seniority and ownership words that inflate a line as much as a title does. Each form maps to one word, so a record
@@ -43,6 +57,18 @@ const SENIORITY: Record<string, string> = {
   championed: 'lead',
   orchestrated: 'lead',
   masterminded: 'lead',
+  // #453: more verbs that claim ownership of the work.
+  directed: 'lead',
+  directing: 'lead',
+  oversaw: 'lead',
+  oversee: 'lead',
+  oversees: 'lead',
+  overseeing: 'lead',
+  overseen: 'lead',
+  pioneered: 'lead',
+  pioneering: 'lead',
+  chaired: 'chair',
+  chairing: 'chair',
   cofounded: 'cofounder',
   founded: 'founder',
   founding: 'founder'
@@ -64,6 +90,13 @@ function rolesIn(words: string[]): string[] {
       out.push('vice president')
       i++
     } else if (f === 'vp') out.push('vice president')
+    else if (CHIEF.has(f)) out.push('chief')
+    else if (w === 'in' && words[i + 1] === 'charge') {
+      out.push('in charge')
+      i++
+    } else if (w === 'staff' && STAFF_TITLE.test(words[i + 1] ?? '')) out.push('staff')
+    else if (w === 'ran' && !RAN_VERB.has(words[i + 1] ?? '') && words.slice(i + 1, i + 4).some((x) => RAN_WHAT.test(x)))
+      out.push('ran')
     else if (ROLE_WORDS.has(f)) out.push(f)
     else if (w === 'head' && words[i + 1] === 'of') out.push('head of')
     else if (w === 'head' && !HEAD_VERB.has(words[i + 1] ?? '')) out.push('head')

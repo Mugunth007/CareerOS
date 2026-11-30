@@ -158,6 +158,8 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
       ],
       pastedText: [
         ...(opts.pastedText ?? []),
+        // A saved job's pay, from its posting, may be repeated in any conversation (#453).
+        ...input.tools.targets.map((t) => [t.company, t.role, t.pay ?? ''].join('\n')),
         ...(input.message.pasted ?? []).flatMap((p) => (p.as === 'text' ? [p.text] : []))
       ]
     }
