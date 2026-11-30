@@ -44,6 +44,7 @@ import {
   BREAK_OFFER,
   BRIDGE_OFFER_INTRO,
   CREDENTIAL_OFFER,
+  CREDENTIAL_OFFER_HERE,
   ADD_BREAK_HOW,
   ADD_CREDENTIAL_HOW,
   ADD_CLEARANCE_HOW,
@@ -278,7 +279,19 @@ function nextSteps(ctx: EngineContext, sourceId: Id): OutBlock[][] {
   const roles = noDirection(ctx.direction) && rolesToSuggest(records).length ? [rolesStep()] : []
   const rest = routeSteps(conv, roles)
   if (!BRIDGE_MOODS.includes(moodOf(conv)) || !offerRoles(records, sourceId).length) return rest
-  return [[say(BRIDGE_OFFER_INTRO), { kind: 'card', card: { type: 'bridge-offer', sourceId } }], ...rest]
+  const bridge = [say(BRIDGE_OFFER_INTRO), { kind: 'card', card: { type: 'bridge-offer', sourceId } } as Block]
+  // Changing fields (#468): Roles that fit, then "what are you moving into?", come before the Bridge, so its words are
+  // the new field's; the rest of the route follows it.
+  if (moodOf(conv) === 'mood-changing' && noDirection(ctx.direction)) {
+    const isDirection = (step: OutBlock[]) =>
+      step.some((b) => 'kind' in b && b.kind === 'card' && b.card.type === 'direction')
+    const direction = rest.find(isDirection)
+    if (direction) {
+      const after = rest.filter((st) => !isDirection(st) && !roles.includes(st))
+      return [...roles, direction, bridge, ...after]
+    }
+  }
+  return [bridge, ...rest]
 }
 
 /**
@@ -296,7 +309,9 @@ function routeSteps(conv: Conversation | null | undefined, roles: OutBlock[][]):
       ? [...roles, direction, job]
       : [[say(PLAN_INTRO), FIRST_WEEK_PLAN], ...roles, direction]
   // Changing fields: a licence or certification for the new field counts, in the person's own words (#442).
-  if (mood === 'mood-changing') return [...roles, [say(CREDENTIAL_OFFER), replies(['open-profile'])], direction, job]
+  // #468: the Credential card, with its status, is offered here, not only a link to Profile.
+  if (mood === 'mood-changing')
+    return [...roles, [say(CREDENTIAL_OFFER_HERE), replies(['add-credential'])], direction, job]
   // Leaving the military: then a clearance, as a credential in the person's own words.
   if (mood === 'mood-military') return [...roles, [say(CLEARANCE_OFFER), replies(['add-clearance'])], direction, job]
   // The ways back in are offered beside adding a break, never only after one is saved (#464).

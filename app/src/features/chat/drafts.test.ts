@@ -11,6 +11,7 @@ import {
   draftRules,
   resolveDraft,
   sameCompany,
+  newField,
   strongest,
   type DraftCard
 } from './drafts'
@@ -268,5 +269,22 @@ describe('the contact at a job’s company', () => {
     expect(contactAt(JOB, [priya], [])?.contact?.id).toBe('c1')
     expect(contactAt({ ...JOB, contact: 'Sam Lee' }, [], [])).toEqual({ to: { name: 'Sam Lee' } })
     expect(contactAt(JOB, [], [])).toBeNull()
+  })
+})
+
+describe('a referral ask from someone changing fields (#468)', () => {
+  const ref = card({ kind: 'referral', facts: ['rec_ach_conv'] })
+  const build = (wants: string) =>
+    resolveDraft(
+      buildDraft(ref, { target: JOB, to: { name: 'Priya Shah' }, records: ALL_OK, today: TODAY, wants }),
+      ref,
+      ALL_OK
+    ).text
+  it('says where the person is going, in their own words, when it is a new field', () => {
+    expect(build('instructional design')).toContain('I’m moving into instructional design.')
+  })
+  it('says nothing more when what they want shares a word with a title they held', () => {
+    expect(newField('a product role in payments', ALL_OK)).toBe(false)
+    expect(build('a product role in payments')).not.toContain('moving into')
   })
 })

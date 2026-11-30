@@ -9,6 +9,7 @@ import {
   CAREER_HELLO,
   CONFIRM_LATER,
   CREDENTIAL_OFFER,
+  CREDENTIAL_OFFER_HERE,
   CRISIS_REPLY,
   DIRECTION_INTRO,
   DISTRESS_REPLY,
@@ -246,10 +247,12 @@ describe('Getting started', () => {
     expect(out.map(texts)).toEqual([
       ['Found 9 facts.', CONFIRM_LATER],
       [ROLES_INTRO],
-      [CREDENTIAL_OFFER],
+      [CREDENTIAL_OFFER_HERE],
       [DIRECTION_INTRO],
       [GOT_A_JOB]
     ])
+    // #468: the Credential card itself is offered, with its status.
+    expect(JSON.stringify(out[2])).toContain('"add-credential"')
     expect(out[1].at(-1)).toEqual({ kind: 'card', card: { type: 'roles' } })
   })
 

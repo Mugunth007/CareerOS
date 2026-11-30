@@ -158,6 +158,9 @@ export const BREAK_OFFER =
   'If you want your time away to show, add it as a career break: dates and a label. Any reason you write stays private.'
 export const CREDENTIAL_OFFER =
   'If you hold a licence, a certification or a degree recognised here, add it in Profile with its status, in your own words.'
+/** Changing fields (#468): the Credential card is right here. */
+export const CREDENTIAL_OFFER_HERE =
+  'If you hold a licence or a certification for the field you’re moving into, add it here with its status, in your own words.'
 /** Leaving the military, after Roles that fit (PRD 6.2). */
 export const CLEARANCE_OFFER =
   'If you hold a security clearance, you can add it as a credential, in your own words, with its status. Only the level, never anything classified.'
@@ -977,6 +980,8 @@ export const REFERRAL_ASK = 'Would you be willing to refer me for it?'
 export const REFERRAL_RESUME = 'I can send my resume, and the posting is linked above.'
 export const SUMMARY_LEAD = 'A summary you can forward: '
 export const SUMMARY_ROLE = 'I’m '
+/** After the referral ask, for someone changing fields: where they are going, in their own words (#468). */
+export const movingInto = (wants: string) => `I’m moving into ${wants.replace(/[.]+$/, '')}.`
 /** The referral's fit line (#446): a confirmed skill the job's core requirements name. */
 export const fitLine = (skill: string) => `The role asks for ${skill}, which I have.`
 /** Years of experience, counted by code, are capped at "more than 15", which is true and keeps an age signal out (#436). */

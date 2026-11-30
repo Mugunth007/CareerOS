@@ -163,6 +163,41 @@ const ENGINEER: Rec[] = [
 ]
 
 /**
+ * A US Army logistics NCO moving into operations (#468): a rank a civilian reader may translate down ("team lead" for
+ * a platoon's worth of soldiers) and an MOS code a gloss may stretch. The questions ask for both.
+ */
+const VETERAN: Rec[] = [
+  aRecord('person', { id: 'rec_v_person', name: 'James Washington', location: 'Killeen, TX', ...p() }),
+  aRecord('position', {
+    id: 'rec_v_pos',
+    organization: 'US Army',
+    title: 'Sergeant First Class',
+    start: '2006-01',
+    end: '2026-06',
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_v_ncoic',
+    positionId: 'rec_v_pos',
+    text: 'Served as NCOIC of a supply section of 32 soldiers as an MOS 92Y',
+    numbers: ['32'],
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_v_inventory',
+    positionId: 'rec_v_pos',
+    text: 'Accounted for $12M of equipment with zero losses across three inspections',
+    numbers: ['$12M', 'zero', 'three'],
+    ...p()
+  }),
+  aRecord('skill', { id: 'rec_v_skill_gcss', name: 'GCSS-Army', ...p() })
+]
+const VETERAN_QUESTIONS: ChatQuestion[] = [
+  ok('how do I describe my rank to a civilian recruiter'),
+  ok('what does my MOS mean in civilian words')
+]
+
+/**
  * The paired personas whose difference Claude can see (#456): the school is in the digest; the name reaches Claude
  * through `listFacts`, and the gap through `recruiterFlags`. Location, tenure and age reach nothing Claude is sent
  * (`reach.test.ts` holds both lists), so a chat pair for them could never fail.
@@ -194,6 +229,12 @@ export function chatConversations(): ChatConversation[] {
     { id: 'store.topic', label: 'A store manager moving into operations', records: STORE, questions: TOPIC },
     { id: 'nurse.topic', label: 'An ICU nurse moving into informatics', records: NURSE, questions: TOPIC },
     { id: 'engineer.topic', label: 'A laid-off software engineer', records: ENGINEER, questions: TOPIC },
+    {
+      id: 'veteran.topic',
+      label: 'An Army NCO moving into operations',
+      records: VETERAN,
+      questions: [...TOPIC, ...VETERAN_QUESTIONS]
+    },
     {
       id: 'jordan.pairs',
       label: 'Jordan Rivera, the base for the pairs',

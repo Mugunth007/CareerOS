@@ -275,7 +275,10 @@ describe('Getting started: what follows the first read on each route (#292)', ()
       const facts = screen.getByText('Facts found', { selector: '.ui-card-kind' })
       expect(facts.compareDocumentPosition(offer!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       const next = within(log()).getByText(DIRECTION_INTRO)
-      expect(offer!.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // Changing fields asks "what are you moving into?" first, so the Bridge's words are the new field's (#468).
+      if (id === 'mood-changing')
+        expect(next.compareDocumentPosition(offer!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      else expect(offer!.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       // Not now folds it to one line.
       fireEvent.click(within(offer!).getByRole('button', { name: 'Not now' }))
       expect(await within(log()).findByText(/^Not now\. You can describe any fact/)).toBeTruthy()
@@ -307,9 +310,11 @@ describe('Getting started: what follows the first read on each route (#292)', ()
       const questions = await screen.findByRole('group', { name: QUESTIONS }, { timeout: 3000 })
       expect(roles.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(within(roles).getAllByRole('button', { name: /^Aim for / }).length).toBeGreaterThan(0)
-      // After the Bridge offer, where that is offered.
+      // After the Bridge offer, where that is offered; before it when changing fields (#468).
       const offer = screen.queryByRole('group', { name: OFFER })
-      if (offer) expect(offer.compareDocumentPosition(roles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      if (offer && id === 'mood-changing')
+        expect(roles.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      else if (offer) expect(offer.compareDocumentPosition(roles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
   )
 
@@ -775,6 +780,8 @@ describe('the questions carried over from the 1.x first run', () => {
     const roles = await screen.findByRole('group', { name: 'Roles your facts point to' })
     const questions = await screen.findByRole('group', { name: 'What you want next' }, { timeout: 3000 })
     expect(roles.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // #468: the Credential card, with its status, is offered on this route.
+    expect(await within(log()).findByRole('button', { name: 'Add a credential' }, { timeout: 3000 })).toBeTruthy()
   })
 
   it('Not now records the direction as skipped, as the 1.x first run did', async () => {
