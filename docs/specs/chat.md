@@ -195,6 +195,17 @@ Every word of a draft is a fixed template in `copy.ts`, filled by code from the 
 - A message whose kept sentences cite facts ends with "Checked against N of your facts", which opens the list of those facts in the canvas.
 - Fact chips are drawn at render time from the records as they are now: confirmed (a check), unconfirmed (dashed, with the word "unconfirmed"), rejected (struck through, with the word), or removed. Confirming a fact anywhere updates every chip that cites it. A chip's name says the fact, its state and that pressing opens it in the side panel.
 
+## Streamed sentences (spike)
+
+Claude-written text (behind `__CHAT__`, not shown in a conversation yet: #335, #345) names the records a sentence rests on with inline markers, `You led the Kafka migration [f:rec_8x2k].` (PRD 9.2). `checkStream` in `ai/checkedStream.ts` checks it as it streams, and only sentences that pass are shown.
+
+- **Splitting** (`ai/sentences.ts`): a sentence ends at `.`, `!` or `?` followed by a space, a newline or the end, or at a blank line. A decimal (`3.5`), a common abbreviation (`e.g.`, `i.e.`, `Dr.`, `Inc.`), initials (`U.S.`), a URL or a marker never splits one, even when a delta cuts it in two. A marker just before or just after the stop belongs to that sentence, so a sentence is shown once the text after it shows no marker follows.
+- **Markers** (`ai/markers.ts`): each `[f:<id>]` is read into a record id and taken out of the text. A malformed marker (`[f:]`, `[f rec_1]`, an unclosed one) drops the sentence with the rule `marker`.
+- **The check**: each finished sentence goes through `checkClaims` (above) against the records. An unknown or rejected id drops it, as the `basis` rule does. As in the claim check, only the rule of a dropped sentence is kept, never its words.
+- **Spike limits**: only marked sentences get the line rules; an unmarked sentence passes as general. The full PRD 9.2 rules (which sentences are about the person, negation, posting text as evidence, names and aliases, counts) are #328, and the classifier is #329.
+- **Stop and limits**: on Stop, the sentences already shown stay and nothing more is shown. An answer that hits the length limit is marked `truncated`, and its unfinished last sentence is not shown. A tool round's text before the tool call is checked like any other.
+- `checkStream` also returns the time from the call to the first sentence shown. A unit test times the check itself on the Jordan Rivera records and prints a line starting `CHECK-TIME #276:` (#276).
+
 ## Show checks
 
 - A switch in the conversation header, off by default, saved for the person (meta `prefs`) and applied as `data-checks="on"` on the conversation: each sentence becomes a row with the short ids of the facts it rests on, or "general". Settings has the same switch; each reads the saved choice when it opens, so they always agree.
