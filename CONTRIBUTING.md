@@ -33,11 +33,11 @@ From `app/`:
 | `npm run lint` | Lint, import boundaries, raw colours, inline copy, unused code |
 | `npm run format:check` | Prettier (`npm run format` fixes it) |
 | `npm run e2e` | Browser tests (Playwright) |
-| `npm run build:artifact` | Rebuilds `release/` and the plugin's app files |
+| `npm run build:artifact` | Rebuilds `release/` and the plugin's app files (commit them only in a release PR) |
 | `node ../plugin/check.mjs` | The plugin folder |
 | `npm run eval` | Owner only: every Claude task on fictional fixtures against the real API, compared with a baseline (needs `ANTHROPIC_API_KEY`; see [docs/specs/eval.md](docs/specs/eval.md)) |
 
-After any change under `app/src`, run `npm run build:artifact` and commit what it writes (see [docs/RELEASING.md](docs/RELEASING.md)). A change to a feature's behaviour updates its spec in `docs/specs/` in the same pull request.
+Never commit what `npm run build:artifact` writes (`release/`, `plugin/careeros/app/` and the capabilities block in the plugin's SKILL.md). Only a release PR, on a `release/<issue>-<version>` branch, commits build output, and CI fails any other branch that changes it (see [docs/RELEASING.md](docs/RELEASING.md)). A change to a feature's behaviour updates its spec in `docs/specs/` in the same pull request.
 
 ## Open a pull request
 
