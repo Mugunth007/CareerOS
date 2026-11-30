@@ -5,5 +5,5 @@ import pkg from './package.json' with { type: 'json' }
 export default defineConfig({
   plugins: [react()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __RELEASE__: 'false', __CHAT__: 'false' },
-  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] }
+  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'], setupFiles: ['src/test/setup.ts'] }
 })

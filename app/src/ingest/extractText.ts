@@ -1,7 +1,7 @@
 // Turns a dropped file into plain text, entirely in the browser.
 // PDF and Word readers are loaded on demand so they do not slow the first paint.
 
-import { LibraryLoadError, loadMammoth, loadPdfjs } from '../libs'
+import { LibraryLoadError, loadMammoth, loadPdfjs, loadPdfReader } from '../libs'
 import { MAX_CHARS, MIN_CHARS } from './pageText'
 
 export type ExtractResult =
@@ -36,8 +36,11 @@ function readBytes(file: File): Promise<ArrayBuffer> {
 
 async function pdfToText(bytes: ArrayBuffer): Promise<string> {
   const pdfjs = await loadPdfjs()
+  // Parsed in a Web Worker when the frame allows one, so a long PDF does not block the page.
+  const reader = await loadPdfReader(pdfjs)
   const task = pdfjs.getDocument({
     data: new Uint8Array(bytes),
+    worker: reader.worker,
     verbosity: 0,
     useWorkerFetch: false,
     useSystemFonts: false,
@@ -55,6 +58,7 @@ async function pdfToText(bytes: ArrayBuffer): Promise<string> {
     return pages.join('\n\n')
   } finally {
     await task.destroy()
+    reader.close()
   }
 }
 
