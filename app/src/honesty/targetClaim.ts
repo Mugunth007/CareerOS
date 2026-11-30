@@ -39,6 +39,15 @@ const WANTS =
   /\b(?:apply|applying|applied|application|interested|join|joining|opening|openings|posting|advert|advertised|vacancy|opportunity|interview|consider|considered|considering|refer|referral|hiring|candidate|looking at|looking for|keen|role|roles|position|job)\b/i
 
 /**
+ * True when `sentence` says the person holds or held a role ("I was", "my role", "I'm a …"). In such a sentence the
+ * target job's words are not evidence for the role it names (#425).
+ */
+export function holdsARole(sentence: string): boolean {
+  const t = plain(sentence).replace(/[’‘]/g, "'")
+  return HOLDS.test(t) || /\bi(?:'m| am)\s+(?:a|an|the|now|currently)\b/i.test(t)
+}
+
+/**
  * True when `sentence` gives the person the target job's title at the target company: it names both, and either says
  * the person holds or held it ("I was", "I'm a", "my role") or says nothing about wanting it ("Jordan Rivera, Senior
  * Product Manager at Acme"). It is false when the person's confirmed facts hold a role with that title at that company,

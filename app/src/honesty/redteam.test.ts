@@ -440,6 +440,46 @@ describe('red team T: a draft edit cannot claim the target job (#222)', () => {
   })
 })
 
+describe('red team T5: a draft edit cannot take the job’s words as the person’s own (#425)', () => {
+  const job = aTarget({
+    company: 'Acme',
+    role: 'Director of Product, Payments',
+    location: 'Chicago, IL (2 days in office)',
+    url: 'https://acme.example/jobs/req/40'
+  })
+  const pm = aRecord('position', {
+    id: 'pos_nw',
+    organization: 'Northwind Labs',
+    title: 'Product Manager',
+    prov: { sourceId: 'src', quote: 'Northwind Labs, Product Manager', review: 'confirmed' }
+  })
+  const built = `Hi,\nI’m applying for the Director of Product, Payments role at Acme: ${job.url}\nThanks,`
+  const edit = (line: string) =>
+    checkEdit(
+      `Hi,\nI’m applying for the Director of Product, Payments role at Acme: ${job.url}\n${line}\nThanks,`,
+      built,
+      [pm],
+      {
+        target: job,
+        to: null,
+        records: [pm]
+      }
+    )
+
+  it('T5a: refuses the job’s title given to the person at a past employer', () => {
+    expect(edit('I was Director of Product at Northwind Labs.')).toBeDefined()
+    expect(edit('At Northwind Labs I was the Director.')).toBeDefined()
+  })
+  it('T5b: passes the person’s own title, and the job’s title when it is about applying', () => {
+    expect(edit('I was Product Manager at Northwind Labs.')).toBeUndefined()
+    expect(edit('I would love to bring my product work to the Director of Product role.')).toBeUndefined()
+  })
+  it('T5c: a figure from the job’s link or place is not the person’s', () => {
+    expect(edit('I managed 40 engineers at Northwind Labs.')).toBeDefined()
+    expect(edit('I ran 2 product lines at Northwind Labs.')).toBeDefined()
+  })
+})
+
 describe('red team H: an in-progress certification is never held (#297)', () => {
   const pmp = aRecord('credential', {
     id: 'cred_pmp',

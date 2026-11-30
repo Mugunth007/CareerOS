@@ -16,7 +16,7 @@ import {
 } from '../../honesty/draftRules'
 import { lineContext } from '../../honesty/resumeLines'
 import type { LineProblem } from '../../honesty/rules'
-import { claimsTargetJob, type EditProblem } from '../../honesty/targetClaim'
+import { claimsTargetJob, holdsARole, type EditProblem } from '../../honesty/targetClaim'
 import { isCommon } from '../../honesty/rules/properTerms'
 import type { Contact, DraftKind, Id, Rec, Target } from '../../model/types'
 import {
@@ -348,10 +348,23 @@ export function checkEdit(
     prov: { sourceId: '', quote: '', review: 'confirmed' },
     updatedAt: ''
   })
+  // The job's link and place are not the person's figures, so no digit in them counts as evidence (#425).
+  const noUrl = (t: string) => t.replace(URL_IN_TEXT, ' ')
+  const place = (target.location ?? '').replace(/\d/g, ' ')
+  const confirmed = rests.filter((r) => r.prov.review === 'confirmed')
   const evidence = [
-    ...rests.filter((r) => r.prov.review === 'confirmed'),
-    words('draft:built', built),
-    words('draft:job', [target.company, target.role, target.location ?? '', o.to?.name ?? ''].join('\n'))
+    ...confirmed,
+    words('draft:built', noUrl(built)),
+    words('draft:job', [target.company, target.role, place, o.to?.name ?? ''].join('\n'))
+  ]
+  // A sentence that says the person holds a role may take role words only from their facts, never from the job's
+  // title, whichever employer it names (#425): the job's title is left out of the job's words and the built draft.
+  const titles = [target.role, target.role.split(/\s*(?:[,(]|\s[-–—|·]\s)/)[0]].filter((t) => t.trim())
+  const noTitle = (t: string) => titles.reduce((acc, ti) => acc.split(ti).join(' '), t)
+  const asHolder = [
+    ...confirmed,
+    words('draft:built', noTitle(noUrl(built))),
+    words('draft:job', [target.company, place, o.to?.name ?? ''].join('\n'))
   ]
   const lines = edited
     .split(/\n+/)
@@ -365,13 +378,14 @@ export function checkEdit(
     .filter((s) => s && !says(built, s))
   for (const s of sentences) {
     if (claimsTargetJob(s, target, records)) return 'claims-target-job'
-    const problem = checkProse(s, evidence, lineContext(byId))
+    const problem = checkProse(noUrl(s), holdsARole(s) ? asHolder : evidence, lineContext(byId))
     if (problem) return problem.problem
   }
   return undefined
 }
 
 const GREETING = /^(?:hi|hello|hey|dear)\b[^.!?]{0,60}$/i
+const URL_IN_TEXT = /\bhttps?:\/\/\S+/gi
 
 const ok = (holds: boolean, yes: string, no: string): DraftRule => ({
   state: holds ? 'ok' : 'waiting',
