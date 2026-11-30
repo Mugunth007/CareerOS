@@ -14,7 +14,9 @@ import {
   CLEARANCE_OFFER,
   WORK_QUESTIONS_INTRO,
   CONFIRM_LATER,
+  BY_CAREEROS,
   CRISIS_REPLY,
+  WELLBEING_CARRY_ON,
   DIRECTION_INTRO,
   GOT_A_JOB,
   HOW_ARE_YOU,
@@ -750,7 +752,7 @@ describe('the questions carried over from the 1.x first run', () => {
 })
 
 describe('wellbeing', () => {
-  it('words of crisis get the fixed reply and support lines; "Close" folds them away and keeps them', async () => {
+  it('words of crisis get the fixed reply and support lines; "Close the support lines" folds them away and keeps them', async () => {
     const { box, repo } = await start()
     pick('Laid off or made redundant')
     await within(log()).findByText(WHERE_SEARCHING)
@@ -760,14 +762,32 @@ describe('wellbeing', () => {
     fireEvent.keyDown(box(), { key: 'Enter' })
     expect(await within(log()).findByText(CRISIS_REPLY)).toBeTruthy()
     expect(within(log()).getByText(/call or text 988/)).toBeTruthy()
-    // The emergency line comes first; "Close" folds the card and keeps the lines one press away.
+    // The emergency line comes first; the card is named "Support"-kind with its title, says how to carry on, and the
+    // reply has no "Written by" footer (#437). "Close the support lines" folds it and keeps the lines one press away.
     expect(document.querySelector('.chat-lines li')?.textContent).toBe(
       'In danger right now? Call your local emergency number.'
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    const support = within(log()).getByRole('group', { name: 'You can talk to someone now' })
+    expect(within(support).getByText(WELLBEING_CARRY_ON)).toBeTruthy()
+    const reply = support.closest('article') as HTMLElement
+    expect(within(reply).queryByText(BY_CAREEROS)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Close the support lines' }))
     expect(await within(log()).findByText(WELLBEING_DISMISSED)).toBeTruthy()
     expect(within(log()).getByText('Show the support lines')).toBeTruthy()
     const conv = await repo.chats.get(START_ID)
     expect(JSON.stringify(conv)).toContain('"dismissed":true')
+  })
+
+  it('a distress reply names its button group "Support", not a cut-off sentence, and has no footer (#437)', async () => {
+    const { box } = await start()
+    pick('Laid off or made redundant')
+    await within(log()).findByText(WHERE_SEARCHING)
+    pick('United States')
+    await screen.findByRole('list', { name: 'First-week plan' })
+    fireEvent.change(box(), { target: { value: 'I feel so hopeless about all of this' } })
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    const group = await within(log()).findByRole('group', { name: 'Support' })
+    expect(within(group).getByRole('button', { name: 'Show the support lines' })).toBeTruthy()
+    expect(within(group.closest('article') as HTMLElement).queryByText(BY_CAREEROS)).toBeNull()
   })
 })

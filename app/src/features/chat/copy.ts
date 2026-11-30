@@ -176,8 +176,11 @@ export const WELLBEING_KIND = 'Support'
 export const WELLBEING_TITLE = SUPPORT_TITLE
 /** The support lines, with the person's country line second (PRD 9.6). */
 export const wellbeingLines = supportLines
-export const IM_SAFE = 'Close'
+export const IM_SAFE = 'Close the support lines'
 export const WELLBEING_DISMISSED = 'The support lines stay here if you need them.'
+/** Under the support lines (#437): the way back, with nothing to do first. */
+export const WELLBEING_CARRY_ON =
+  'When you want to, you can carry on here where you left off, or come back another day. Nothing is lost.'
 export const SHOW_LINES = 'Show the support lines'
 
 // ───────── the First-week plan (fixed; "proud" names a record, "money" follows the country, and some are ticked from data)

@@ -27,6 +27,7 @@ import {
   REJECT,
   SAVE_ANSWERS,
   SHOW_LINES,
+  WELLBEING_CARRY_ON,
   SKIP_QUESTIONS,
   SOURCE_GONE,
   UNCONFIRMED_WORD,
@@ -336,6 +337,7 @@ export function WellbeingCard({ msg, dismissed, a }: { msg: Message; dismissed?:
             <summary data-focus="lines">{SHOW_LINES}</summary>
             {lines}
           </details>
+          <p>{WELLBEING_CARRY_ON}</p>
         </Card>
       </div>
     )
@@ -356,6 +358,7 @@ export function WellbeingCard({ msg, dismissed, a }: { msg: Message; dismissed?:
         }
       >
         {lines}
+        <p>{WELLBEING_CARRY_ON}</p>
       </Card>
     </div>
   )

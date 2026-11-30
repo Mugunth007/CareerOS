@@ -39,6 +39,7 @@ import {
   RULE_UNKNOWN,
   RULE_WORDS,
   SOURCE_GONE,
+  WELLBEING_KIND,
   aboutCoach,
   checkedAgainst,
   factsRead,
@@ -181,7 +182,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
     case 'replies':
       return (
         <QuickReplies
-          label={questionOf(msg) ?? REPLIES}
+          // The support lines' button is named for what it is, never by a cut-off sentence (#437).
+          label={block.options.includes('show-lines') ? WELLBEING_KIND : (questionOf(msg) ?? REPLIES)}
           // The welcome buttons and "Where are you searching?" have no default (PRD 6.2): none is drawn as the first choice.
           options={block.options.map((id, i) => ({
             id,
@@ -240,7 +242,8 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
         initial={coach.initial}
         onInfo={() => a.onCoach(msg)}
         infoLabel={aboutCoach(coach.name)}
-        source={inner.some(readByClaude) ? BY_CLAUDE : BY_CAREEROS}
+        // A wellbeing reply is fixed support, not something written from facts: it has no source line (#437).
+        source={inner.some(isSupport) ? undefined : inner.some(readByClaude) ? BY_CLAUDE : BY_CAREEROS}
       >
         {inner.map((b, i) => (
           <Fragment key={i}>
@@ -266,6 +269,10 @@ function questionOf(msg: Message): string | undefined {
 
 /** True when a block shows something Claude read: the facts from a resume or link, or a job and its fit read. */
 const readByClaude = (b: Block) => b.kind === 'card' && ['facts', 'source', 'job', 'fit', 'batch'].includes(b.card.type)
+
+/** True for the blocks of a wellbeing reply: the support card, or the button that shows it. */
+const isSupport = (b: Block) =>
+  (b.kind === 'card' && b.card.type === 'wellbeing') || (b.kind === 'replies' && b.options.includes('show-lines'))
 
 /** A file's size in plain units. */
 function sizeOf(n: number): string {
