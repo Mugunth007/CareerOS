@@ -421,10 +421,16 @@ type Card =
   /** The gaps across every saved job's latest fit read, drawn live (docs/specs/chat.md). */
   | { type: 'gaps' }
   /**
-   * A fact beside the person's wording of it for a gap (PRD decision 2). `savedId` is the "your words" record saved
-   * through the profile's own path; `dismissed` when the person chose not to.
+   * A fact beside the person's wording of it (PRD decision 2): for a gap, or with no `gap` for a role from the Bridge
+   * offer. `savedId` is the "your words" record saved through the profile's own path; `dismissed` when the person chose
+   * not to.
    */
-  | { type: 'bridge'; recordId: Id; gap: string; savedId?: Id; dismissed?: boolean }
+  | { type: 'bridge'; recordId: Id; gap?: string; savedId?: Id; dismissed?: boolean }
+  /**
+   * Getting started (PRD 6.2 step 5): after the first read for changing fields, leaving the military or coming back
+   * after a break, "Say this in <field> words?" for up to three of the source's roles, drawn live. `dismissed` on Not now.
+   */
+  | { type: 'bridge-offer'; sourceId: Id; dismissed?: boolean }
   /**
    * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the word map, drawn live.
    * `picked` is the title the person aimed for (perhaps edited); `dismissed` when they chose none.

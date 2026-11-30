@@ -10,6 +10,7 @@ import { TARGET } from '../../test/fixtures/fitFixtures'
 import { chatLog as log, openChat } from '../../test/screens/chat'
 import {
   ADD_CLEARANCE_HOW,
+  BRIDGE_OFFER_INTRO,
   CLEARANCE_OFFER,
   WORK_QUESTIONS_INTRO,
   CONFIRM_LATER,
@@ -230,6 +231,50 @@ describe('Getting started: what follows the first read on each route (#292)', ()
     expect(openQuestions(v).map((d) => d.check)).not.toContain('sponsor')
   })
 
+  // #296: changing fields, leaving the military and coming back after a break get the Bridge offer after the read.
+  const OFFER = 'Roles you could describe in your own words'
+  it.each(WELCOME.filter(([, id]) => id !== 'mood-laid-off'))(
+    '"%s": the Bridge offer comes straight after Facts found on its own three routes only',
+    async (label, id) => {
+      await firstRead(label, id === 'mood-new' ? 'United Kingdom' : 'United States')
+      expect(await within(log()).findByText(GOT_A_JOB, {}, { timeout: 3000 })).toBeTruthy()
+      const offer = screen.queryByRole('group', { name: OFFER })
+      if (!['mood-changing', 'mood-military', 'mood-returning'].includes(id)) {
+        expect(offer).toBeNull()
+        expect(within(log()).queryByText(BRIDGE_OFFER_INTRO)).toBeNull()
+        return
+      }
+      expect(within(log()).getByText(BRIDGE_OFFER_INTRO)).toBeTruthy()
+      // Up to three of the source's roles, newest first, each with "Say this in <field> words?".
+      const rows = within(offer!).getAllByRole('listitem')
+      expect(rows).toHaveLength(3)
+      expect(rows[0].textContent).toMatch(/^Senior Product Manager, Monetization at Northwind Labs/)
+      expect(within(offer!).getAllByText('Say this in your new field’s words?')).toHaveLength(3)
+      // The offer comes before the rest of the route, which follows.
+      const facts = screen.getByText('Facts found', { selector: '.ui-card-kind' })
+      expect(facts.compareDocumentPosition(offer!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const next = within(log()).getByText(DIRECTION_INTRO)
+      expect(offer!.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // Not now folds it to one line.
+      fireEvent.click(within(offer!).getByRole('button', { name: 'Not now' }))
+      expect(await within(log()).findByText(/^Not now\. You can describe any fact/)).toBeTruthy()
+      expect(screen.queryByRole('group', { name: OFFER })).toBeNull()
+    }
+  )
+
+  it('a role’s button adds a Your words card for that role, with no gap', async () => {
+    await firstRead('Changing fields')
+    const offer = await screen.findByRole('group', { name: OFFER }, { timeout: 3000 })
+    fireEvent.click(
+      within(offer).getByRole('button', {
+        name: 'Say Senior Product Manager, Monetization at Northwind Labs in your new field’s words'
+      })
+    )
+    const card = await within(log()).findByRole('group', { name: 'This role in your words' })
+    expect(within(card).getByText(/Senior Product Manager, Monetization at Northwind Labs/)).toBeTruthy()
+    expect(within(card).getByRole('textbox', { name: 'In your words' })).toBeTruthy()
+  })
+
   it('still working and looking: nothing on the route suggests telling the current employer', async () => {
     await firstRead('Still working and looking')
     expect(await within(log()).findByText(GOT_A_JOB, {}, { timeout: 3000 })).toBeTruthy()
@@ -292,6 +337,8 @@ describe('Getting started: the ways to begin', () => {
     // The plan came before the resume, so it isn't shown a second time.
     expect(screen.getAllByRole('list', { name: 'First-week plan' })).toHaveLength(1)
     expect(await within(log()).findByText(GOT_A_JOB)).toBeTruthy()
+    // A layoff gets no Bridge offer (#296).
+    expect(screen.queryByRole('group', { name: 'Roles you could describe in your own words' })).toBeNull()
   })
 
   it('a file dropped on the conversation is read the same way', async () => {

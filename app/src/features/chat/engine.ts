@@ -39,6 +39,7 @@ import {
   UPLOAD_WARNING,
   UPLOAD_WARNING_MILITARY,
   BREAK_OFFER,
+  BRIDGE_OFFER_INTRO,
   CREDENTIAL_OFFER,
   OPENING_BREAK,
   ADD_CREDENTIAL_HOW,
@@ -95,6 +96,7 @@ import { WHY_CAREEROS } from '../messages'
 import { proposeContact } from './contacts'
 import { contactAt, draftFacts, firstName, sameCompany } from './drafts'
 import { MAX_LINKS, classifyPaste, linksIn } from './paste'
+import { offerRoles } from './facts'
 import { asksAboutLearning, gapsAcross, rethinkTargets } from './skill'
 import { wellbeingOf } from './wellbeing'
 
@@ -225,9 +227,23 @@ const FIRST_WEEK_PLAN: NewDoc = { kind: 'new-plan', plan: { kind: 'first-week', 
 const hasCard = (conv: Conversation | null | undefined, type: string) =>
   !!conv?.messages.some((m) => m.blocks.some((b) => b.kind === 'card' && b.card.type === type))
 
-/** What comes after the first resume read in Getting started: the plan for a layoff, the questions, the next job. */
-function nextSteps(conv?: Conversation | null): OutBlock[][] {
+/** The routes that get the Bridge offer after Facts found (PRD 6.2 step 5). */
+const BRIDGE_MOODS: (Mood | null)[] = ['mood-changing', 'mood-military', 'mood-returning']
+
+/**
+ * What comes after the first resume read in Getting started: the plan for a layoff, the questions, the next job. For
+ * changing fields, leaving the military and coming back after a break, the Bridge offer comes first, when the source
+ * has a role to offer; the rest of the route follows it.
+ */
+function nextSteps(conv: Conversation | null | undefined, sourceId: Id, records: Rec[]): OutBlock[][] {
   if (!isStart(conv) || hasCard(conv, 'direction')) return []
+  const rest = routeSteps(conv)
+  if (!BRIDGE_MOODS.includes(moodOf(conv)) || !offerRoles(records, sourceId).length) return rest
+  return [[say(BRIDGE_OFFER_INTRO), { kind: 'card', card: { type: 'bridge-offer', sourceId } }], ...rest]
+}
+
+/** The steps of the person's route after the first read, in order. */
+function routeSteps(conv: Conversation | null | undefined): OutBlock[][] {
   const direction = [say(DIRECTION_INTRO), { kind: 'card', card: { type: 'direction' } } as Block]
   const mood = moodOf(conv)
   const job = [say(GOT_A_JOB)]
@@ -596,7 +612,7 @@ export const guidedEngine: CoachEngine = {
     }
   },
 
-  afterRead(result, { conv }) {
+  afterRead(result, { conv, records }) {
     if (result.stopped) return [[say(READ_STOPPED)]]
     if (!result.sourceId) {
       // Nothing was saved: the profile's own words say why, and in Getting started Profile is where to add by hand.
@@ -607,6 +623,6 @@ export const guidedEngine: CoachEngine = {
       ...(result.text ? [say(result.text, CONFIRM_LATER)] : [say(CONFIRM_LATER)]),
       { kind: 'card', card: { type: 'facts', sourceId: result.sourceId } }
     ]
-    return [found, ...nextSteps(conv)]
+    return [found, ...nextSteps(conv, result.sourceId, records)]
   }
 }

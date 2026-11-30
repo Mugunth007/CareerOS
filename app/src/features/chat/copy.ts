@@ -596,6 +596,8 @@ export const forGap = (action: string, gap: string) => `${action}: ${gap}`
 // The Bridge wording card
 export const BRIDGE_KIND = 'Your words'
 export const bridgeTitle = (gap: string) => `In your words, for ${gap}`
+/** A Your words card for a role from the Bridge offer, which has no gap. */
+export const BRIDGE_ROLE_TITLE = 'This role in your words'
 export const BRIDGE_INTRO = 'Write it the way you’d say it to someone in the new field.'
 export const BRIDGE_YOURS = 'I check it stays true to your fact, but the words are yours.'
 export const YOUR_FACT = 'Your fact'
@@ -615,6 +617,20 @@ export const SUGGESTIONS_NOTE =
   'Suggestions from a fixed word list, not facts. They change the words, never what you did.'
 export const swapWord = (from: string, to: string) => `“${to}” for “${from}”`
 export const swapWordLabel = (from: string, to: string) => `Use the suggestion “${to}” in place of “${from}”`
+
+// The Bridge offer (PRD 6.2 step 5): after Facts found, for changing fields, leaving the military or a break
+export const BRIDGE_OFFER_INTRO =
+  'A new field often uses other words for the same work. You can describe a role the way you’d say it there, and I check it stays true to your facts.'
+export const BRIDGE_OFFER_TITLE = 'Roles you could describe in your own words'
+export const BRIDGE_OFFER_LABEL = 'Roles to describe in your own words'
+/** The role the person wants, or this, names the field. */
+const NEW_FIELD = 'your new field’s'
+export const fieldOf = (wants?: string) => wants?.trim() || NEW_FIELD
+export const sayThisIn = (field: string) => `Say this in ${field} words?`
+export const sayRoleIn = (role: string, field: string) => `Say ${role} in ${field} words`
+export const BRIDGE_OFFER_DONE = 'Every role from this resume has a plain-words title or your words now.'
+export const NOT_NOW = 'Not now'
+export const BRIDGE_OFFER_DISMISSED = 'Not now. You can describe any fact in your own words from Profile.'
 
 // The Roles that fit card (PRD 6.2 step 6)
 export const ROLES_KIND = 'Roles that fit'

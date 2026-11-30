@@ -89,7 +89,9 @@ import {
   MAKE_PLAN,
   NO_COURSES,
   SAVED_YOURS,
+  fieldOf,
   forGap,
+  sayRoleIn,
   TOO_MANY_CONVERSATIONS,
   TOO_MANY_MESSAGES,
   CONTACT_NEEDS,
@@ -103,6 +105,8 @@ import {
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany } from './drafts'
+import { offerRoles } from './facts'
+import { labelOf } from '../../domain/labels'
 import { tickPlan } from './plans'
 import { eachLogged, factDone, logActivity } from '../../state/activity'
 import {
@@ -213,6 +217,10 @@ export interface ChatState extends AsyncSlice {
   aimFor(messageId: Id, title: string): Promise<boolean>
   dismissRoles(messageId: Id): Promise<void>
   dismissBridge(messageId: Id): Promise<void>
+  /** A role's "Say this in <field> words?" on the Bridge offer: a Your words card for that role, with no gap. */
+  bridgeRole(messageId: Id, recordId: Id): Promise<void>
+  /** Not now on the Bridge offer: it folds to one line. */
+  dismissBridgeOffer(messageId: Id): Promise<void>
   /** Ticks or unticks a step of a learning plan; the tick is saved with the conversation. */
   setPlanStep(messageId: Id, step: number, done: boolean): Promise<void>
   /** Removes a learning plan, or brings it back. */
@@ -1291,6 +1299,35 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       dismissBridge: (messageId) =>
         changeCard(messageId, (b) =>
           b.card.type === 'bridge' && !b.card.savedId ? { kind: 'card', card: { ...b.card, dismissed: true } } : null
+        ),
+      async bridgeRole(messageId, recordId) {
+        if (get().busy || get().step) return
+        const offer = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'bridge-offer')
+        if (offer?.kind !== 'card' || offer.card.type !== 'bridge-offer' || offer.card.dismissed) return
+        await refresh()
+        const role = offerRoles(get().records, offer.card.sourceId).find((r) => r.id === recordId)
+        if (!role) return
+        // A Your words card for this role still open in the conversation is the one to write in; no second one.
+        const open = get().conv?.messages.some((m) =>
+          m.blocks.some(
+            (b) =>
+              b.kind === 'card' &&
+              b.card.type === 'bridge' &&
+              b.card.recordId === recordId &&
+              !b.card.savedId &&
+              !b.card.dismissed
+          )
+        )
+        if (open) return
+        const words = sayRoleIn(labelOf(role), fieldOf(get().direction?.wants)).slice(0, 400)
+        if (!(await append(fromPerson([{ kind: 'words', text: words }])))) return
+        await coachSays(say(BRIDGE_INTRO, BRIDGE_YOURS), card({ type: 'bridge', recordId }))
+      },
+      dismissBridgeOffer: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'bridge-offer' ? { kind: 'card', card: { ...b.card, dismissed: true } } : null
         ),
       setPlanStep: (messageId, step, done) => tickAndLog(docIn(messageId, 'plan'), 'learning', String(step), done),
       removePlan: (messageId, removed) =>

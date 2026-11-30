@@ -337,6 +337,8 @@ export function ChatScreen({
     onGap: (action, k) => void s.gapAction(action, k),
     onSaveBridge: (mid, text) => s.saveBridge(mid, text),
     onDismissBridge: (mid) => void s.dismissBridge(mid),
+    onBridgeRole: (mid, id) => void s.bridgeRole(mid, id),
+    onDismissBridgeOffer: (mid) => void s.dismissBridgeOffer(mid),
     onAimFor: (mid, title) => s.aimFor(mid, title),
     onDismissRoles: (mid) => void s.dismissRoles(mid),
     onPlanStep: (mid, i, done) => void s.setPlanStep(mid, i, done),

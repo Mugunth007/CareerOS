@@ -87,6 +87,9 @@ export interface MessageActions {
   onGap(action: 'describe' | 'plan', key: string): void
   onSaveBridge(messageId: Id, text: string): Promise<string | null>
   onDismissBridge(messageId: Id): void
+  /** The Bridge offer: a role's "Say this in <field> words?", and Not now. */
+  onBridgeRole(messageId: Id, recordId: Id): void
+  onDismissBridgeOffer(messageId: Id): void
   onAimFor(messageId: Id, title: string): Promise<boolean>
   onDismissRoles(messageId: Id): void
   onPlanStep(messageId: Id, step: number, done: boolean): void

@@ -12,6 +12,15 @@ import {
   BRIDGE_GONE,
   BRIDGE_HINT,
   BRIDGE_KIND,
+  BRIDGE_OFFER_DISMISSED,
+  BRIDGE_OFFER_DONE,
+  BRIDGE_OFFER_LABEL,
+  BRIDGE_OFFER_TITLE,
+  BRIDGE_ROLE_TITLE,
+  NOT_NOW,
+  fieldOf,
+  sayRoleIn,
+  sayThisIn,
   DESCRIBE_IT,
   DISMISS,
   EDIT,
@@ -79,6 +88,7 @@ import {
   aimingFor,
   editRoleLabel
 } from './copy'
+import { offerRoles } from './facts'
 import { gapsAcross, listOf, type Gap } from './skill'
 
 /** A control inside this card, found again after the screen is drawn. Keys are fixed words. */
@@ -231,7 +241,7 @@ export function BridgeCard({
   a
 }: {
   msg: Message
-  card: { recordId: Id; gap: string; savedId?: Id; dismissed?: boolean }
+  card: { recordId: Id; gap?: string; savedId?: Id; dismissed?: boolean }
   a: MessageActions
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -239,7 +249,8 @@ export function BridgeCard({
   const [problem, setProblem] = useState<string | null>(null)
   const rec = a.byId.get(card.recordId)
   const saved = card.savedId ? a.byId.get(card.savedId) : undefined
-  const title = bridgeTitle(card.gap)
+  // A role from the Bridge offer has no gap.
+  const title = card.gap ? bridgeTitle(card.gap) : BRIDGE_ROLE_TITLE
   const factWords = rec ? (rec.kind === 'achievement' ? rec.text : labelOf(rec)) : ''
   const suggestions = suggestionsFor(factWords)
   if (!rec || (rec.prov.review === 'rejected' && !saved))
@@ -357,6 +368,78 @@ export function BridgeCard({
             )}
           </div>
         </div>
+      </Card>
+    </div>
+  )
+}
+
+/**
+ * The Bridge offer (PRD 6.2 step 5): up to three of the source's roles, newest first, each with "Say this in <field>
+ * words?", which adds a Your words card for that role. Drawn live, so a role that gets a plain-words title or saved
+ * "your words" drops out. Not now folds it to one line.
+ */
+export function BridgeOfferCard({
+  msg,
+  card,
+  a
+}: {
+  msg: Message
+  card: { sourceId: Id; dismissed?: boolean }
+  a: MessageActions
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  if (card.dismissed)
+    return (
+      <div ref={ref}>
+        <Card kind={BRIDGE_KIND}>
+          <p data-focus="dismissed">{BRIDGE_OFFER_DISMISSED}</p>
+        </Card>
+      </div>
+    )
+  const roles = offerRoles(a.records, card.sourceId)
+  const field = fieldOf(a.direction?.wants)
+  return (
+    <div ref={ref}>
+      <Card
+        kind={BRIDGE_KIND}
+        title={BRIDGE_OFFER_TITLE}
+        actions={
+          roles.length ? (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                a.onDismissBridgeOffer(msg.id)
+                focusSoon(inCard(ref.current, 'dismissed'))
+              }}
+            >
+              {NOT_NOW}
+            </Button>
+          ) : undefined
+        }
+      >
+        {roles.length ? (
+          <ul className="chat-roles" aria-label={BRIDGE_OFFER_LABEL}>
+            {roles.map((r) => (
+              <li key={r.id} className="chat-role">
+                <span className="chat-role-title">
+                  {labelOf(r)} <Chip id={r.id} a={a} />
+                </span>
+                <div className="ui-actions">
+                  <Button
+                    variant="primary"
+                    disabled={a.busy}
+                    aria-label={sayRoleIn(labelOf(r), field)}
+                    onClick={() => a.onBridgeRole(msg.id, r.id)}
+                  >
+                    {sayThisIn(field)}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{BRIDGE_OFFER_DONE}</p>
+        )}
       </Card>
     </div>
   )
