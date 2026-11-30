@@ -59,4 +59,4 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 
 ## Getting there
 - A job's row on the Jobs screen links to `#/targets/<id>`. "Back to jobs" returns to `#/targets`. An unknown id says "This job isn't here any more."
-- A "Transferable" or "Partly" requirement that rests on an achievement or position links to "Describe this in your own words" for that fact: the first achievement it rests on that is not already "your words", else its first position, never a rejected one (see profile.md, Your words). The Skill coach's related work uses the same fact (see chat.md).
+- A "Transferable" or "Partly" requirement that rests on an achievement or position links to "Describe this in your own words" for that fact: the first achievement it rests on that is not already "your words", else its first position, never a rejected one (see profile.md, Your words). The related work in gaps across jobs uses the same fact (see skills.md).

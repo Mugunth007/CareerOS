@@ -100,7 +100,8 @@ import { proposeContact } from './contacts'
 import { contactAt, draftFacts, firstName, sameCompany, spellingsOf } from './drafts'
 import { MAX_LINKS, classifyPaste, linksIn } from './paste'
 import { offerRoles, rolesToSuggest } from './facts'
-import { asksAboutLearning, gapsAcross, rethinkTargets } from './skill'
+import { rethinkTargets } from '../../domain/gaps'
+import { asksAboutLearning, gapsAcross } from './skill'
 import { longSearch, wellbeingOf } from './wellbeing'
 
 /** The Getting started conversation, the first run (docs/specs/chat.md). There is only ever one. */
@@ -119,7 +120,7 @@ interface EngineContext {
   contacts?: Contact[]
   /** The drafts the conversation's cards point at. */
   drafts?: Map<Id, Draft>
-  /** The role the person wants and what they won't accept, once saved or skipped. */
+  /** The role the person wants and what they won't accept, once saved or skipped. Among gaps asked for equally, those from jobs like it lead. */
   direction?: Direction | null
 }
 
@@ -294,7 +295,7 @@ function routeSteps(conv: Conversation | null | undefined, roles: OutBlock[][]):
 function gapsAnswer(ctx: EngineContext): Block[] {
   const targets = [...(ctx.targets?.values() ?? [])]
   if (!targets.length) return [say(NEEDS_JOBS)]
-  const view = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [])
+  const view = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [], ctx.direction)
   const out: Block[] = [{ kind: 'card', card: { type: 'gaps' } }]
   if (!view.gaps.length) return out
   const items: (string | SentenceItem)[] = []
@@ -548,7 +549,7 @@ export const guidedEngine: CoachEngine = {
           kind: 'say',
           blocks: [
             say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER),
-            replies(['look-at-job', 'add-resume', 'learn-first', 'see-flags', 'roles-fit'])
+            replies(['look-at-job', 'add-resume', 'learn-first', 'skill-map', 'see-flags', 'roles-fit'])
           ]
         }
       case 'read-job':
@@ -598,6 +599,8 @@ export const guidedEngine: CoachEngine = {
         return toSkill(ctx)
       case 'learn-first':
         return learnTurn(ctx)
+      case 'skill-map':
+        return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'skill-map' } }] }
       case 'rethink-targets':
         return {
           kind: 'say',
@@ -633,7 +636,7 @@ export const guidedEngine: CoachEngine = {
     if (choice === 'switch') return toSkill(ctx)
     // Stay: a short answer in the Career coach's own words, so the person never hits a dead end.
     const targets = [...(ctx.targets?.values() ?? [])]
-    const top = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? []).gaps[0]
+    const top = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [], ctx.direction).gaps[0]
     return {
       kind: 'say',
       blocks: [say(top ? stayTop(top.text) : STAY_NO_GAPS, SKILL_ANYTIME), replies(['to-skill'])]

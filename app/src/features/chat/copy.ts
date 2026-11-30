@@ -94,6 +94,7 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'draft-note': 'Draft a “who do you know?” note',
   'ask-skill-gap': 'Plan for a gap',
   'learn-first': 'What should I learn first?',
+  'skill-map': 'What skills do my jobs ask for?',
   'to-skill': 'Switch to the Skill coach',
   'rethink-targets': 'Look at other roles',
   'draft-referral': 'Draft a referral ask',
@@ -581,6 +582,21 @@ export const DESCRIBE_IT = 'Describe it in my own words'
 export const MAKE_PLAN = 'Make a learning plan'
 export const RETHINK = 'Look at other roles'
 export const forGap = (action: string, gap: string) => `${action}: ${gap}`
+
+// The Skill map card (docs/specs/skills.md)
+export const SKILL_MAP_KIND = 'Skill map'
+export const skillMapTitle = (n: number) => (n === 1 ? '1 skill from your facts' : `${n} skills from your facts`)
+export const ASKED_LABEL = 'Your jobs ask for these'
+export const NOT_ASKED_LABEL = 'In your facts, not asked for yet'
+export const askedBy = (companies: string) => `Asked for by ${companies}`
+export const NONE_ASKED = 'No fit read has met a requirement with one of your skills yet.'
+export const NO_SKILLS_TITLE = 'No skills in your facts yet'
+export const NO_SKILLS =
+  'Skills come from your resume and Profile. Add one there, and it shows here with the jobs that ask for it.'
+export const SKILL_MAP_NOTE = 'From your facts and your jobs’ latest fit reads. A fact you rejected is left out.'
+export const moreSkills = (n: number) => (n === 1 ? '1 more skill is in Open.' : `${n} more skills are in Open.`)
+export const OPEN_SKILL_MAP = 'Open the skill map in Details'
+export const topLearnable = (gap: string) => `The most-asked gap you could learn in weeks: ${gap}.`
 
 // The Bridge wording card
 export const BRIDGE_KIND = 'Your words'

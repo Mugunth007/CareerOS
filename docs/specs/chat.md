@@ -152,23 +152,9 @@ Nothing here is Claude's words: the job is read by the Jobs screen's own reading
 
 Everything here is code over the saved jobs, their latest fit reads, the answers about must-haves and the records. Nothing is sent to Claude, and no card or sentence names a course, a provider or a link: the coach has no source for one. In 2.0 the Career coach does this work itself; a separate Skill coach, and hand-overs to it, return in 2.1.
 
-- The Career coach answers what to learn with the Gaps across jobs card: the reply "What should I learn first?" (offered after "What can you do?"), or the person's own words matching a fixed phrase ("what should I learn", "what do I study", "learn first", "learning plan", "skill gaps", "gaps across", "which skills should I"). Nothing else in free text is understood; any other question still gets the honest reply.
+- The Career coach answers what to learn with the Gaps across jobs card ([skills.md](skills.md)): the reply "What should I learn first?" (offered after "What can you do?"), or the person's own words matching a fixed phrase ("what should I learn", "what do I study", "learn first", "learning plan", "skill gaps", "gaps across", "which skills should I"). Nothing else in free text is understood; any other question still gets the honest reply.
+- "What skills do my jobs ask for?" (offered after "What can you do?") answers with the Skill map card ([skills.md](skills.md)).
 - "Plan for a gap" on a Fit read card leads with that job's own first gap, then the Gaps across jobs card, then the way in (see The job conversation).
-
-### Gaps across jobs
-
-- Computed by code from every saved job with a fit read: a requirement is a gap when the job's latest read found it "New to you" or "Partly". Left out: standard wording, requirements the read met (or met in another setting), must-haves only the person can say (work authorisation, relocation, on-site days, location, travel, notice), must-haves the person said yes to, and a degree the person said their experience is accepted in place of, for that job.
-- The same requirement in two jobs is one gap when its words match, ignoring case, punctuation and spacing. Each gap says how many of the jobs read ask for it: "Must-have in 4 of 6 jobs" (a must-have or core requirement), "Nice to have in 2 of 6 jobs", or both; a job that lists it both ways counts once, as a must-have.
-- Must-haves first: most jobs as a must-have, then most as a nice-to-have, then by words. At most five are listed; the rest are counted ("2 more gaps are on your jobs' fit reads."). Saved jobs with no fit read are said, not counted ("1 saved job has no fit read yet, so it isn't counted.").
-- **The kind of each gap**, written out (colour only repeats it), by these rules in order:
-  1. **Related work** when a fit read found it "Partly" or "Transferable" and rests on a fact to describe: the first achievement it cites that is not already "your words", else its first position, never a rejected fact. This is the same fact the fit read's "Describe this in your own words" link opens (`domain/related.ts`).
-  2. **Needs a role to get** when its words ask for time in a role: a number of years, "years of", a track record, "proven", managing or leading people or teams, direct reports, seniority, executive, P&L, or a clearance.
-  3. **Learnable in weeks** when it asks for familiarity ("familiarity", "knowledge", "understanding", "exposure", "comfort", "basic" first), or names a tool or method (a proper term or acronym) in six words or fewer.
-  4. Otherwise **Kind not known**. Code says so plainly rather than guess.
-- **Actions, by kind:** "Describe it in my own words" (related work, the primary action), "Make a learning plan" (learnable in weeks) and "Rethink my targets" (needs a role). A gap whose kind is not known has none.
-- After the card, the coach's sentences: for the first gap with related work, "The nearest you have to one of their asks: <the fact>." citing it, then "Start by describing that in your own words. …"; for a needs-a-role gap that is a must-have in more than half of the jobs read, "<gap> is a must-have in most of your jobs, and it usually comes with a role rather than a course. It may be worth rethinking which roles you target."; and "Each week of a learning plan keeps one search step, so learning doesn't hold up applying."
-- "Rethink my targets": "Some gaps come only with a role that has them, and no course closes them." and that roles a step closer often ask for them only as a nice-to-have, with the questions card (what role you want next, what you won't accept) and "Open Jobs".
-- The card is drawn live. With saved jobs but no fit read: "No fit reads yet" and that gaps come from fit reads, with "Open Jobs"; with reads but no gaps: "No gaps in your fit reads". With no saved jobs the coach says "I work from your saved jobs, and there are none yet. …" and offers no card.
 
 ### Bridge wording (your words)
 
@@ -183,12 +169,7 @@ Everything here is code over the saved jobs, their latest fit reads, the answers
 - "Aim for this" saves the title as the role wanted (`setDirection`), keeping what the person won't accept: "You’re aiming for <title>. Saved as the role you want; change it any time." "Edit" changes the title first. "Dismiss" saves nothing: "Dismissed. Tell me the role you want whenever you like."
 - Offered after the first read in Getting started (above), and in any conversation by "What roles fit my background?", offered after "What can you do?". With no title to suggest, that reply says "Your facts don’t point to a role title I can suggest. You can name the role you want in the questions below." with the questions card. The card is drawn live from the records.
 
-### Learning plans
-
-- "Make a learning plan" adds the **Learning plan** card, "Three weeks toward <gap>", "For the jobs that ask for it: <companies>.", then "I left out courses and links, because I don't have a source for one I'd stand behind." and that hands-on work is worth more in an interview.
-- Three weeks from fixed templates, each tied to the gap and its jobs: read how those jobs describe it and write down the tasks; do one small piece of hands-on work; write it down in your own words, to add to the profile and talk about.
-- Each week has a **Meanwhile** search step from the person's own jobs (not those closed: accepted, declined, rejected, withdrawn, skipped): week 1 applying to the first job still to apply to that isn't a skip; week 2 asking who people know at a job (the contact the person added on a job, by name, if any); week 3 following up on a job applied to. With no such job, a fixed step of the same kind.
-- The plan is its own document (`plans`, model.md). Ticks ("Mark done") and Remove are saved to it. "Open" shows the plan in the side panel; "Remove" folds it to "You removed this plan." with "Undo".
+Gaps across jobs, the Skill map and learning plans are in [skills.md](skills.md).
 
 ## Drafts and the way in (PRD 6.5, 9.10, principle 7)
 

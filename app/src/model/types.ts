@@ -356,6 +356,8 @@ export type ReplyId =
   | 'ask-skill-gap'
   // The Skill coach (docs/specs/chat.md): what to learn first, a switch after Stay, and rethinking the target roles.
   | 'learn-first'
+  /** The Skill map (docs/specs/skills.md): "What skills do my jobs ask for?". */
+  | 'skill-map'
   | 'to-skill'
   | 'rethink-targets'
   // Drafts and the way in (docs/specs/chat.md): a referral ask to a contact, after the "who do you know?" note, an
@@ -422,8 +424,10 @@ type Card =
   | { type: 'run'; runId: Id }
   /** A coach suggests a switch, and the waiting question goes to that coach on Switch (PRD 6.6). `choice` is the pick. */
   | { type: 'handover'; to: CoachId; choice?: 'switch' | 'stay' }
-  /** The gaps across every saved job's latest fit read, drawn live (docs/specs/chat.md). */
+  /** The gaps across every saved job's latest fit read, drawn live (docs/specs/skills.md). */
   | { type: 'gaps' }
+  /** The Skill map: the person's skills, the facts behind each and the jobs that ask for them, drawn live (skills.md). */
+  | { type: 'skill-map' }
   /**
    * A fact beside the person's wording of it (PRD decision 2): for a gap, or with no `gap` for a role from the Bridge
    * offer. `savedId` is the "your words" record saved through the profile's own path; `dismissed` when the person chose

@@ -301,6 +301,7 @@ const REPLY_IDS = [
   'draft-note',
   'ask-skill-gap',
   'learn-first',
+  'skill-map',
   'to-skill',
   'rethink-targets',
   'draft-referral',
@@ -350,6 +351,7 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('run'), runId: str }),
   z.object({ type: z.literal('handover'), to: coach, choice: z.enum(['switch', 'stay']).optional() }),
   z.object({ type: z.literal('gaps') }),
+  z.object({ type: z.literal('skill-map') }),
   z.object({
     type: z.literal('bridge'),
     recordId: str,
