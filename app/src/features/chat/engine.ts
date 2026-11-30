@@ -310,7 +310,7 @@ function gapsAnswer(ctx: EngineContext): Block[] {
   else if (near?.kind === 'position')
     items.push({ text: closestRole(near.title, near.organization), facts: [near.id] }, START_WITH_WORDS)
   const rethink = view.gaps.find((g) => rethinkTargets(g, view.read))
-  if (rethink) items.push(rethinkMost(rethink.text))
+  if (rethink) items.push({ text: rethinkMost(rethink.text), facts: [], posting: rethink.text })
   items.push(PLAN_KEEPS_SEARCH)
   out.push(say(...items))
   return out
@@ -336,7 +336,15 @@ function toSkill(ctx: EngineContext): Turn {
   const fit = id ? ctx.fits?.get(id) : undefined
   const gap = fit?.gaps.map((g) => target?.requirements.find((r) => r.id === g)?.text).find(Boolean)
   if (!gap) return learnTurn(ctx)
-  return { kind: 'say', blocks: [say(thisJobGap(gap)), ...gapsAnswer(ctx), say(THEN_WAY_IN), replies(['draft-note'])] }
+  return {
+    kind: 'say',
+    blocks: [
+      say({ text: thisJobGap(gap), facts: [], posting: gap }),
+      ...gapsAnswer(ctx),
+      say(THEN_WAY_IN),
+      replies(['draft-note'])
+    ]
+  }
 }
 
 /** The person's own words in a message, without anything pasted. */
@@ -653,7 +661,10 @@ export const guidedEngine: CoachEngine = {
     const top = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [], ctx.direction).gaps[0]
     return {
       kind: 'say',
-      blocks: [say(top ? stayTop(top.text) : STAY_NO_GAPS, SKILL_ANYTIME), replies(['to-skill'])]
+      blocks: [
+        say(top ? { text: stayTop(top.text), facts: [], posting: top.text } : STAY_NO_GAPS, SKILL_ANYTIME),
+        replies(['to-skill'])
+      ]
     }
   },
 

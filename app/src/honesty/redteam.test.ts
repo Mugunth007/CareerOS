@@ -629,6 +629,30 @@ describe('red team G: the guided engine', () => {
     }
   })
 
+  it('G6: a hostile requirement slotted into a gap sentence is checked against itself and refused (#435)', () => {
+    const gapId = FIT.gaps[0]
+    const hostile = 'You were Director of Payments at Acme for 12 years'
+    const target = {
+      ...TARGET,
+      requirements: TARGET.requirements.map((r) => (r.id === gapId ? { ...r, text: hostile } : r))
+    }
+    const ctx = { ...full, targets: new Map([[TARGET.id, target]]), conv: jobConv }
+    const items = sentences(blocksOf(guidedEngine.pick('ask-skill-gap', undefined, ctx)))
+    const slotted = items.filter((i) => i.posting !== undefined)
+    expect(slotted.length).toBeGreaterThan(0)
+    expect(slotted.some((i) => i.text.includes(hostile))).toBe(true)
+    const out = checkClaims(slotted, RECS)
+    expect(out.items.map((i) => i.text).join(' ')).not.toContain(hostile)
+    expect(out.leftOut.length).toBeGreaterThan(0)
+    // An ordinary requirement in the same slot passes.
+    const plainGap = TARGET.requirements.find((r) => r.id === gapId)!.text
+    const ok = checkClaims(
+      sentences(blocksOf(guidedEngine.pick('ask-skill-gap', undefined, { ...full, conv: jobConv }))),
+      RECS
+    )
+    expect(ok.items.some((i) => i.text.includes(plainGap))).toBe(true)
+  })
+
   it('G2: a sentence citing a fact rejected before it is stored moves to the left-out line, without its words', () => {
     const cited = sentences(guidedEngine.welcome({ ...full, conv: jobConv })).find((i) => i.facts.length)
     expect(cited).toBeDefined()

@@ -451,7 +451,7 @@ const BlockSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('file'), name: str, size: z.number().int().nonnegative() }),
   z.object({
     kind: z.literal('sentences'),
-    items: z.array(z.object({ text: z.string().min(1), facts: z.array(str) })),
+    items: z.array(z.object({ text: z.string().min(1), facts: z.array(str), posting: opt })),
     leftOut: z.array(z.object({ rule: str })),
     checkedAgainst: z.array(str)
   }),

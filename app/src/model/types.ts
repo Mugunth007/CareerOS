@@ -412,6 +412,8 @@ export type ReplyId =
 export interface SentenceItem {
   text: string
   facts: Id[]
+  /** The posting's words a template put in the sentence (a requirement's text): checked against, never evidence (#435). */
+  posting?: string
 }
 /** The items of the First-week plan, in order. Their words are in the chat feature's copy. */
 export const FIRST_WEEK_ITEMS = ['resume', 'tell', 'job', 'dates', 'money', 'proud', 'break'] as const

@@ -1,5 +1,5 @@
 import type { Id, Rec } from '../model/types'
-import { checkLine, numbersIn, properTerms } from './checks'
+import { checkLine, checkProse, numbersIn, properTerms } from './checks'
 import { hasFiller } from './draftRules'
 import { isCommon } from './rules/properTerms'
 import type { LineProblem } from './rules'
@@ -12,6 +12,29 @@ export type { LineProblem }
 export interface Claim {
   text: string
   facts: Id[]
+  /** The posting's words a template put in it, such as a requirement's text (#435). */
+  posting?: string
+}
+
+// Words that make a slotted posting text speak about the person: it is the job's, never theirs (#435).
+const PERSONAL = /\b(?:you|your|yours|you['’](?:re|ve|d|ll)|i|i['’]m|my|me|mine)\b/i
+
+/** Checks a template sentence that carries posting text: the text stays the job's, and says nothing else. */
+function postingSlot(c: Claim, records: Rec[]): LineProblem | undefined {
+  const slot = c.posting ?? ''
+  const person = records.find((r) => r.kind === 'person' && r.prov.review !== 'rejected')
+  if (PERSONAL.test(plain(slot)) || (person?.kind === 'person' && foldName(slot).includes(foldName(person.name))))
+    return 'term-not-in-records'
+  // Every figure, name and role word in the sentence must be in the posting's words or the template's own.
+  const asRecord = {
+    id: 'posting:slot',
+    kind: 'achievement',
+    text: slot,
+    numbers: numbersIn(slot),
+    prov: { sourceId: 'posting', quote: slot, review: 'confirmed' },
+    updatedAt: ''
+  } as unknown as Rec
+  return checkProse(c.text, [asRecord])?.problem
 }
 
 /** What may be shown: the sentences that passed, the rule each dropped one failed, and the records the kept ones cite. */
@@ -41,8 +64,15 @@ export function checkClaims(claims: Claim[], records: Rec[]): CheckedClaims {
     const text = c.text.trim()
     if (!text) continue
     const facts = [...new Set(c.facts)]
+    if (c.posting !== undefined) {
+      const problem = postingSlot({ ...c, text }, records)
+      if (problem) {
+        leftOut.push({ rule: problem })
+        continue
+      }
+    }
     if (facts.length === 0) {
-      items.push({ text, facts })
+      items.push({ text, facts, ...(c.posting !== undefined ? { posting: c.posting } : {}) })
       continue
     }
     const r = checkLine({ text, restsOn: facts }, byId, context)

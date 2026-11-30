@@ -8,6 +8,8 @@ import { AT, fakeRuntime, seededRepo } from '../../test/builders'
 import { renderWithStore } from '../../test/render'
 import { ProfileScreen } from './index'
 
+const notToolRegistry = (f: string) => !/[\\/]ai[\\/](?:tools[\\/]|policy\.ts$)/.test(f)
+
 async function openProfile({ contacts }: { contacts: Contact[] }) {
   const rt = fakeRuntime()
   const repo = await seededRepo(rt, {})
@@ -58,6 +60,9 @@ describe('a contact', () => {
       }
     }
     walk(join(__dirname, '../../ai'))
-    for (const f of files) expect(readFileSync(f, 'utf8')).not.toMatch(/\bcontacts\b|\bContact\b|contactId/)
+    // The 2.0b tool registry (ai/tools/) and the policy table name the contact tools; tools.test.ts shows no name or
+    // note ever comes out of them (#326).
+    for (const f of files.filter(notToolRegistry))
+      expect(readFileSync(f, 'utf8')).not.toMatch(/\bcontacts\b|\bContact\b|contactId/)
   })
 })
