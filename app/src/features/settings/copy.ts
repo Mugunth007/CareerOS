@@ -128,7 +128,8 @@ export const MODE_WORDS = {
   chat: 'Written by Claude, each sentence checked against your facts',
   guided: 'Set replies: Claude-written replies aren’t available here'
 } as const
-export const HEAR_HINT = 'Replies arrive whole for now, so both work the same until replies are written as they arrive.'
+export const HEAR_HINT =
+  'For replies Claude writes: hear each one once it is complete, or each checked sentence as it appears. Set replies are always heard whole.'
 export const SHOW_SHORTCUTS = 'Show keyboard shortcuts'
 
 // Diagnostics (#289): a log of Claude calls kept in the person's own account, with no words in it.
