@@ -6,6 +6,7 @@ import { AT, aConversation, aCoachMessage, fakeRuntime, seededRepo } from '../..
 import { RESUME_RECORDS } from '../../test/fixtures/resumeFixtures'
 import { createChatStore } from './chatStore'
 import { CAREER_HELLO, OFFER_PROBLEMS } from './copy'
+import { compareOffers as compareOffersTool } from '../../ai/tools/compareOffers'
 
 const ACME: Offer = {
   id: 'offer_acme',
@@ -86,5 +87,31 @@ describe('offers in a conversation (#358)', () => {
     expect(said).not.toContain('230,000')
     expect(said).toContain('"rule":"pay"')
     expect(cardMsg(store, 'offers')).toBeTruthy()
+  })
+
+  it('saves an executive offer’s terms in the person’s words, and compareOffers gives them to the coach as typed (#476)', async () => {
+    const { store, repo } = await start({ guided: true })
+    await store.getState().offerForm()
+    const form = cardMsg(store, 'offer-form')!
+    await store.getState().saveOffer(form.id, {
+      company: 'Initech',
+      role: 'CFO',
+      items: [
+        { kind: 'base', amount: 400000, currency: 'USD', period: 'year' },
+        { kind: 'target-bonus', amount: 200000, currency: 'USD', period: 'year' }
+      ],
+      severance: ' 12 months base ',
+      changeOfControl: '',
+      retention: 'USD 75,000 after 2 years'
+    })
+    const [saved] = await repo.offers.all()
+    expect(saved).toMatchObject({ severance: '12 months base', retention: 'USD 75,000 after 2 years' })
+    expect(saved).not.toHaveProperty('changeOfControl')
+    const out = compareOffersTool.output.parse(await compareOffersTool.run({ offers: [saved] } as never, {}))
+    expect(out.offers[0]).toMatchObject({
+      severance: '12 months base',
+      retention: 'USD 75,000 after 2 years',
+      firstYear: { USD: 400000 }
+    })
   })
 })

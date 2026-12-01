@@ -273,7 +273,9 @@ const OfferItemSchema = z.object({
   period: z.enum(PAY_PERIODS),
   includes: z.string().max(200).optional(),
   vesting: z.string().max(120).optional(),
-  cliff: z.string().max(80).optional()
+  cliff: z.string().max(80).optional(),
+  strike: z.string().max(80).optional(),
+  shareClass: z.string().max(80).optional()
 })
 const OfferSchema = z.object({
   id: str,
@@ -281,6 +283,9 @@ const OfferSchema = z.object({
   role: z.string().max(160),
   targetId: str.optional(),
   items: z.array(OfferItemSchema).min(1).max(20),
+  severance: z.string().max(400).optional(),
+  changeOfControl: z.string().max(400).optional(),
+  retention: z.string().max(400).optional(),
   createdAt: str,
   updatedAt: str,
   rev

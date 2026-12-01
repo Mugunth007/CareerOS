@@ -215,7 +215,8 @@ export const OFFERS_TITLE = 'Your offers side by side'
 export const OFFER_FORM_KIND = 'Add an offer'
 export const OFFER_KINDS = {
   base: 'Base pay',
-  bonus: 'Bonus',
+  bonus: 'Bonus (a set amount)',
+  'target-bonus': 'Target bonus',
   equity: 'Equity',
   'sign-on': 'Sign-on',
   other: 'Other'
@@ -232,6 +233,22 @@ export const OFFER_PERIOD = 'How often'
 export const OFFER_INCLUDES = 'What it includes (optional)'
 export const OFFER_VESTING = 'Vesting, in your words'
 export const OFFER_CLIFF = 'Cliff, in your words (optional)'
+export const OFFER_STRIKE = 'Strike price, in your words (optional)'
+export const OFFER_SHARE_CLASS = 'Share class, in your words (optional)'
+/** An executive offer's terms (#476), each in the person's own words. */
+export const OFFER_TERMS_LEGEND = 'Other terms (optional)'
+export const OFFER_TERM_LABELS = {
+  severance: 'Severance',
+  changeOfControl: 'Change of control',
+  retention: 'Retention'
+} as const
+export const OFFER_TERM_FIELDS = {
+  severance: 'Severance, in your words',
+  changeOfControl: 'Change of control, in your words',
+  retention: 'Retention, in your words'
+} as const
+export const OFFER_YOUR_WORDS = 'Your words'
+export const NOT_GIVEN = 'Not in this offer'
 export const ADD_ITEM = 'Add another figure'
 export const REMOVE_ITEM = 'Remove this figure'
 export const SAVE_OFFER = 'Save offer'
@@ -248,6 +265,8 @@ export const YOUR_FIGURE = 'Your figure'
 export const OFFERS_MIXED = 'These are in different currencies, so CareerOS hasn’t compared them.'
 export const OFFERS_HOURLY = 'Hourly: not summed, since the hours aren’t known.'
 export const OFFERS_EQUITY = 'Equity is shown as you typed it. CareerOS never puts a value on it.'
+export const OFFERS_TARGET_BONUS = 'A target bonus isn’t in first-year cash: it’s a target, not a promise.'
+export const OFFERS_TERMS = 'Terms are shown as you typed them. CareerOS doesn’t put a value on them.'
 export const OFFERS_NOTE =
   'CareerOS has no salary data. Every figure here is one you typed, and every sum is made from them.'
 export const NO_OFFERS = 'No offers yet. Add one with the figures from the offer letter.'
@@ -256,7 +275,8 @@ export const OFFER_PROBLEMS = {
   items: 'Add at least one figure.',
   amount: 'Each amount needs to be a number, such as 180000.',
   currency: 'Each currency needs to be a three-letter code, such as USD.',
-  label: 'Give an “Other” figure your own name for it.'
+  label: 'Give an “Other” figure your own name for it.',
+  long: 'Some of your words are too long. Keep a strike price or share class under 80 characters, and each term under 400.'
 } as const
 /** The coach picker in a new, empty conversation (#352). */
 export const TALK_TO = 'Talk to'

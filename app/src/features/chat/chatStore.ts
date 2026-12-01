@@ -164,7 +164,7 @@ import { runTask } from '../../ai/task'
 import { rankFacts } from '../../ai/context'
 import { mockFeedback } from '../../ai/tasks/mockFeedback'
 import { buildStory, checkStory } from '../../honesty/stories'
-import { offerProblem } from '../../domain/offers'
+import { OFFER_TERMS, offerProblem } from '../../domain/offers'
 import { INTERVIEWER_CARES, definitionOf } from '../coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
@@ -361,7 +361,10 @@ export interface ChatState extends AsyncSlice {
     checkBackOn?: string
   ): Promise<void>
   /** Saves an offer from an Add an offer card (#358). Words for the person when it can't. */
-  saveOffer(messageId: Id, fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items'>): Promise<string | null>
+  saveOffer(
+    messageId: Id,
+    fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items' | (typeof OFFER_TERMS)[number]>
+  ): Promise<string | null>
   dismissOffer(messageId: Id): Promise<void>
   /** Opens a form for an existing offer, or a new one. */
   offerForm(offerId?: Id): Promise<void>
@@ -2261,6 +2264,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           role: fields.role.trim(),
           ...(fields.targetId && get().targets.has(fields.targetId) ? { targetId: fields.targetId } : {}),
           items: fields.items,
+          ...Object.fromEntries(OFFER_TERMS.flatMap((t) => (fields[t]?.trim() ? [[t, fields[t].trim()]] : []))),
           createdAt: had?.createdAt ?? at,
           updatedAt: at,
           ...(had?.rev ? { rev: had.rev } : {})

@@ -834,7 +834,11 @@ export interface Story {
   rev?: number
 }
 
-export const OFFER_ITEM_KINDS = ['base', 'bonus', 'equity', 'sign-on', 'other'] as const
+/**
+ * `bonus` is a set bonus, summed into first-year cash; `target-bonus` is a target (an executive offer's "target bonus",
+ * #476), shown apart and never summed, since it isn't promised.
+ */
+export const OFFER_ITEM_KINDS = ['base', 'bonus', 'target-bonus', 'equity', 'sign-on', 'other'] as const
 export const PAY_PERIODS = ['year', 'month', 'hour', 'once'] as const
 /** One figure of an offer, as the person typed it (docs/specs/offers.md). Never a market figure. */
 export interface OfferItem {
@@ -851,6 +855,9 @@ export interface OfferItem {
   /** For equity: the vesting and the cliff, in their words. */
   vesting?: string
   cliff?: string
+  /** For equity (#476): the strike price and the share class, in their words ("USD 12.40", "Class B common"). */
+  strike?: string
+  shareClass?: string
 }
 /** An offer the person received, with the figures they typed (#358). */
 export interface Offer {
@@ -860,6 +867,10 @@ export interface Offer {
   /** The saved job it is for, if any. */
   targetId?: Id
   items: OfferItem[]
+  /** An executive offer's terms (#476), each in the person's own words: shown as typed, never valued. */
+  severance?: string
+  changeOfControl?: string
+  retention?: string
   createdAt: string
   updatedAt: string
   rev?: number
