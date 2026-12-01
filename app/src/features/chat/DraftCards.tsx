@@ -232,7 +232,14 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
       </Card>
     )
   const { to, gone } = recipientOf(card, t, a)
-  const paras = buildDraft(card, { target: t, to, records: a.records, today: a.today, appliedOn: appliedOn(t) })
+  const paras = buildDraft(card, {
+    target: t,
+    to,
+    records: a.records,
+    today: a.today,
+    appliedOn: appliedOn(t),
+    ...(a.direction?.wants ? { wants: a.direction.wants } : {})
+  })
   const r = resolveDraft(paras, card, a.records)
   const rests = r.facts.map((id) => a.byId.get(id)).filter((x): x is Rec => !!x)
   const editProblem = card.edited

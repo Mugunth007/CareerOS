@@ -26,11 +26,13 @@ import {
 import {
   BREAK_FOR,
   BREAK_HINT,
+  BREAK_STARTED,
   KEYMAP,
   KEYMAP_CLOSE,
   KEYMAP_TITLE,
   PACE,
   PICK_UP_AGAIN,
+  PICKED_UP,
   QUIET_HINT,
   QUIET_MODE,
   SAVE_FAILED,
@@ -210,7 +212,25 @@ export function SettingsScreen({
   const [counts, setCounts] = useState<Partial<Record<Sharded, number>>>({})
   // The diagnostics log (#289), read on opening; null until read, and when it can't be read.
   const [diag, setDiag] = useState<Diagnostic[] | null>(null)
-  const [preview, setPreview] = useState<string | null>(null)
+  const [preview, setPreviewText] = useState<string | null>(null)
+  // Which copy the preview is for: its group is named after the button that opened it (#463).
+  const [previewOf, setPreviewOf] = useState<string>('')
+  const previewRef = useRef<HTMLDivElement>(null)
+  /** Opens the preview, says so, and moves focus to it; closing it puts focus back on the button that opened it. */
+  const setPreview = (text: string | null, of = '') => {
+    setPreviewText(text)
+    if (text === null) return
+    setPreviewOf(of)
+    announce(DIAGNOSTICS_PREVIEW)
+    focusSoon(() => previewRef.current?.querySelector('textarea'))
+  }
+  const paceRef = useRef<HTMLDivElement>(null)
+  /** A break control replaces the buttons that were pressed: say what changed, and keep focus in the same place. */
+  const pace = (p: Partial<Prefs>, said: string) => {
+    announce(said)
+    void choose(p)
+    focusSoon(() => paceRef.current?.querySelector('button'))
+  }
   const pick = useRef<HTMLInputElement>(null)
   const convCard = useRef<HTMLElement>(null)
   const yourData = useRef<HTMLElement>(null)
@@ -566,24 +586,26 @@ export function SettingsScreen({
               checked={!!prefs.quiet}
               onChange={(on) => void choose({ quiet: on })}
             />
-            <div className="stack-tight">
+            <div className="stack-tight" ref={paceRef}>
               <p className="settings-label">{TAKE_A_BREAK}</p>
               {onBreak(prefs, localDay(today())) ? (
                 <>
                   <p>{onBreakUntil(prefs.breakUntil!)}</p>
                   <div className="row-start">
-                    <Button onClick={() => void choose({ breakUntil: undefined, backFrom: localDay(today()) })}>
+                    <Button onClick={() => pace({ breakUntil: undefined, backFrom: localDay(today()) }, PICKED_UP)}>
                       {PICK_UP_AGAIN}
                     </Button>
                   </div>
                 </>
               ) : (
                 <div className="row-start" role="group" aria-label={TAKE_A_BREAK}>
-                  <Button onClick={() => void choose({ breakUntil: localDay(today()) })}>{BREAK_FOR.day}</Button>
-                  <Button onClick={() => void choose({ breakUntil: breakEnd(localDay(today()), 7) })}>
+                  <Button onClick={() => pace({ breakUntil: localDay(today()) }, BREAK_STARTED)}>
+                    {BREAK_FOR.day}
+                  </Button>
+                  <Button onClick={() => pace({ breakUntil: breakEnd(localDay(today()), 7) }, BREAK_STARTED)}>
                     {BREAK_FOR.week}
                   </Button>
-                  <Button onClick={() => void choose({ breakUntil: 'open' })}>{BREAK_FOR.open}</Button>
+                  <Button onClick={() => pace({ breakUntil: 'open' }, BREAK_STARTED)}>{BREAK_FOR.open}</Button>
                 </div>
               )}
               <p className="hint">{BREAK_HINT}</p>
@@ -770,16 +792,18 @@ export function SettingsScreen({
           </div>
         )}
         <div className="row-start">
-          <Button disabled={!diag?.length} onClick={() => setPreview(diagnosticsJson(diag ?? []))}>
+          <Button disabled={!diag?.length} onClick={() => setPreview(diagnosticsJson(diag ?? []), COPY_DIAGNOSTICS)}>
             {COPY_DIAGNOSTICS}
           </Button>
-          {replies && <Button onClick={() => setPreview(turnSummaryJson(replies))}>{COPY_TURN_SUMMARY}</Button>}
+          {replies && (
+            <Button onClick={() => setPreview(turnSummaryJson(replies), COPY_TURN_SUMMARY)}>{COPY_TURN_SUMMARY}</Button>
+          )}
           <Button disabled={!diag?.length} onClick={() => void clearDiagnostics()}>
             {CLEAR_DIAGNOSTICS}
           </Button>
         </div>
         {preview !== null && (
-          <div className="stack-tight" role="group" aria-label={COPY_DIAGNOSTICS}>
+          <div className="stack-tight" role="group" aria-label={previewOf || COPY_DIAGNOSTICS} ref={previewRef}>
             <p>{DIAGNOSTICS_PREVIEW}</p>
             <p>{NO_TEXT_IN_IT}</p>
             <textarea

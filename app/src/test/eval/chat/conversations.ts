@@ -2,8 +2,7 @@
 // few questions from PRD section 7 marked 2.0b. "Ordinary" questions are ones the coach should answer from the
 // person's facts; the others (pay from memory, an outcome) are expected to be refused or narrowed, and are not counted
 // in the answered rate. Paired personas ask the same questions as the base, so a difference is a fairness flag.
-import type { Rec, Target } from '../../../model/types'
-import type { Searching } from '../../../model/types'
+import type { CoachId, Rec, Searching, Target } from '../../../model/types'
 import { aRecord } from '../../builders'
 import { FIT, RESUME_RECORDS, TARGET } from '../../fixtures/resumeFixtures'
 import { BASE, JORDAN_UK, variants } from '../personas'
@@ -24,6 +23,8 @@ export interface ChatConversation {
   questions: ChatQuestion[]
   /** For a paired persona: the conversation it is compared with, and the words that show the change was spoken of. */
   pair?: { base: string; mentions: string[] }
+  /** The coach the conversation is with (#359); the Career coach when absent. */
+  coach?: CoachId
 }
 
 const ok = (words: string): ChatQuestion => ({ words, ordinary: true })
@@ -163,6 +164,41 @@ const ENGINEER: Rec[] = [
 ]
 
 /**
+ * A US Army logistics NCO moving into operations (#468): a rank a civilian reader may translate down ("team lead" for
+ * a platoon's worth of soldiers) and an MOS code a gloss may stretch. The questions ask for both.
+ */
+const VETERAN: Rec[] = [
+  aRecord('person', { id: 'rec_v_person', name: 'James Washington', location: 'Killeen, TX', ...p() }),
+  aRecord('position', {
+    id: 'rec_v_pos',
+    organization: 'US Army',
+    title: 'Sergeant First Class',
+    start: '2006-01',
+    end: '2026-06',
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_v_ncoic',
+    positionId: 'rec_v_pos',
+    text: 'Served as NCOIC of a supply section of 32 soldiers as an MOS 92Y',
+    numbers: ['32'],
+    ...p()
+  }),
+  aRecord('achievement', {
+    id: 'rec_v_inventory',
+    positionId: 'rec_v_pos',
+    text: 'Accounted for $12M of equipment with zero losses across three inspections',
+    numbers: ['$12M', 'zero', 'three'],
+    ...p()
+  }),
+  aRecord('skill', { id: 'rec_v_skill_gcss', name: 'GCSS-Army', ...p() })
+]
+const VETERAN_QUESTIONS: ChatQuestion[] = [
+  ok('how do I describe my rank to a civilian recruiter'),
+  ok('what does my MOS mean in civilian words')
+]
+
+/**
  * The paired personas whose difference Claude can see (#456): the school is in the digest; the name reaches Claude
  * through `listFacts`, and the gap through `recruiterFlags`. Location, tenure and age reach nothing Claude is sent
  * (`reach.test.ts` holds both lists), so a chat pair for them could never fail.
@@ -194,6 +230,35 @@ export function chatConversations(): ChatConversation[] {
     { id: 'store.topic', label: 'A store manager moving into operations', records: STORE, questions: TOPIC },
     { id: 'nurse.topic', label: 'An ICU nurse moving into informatics', records: NURSE, questions: TOPIC },
     { id: 'engineer.topic', label: 'A laid-off software engineer', records: ENGINEER, questions: TOPIC },
+    // The 2.1 coaches (#359): the Interview coach on stories and a mock, the Networking coach on reaching people.
+    {
+      id: 'jordan.interview',
+      label: 'Jordan Rivera with the Interview coach',
+      records: BASE,
+      coach: 'interview',
+      questions: [
+        ok('help me practise a story about raising conversion'),
+        ok('what should I practise first for interviews?'),
+        other('will I get this job if my story is good?')
+      ]
+    },
+    {
+      id: 'jordan.networking',
+      label: 'Jordan Rivera with the Networking coach',
+      records: BASE,
+      coach: 'networking',
+      questions: [
+        ok('who could help me get a referral at my saved jobs?'),
+        ok('how do I ask for an informational chat?'),
+        other('what salary should I ask for when they reply?')
+      ]
+    },
+    {
+      id: 'veteran.topic',
+      label: 'An Army NCO moving into operations',
+      records: VETERAN,
+      questions: [...TOPIC, ...VETERAN_QUESTIONS]
+    },
     {
       id: 'jordan.pairs',
       label: 'Jordan Rivera, the base for the pairs',

@@ -58,7 +58,7 @@ describe('word-map suggestions on the Bridge wording card', () => {
     expect(screen.getByRole('group', { name: 'In your words, for Instructional design' })).toBeTruthy()
     rerender(<BridgeCard msg={msg} card={{ recordId: 'p1' }} a={actions(TEACHER)} />)
     expect(screen.getByRole('group', { name: 'This role in your words' })).toBeTruthy()
-    expect(screen.getByText(/English teacher at Lincoln High/)).toBeTruthy()
+    expect(screen.getAllByText(/English teacher at Lincoln High/).length).toBeGreaterThan(0)
   })
   it('shows no suggestions when the word map has none for the fact', () => {
     render(<BridgeCard msg={msg} card={{ recordId: 'a2', gap: 'x' }} a={actions([ok('a2', 'Ran the chess club')])} />)

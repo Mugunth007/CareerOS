@@ -3,6 +3,8 @@ import { asData } from '../../honesty/checks'
 import type { ChatTool } from '../../runtime/types'
 import { assessFit } from './assessFit'
 import { batchRead } from './batchRead'
+import { buildStory } from './buildStory'
+import { compareOffers } from './compareOffers'
 import { draftMessage } from './draftMessage'
 import { draftPitch } from './draftPitch'
 import { explainLine } from './explainLine'
@@ -10,10 +12,14 @@ import { firstWeekPlan } from './firstWeekPlan'
 import { gapsAcrossJobs } from './gapsAcrossJobs'
 import { getFitRead } from './getFitRead'
 import { getJob } from './getJob'
+import { handOver } from './handOver'
+import { interviewPrep } from './interviewPrep'
 import { leaveOut } from './leaveOut'
 import { listContacts } from './listContacts'
 import { listFacts } from './listFacts'
 import { listJobs } from './listJobs'
+import { listStories } from './listStories'
+import { mockInterview } from './mockInterview'
 import { prepSheet } from './prepSheet'
 import { privacyFacts } from './privacyFacts'
 import { profileStatus } from './profileStatus'
@@ -28,6 +34,7 @@ import { readPosting } from './readPosting'
 import { readResume } from './readResume'
 import { recruiterFlags } from './recruiterFlags'
 import { routes } from './routes'
+import { saveOutreachPlan } from './saveOutreachPlan'
 import { savePlan } from './savePlan'
 import { setDirection } from './setDirection'
 import { shortlist } from './shortlist'
@@ -47,6 +54,8 @@ export type { CardRef, Tool, ToolContext } from './types'
 export const TOOLS: Record<string, Tool<any, any>> = {
   assessFit,
   batchRead,
+  buildStory,
+  compareOffers,
   draftMessage,
   draftPitch,
   explainLine,
@@ -54,10 +63,14 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   gapsAcrossJobs,
   getFitRead,
   getJob,
+  handOver,
+  interviewPrep,
   leaveOut,
   listContacts,
   listFacts,
   listJobs,
+  listStories,
+  mockInterview,
   prepSheet,
   privacyFacts,
   profileStatus,
@@ -72,6 +85,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   readResume,
   recruiterFlags,
   routes,
+  saveOutreachPlan,
   savePlan,
   setDirection,
   shortlist,
@@ -133,16 +147,43 @@ const OFFERED: Record<ConversationType, string[]> = {
  * tools.
  */
 const FETCHING = ['readResume', 'readLink', 'readPosting', 'batchRead']
+/**
+ * Tools only some coaches have, offered when the coach's own list names them (the Interview and Networking coaches'
+ * tools, and handOver). The Career coach's 2.0 lists above stay as they were.
+ */
+const COACH_ONLY: Record<ConversationType, string[]> = {
+  topic: [
+    'handOver',
+    'compareOffers',
+    'buildStory',
+    'listStories',
+    'mockInterview',
+    'interviewPrep',
+    'saveOutreachPlan'
+  ],
+  job: ['handOver', 'buildStory', 'listStories', 'mockInterview', 'interviewPrep', 'saveOutreachPlan']
+}
 /** What a topic conversation offers in their places, when nothing was pasted or pressed (M7). */
 const COACHING: Record<ConversationType, string[]> = {
   topic: ['draftPitch', 'savePlan', 'proposeCareerBreak', 'routes'],
   job: []
 }
 
-/** The tools a conversation of this type offers, at most 16. */
-export function toolsFor(type: ConversationType, o: { fetching?: boolean } = { fetching: true }): Tool<any, any>[] {
-  const names = o.fetching ? OFFERED[type] : [...OFFERED[type].filter((n) => !FETCHING.includes(n)), ...COACHING[type]]
-  return names.map((n) => TOOLS[n]).slice(0, MAX_TOOLS)
+/**
+ * The tools a conversation of this type offers a coach, at most 16: the type's tools that are also in the coach's own
+ * list (docs/specs/coaches.md), the coach's own tools for this type first. Without a list, the type's tools.
+ */
+export function toolsFor(
+  type: ConversationType,
+  o: { fetching?: boolean; coach?: readonly string[] } = { fetching: true }
+): Tool<any, any>[] {
+  const fetching = o.fetching ?? true
+  const names = fetching ? OFFERED[type] : [...OFFERED[type].filter((n) => !FETCHING.includes(n)), ...COACHING[type]]
+  // A coach's own tools come first, so the cut at 16 never drops them (#352).
+  const mine = o.coach
+    ? [...new Set([...(COACH_ONLY[type] ?? []), ...names])].filter((n) => o.coach!.includes(n))
+    : names
+  return mine.map((n) => TOOLS[n]).slice(0, MAX_TOOLS)
 }
 
 /** The tools in the shape `sample` takes: name, description and the input's JSON Schema. */

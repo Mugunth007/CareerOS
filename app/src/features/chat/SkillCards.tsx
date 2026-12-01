@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button, Card, Checklist, Field, Row, Rows, Tag, TextArea, focusSoon } from '../../ui'
 import { labelOf } from '../../domain/labels'
-import type { Id, Message } from '../../model/types'
+import type { CoachId, Id, Message } from '../../model/types'
 import type { MessageActions } from './actions'
 import { Chip } from './Chip'
 import { explainOf } from './glossary'
@@ -30,8 +30,8 @@ import {
   GAPS_LABEL,
   GAP_KINDS,
   HANDOVER_KIND,
-  HANDOVER_NOTE,
-  HANDOVER_TITLE,
+  handoverNote,
+  handoverTitle,
   IN_YOUR_WORDS,
   MAKE_PLAN,
   MEANWHILE,
@@ -114,7 +114,7 @@ export function HandoverCard({
   a
 }: {
   msg: Message & { from: 'coach' }
-  card: { to: 'career' | 'skill'; choice?: 'switch' | 'stay' }
+  card: { to: CoachId; choice?: 'switch' | 'stay' }
   a: MessageActions
 }) {
   const to = coachOf(card.to)
@@ -126,7 +126,7 @@ export function HandoverCard({
   return (
     <Card
       kind={HANDOVER_KIND}
-      title={HANDOVER_TITLE}
+      title={handoverTitle(to.name)}
       actions={
         <>
           <span data-coach={to.id} className="chat-scope">
@@ -151,7 +151,7 @@ export function HandoverCard({
         </>
       }
     >
-      <p className="chat-meta">{HANDOVER_NOTE}</p>
+      <p className="chat-meta">{handoverNote(to.scope)}</p>
     </Card>
   )
 }

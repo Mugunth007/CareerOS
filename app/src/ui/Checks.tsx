@@ -53,6 +53,9 @@ export function FactChip({
   label,
   word,
   name,
+  spoken,
+  saidState,
+  describedBy,
   onOpen
 }: {
   state: FactState
@@ -60,15 +63,51 @@ export function FactChip({
   label: ReactNode
   /** The visible state word for unconfirmed and rejected, such as "unconfirmed". Colour never carries it alone. */
   word?: string
-  /** The accessible name: the fact, its state and what pressing does. */
-  name: string
+  /**
+   * An accessible name that replaces the chip's text. Leave it out so the name is the chip's own words (WCAG 2.5.3,
+   * label in name): "Fact:", the fact in full (`spoken`), and its state.
+   */
+  name?: string
+  /** The fact in full, said in place of a shortened visible label. */
+  spoken?: string
+  /** The state as said when it shows no word (a confirmed fact). */
+  saidState?: string
+  /** The id of the element that says what pressing does, read after the name. */
+  describedBy?: string
   onOpen: () => void
 }) {
   return (
-    <button type="button" className={`ui-chip ${state}`} data-state={state} aria-label={name} onClick={onOpen}>
+    <button
+      type="button"
+      className={`ui-chip ${state}`}
+      data-state={state}
+      aria-label={name}
+      aria-describedby={describedBy}
+      onClick={onOpen}
+    >
       {state === 'confirmed' && <Check size={12} aria-hidden />}
-      <span className="ui-chip-label">{label}</span>
-      {state !== 'confirmed' && word && <span className="ui-chip-word">· {word}</span>}
+      {!name && (
+        <>
+          <span className="sr-only">Fact:</span>{' '}
+        </>
+      )}
+      {!name && spoken ? (
+        <>
+          <span className="sr-only">{spoken}</span>
+          <span className="ui-chip-label" aria-hidden>
+            {label}
+          </span>
+        </>
+      ) : (
+        <span className="ui-chip-label">{label}</span>
+      )}
+      {state !== 'confirmed' && word && (
+        <>
+          {' '}
+          <span className="ui-chip-word">· {word}</span>
+        </>
+      )}
+      {!name && saidState && (state === 'confirmed' || !word) && <span className="sr-only">. {saidState}</span>}
     </button>
   )
 }

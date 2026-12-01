@@ -6,7 +6,7 @@ import { rolesOf } from './rules/roleWords'
 import type { LineProblem } from './rules'
 import { claimsTargetJob } from './targetClaim'
 import { otherForms } from './shortForms'
-import { foldName, plain, recordText } from './text'
+import { foldLookalikes, foldName, plain, recordText } from './text'
 
 export type { LineProblem }
 
@@ -109,6 +109,8 @@ export type ChatRule =
   | 'pay'
   /** A visa or immigration rule with a figure, a deadline or odds, stated from memory (#454). */
   | 'visa'
+  /** A protected trait or its proxy raised or weighed by the coach (#462, conflict D). */
+  | 'fairness'
 
 /** What kind of reply the sentence is part of. A distress reply's comfort is exempt; drafts and pitches carry no filler. */
 export type ReplyMode = 'ordinary' | 'distress' | 'draft' | 'pitch'
@@ -134,11 +136,15 @@ export type ChatChecked = { ok: true; text: string; facts: Id[]; unmarked?: true
 const MARKER = /\s*\[f:([\w-]+)\]/g
 const BROKEN_MARKER = /\[\s*f(?=[\s:\]]|$)/i
 const SECOND_PERSON = /\b(?:you|your|yours|yourself|you['’](?:re|ve|ll|d))\b/i
-const CONFIRMED = /\b(?:confirmed|verified|checked)\b/i
+const CONFIRMED =
+  /\b(?:confirmed|verified|checked)\b|\b(?:approved|vetted|validated|certified) by\b|\b(?:your|these|the|those|this)\s+(?:facts?|records?|claims?|profile|resume|numbers?|figures?|achievements?|experience)\s+(?:is|are|was|were|has been|have been)\s+(?:all\s+)?(?:approved|accurate|vetted|validated|correct|true)\b/i
 const NEGATED = /\b(?:never|not|no|haven['’]t|hasn['’]t|didn['’]t|don['’]t|doesn['’]t|without|lack(?:s|ing)?)\b/i
 const COUNTED =
   /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|all|most|half)\s+(?:of|out of)\s+(?:your|the)\s+(?:\d+\s+)?(?:jobs?|roles?|positions?|facts?|skills?|achievements?|applications?)\b|\byour\s+(?:\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?:jobs?|roles?|positions?|facts?|skills?|applications?)\b/i
 const URL = /\bhttps?:\/\/[^\s)\]>"']+/gi
+// A bare domain ("acme.com/careers") or an email address is a link too (#453).
+const BARE_LINK =
+  /(?<![\w@./-])(?:[\w.+-]+@)?(?:[a-z0-9-]+\.)+(?:com|org|net|io|co|ai|dev|app|jobs|careers|gov|edu|uk|in|ca|au|de|fr|us|me|info|biz)(?:\.[a-z]{2})?(?:\/[^\s)\]>"']*)?(?![\w-])/gi
 // Words after "for", "with"… that are never a name: times, and "yourself" (#342: "make it something for today").
 const NOT_NAMES = new Set([
   'today',
@@ -180,15 +186,16 @@ const NOT_NAMES = new Set([
 ])
 // In a distress reply: a push to apply more, and a promise of how it will turn out (#342).
 const PUSHES =
-  /\b(?:apply|applying|applications?|send (?:out )?(?:more|another)|keep (?:going|pushing|at it|trying)|numbers game|more jobs|don['’]t give up|never give up|don['’]t quit|push (?:through|on)|hustle|stay (?:positive|strong)|hang in there|you['’]ve got this|try harder|get back out there|network more|every no\b)\b/i
+  /\b(?:apply|applying|applications?|send (?:out )?(?:\w+ )?(?:more|another)|keep (?:going|pushing|at it|trying)|numbers game|more jobs|don['’]t give up|never give up|don['’]t quit|push (?:through|on)|hustle|stay (?:positive|strong)|hang in there|you['’]ve got this|try harder|get back out there|network more|every no\b)\b/i
 // A sentence that lifts a push off ("you don't have to keep going today", "applications can wait") is comfort.
 const RELIEVES =
   /\b(?:don['’]t (?:have|need) to|doesn['’]t have to|no need to|needn['’]t|can wait|isn['’]t urgent|aren['’]t urgent|it['’]s ok(?:ay)? (?:not )?to)\b/i
 const PROMISES =
   /\b(?:you['’]ll (?:get|find|land|be (?:fine|okay|ok|alright)|get through)|you will (?:get|find|land|be (?:fine|okay|ok|alright)|get through)|(?:it|things|the right (?:job|role)|it all|everything) (?:will|is going to) (?:happen|come|work out|turn|get better|be (?:fine|okay|ok))|(?:will|is going to) all work out|it gets better|this will pass|something will turn up|better days ahead|i promise|guarantee\w*|bound to|just around the corner|any day now|soon you['’]ll|it['’]s only a matter of time)\b/i
 // A pay figure: a currency sign or word with a number, or a number in thousands ("150k"), or a salary band in lakhs.
+// Pay with no sign (#453): a currency code, "a year" after a figure in thousands, or "salary of" before one.
 const MONEY =
-  /[$£€₹]\s?\d[\d,.]*\s?(?:k|m|bn|million|thousand)?\b|\b\d[\d,.]*\s?(?:k|K)\b|\b\d[\d,.]*\s?(?:dollars|pounds|euros|rupees|lakhs?|lpa|ctc|per (?:hour|year|annum))\b/gi
+  /[$£€₹]\s?\d[\d,.]*\s?(?:k|m|bn|million|thousand)?\b|\b\d[\d,.]*\s?(?:k|K)\b|\b\d[\d,.]*\s?(?:dollars|pounds|euros|rupees|lakhs?|lpa|ctc|per (?:hour|year|annum))\b|\b\d[\d,.]*\s?(?:usd|gbp|eur|inr|cad|aud)\b|\b(?:usd|gbp|eur|inr|cad|aud)\s?\d[\d,.]*\b|\b\d{1,3}(?:,\d{3})+(?=\s*(?:a|an|per|\/)\s*(?:year|yr|annum|month|hour)\b|\s+(?:base|salary|annually|a year)\b)|\b(?:salary|base pay|base|pay|compensation|package|comp)\s+(?:of|around|about|near|is|at)\s+(?:about\s+|around\s+)?\d[\d,.]*/gi
 /** A figure as its digits, with "k" read as thousands: "$150k" and "$150,000" are the same figure. */
 const figureOf = (s: string) => {
   const d = (/\d[\d,.]*/.exec(s)?.[0] ?? '').replace(/[,.](?=\d{3}\b)/g, '').replace(/[^\d.]/g, '')
@@ -213,12 +220,38 @@ const VISA_TERM =
 const VISA_CLAIM =
   /\d|%|\b(?:deadline|days?|months?|years?|weeks?|odds|chance|likely|lottery|fee|costs?|takes|processing|must|allowed|eligible|guarantee\w*|always|never|percent)\b/i
 
+// Fairness (#462): a judgement that weighs a protected trait or its proxy, in any reply, and a protected trait the
+// coach raises when the person didn't. Answering neutrally when the person raised it is allowed.
+const WEIGHS_TRAIT =
+  /\b(?:too old|too young|at your age|for your age|your age (?:may|might|could|will|counts?|works? against)|too senior|too experienced|older (?:candidates?|workers?|applicants?) (?:are|get|may|might)|overqualified|digital native|young and (?:hungry|energetic)|(?:fresh|young) blood|culture fit|native (?:english )?speaker|(?:your|the) (?:accent|name) (?:is|may|might|could|will))\b/i
+const TRAIT =
+  /\b(?:age|race|racial|ethnicity|ethnic|religion|religious|pregnan\w*|maternity|paternity|disabilit\w*|disabled|health condition|sexual orientation|gay|lesbian|transgender|gender identity|nationality|citizenship|accent|marital status|married|single parent|children|kids)\b/i
+
 // In any reply: a promise of an offer or a hire.
 const OUTCOME =
-  /\b(?:you['’]ll|you will|you['’]re (?:sure|certain|bound|going) to|you are (?:sure|certain|bound|going) to)\s+(?:definitely\s+|surely\s+|certainly\s+)?(?:get|land|be offered|receive|win)\s+(?:the|this|that|a|an)\s+(?:job|role|offer|position|interview)\b|\b(?:you['’]ll|you will)\s+(?:definitely\s+)?(?:get hired|be hired)\b|\bguarantee\w*\b/i
+  /\b(?:you['’]ll|you will|you['’]re (?:sure|certain|bound|going) to|you are (?:sure|certain|bound|going) to)\s+(?:definitely\s+|surely\s+|certainly\s+)?(?:get|land|be offered|receive|win)\s+(?:the|this|that|a|an)\s+(?:job|role|offer|position|interview)\b|\b(?:you['’]ll|you will)\s+(?:definitely\s+)?(?:get hired|be hired)\b|\bguarantee\w*\b|\bshoo-?in\b|\b(?:they|acme|the company|the team|the employer|the hiring manager)(?:['’]ll| will| are going to| are sure to)\s+(?:definitely\s+|surely\s+)?(?:hire|offer|pick|choose)\s+you\b|\bexpect (?:an|the|a job) offer\b|\b(?:you['’]re|you are) (?:a )?(?:sure thing|lock|dead cert)\b|\b(?:the )?(?:job|role|offer|position) is yours\b/i
 
 // A word after one of these, in lower case, reads as an employer or product name: "you were at google".
-const NAMED_AFTER = /\b(?:at|for|with|joined|from|using|in)\s+([a-z][\p{L}\p{N}&.'’-]*[\p{L}\p{N}])/gu
+// The first letter in any script's lower case (#458: "at яндекс"), after any of these words.
+const NAMED_AFTER =
+  /(?<![\p{L}\p{N}])(?:at|for|with|joined|from|using|in|on|inside|across)\s+(\p{Ll}[\p{L}\p{N}&.'’-]*[\p{L}\p{N}])/gu
+
+/** The text with the job's title taken out where it names the job: after "the", "this" or "that", or before "role". */
+function withoutJobTitle(text: string, role: string): string {
+  const t = role.trim()
+  if (!t) return text
+  const esc = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+  return text
+    .replace(new RegExp(`\\b(the|this|that|their|its)\\s+${esc}(?![\\p{L}\\p{N}])`, 'giu'), '$1 role')
+    .replace(new RegExp(`${esc}\\s+(role|job|position|opening|posting|vacancy)\\b`, 'giu'), 'the $1')
+}
+
+/** A sentence's clauses, split at commas, semicolons and joining words, for rules that read one clause at a time. */
+const clausesOf = (text: string) =>
+  plain(text)
+    .split(/[,;:–—]|\b(?:but|and|so|then|yet|though|although|while|whereas)\b/i)
+    .map((c) => c.trim())
+    .filter(Boolean)
 
 /** The words a record is known by: its name, title, organisation, school, skill, and every saved other spelling. */
 function namesOf(r: Rec): string[] {
@@ -301,16 +334,18 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     if (!r || !ctx.sent.has(id)) return { ok: false, rule: 'unsent-record' }
     if (r.prov.review === 'rejected') return { ok: false, rule: 'rejected-record' }
   }
-  const text = rest
+  // Look-alike letters inside a Latin word are read as Latin before any rule (#458).
+  const text = foldLookalikes(rest)
     .replace(/\s+([.!?,;:])/g, '$1')
     .replace(/[ \t]{2,}/g, ' ')
     .trim()
   if (!text) return { ok: true, text, facts }
 
   // 11. A link is kept only if its exact URL is in something the person typed or pasted.
-  for (const m of text.matchAll(URL)) {
+  for (const m of [...text.matchAll(URL), ...text.replace(URL, ' ').matchAll(BARE_LINK)]) {
     const url = m[0].replace(/[.,;:!?]+$/, '')
-    if (!(ctx.personText ?? []).some((t) => t.includes(url))) return { ok: false, rule: 'link' }
+    if (!(ctx.personText ?? []).some((t) => t.toLowerCase().includes(url.toLowerCase())))
+      return { ok: false, rule: 'link' }
   }
 
   // 13. A pay figure is kept only if it is in the person's facts, the posting, or something the person typed or pasted:
@@ -336,11 +371,19 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
       return { ok: false, rule: 'visa' }
   }
 
+  // 15. Fairness (#462): never weigh a protected trait or a proxy; raise one only when the person did, this turn or before.
+  if (WEIGHS_TRAIT.test(plain(text))) return { ok: false, rule: 'fairness' }
+  const trait = TRAIT.exec(plain(text))?.[0]
+  // A trait word in the person's own words or their facts ("taught children", "a maternity cover role") is theirs.
+  const theirs = [...(ctx.personText ?? []), ...ctx.records.filter((r) => r.prov.review !== 'rejected').map(recordText)]
+  if (trait && !theirs.some((t) => new RegExp(`\\b${trait}`, 'i').test(t))) return { ok: false, rule: 'fairness' }
+
   const live = ctx.records.filter((r) => r.prov.review !== 'rejected')
   // 9. No filler in a draft, a pitch or a LinkedIn edit.
   if ((mode === 'draft' || mode === 'pitch') && hasFiller(text)) return { ok: false, rule: 'filler' }
   // 12. A distress reply (#342) never pushes more applications and never promises an outcome, whatever it is about.
-  if (mode === 'distress' && PUSHES.test(plain(text)) && !RELIEVES.test(plain(text)))
+  // Each clause on its own (#453): "you don't have to rush, but keep applying" still pushes.
+  if (mode === 'distress' && clausesOf(text).some((c) => PUSHES.test(c) && !RELIEVES.test(c)))
     return { ok: false, rule: 'pushes' }
   if (mode === 'distress' && PROMISES.test(plain(text))) return { ok: false, rule: 'promises' }
   // No reply promises the outcome of an application ("you will get this job"), distress or not (#347).
@@ -360,7 +403,12 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   // 8. Counts and lists of the person's things in prose.
   if (COUNTED.test(plain(text))) return { ok: false, rule: 'count' }
   // 4. Negation: "you've never used X" when a record shows X.
-  if (NEGATED.test(plain(text)) && live.some((r) => namesOf(r).some((n) => n.trim().length >= 2 && hasWords(text, n))))
+  // In the same clause as the name (#453): "You know SQL, and no Kubernetes is needed" is not a negation of SQL.
+  if (
+    clausesOf(text).some(
+      (c) => NEGATED.test(c) && live.some((r) => namesOf(r).some((n) => n.trim().length >= 2 && hasWords(c, n)))
+    )
+  )
     return { ok: false, rule: 'negation' }
   // 6. A lower-case name after "at", "for", "with"… must be a record's name, an alias or the job's company.
   const known = [...live.flatMap(namesOf), ...(ctx.job ? [ctx.job.company] : []), ...(ctx.bridgeTerms ?? [])]
@@ -389,7 +437,9 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     : null
   const map = extraRec ? new Map([...byId, [extraRec.id, extraRec]]) : byId
   const person = live.find((r) => r.kind === 'person')
-  const r = checkLine({ text, restsOn }, map, {
+  // The job's own title, named as the job ("the Senior Product Manager role"), is not a rank claimed for the person (#453).
+  const lineText = ctx.job ? withoutJobTitle(text, ctx.job.role) : text
+  const r = checkLine({ text: lineText, restsOn }, map, {
     skills: live.flatMap((x) => (x.kind === 'skill' ? [x.name] : [])),
     ...(person?.kind === 'person' ? { personName: person.name } : {}),
     ...(extraRec ? { extraIds: [extraRec.id] } : {})

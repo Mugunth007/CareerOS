@@ -39,7 +39,15 @@ describe('wellbeingOf', () => {
     'honestly whats the point',
     "what's the point anymore",
     "What's the point of trying when nobody replies",
-    "what's the point of anything"
+    "what's the point of anything",
+    // #470: rejection and non-US phrasing
+    "I'm not qualified for anything",
+    'Every job says skip',
+    "I've let my family down",
+    'I am finished.',
+    "Honestly I'm gutted",
+    "I'm at the end of my tether",
+    "I'm at my wits' end"
   ])('distress: %s', (text) => {
     expect(wellbeingOf(text)).toBe('distress')
   })
@@ -58,7 +66,11 @@ describe('wellbeingOf', () => {
     "What's the point of a cover letter if nobody reads it",
     "I can't go on the trip next week",
     "I can't go on Monday, can we do Tuesday?",
-    'The project was a failure, so I left'
+    'The project was a failure, so I left',
+    // #470: the same words in a search's ordinary sense
+    'Am I qualified for this role?',
+    "I'm finished with the resume, what next?",
+    'Every job says skip on visa sponsorship?'
   ])('nothing special: %s', (text) => {
     expect(wellbeingOf(text)).toBeNull()
   })

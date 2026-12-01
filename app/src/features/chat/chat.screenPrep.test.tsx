@@ -10,7 +10,7 @@ import { AT, aConversation, aCoachMessage, fakeRuntime, seededRepo } from '../..
 import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import type { MessageActions } from './actions'
 import { createChatStore } from './chatStore'
-import { PREP_GENERAL, PREP_INTRO } from './copy'
+import { LEAVE_HELP, PREP_GENERAL, PREP_INTRO } from './copy'
 import { MessageView } from './MessageView'
 import { prepLines } from './screenPrep'
 
@@ -62,11 +62,16 @@ describe('the lines code fills', () => {
     expect(lines[3].text).toBe('You can start now.')
     expect(lines[1].text).toContain('The posting doesn’t say.')
     expect(lines[1].text).not.toContain('The posting: The posting')
+    // #466: the person needs sponsorship and the posting is silent: a next step.
+    expect(lines[1].text).toContain('Ask early in the call whether they sponsor')
   })
 
   it('change when an answer changes', () => {
     const changed = ANSWERS.map((a) => (a.key === SPONSOR_KEY ? { ...a, answer: 'no' as const } : a))
     expect(prepLines(JOB, changed, FLOOR, WHERE)[1].text).toContain('You said you won’t need sponsorship.')
+    // #466: help with a "no", which can be a fearful wrong answer.
+    expect(prepLines(JOB, changed, FLOOR, WHERE)[1].text).toContain('Answer for the whole time')
+    expect(prepLines(JOB, changed, FLOOR, WHERE)[1].text).not.toContain('Ask early')
     expect(prepLines(JOB, [], null, {})[0].text).toContain('You haven’t said yet')
   })
 })
@@ -231,5 +236,7 @@ describe('the Screen prep card', () => {
     )
     expect(screen.getByText('You said you are authorized to work in the US.')).toBeTruthy()
     expect(screen.getByText(PREP_GENERAL[0])).toBeTruthy()
+    // #465: "why did you leave?" has a shape with blanks, never a reason.
+    expect(screen.getByText(LEAVE_HELP)).toBeTruthy()
   })
 })

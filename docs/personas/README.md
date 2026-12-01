@@ -50,6 +50,7 @@ The job-search trade: coaching, recruiting, placement, resume parsing, internati
 | `outplacement-buyer` | sonnet | Linda Park, VP of People who has run three layoffs and bought outplacement services. |
 | `placement-agent` | opus | Ravi Menon, placement agency owner in executive search, outplacement and campus placement. |
 | `recruiter` | opus | Marcus Bell, agency and in-house recruiter who screens 200 resumes a week. |
+| `skill-coach` | opus | Dr. Hana Lindqvist, learning and skills coach who builds reskilling plans for people between jobs. |
 | `wellbeing-psychologist` | sonnet | Dr. Hiroshi Tanaka, occupational psychologist who researches job loss and wellbeing. |
 
 ## Hiring managers (`hiring-managers/`)

@@ -110,7 +110,12 @@ export function templatePitch(ctx: PitchContext & { wants: string }): CheckedPit
   const lines: string[] = []
   if (role?.kind === 'position')
     lines.push(
-      `${role.end && role.end.toLowerCase() !== 'present' ? 'I worked' : 'I work'} as ${article(role.plainTitle || role.title)} at ${role.organization}. [f:${role.id}]`
+      // A role with no end date may have ended (#465: laid off, and the date never saved): say it neutrally.
+      !role.end?.trim()
+        ? `My most recent role is ${role.plainTitle || role.title} at ${role.organization}. [f:${role.id}]`
+        : role.end.toLowerCase() === 'present'
+          ? `I work as ${article(role.plainTitle || role.title)} at ${role.organization}. [f:${role.id}]`
+          : `I worked as ${article(role.plainTitle || role.title)} at ${role.organization}. [f:${role.id}]`
     )
   for (const a of strongest(live, 2)) {
     const mine = live.find((r) => r.kind === 'achievement' && r.bridgeOf === a.id)

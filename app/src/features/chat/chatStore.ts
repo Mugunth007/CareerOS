@@ -16,7 +16,7 @@ import {
 import { answerKey, gateKind, isDegreeAsk, softKey } from '../../domain/eligibility'
 import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import { titleOf } from '../../domain/targets'
-import { checkClaims } from '../../honesty/claims'
+import { checkChatSentence, checkClaims } from '../../honesty/claims'
 import { ConflictError } from '../../model/errors'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
@@ -32,9 +32,13 @@ import type {
   FirstWeekItem,
   FitRead,
   GateAnswer,
+  Interviewer,
+  MockTurn,
+  HandoverBrief,
   Id,
   Message,
   Notice,
+  Offer,
   Plan,
   Rec,
   ReplyId,
@@ -43,6 +47,7 @@ import type {
   Run,
   SentenceItem,
   Source,
+  Story,
   Target
 } from '../../model/types'
 import { CONTACT_LIMITS, MAX_CONTACTS, MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PASTE_BYTES } from '../../runtime/limits'
@@ -115,7 +120,20 @@ import {
   STOPPED,
   leftOut,
   PREP_INTRO,
-  ROUTES_INTRO
+  ROUTES_INTRO,
+  MOCK_DONE,
+  OFFER_PROBLEMS,
+  OFFER_REMOVED,
+  OFFER_SAVED,
+  NO_STORY_FACT,
+  STORY_INTRO,
+  MOCK_FEEDBACK,
+  MOCK_FIXED,
+  MOCK_STOPPED,
+  MOCK_WAITING,
+  STORY_CHANGED,
+  STORY_SAVED,
+  storyPartFails
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany, spellingsOf } from './drafts'
@@ -139,6 +157,13 @@ import {
 } from './engine'
 import { fitSentences, jobConversationOf, newJobConversation } from './job'
 import { coachFrom } from './coaches'
+import { mockQuestions, mockWorkflow } from './mockInterview'
+import { runTask } from '../../ai/task'
+import { rankFacts } from '../../ai/context'
+import { mockFeedback } from '../../ai/tasks/mockFeedback'
+import { buildStory, checkStory } from '../../honesty/stories'
+import { offerProblem } from '../../domain/offers'
+import { INTERVIEWER_CARES, definitionOf } from '../coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
 import { announce } from '../../ui'
@@ -199,6 +224,9 @@ export interface ChatState extends AsyncSlice {
   contacts: Contact[]
   /** The plans and drafts the cards point at, by id. */
   plans: Map<Id, Plan>
+  /** Saved interview stories (#354) and offers (#358), by id. */
+  stories: Map<Id, Story>
+  offers: Map<Id, Offer>
   drafts: Map<Id, Draft>
   /** The person's welcome answer in Getting started, which the way in reads in a job's conversation (#308). */
   welcomeAnswer: ReplyId | null
@@ -304,6 +332,31 @@ export interface ChatState extends AsyncSlice {
    * why not), closes the form unsaved, removes a break and puts it back. Dates are checked as Profile checks them.
    */
   addBreak(messageId: Id, f: BreakFields): Promise<string | null>
+  /** Saves a Story card's draft as a story (#354). Words for the person when it can't. */
+  saveStory(messageId: Id): Promise<string | null>
+  /** Changes a saved story's parts; each part that rests on facts is checked again. Words for the person when it fails. */
+  editStory(storyId: Id, parts: Story['parts']): Promise<string | null>
+  /** Removes a saved story; Undo puts it back while the conversation is open. */
+  removeStory(messageId: Id): Promise<void>
+  undoRemoveStory(messageId: Id): Promise<void>
+  /** The person's answer to one question of a mock interview (#355): kept in the card, then feedback is written. */
+  answerMock(messageId: Id, turn: number, text: string): Promise<void>
+  /** Ends a mock interview; its answers and feedback so far are kept. */
+  stopMock(messageId: Id): Promise<void>
+  /** From a Prep card (#356): a story for one requirement, or a mock interview for the job. */
+  prepStory(targetId: Id, requirementId: Id): Promise<void>
+  prepPractise(targetId: Id, interviewer: Interviewer): Promise<void>
+  /** On an Outreach plan card (#357): the step shown now is done, or the person passes on it; saved as a plan. */
+  outreachMark(messageId: Id, step: { targetId: Id; way: string }, as: 'done' | 'pass'): Promise<void>
+  /** Saves an offer from an Add an offer card (#358). Words for the person when it can't. */
+  saveOffer(messageId: Id, fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items'>): Promise<string | null>
+  dismissOffer(messageId: Id): Promise<void>
+  /** Opens a form for an existing offer, or a new one. */
+  offerForm(offerId?: Id): Promise<void>
+  removeOffer(offerId: Id): Promise<void>
+  undoRemoveOffer(offerId: Id): Promise<void>
+  /** The draft for the step shown now: a referral ask, a "who do you know?" note or an informational ask. */
+  outreachDraft(messageId: Id, step: { targetId: Id; way: string; contactId?: Id }): Promise<void>
   updateBreak(id: Id, f: BreakFields): Promise<string | null>
   dismissBreak(messageId: Id): Promise<void>
   removeBreak(id: Id): Promise<void>
@@ -383,6 +436,23 @@ const wordsOf = (m: Message) =>
 const OFFERS_ALIASES: Rec['kind'][] = ['position', 'education', 'credential']
 const bytes = (t: string) => new TextEncoder().encode(t).length
 
+/**
+ * The brief a coach that joins by a hand-over gets (docs/specs/coaches.md): the conversation's job, and the records
+ * the coaches' sentences cited so far, newest first, at most 30. Never a sentence of the transcript.
+ */
+function briefOf(conv: Conversation): HandoverBrief {
+  const cited: Id[] = []
+  for (const m of [...conv.messages].reverse())
+    if (m.from === 'coach')
+      for (const b of m.blocks)
+        if (b.kind === 'sentences')
+          for (const s of b.items) for (const id of s.facts) if (!cited.includes(id)) cited.push(id)
+  return {
+    ...(conv.topic.kind === 'job' ? { targetId: conv.topic.targetId } : {}),
+    recordIds: cited.slice(0, 30)
+  }
+}
+
 /** A title made by code from the first thing the person sent: their first words, the file's name, or the kind of paste. */
 /** Titles code gave a conversation from what was pasted, which a job's own name replaces. */
 const GENERIC_TITLES = new Set<string>([PASTED_LINK_TITLE, PASTED_TEXT_TITLE])
@@ -434,14 +504,16 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({ targets: new Map(all.map((t) => [t.id, t])), fits, answers })
     }
     const refresh = async () => {
-      const [prefs, direction, contacts, plans, drafts, start] = await Promise.all([
+      const [prefs, direction, contacts, plans, drafts, start, , stories, offers] = await Promise.all([
         repo.prefs(),
         repo.direction(),
         repo.contacts.all(),
         repo.plans.all(),
         repo.drafts.all(),
         id === START_ID ? null : repo.chats.get(START_ID).catch(() => null),
-        readRecords()
+        readRecords(),
+        repo.stories.all(),
+        repo.offers.all()
       ])
       set({
         showChecks: prefs.showChecks,
@@ -454,6 +526,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         contacts,
         plans: new Map(plans.map((x) => [x.id, x])),
         drafts: new Map(drafts.map((x) => [x.id, x])),
+        stories: new Map(stories.map((x) => [x.id, x])),
+        offers: new Map(offers.map((x) => [x.id, x])),
         welcomeAnswer: welcomeOf(start)
       })
       await readJobs()
@@ -524,7 +598,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         })
       }
       if (docs.length) unsaved.set(id, docs)
-      return msg
+      // A message Claude wrote any of keeps the definition it was written under (#352).
+      const byClaude = msg.from === 'coach' && msg.blocks.some((x) => x.kind === 'sentences' && x.by === 'claude')
+      return byClaude ? { ...msg, hash: definitionOf(coach).hash } : msg
     }
 
     /** Saves the new plans and drafts of these messages, each before the card that points at it is saved. */
@@ -579,6 +655,18 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     }
 
     /** Saves the conversation with one card block changed, in the message that holds it. */
+    /** The first card of this type in a message, if any. */
+    const cardIn = (messageId: Id, type: string) => {
+      const b = get()
+        .conv?.messages.find((m) => m.id === messageId)
+        ?.blocks.find((x) => x.kind === 'card' && x.card.type === type)
+      return b?.kind === 'card' ? b : null
+    }
+    /** Offers removed in this conversation, so Undo can put them back. */
+    const removedOffers = new Map<Id, Offer>()
+    /** Stories removed in this conversation, by the message of their card, so Undo can put them back. */
+    const removedStories = new Map<Id, Story>()
+
     async function changeCard(messageId: Id, change: (card: Block & { kind: 'card' }) => Block | null) {
       const conv = get().conv
       if (!conv || !get().saved) return
@@ -820,6 +908,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       direction: get().direction,
       contacts: get().contacts,
       plans: [...get().plans.values()],
+      stories: [...get().stories.values()],
+      offers: [...get().offers.values()],
       today: today(),
       where: get().where,
       rt,
@@ -881,7 +971,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         claudeRun = null
         set({ step: null, stoppable: false })
       }
-      const blocks = card ? cardBlocks([card], { records: get().records }, '') : []
+      const blocks = card ? cardBlocks([card], { records: get().records, targets: get().targets }, '') : []
       if (!blocks.length || ctl.signal.aborted) return void (await playGuided(fallback))
       const intro = name === 'draftPitch' ? PITCH_INTRO : PREP_INTRO
       const note = name === 'draftPitch' && card?.by !== 'claude' ? [say(PITCH_TEMPLATE_NOTE)] : []
@@ -994,6 +1084,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               breaks,
               resumes,
               plans: [...get().plans.values()],
+              stories: [...get().stories.values()],
+              offers: [...get().offers.values()],
               today: today(),
               where: get().where
             }
@@ -1193,7 +1285,88 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
     })
     /** The runs continued from their questions in this session: that step goes on without waiting again. */
     const resumed = new Set<Id>()
-    const runner = createRunner(repo, [readJobsFlow as Workflow<unknown>])
+    /** Mock interviews (#355): the run keeps which question waits; the card keeps the words. */
+    const mockFlow = mockWorkflow({
+      turn(messageId, i) {
+        const b = cardIn(messageId, 'mock')
+        return b?.card.type === 'mock' ? b.card.turns[i] : undefined
+      },
+      async feedback(_run, messageId, i, signal) {
+        const b = cardIn(messageId, 'mock')
+        if (b?.card.type !== 'mock') return
+        const t = b.card.turns[i]
+        const target = b.card.targetId ? get().targets.get(b.card.targetId) : undefined
+        const points = await mockPoints(t, b.card.interviewer, target, signal)
+        await changeCard(messageId, (x) =>
+          x.card.type === 'mock'
+            ? {
+                kind: 'card',
+                card: {
+                  ...x.card,
+                  turns: x.card.turns.map((y, j) =>
+                    j === i ? { ...y, feedback: points.items, ...(points.fixed ? { fixed: true as const } : {}) } : y
+                  )
+                }
+              }
+            : null
+        )
+      }
+    })
+    /**
+     * Up to three points on one answer: Claude's, each checked against the facts it was given (a point about the person
+     * that says more than them is dropped); or CareerOS's fixed general points when Claude can't answer or none passes.
+     */
+    async function mockPoints(
+      t: MockTurn,
+      interviewer: Interviewer,
+      target: Target | undefined,
+      signal: AbortSignal
+    ): Promise<{ items: SentenceItem[]; fixed?: true }> {
+      const fixed = { items: MOCK_FIXED.map((text) => ({ text, facts: [] })), fixed: true as const }
+      const records = get().records
+      const fit = target ? get().fits.get(target.id) : undefined
+      const fromFit = t.requirementId
+        ? (fit?.items.find((x) => x.requirementId === t.requirementId)?.recordIds ?? [])
+        : []
+      // No person record and no dates: the read is the same for paired personas (#355).
+      const usable = records.filter((r) => r.prov.review === 'confirmed' && r.kind !== 'person' && r.kind !== 'link')
+      const picked = (
+        fromFit.length ? usable.filter((r) => fromFit.includes(r.id)) : rankFacts(usable, t.question)
+      ).slice(0, 5)
+      // A degree goes without its school, so no school reaches the read (the 2.1 red team, fairness).
+      const given = picked.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        text:
+          r.kind === 'achievement' ? r.text : r.kind === 'education' ? r.degree || r.field || 'a degree' : labelOf(r)
+      }))
+      try {
+        const out = await runTask(
+          rt,
+          mockFeedback,
+          { interviewer: INTERVIEWER_CARES[interviewer], question: t.question, answer: t.answer ?? '', records: given },
+          signal
+        )
+        const sent = new Set(given.map((g) => g.id))
+        // Held to the facts it was sent and nothing else (the 2.1 red team): not the whole profile, which can stitch
+        // one fact's verb to another's figure, and not the typed answer, whose typo a point would otherwise endorse.
+        // A point about the person with no fact named is dropped, and so is one that calls anything verified.
+        const items = out.points.flatMap((p): SentenceItem[] => {
+          const facts = p.facts.filter((f) => sent.has(f))
+          if (/\b(?:verified|confirmed|checked|approved|vetted)\b/i.test(p.text)) return []
+          const r = checkChatSentence(`${p.text} ${facts.map((f) => `[f:${f}]`).join(' ')}`.trim(), {
+            records: picked,
+            sent
+          })
+          return r.ok && r.text && !r.unmarked ? [{ text: r.text, facts: r.facts }] : []
+        })
+        return items.length ? { items: items.slice(0, 3) } : fixed
+      } catch (e) {
+        if (signal.aborted) throw e
+        return fixed
+      }
+    }
+    const runner = createRunner(repo, [readJobsFlow as Workflow<unknown>, mockFlow as Workflow<unknown>])
     let running: Id | null = null
     runner.subscribe((run) => {
       if (run.conversationId && run.conversationId === get().conv?.id)
@@ -1322,6 +1495,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       contacts: [],
       plans: new Map(),
       drafts: new Map(),
+      stories: new Map(),
+      offers: new Map(),
       welcomeAnswer: null,
       removedContacts: new Map(),
       removedFacts: new Map(),
@@ -1472,12 +1647,11 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           set({ conv: { ...conv, coach } })
           return
         }
-        await commit({
-          ...conv,
-          coach,
-          messages: [...conv.messages, fromCoach(coach, engine.joined(coach, { ...engineCtx(), coach }))],
-          updatedAt: now()
-        })
+        // A saved conversation moves to another coach only by a hand-over (#352): code writes the brief it gets.
+        const joined = engine
+          .joined(coach, { ...engineCtx(), coach })
+          .map((b) => (b.kind === 'divider' ? { ...b, brief: briefOf(conv) } : b))
+        await commit({ ...conv, coach, messages: [...conv.messages, fromCoach(coach, joined)], updatedAt: now() })
       },
       async rename(title) {
         const conv = get().conv
@@ -1709,8 +1883,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           return { kind: 'card', card: { ...b.card, choice } }
         })
         if (!open) return
+        // Switch moves the conversation to the card's coach, with code's brief (#352); Stay answers from this one.
+        const card = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'handover')
+        const to = card?.kind === 'card' && card.card.type === 'handover' ? card.card.to : null
+        if (choice === 'switch' && to) return get().switchCoach(to)
         await refresh()
-        await play(engine.handover(choice, engineCtx()))
+        await play(engine.handover(choice, engineCtx(), to ?? undefined))
       },
       async gapAction(action, key) {
         if (get().busy || get().step) return
@@ -1947,6 +2127,221 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         )
         await coachSays(say(BREAK_SAVED), ...(returning && !shown ? [say(ROUTES_INTRO), card({ type: 'routes' })] : []))
         return null
+      },
+      async saveStory(messageId) {
+        const block = cardIn(messageId, 'story')
+        if (!block || block.card.type !== 'story' || !block.card.draft || block.card.storyId || get().busy) return null
+        // The facts may have changed since the card was made: the parts are checked again before it is saved.
+        if (checkStory(block.card.draft, get().records)) return STORY_CHANGED
+        const at = now()
+        const story: Story = { id: newId('story'), ...block.card.draft, createdAt: at, updatedAt: at }
+        if (!(await runSave(ctx, () => repo.stories.put(story)))) return SAVE_FAILED
+        set({ stories: new Map(get().stories).set(story.id, { ...story, rev: 1 }) })
+        await changeCard(messageId, () => ({ kind: 'card', card: { type: 'story', storyId: story.id } }))
+        announce(STORY_SAVED)
+        return null
+      },
+      async editStory(storyId, parts) {
+        const had = get().stories.get(storyId)
+        if (!had) return null
+        // A part the person wrote in place of a blank is theirs, with no tags; any part on facts is held to them.
+        const next: Story = {
+          ...had,
+          parts,
+          recordIds: [...new Set(Object.values(parts).flatMap((p) => p.facts))],
+          updatedAt: now()
+        }
+        const bad = checkStory(next, get().records)
+        if (bad) return storyPartFails(bad.part)
+        if (!(await runSave(ctx, () => repo.stories.put(next)))) return SAVE_FAILED
+        set({ stories: new Map(get().stories).set(storyId, { ...next, rev: (had.rev ?? 0) + 1 }) })
+        return null
+      },
+      async removeStory(messageId) {
+        const block = cardIn(messageId, 'story')
+        if (!block || block.card.type !== 'story' || !block.card.storyId) return
+        const story = get().stories.get(block.card.storyId)
+        if (!story) return
+        removedStories.set(messageId, story)
+        await repo.stories.remove(story.id)
+        const rest = new Map(get().stories)
+        rest.delete(story.id)
+        set({ stories: rest })
+        await changeCard(messageId, (b) =>
+          b.card.type === 'story' ? { kind: 'card', card: { ...b.card, removed: true } } : null
+        )
+      },
+      async undoRemoveStory(messageId) {
+        const story = removedStories.get(messageId)
+        if (!story) return
+        const { rev: _rev, ...doc } = story
+        void _rev
+        if (!(await runSave(ctx, () => repo.stories.put(doc)))) return
+        removedStories.delete(messageId)
+        set({ stories: new Map(get().stories).set(story.id, { ...doc, rev: 1 }) })
+        await changeCard(messageId, () => ({ kind: 'card', card: { type: 'story', storyId: story.id } }))
+      },
+      async answerMock(messageId, turn, text) {
+        const words = text.replace(/\r/g, '').trim().slice(0, 4000)
+        const b = cardIn(messageId, 'mock')
+        if (!words || b?.card.type !== 'mock' || b.card.ended || get().busy || get().step) return
+        await changeCard(messageId, (x) =>
+          x.card.type === 'mock'
+            ? {
+                kind: 'card',
+                card: { ...x.card, turns: x.card.turns.map((y, j) => (j === turn ? { ...y, answer: words } : y)) }
+              }
+            : null
+        )
+        set({ step: MOCK_WAITING, busy: true })
+        try {
+          const runId = b.card.runId
+          const out = runId
+            ? await runner.continue(runId)
+            : await runner.start(mockFlow, { messageId, count: b.card.turns.length }, get().conv?.id)
+          const run = 'run' in out ? out.run : null
+          if (!run) return
+          const done = run.status === 'done'
+          await changeCard(messageId, (x) =>
+            x.card.type === 'mock'
+              ? { kind: 'card', card: { ...x.card, runId: run.id, ...(done ? { ended: 'done' as const } : {}) } }
+              : null
+          )
+          announce(done ? MOCK_DONE : MOCK_FEEDBACK)
+        } finally {
+          set({ step: null, busy: false })
+        }
+      },
+      async prepStory(targetId, requirementId) {
+        const t = get().targets.get(targetId)
+        const req = t?.requirements.find((q) => q.id === requirementId)
+        if (!t || !req || get().busy) return
+        const draft = buildStory(req.text, get().records, { targetIds: [t.id] })
+        await coachSays(...(draft ? [say(STORY_INTRO), card({ type: 'story', draft })] : [say(NO_STORY_FACT)]))
+      },
+      async prepPractise(targetId, interviewer) {
+        const t = get().targets.get(targetId)
+        if (!t || get().busy) return
+        await coachSays(card({ type: 'mock', interviewer, targetId: t.id, turns: mockQuestions(t) }))
+      },
+      async saveOffer(messageId, fields) {
+        const b = cardIn(messageId, 'offer-form')
+        if (b?.card.type !== 'offer-form' || b.card.saved || get().busy) return null
+        const problem = offerProblem(fields)
+        if (problem) return OFFER_PROBLEMS[problem]
+        const at = now()
+        const had = b.card.offerId ? get().offers.get(b.card.offerId) : undefined
+        const offer: Offer = {
+          id: had?.id ?? newId('offer'),
+          company: fields.company.trim(),
+          role: fields.role.trim(),
+          ...(fields.targetId && get().targets.has(fields.targetId) ? { targetId: fields.targetId } : {}),
+          items: fields.items,
+          createdAt: had?.createdAt ?? at,
+          updatedAt: at,
+          ...(had?.rev ? { rev: had.rev } : {})
+        }
+        let rev = 0
+        if (!(await runSave(ctx, async () => (rev = await repo.offers.put(offer))))) return SAVE_FAILED
+        set({ offers: new Map(get().offers).set(offer.id, { ...offer, rev }) })
+        await changeCard(messageId, (x) =>
+          x.card.type === 'offer-form' ? { kind: 'card', card: { ...x.card, saved: offer.id } } : null
+        )
+        const shown = get().conv?.messages.some((m) =>
+          m.blocks.some((x) => x.kind === 'card' && x.card.type === 'offers')
+        )
+        if (!shown) await coachSays(card({ type: 'offers' }))
+        announce(OFFER_SAVED)
+        return null
+      },
+      async dismissOffer(messageId) {
+        await changeCard(messageId, (x) =>
+          x.card.type === 'offer-form' && !x.card.saved ? { kind: 'card', card: { ...x.card, dismissed: true } } : null
+        )
+      },
+      async offerForm(offerId) {
+        if (get().busy) return
+        await coachSays(card({ type: 'offer-form', ...(offerId ? { offerId } : {}) }))
+      },
+      async removeOffer(offerId) {
+        const o = get().offers.get(offerId)
+        if (!o || get().busy) return
+        removedOffers.set(offerId, o)
+        if (!(await runSave(ctx, () => repo.offers.remove(offerId)))) return
+        const rest = new Map(get().offers)
+        rest.delete(offerId)
+        set({ offers: rest })
+        announce(OFFER_REMOVED(o.company))
+      },
+      async undoRemoveOffer(offerId) {
+        const o = removedOffers.get(offerId)
+        if (!o) return
+        const { rev: _rev, ...doc } = o
+        void _rev
+        if (!(await runSave(ctx, () => repo.offers.put(doc)))) return
+        removedOffers.delete(offerId)
+        set({ offers: new Map(get().offers).set(offerId, { ...doc, rev: 1 }) })
+      },
+      async outreachMark(messageId, step, as) {
+        const b = cardIn(messageId, 'outreach')
+        if (b?.card.type !== 'outreach' || get().busy) return
+        const at = now()
+        const had = b.card.planId ? get().plans.get(b.card.planId) : undefined
+        const base: Plan =
+          had?.kind === 'outreach'
+            ? had
+            : {
+                id: newId('plan'),
+                kind: 'outreach',
+                targetIds: b.card.targetIds,
+                done: [],
+                passed: [],
+                madeIn: { id: get().conv!.id, title: get().conv!.title },
+                createdAt: at,
+                updatedAt: at
+              }
+        if (base.kind !== 'outreach') return
+        const key = `${step.targetId}:${step.way}`
+        // Done on an ask moves the job on to applying, since a referral or a conversation still needs an application
+        // (the 2.1 panel); Done on applying finishes the job. Not this one passes on that way in only.
+        const asks = ['referral', 'network', 'informational'].map((w) => `${step.targetId}:${w}`)
+        const next: Plan =
+          as === 'done' && step.way === 'apply'
+            ? { ...base, done: [...new Set([...base.done, step.targetId])], updatedAt: at }
+            : as === 'done'
+              ? { ...base, passed: [...new Set([...base.passed, ...asks])], updatedAt: at }
+              : { ...base, passed: [...new Set([...base.passed, key])], updatedAt: at }
+        let rev = 0
+        if (!(await runSave(ctx, async () => (rev = await repo.plans.put(next))))) return
+        set({ plans: new Map(get().plans).set(next.id, { ...next, rev }) })
+        if (!b.card.planId)
+          await changeCard(messageId, (x) =>
+            x.card.type === 'outreach' ? { kind: 'card', card: { ...x.card, planId: next.id } } : null
+          )
+      },
+      async outreachDraft(_messageId, step) {
+        const t = get().targets.get(step.targetId)
+        if (!t || get().busy || step.way === 'apply') return
+        const kind = step.way === 'referral' ? 'referral' : step.way === 'network' ? 'who' : 'informational'
+        const draft = {
+          ...CAPABILITIES.draftMessage.run({
+            kind,
+            targetId: t.id,
+            ...(step.contactId ? { contactId: step.contactId } : {}),
+            records: get().records
+          }),
+          leftOut: []
+        }
+        await coachSays({ kind: 'new-draft', draft } as OutBlock)
+      },
+      async stopMock(messageId) {
+        const b = cardIn(messageId, 'mock')
+        if (b?.card.type !== 'mock' || b.card.ended) return
+        if (b.card.runId) await runner.leave(b.card.runId)
+        await changeCard(messageId, (x) =>
+          x.card.type === 'mock' ? { kind: 'card', card: { ...x.card, ended: 'stopped' } } : null
+        )
+        announce(MOCK_STOPPED)
       },
       async updateBreak(bid, f) {
         const had = get().breaks.find((b) => b.id === bid)

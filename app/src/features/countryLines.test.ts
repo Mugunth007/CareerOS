@@ -17,10 +17,18 @@ const WORK = {
 }
 
 describe('the work question, by country', () => {
-  it('US: authorized; UK: the right to work; Canada: authorised', () => {
+  it('US and Canada: authorized; UK: the right to work (#467)', () => {
     expect(workQuestion('the US')).toBe('Are you authorized to work in the US?')
     expect(workQuestion('the UK')).toBe('Do you have the right to work in the UK?')
-    expect(workQuestion('Canada')).toBe('Are you authorised to work in Canada?')
+    expect(workQuestion('Canada')).toBe('Are you authorized to work in Canada?')
+    // A province's name or code is Canada; a lower-case "on" is not.
+    expect(workQuestion('Toronto, ON')).toBe('Are you authorized to work in Toronto, ON?')
+    expect(workQuestion('Vancouver, British Columbia')).toBe(
+      'Are you authorized to work in Vancouver, British Columbia?'
+    )
+    expect(countryLines('Toronto, ON')).toBe(COUNTRY_LINES.canada)
+    expect(countryLines('Halifax, Nova Scotia')).toBe(COUNTRY_LINES.canada)
+    expect(countryLines('remote, on site twice a week')).toBe(COUNTRY_LINES.general)
     expect(authorisedIn('the UK')).toBe('Do you have the right to work in the UK?')
   })
 

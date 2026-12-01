@@ -94,6 +94,12 @@ describe('the pitch’s rules', () => {
     expect(r.sentences.at(-1)?.text).toBe('Next, I am looking for a product role in payments.')
   })
 
+  it('a role with no end date is said neutrally, never "I work" (#465)', () => {
+    const recs = RECS.map((r) => (r.id === 'rec_pos_growth' && r.kind === 'position' ? { ...r, end: '' } : r))
+    const first = templatePitch({ records: recs, wants: '' }).sentences[0]?.text
+    expect(first).toMatch(/^My most recent role is /)
+  })
+
   it('an edit is held to the same rules', () => {
     const built = 'I raised trial-to-active conversion from 31% to 37% across 14 experiments.'
     expect(checkPitchEdit(`${built} I spearheaded growth.`, built, ctx)).toBe('filler')

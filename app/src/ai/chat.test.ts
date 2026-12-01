@@ -1,5 +1,6 @@
 // The chat loop (#327), on the scripted chat runtime: limits, Stop, the claim check, rate limits, diagnostics and the
 // call budget.
+import { NOT_CAREER } from '../../scripts/build-coaches.mjs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -15,7 +16,14 @@ import { setDiagnosticsSink } from './diagnostics'
 import { TOOLS, toolsFor } from './tools'
 import { AiError } from './errors'
 
-const COACH: CoachDefinition = { id: 'career', role: 'Career coach', voice: 'Plain.', rules: [], tools: [], hash: 'h' }
+const COACH: CoachDefinition = {
+  id: 'career',
+  role: 'Career coach',
+  voice: 'Plain.',
+  rules: [],
+  tools: Object.keys(TOOLS).filter((t) => !NOT_CAREER.includes(t)),
+  hash: 'h'
+}
 const sql = RESUME_RECORDS.find((r) => r.kind === 'skill' && r.name === 'SQL')!
 const OTHER = aTarget({
   id: 'tgt_other',
@@ -191,16 +199,16 @@ describe('the second opinion (#329)', () => {
   const recs: Rec[] = [...RESUME_RECORDS, mig]
   const script = (opinion: unknown) =>
     fakeRuntime({
-      chat: [[{ text: `You ran the migration to usage-based pricing [f:rec_mig]. You know SQL [f:${sql.id}]. ` }]],
+      chat: [[{ text: `You handled the migration to usage-based pricing [f:rec_mig]. You know SQL [f:${sql.id}]. ` }]],
       ai: { secondOpinion: opinion }
     })
 
-  it('fails "You ran the migration" when the record says "Helped", after the line rules let it through', async () => {
+  it('fails "You handled the migration" when the record says "Helped", after the line rules let it through', async () => {
     const rt = script({ verdicts: [{ index: 0, verdict: 'says-more' }] })
     const retracted: string[] = []
     const out = await runTurn(rt, request({}, recs), { enabled: true, onRetract: (s) => retracted.push(s.text) })
     expect(out.shown.map((s) => s.text)).toEqual(['You know SQL.'])
-    expect(retracted).toEqual(['You ran the migration to usage-based pricing.'])
+    expect(retracted).toEqual(['You handled the migration to usage-based pricing.'])
     expect(out.leftOut).toEqual([{ rule: 'says-more' }])
   })
 
@@ -209,7 +217,7 @@ describe('the second opinion (#329)', () => {
     await runTurn(rt, request({ message: { words: 'ZEBRA my own words' } }, recs), { enabled: true })
     expect(rt.asked.secondOpinion).toHaveLength(1)
     const prompt = rt.asked.secondOpinion[0]
-    expect(prompt).toContain('You ran the migration to usage-based pricing.')
+    expect(prompt).toContain('You handled the migration to usage-based pricing.')
     expect(prompt).toContain('Helped with the migration to usage-based pricing')
     expect(prompt).toContain('You know SQL.')
     // No digest, no turns, no posting, no new message.
@@ -343,7 +351,7 @@ describe('pasted text can’t steer tools (#331)', () => {
   it('a turn with no paste still offers its full tool list', async () => {
     const { rt, outcome } = run([[{ text: 'Hello.' }]], { conversationType: 'job' })
     await outcome
-    expect(rt.chatCalls[0].tools).toEqual(toolsFor('job').map((t) => t.name))
+    expect(rt.chatCalls[0].tools).toEqual(toolsFor('job', { coach: COACH.tools }).map((t) => t.name))
   })
 })
 
@@ -395,5 +403,49 @@ describe('diagnostics and the budget', () => {
     const median = [...counts].sort((a, b) => a - b)[Math.floor(counts.length / 2)]
     expect(median).toBeLessThanOrEqual(3)
     expect(AT).toBeTruthy()
+  })
+})
+
+// #469: the first-sentence time target. Claude's own time to its first sentence is measured on real runs (#349,
+// docs/proofs/TIMING.md); what CareerOS adds before that sentence shows (building the context, the claim check) has a
+// budget a test holds: under 250 ms for the first sentence on a scripted stream with no delay, and the chat claim
+// check under 10 ms a sentence at p95.
+describe('the first-sentence time target (#469)', () => {
+  it('shows the first checked sentence within 250 ms of the call, when Claude answers at once', async () => {
+    let first: number | undefined
+    const started = performance.now()
+    const { outcome } = run(
+      [[{ text: `You know SQL [f:${sql.id}]. Lead with it. ` }]],
+      {},
+      { onSentence: () => (first ??= performance.now() - started) }
+    )
+    await outcome
+    console.log(`FIRST-SENTENCE #469: ${first?.toFixed(1)} ms from the call to the first checked sentence (scripted)`)
+    expect(first).toBeDefined()
+    expect(first!).toBeLessThan(250)
+  })
+
+  it('checks a chat sentence in under 10 ms at p95, over the Jordan Rivera records', async () => {
+    const { checkChatSentence } = await import('../honesty/claims')
+    const sent = new Set(RESUME_RECORDS.map((r) => r.id))
+    const sentences = [
+      `You know SQL [f:${sql.id}].`,
+      'You led the payments migration across 12 teams.',
+      'Acme wants 5+ years of Go.',
+      'You were at google before Northwind Labs.',
+      'Roles like this pay 150,000 a year.'
+    ]
+    for (const s of sentences) checkChatSentence(s, { records: RESUME_RECORDS, sent })
+    const times: number[] = []
+    for (let i = 0; i < 200; i++)
+      for (const s of sentences) {
+        const t = performance.now()
+        checkChatSentence(s, { records: RESUME_RECORDS, sent })
+        times.push(performance.now() - t)
+      }
+    times.sort((a, b) => a - b)
+    const p95 = times[Math.floor(times.length * 0.95)]
+    console.log(`CHAT-CHECK-TIME #469: p95 ${p95.toFixed(3)} ms a sentence (${times.length} checks)`)
+    expect(p95).toBeLessThan(10)
   })
 })

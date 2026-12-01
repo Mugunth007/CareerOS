@@ -60,7 +60,7 @@ describe('conversation schema', () => {
   })
 
   it.each([
-    ['an unknown coach', (c: Conversation) => ({ ...c, coach: 'interview' })],
+    ['an unknown coach', (c: Conversation) => ({ ...c, coach: 'mentor' })],
     ['an unknown block', (c: Conversation) => ({ ...c, messages: [{ ...c.messages[0], blocks: [{ kind: 'html' }] }] })],
     [
       'an unknown reply',

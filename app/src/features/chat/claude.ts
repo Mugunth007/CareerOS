@@ -2,12 +2,26 @@ import { runTurn, type TurnOutcome } from '../../ai/chat'
 import { AiError } from '../../ai/errors'
 import type { CardRef, ToolContext } from '../../ai/tools'
 import type { Claim, ReplyMode } from '../../honesty/claims'
-import type { Conversation, Direction, FitRead, Id, Message, Rec, Target } from '../../model/types'
+import type {
+  Block,
+  CoachId,
+  Conversation,
+  Direction,
+  FitRead,
+  HandoverBrief,
+  Id,
+  Message,
+  Rec,
+  Target
+} from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { CAPABILITIES } from '../../workflows/capabilities'
-import { DEFINITIONS } from '../coaches'
+import { definitionOf } from '../coaches'
+import { enabledCoaches } from './coaches'
 import type { OutBlock } from './engine'
+import { ownFigures } from '../../domain/offers'
 import { storedBlocks } from './fallback'
+import { isInterviewer, mockQuestions } from './mockInterview'
 import { wellbeingOf } from './wellbeing'
 
 // The Claude path of the chat feature (PRD v2.1 sections 5, 6.4, 9.1 and 9.2, #335). A message the guided engine
@@ -96,13 +110,27 @@ export const BREAK_RULES = [
 ]
 export const LONG_SEARCH_RULE = 'They have been searching a long time: say first that a long search is hard.'
 
+/**
+ * The messages a coach may read: after the latest divider that brought it in by a hand-over, with that divider's
+ * brief; or all of them, for a conversation it started or one stored before 2.1.
+ */
+function sinceJoined(messages: Message[], coach: string): { history: Message[]; brief?: HandoverBrief } {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const d = messages[i].blocks.find((b) => b.kind === 'divider' && b.coach === coach && b.brief)
+    if (d?.kind === 'divider' && d.brief) return { history: messages.slice(i + 1), brief: d.brief }
+  }
+  return { history: messages }
+}
+
 /** Runs one Claude-written coach turn and returns the blocks to store. */
 export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: ClaudeTurnHooks): Promise<ClaudeReply> {
   const { conv, message } = input
   const at = conv.messages.findIndex((m) => m.id === message.id)
-  const history = at < 0 ? conv.messages : conv.messages.slice(0, at)
+  const before = at < 0 ? conv.messages : conv.messages.slice(0, at)
+  // A coach that joined by a hand-over sees only what came after it joined, and code's brief (#352).
+  const { history, brief } = sinceJoined(before, conv.coach)
   const job = conv.topic.kind === 'job' ? input.targets.get(conv.topic.targetId) : undefined
-  const base = DEFINITIONS.career
+  const base = definitionOf(conv.coach)
   const coach = input.extraRules?.length ? { ...base, rules: [...input.extraRules, ...base.rules] } : base
   let outcome: TurnOutcome
   try {
@@ -115,6 +143,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
         direction: input.direction,
         ...(job ? { job: { target: job, fit: input.fits.get(job.id) ?? null } } : {}),
         messages: history,
+        ...(brief ? { brief } : {}),
         message: { words: ownWords(message), pasted: pastedOf(message) },
         maxBytes,
         flagged,
@@ -124,14 +153,17 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
           records: input.records,
           targets: [...input.targets.values()],
           fits: input.fits,
-          direction: input.direction
+          direction: input.direction,
+          coach: conv.coach,
+          coaches: enabledCoaches().map((c) => c.id)
         }
       },
       {
         enabled: hooks.enabled,
         bridgeTerms: input.bridgeTerms,
         personText: personText(conv),
-        pastedText: pastedText(conv),
+        // The person's own offer figures, and code's sums of them, may be repeated; any other pay figure fails (#358).
+        pastedText: [...pastedText(conv), ...ownFigures(input.tools.offers ?? [])],
         ...(input.mode ? { mode: input.mode } : {}),
         ...(hooks.signal ? { signal: hooks.signal } : {}),
         ...(hooks.onSentence ? { onSentence: hooks.onSentence } : {}),
@@ -166,7 +198,11 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
  * show, built from the person's data, so its own action writes the change. A card this conversation can't draw is
  * left out; the same card twice is shown once.
  */
-export function cardBlocks(cards: CardRef[], input: Pick<ClaudeTurnInput, 'records'>, words: string): OutBlock[] {
+export function cardBlocks(
+  cards: CardRef[],
+  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target> },
+  words: string
+): OutBlock[] {
   const out: OutBlock[] = []
   const seen = new Set<string>()
   for (const c of cards) {
@@ -179,7 +215,11 @@ export function cardBlocks(cards: CardRef[], input: Pick<ClaudeTurnInput, 'recor
   return out
 }
 
-function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: string): OutBlock | null {
+function cardBlock(
+  c: CardRef,
+  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target> },
+  words: string
+): OutBlock | null {
   const str = (k: string) => (typeof c[k] === 'string' ? (c[k] as string) : undefined)
   switch (c.card) {
     case 'bridge': {
@@ -195,6 +235,42 @@ function cardBlock(c: CardRef, input: Pick<ClaudeTurnInput, 'records'>, words: s
       return c.reply === 'roles-fit' ? { kind: 'replies', options: ['roles-fit'] } : null
     case 'routes':
       return { kind: 'card', card: { type: 'routes' } }
+    case 'mock': {
+      // The questions are code's, from the job's requirements (#355); the interviewer goes by role only.
+      const interviewer = str('interviewer')
+      if (!isInterviewer(interviewer)) return null
+      const targetId = str('targetId')
+      const target = targetId ? input.targets?.get(targetId) : undefined
+      return {
+        kind: 'card',
+        card: { type: 'mock', interviewer, ...(target ? { targetId: target.id } : {}), turns: mockQuestions(target) }
+      }
+    }
+    case 'offers':
+      return { kind: 'card', card: { type: 'offers' } }
+    case 'outreach': {
+      const ids = Array.isArray(c.targetIds) ? (c.targetIds as unknown[]).filter(isText) : []
+      const known = ids.filter((id) => input.targets?.has(id))
+      return known.length ? { kind: 'card', card: { type: 'outreach', targetIds: known } } : null
+    }
+    case 'interview-prep': {
+      const targetId = str('targetId')
+      return targetId && input.targets?.has(targetId)
+        ? { kind: 'card', card: { type: 'interview-prep', targetId } }
+        : null
+    }
+    case 'story': {
+      // Built by code from confirmed facts (#354); the card keeps the draft until the person saves it.
+      const draft = c.draft as Extract<Block & { kind: 'card' }, { card: { type: 'story' } }>['card']['draft']
+      return draft ? { kind: 'card', card: { type: 'story', draft } } : null
+    }
+    case 'handover': {
+      // Only the person's Switch moves the conversation (#352); the card names the coach, nothing else.
+      const to = str('to')
+      return to && ['career', 'skill', 'interview', 'networking'].includes(to)
+        ? { kind: 'card', card: { type: 'handover', to: to as CoachId } }
+        : null
+    }
     case 'credential':
       return { kind: 'card', card: { type: 'credential' } }
     case 'contact': {

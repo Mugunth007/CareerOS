@@ -12,7 +12,7 @@
     "build:artifact": "node scripts/build-artifact.mjs",
     "size": "node scripts/check-size.mjs",
     "fixtures": "node scripts/make-fixtures.mjs",
-    "build:coaches": "node scripts/build-coaches.mjs && prettier --write src/features/coaches/career.ts",
+    "build:coaches": "node scripts/build-coaches.mjs && prettier --write \"src/features/coaches/*.ts\" --log-level warn",
     "e2e": "playwright test",
     "preview:release": "node scripts/preview-release.mjs",
     "e2e:release": "playwright test --config playwright.release.config.ts",

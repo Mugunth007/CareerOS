@@ -15,7 +15,12 @@ const HELD = new Set([
   'credentialed',
   'holds',
   'holder',
-  'holding'
+  'holding',
+  // #453: "You hold an active clearance" on a lapsed one.
+  'hold',
+  'active',
+  'current',
+  'valid'
 ])
 
 type Cred = Extract<Rec, { kind: 'credential' }>

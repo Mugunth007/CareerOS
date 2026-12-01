@@ -12,6 +12,73 @@ export const plain = (s: string): string => s.normalize('NFKC').replace(/\p{Cf}/
  */
 export const foldName = (s: string): string => plain(s).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 
+// Cyrillic and Greek letters that look like Latin ones (#458). Read as Latin only inside a word that also has Latin
+// letters, so "yоu" with a Cyrillic "о" is "you", while a name written wholly in Cyrillic stays as written.
+const LOOKALIKE: Record<string, string> = {
+  а: 'a',
+  в: 'b',
+  е: 'e',
+  к: 'k',
+  м: 'm',
+  н: 'h',
+  о: 'o',
+  р: 'p',
+  с: 'c',
+  т: 't',
+  у: 'y',
+  х: 'x',
+  і: 'i',
+  ј: 'j',
+  ѕ: 's',
+  ԁ: 'd',
+  ԛ: 'q',
+  ԝ: 'w',
+  А: 'A',
+  В: 'B',
+  Е: 'E',
+  К: 'K',
+  М: 'M',
+  Н: 'H',
+  О: 'O',
+  Р: 'P',
+  С: 'C',
+  Т: 'T',
+  У: 'Y',
+  Х: 'X',
+  І: 'I',
+  Ј: 'J',
+  Ѕ: 'S',
+  α: 'a',
+  ο: 'o',
+  ρ: 'p',
+  ν: 'v',
+  τ: 't',
+  ι: 'i',
+  κ: 'k',
+  Α: 'A',
+  Β: 'B',
+  Ε: 'E',
+  Ζ: 'Z',
+  Η: 'H',
+  Ι: 'I',
+  Κ: 'K',
+  Μ: 'M',
+  Ν: 'N',
+  Ο: 'O',
+  Ρ: 'P',
+  Τ: 'T',
+  Υ: 'Y',
+  Χ: 'X'
+}
+/** The text with look-alike letters read as Latin inside words that mix scripts (#458). */
+export function foldLookalikes(s: string): string {
+  return s.replace(/[\p{L}\p{M}]+/gu, (w) =>
+    /\p{Script=Latin}/u.test(w) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(w)
+      ? [...w].map((c) => LOOKALIKE[c] ?? c).join('')
+      : w
+  )
+}
+
 /**
  * The text without any of `chars` at its end. A loop, because a regex such as /\/+$/ takes quadratic time on a long
  * run of those characters that is not at the end (seconds on page text with a few hundred thousand slashes).

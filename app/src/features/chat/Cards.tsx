@@ -76,7 +76,7 @@ import {
   ROUTES_WRITTEN_FOR,
   WHAT_DOES_IT_MEAN
 } from './copy'
-import { FROM_YOUR_RESUME, listedUnder } from '../messages'
+import { ENGLISH_PHRASES, FROM_YOUR_RESUME, listedUnder } from '../messages'
 import { groupFacts } from './facts'
 import { Chip } from './Chip'
 import { explainOf } from './glossary'
@@ -424,6 +424,7 @@ export function WellbeingCard({ msg, dismissed, a }: { msg: Message; dismissed?:
       >
         {lines}
         <p>{WELLBEING_CARRY_ON}</p>
+        <p className="muted">{ENGLISH_PHRASES}</p>
       </Card>
     </div>
   )

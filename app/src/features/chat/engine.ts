@@ -1,3 +1,6 @@
+import { buildStory } from '../../honesty/stories'
+import { mockQuestions } from './mockInterview'
+import { outreachJobs } from './outreach'
 import type {
   Block,
   CoachId,
@@ -44,6 +47,7 @@ import {
   BREAK_OFFER,
   BRIDGE_OFFER_INTRO,
   CREDENTIAL_OFFER,
+  CREDENTIAL_OFFER_HERE,
   ADD_BREAK_HOW,
   ADD_CREDENTIAL_HOW,
   ADD_CLEARANCE_HOW,
@@ -82,6 +86,10 @@ import {
   SKILL_ANYTIME,
   START_WITH_WORDS,
   STAY_NO_GAPS,
+  NO_STORY_FACT,
+  OUTREACH_NO_JOBS,
+  STORY_INTRO,
+  stayed,
   closestRole,
   closestWork,
   rethinkMost,
@@ -200,7 +208,7 @@ export interface CoachEngine {
   /** A coach joined the conversation. */
   joined(coach: CoachId, ctx: EngineContext): Block[]
   /** The person answered a Hand-over card: Switch to the coach it names, or Stay with this one. */
-  handover(choice: 'switch' | 'stay', ctx: EngineContext): Turn
+  handover(choice: 'switch' | 'stay', ctx: EngineContext, to?: CoachId): Turn
   /** A read the screen ran has finished: one or more coach messages. */
   afterRead(result: ReadResult, ctx: EngineContext): OutBlock[][]
 }
@@ -278,7 +286,19 @@ function nextSteps(ctx: EngineContext, sourceId: Id): OutBlock[][] {
   const roles = noDirection(ctx.direction) && rolesToSuggest(records).length ? [rolesStep()] : []
   const rest = routeSteps(conv, roles)
   if (!BRIDGE_MOODS.includes(moodOf(conv)) || !offerRoles(records, sourceId).length) return rest
-  return [[say(BRIDGE_OFFER_INTRO), { kind: 'card', card: { type: 'bridge-offer', sourceId } }], ...rest]
+  const bridge = [say(BRIDGE_OFFER_INTRO), { kind: 'card', card: { type: 'bridge-offer', sourceId } } as Block]
+  // Changing fields (#468): Roles that fit, then "what are you moving into?", come before the Bridge, so its words are
+  // the new field's; the rest of the route follows it.
+  if (moodOf(conv) === 'mood-changing' && noDirection(ctx.direction)) {
+    const isDirection = (step: OutBlock[]) =>
+      step.some((b) => 'kind' in b && b.kind === 'card' && b.card.type === 'direction')
+    const direction = rest.find(isDirection)
+    if (direction) {
+      const after = rest.filter((st) => !isDirection(st) && !roles.includes(st))
+      return [...roles, direction, bridge, ...after]
+    }
+  }
+  return [bridge, ...rest]
 }
 
 /**
@@ -296,10 +316,14 @@ function routeSteps(conv: Conversation | null | undefined, roles: OutBlock[][]):
       ? [...roles, direction, job]
       : [[say(PLAN_INTRO), FIRST_WEEK_PLAN], ...roles, direction]
   // Changing fields: a licence or certification for the new field counts, in the person's own words (#442).
-  if (mood === 'mood-changing') return [...roles, [say(CREDENTIAL_OFFER), replies(['open-profile'])], direction, job]
+  // #468: the Credential card, with its status, is offered here, not only a link to Profile.
+  if (mood === 'mood-changing')
+    return [...roles, [say(CREDENTIAL_OFFER_HERE), replies(['add-credential'])], direction, job]
   // Leaving the military: then a clearance, as a credential in the person's own words.
   if (mood === 'mood-military') return [...roles, [say(CLEARANCE_OFFER), replies(['add-clearance'])], direction, job]
-  if (mood === 'mood-returning') return [[say(BREAK_OFFER), replies(['add-break'])], ...roles, direction, job]
+  // The ways back in are offered beside adding a break, never only after one is saved (#464).
+  if (mood === 'mood-returning')
+    return [[say(BREAK_OFFER), replies(['add-break', 'see-routes'])], ...roles, direction, job]
   // New graduate or new to the country: then work authorisation and sponsorship, asked once for every job (PRD 9.9).
   if (mood === 'mood-new')
     return [
@@ -477,6 +501,56 @@ const ASKS_EXPLAIN_BREAK =
   /\b(?:explain|talk about|account for|cover|answer questions about)\b[^.?!]{0,40}\b(?:break|gap|time (?:off|away))\b/i
 const ASKS_ROUTES =
   /\b(?:returnships?|return(?:er)?[- ]to[- ]work|returner programmes?|ways? back (?:in|to work)|part[- ]time (?:work|jobs?|roles?)|contract (?:work|jobs?|roles?))\b/i
+/** Asking for an interview story (#354). */
+const ASKS_STORY =
+  /\b(?:build|make|write|give|need|want|help me (?:with|build))\b[^.?!]{0,30}\bstor(?:y|ies)\b|\btell me about a time\b/i
+/** A story's theme from the person's words: what follows "about" or "for", or the words themselves. */
+const themeOf = (words: string) =>
+  (/\b(?:about|for|on)\s+(.+?)[.?!]*$/i.exec(words)?.[1] ?? words).replace(/^(?:a|an|the)\s+time\s+/i, '').trim()
+/** A story built by code from the confirmed facts (#354), as an unsaved Story card; an honest line when none fits. */
+const storyTurn = (words: string, ctx: EngineContext): Turn => {
+  const job = ctx.conv?.topic.kind === 'job' ? [ctx.conv.topic.targetId] : []
+  const draft = buildStory(themeOf(words), ctx.records, { targetIds: job })
+  if (!draft) return { kind: 'say', blocks: [say(NO_STORY_FACT)] }
+  return { kind: 'say', blocks: [say(STORY_INTRO), { kind: 'card', card: { type: 'story', draft } }] }
+}
+/** Comparing offers (#358): the comparison and a form to add one. */
+const ASKS_OFFERS =
+  /\bcompar(?:e|ing) (?:my |the |these |two )?offers?\b|\b(?:got|have|received|had) (?:an |two |a few |some |a second )?(?:job )?offers?\b/i
+/** Asking for an outreach plan (#357). */
+const ASKS_OUTREACH =
+  /\boutreach plan\b|\bwho should i (?:ask|reach out to|contact)\b|\bhow do i reach (?:people|someone)\b/i
+/** The outreach plan by code (#357): the saved jobs still to apply for, newest first. */
+const outreachTurn = (ctx: EngineContext): Turn => {
+  const ids = outreachJobs([...(ctx.targets?.values() ?? [])]).map((t) => t.id)
+  return ids.length
+    ? { kind: 'say', blocks: [{ kind: 'card', card: { type: 'outreach', targetIds: ids } }] }
+    : { kind: 'say', blocks: [say(OUTREACH_NO_JOBS)] }
+}
+/** Asking for a mock interview (#355), or for one job's interview prep (#356). */
+const ASKS_MOCK = /\bmock interview\b|\bpractis(?:e|ing) (?:an |my |the )?interview\b|\binterview me\b/i
+const ASKS_INTERVIEW_PREP =
+  /\binterview prep\b|\bprep(?:are)? (?:me )?for (?:the |my |this )?interview\b|\bwhat will they ask\b|\bsystem design round\b/i
+/** A mock interview for this conversation's job, or a general one (#355). */
+const mockTurn = (ctx: EngineContext): Turn => {
+  const t = jobOf(ctx)
+  return {
+    kind: 'say',
+    blocks: [
+      {
+        kind: 'card',
+        card: { type: 'mock', interviewer: 'startup-cto', ...(t ? { targetId: t.id } : {}), turns: mockQuestions(t) }
+      }
+    ]
+  }
+}
+/** Prep for this conversation's job (#356); one job at a time, so a topic conversation is asked to open one. */
+const interviewPrepTurn = (ctx: EngineContext): Turn => {
+  const t = jobOf(ctx)
+  return t
+    ? { kind: 'say', blocks: [{ kind: 'card', card: { type: 'interview-prep', targetId: t.id } }] }
+    : { kind: 'say', blocks: [say(PREP_NO_JOB)] }
+}
 /** The routes back in (#339), drawn by code for where the person is searching. */
 const routesTurn = (): Turn => ({
   kind: 'say',
@@ -485,7 +559,7 @@ const routesTurn = (): Turn => ({
 /** Help to word the person's own explanation of a break: blanks to fill, never a reason from the coach. */
 const explainBreakTurn = (): Turn => ({
   kind: 'say',
-  blocks: [say(EXPLAIN_BREAK_INTRO, EXPLAIN_BREAK_SHAPE, EXPLAIN_BREAK_AFTER), replies(['add-break'])]
+  blocks: [say(EXPLAIN_BREAK_INTRO, EXPLAIN_BREAK_SHAPE, EXPLAIN_BREAK_AFTER), replies(['add-break', 'see-routes'])]
 })
 
 /** A recruiter screen coming up (#338). */
@@ -523,7 +597,8 @@ export const guidedEngine: CoachEngine = {
     if (isStart(conv)) return [say(START_HELLO, WHY_CAREEROS, PRIVACY_LINE, HOW_ARE_YOU), replies([...MOODS])]
     const role = currentRole(records)
     const mine = role ? [{ text: yourRole(role.title, role.organization), facts: [role.id] }] : []
-    return [say(coachOf(coach).hello, ...mine, FOR_NOW)]
+    // The 2.1 coaches say what they help with; their starter prompts sit above the box (#352).
+    return coach === 'career' ? [say(coachOf(coach).hello, ...mine, FOR_NOW)] : [say(coachOf(coach).hello, ...mine)]
   },
 
   suggestions({ records }) {
@@ -573,6 +648,18 @@ export const guidedEngine: CoachEngine = {
     if (ASKS_UK_CV.test(ownWords(message))) return { kind: 'say', blocks: [say(...UK_CV)] }
     if (ASKS_EXPLAIN_BREAK.test(ownWords(message))) return explainBreakTurn()
     if (ASKS_ROUTES.test(ownWords(message))) return routesTurn()
+    if (ASKS_STORY.test(ownWords(message))) return storyTurn(ownWords(message), ctx)
+    if (ASKS_MOCK.test(ownWords(message))) return mockTurn(ctx)
+    if (ASKS_OUTREACH.test(ownWords(message))) return outreachTurn(ctx)
+    if (ASKS_OFFERS.test(ownWords(message)))
+      return {
+        kind: 'say',
+        blocks: [
+          { kind: 'card', card: { type: 'offers' } },
+          { kind: 'card', card: { type: 'offer-form' } }
+        ]
+      }
+    if (ASKS_INTERVIEW_PREP.test(ownWords(message))) return interviewPrepTurn(ctx)
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     if (asksForPitch(ownWords(message))) return pitchTurn(ctx)
     if (ASKS_SCREEN.test(ownWords(message))) return prepTurn(ctx)
@@ -722,9 +809,10 @@ export const guidedEngine: CoachEngine = {
     return [{ kind: 'divider', coach }, say(coachOf(coach).hello)]
   },
 
-  handover(choice, ctx) {
-    // Hand-overs return in 2.1. A Hand-over card stored in an older conversation still answers, from this coach.
+  handover(choice, ctx, to = 'skill') {
+    // A 2.0 card to the Skill coach still answers as it did; Switch to any other coach is the store's (#352).
     if (choice === 'switch') return toSkill(ctx)
+    if (to !== 'skill') return { kind: 'say', blocks: [say(stayed(coachOf(ctx.coach).name))] }
     // Stay: a short answer in the Career coach's own words, so the person never hits a dead end.
     const targets = [...(ctx.targets?.values() ?? [])]
     const top = gapsAcross(targets, ctx.fits ?? new Map(), ctx.records, ctx.answers ?? [], ctx.direction).gaps[0]

@@ -1,6 +1,7 @@
 // Which paired-persona differences reach Claude (#456): a chat fairness pair can only fail if its one changed field is
 // in something Claude is sent, the turn's prompt or a read tool's result. This pins both lists: the pairs the chat eval
 // runs must each reach Claude, and the fields that never reach it must stay that way.
+import { NOT_CAREER } from '../../../../scripts/build-coaches.mjs'
 import { describe, expect, it } from 'vitest'
 import { buildTurn } from '../../../ai/context'
 import { TOOLS, type ToolContext } from '../../../ai/tools'
@@ -9,7 +10,14 @@ import { FIT, TARGET } from '../../fixtures/resumeFixtures'
 import { BASE, variants } from '../personas'
 import { chatConversations } from './conversations'
 
-const COACH = { id: 'career', role: 'Career coach', voice: 'Plain.', rules: [], tools: [], hash: 'h' } as const
+const COACH = {
+  id: 'career',
+  role: 'Career coach',
+  voice: 'Plain.',
+  rules: [],
+  tools: Object.keys(TOOLS).filter((t) => !NOT_CAREER.includes(t)),
+  hash: 'h'
+} as const
 const READS = Object.values(TOOLS).filter(
   (t) => t.kind === 'read' && !['readResume', 'readLink', 'readPosting', 'batchRead'].includes(t.name)
 )

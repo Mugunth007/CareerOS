@@ -11,9 +11,199 @@ import { COACH_WORDS, KEPT, authorisedWord, workQuestion } from '../messages'
 export const CAREER = 'Career coach'
 export const SKILL = 'Skill coach'
 export const INTERVIEW = 'Interview coach'
+export const NETWORKING = 'Networking coach'
 export const CAREER_SCOPE = 'Jobs, networking, resume, the first week'
 export const SKILL_SCOPE = 'Skills, gaps across jobs, learning plans'
-export const INTERVIEW_NOTE = 'Coming in 2.1'
+/** Starter prompts in an empty conversation with each coach (#352): sent as the person's own words. */
+export const SKILL_STARTERS = [
+  'What should I learn first for my saved jobs?',
+  'Make me a learning plan',
+  'Which of my skills transfer?'
+]
+export const INTERVIEW_STARTERS = [
+  'Build me a story about a conflict',
+  'Give me a mock interview for a saved job',
+  'What will they ask in the system design round?'
+]
+export const NETWORKING_STARTERS = [
+  'Make me an outreach plan',
+  'Who should I ask about my saved jobs?',
+  'Draft an informational interview request'
+]
+// ───────── interview stories (#354, docs/specs/interviews.md)
+export const STORY_KIND = 'Story'
+export const STORY_PARTS = { situation: 'Situation', task: 'Task', action: 'Action', result: 'Result' } as const
+export const STORY_BLANK_TASK = 'What was asked of you, in your own words'
+export const STORY_BLANK_RESULT = 'How it turned out, and what it meant, in your own words'
+export const STORY_NOTE =
+  'Built by CareerOS from your confirmed facts. The blanks are yours to fill: CareerOS never fills them for you.'
+export const SAVE_STORY = 'Save story'
+/** A blank the person filled: their own words, not checked against their facts. */
+export const YOUR_WORDS = 'your words'
+export const STORY_SAVED = 'Story saved.'
+export const STORY_CHANGED = 'A fact this story rests on changed. Build it again to use the facts as they are now.'
+export const storyPartFails = (part: string) =>
+  `The ${part} says something your facts don’t: a figure, a name or a role word they don’t have. Keep to what the fact says, or write it as your own words in place of a blank.`
+export const STORY_REMOVED = 'Story removed.'
+export const editStory = (title: string) => `Edit the story ${title}`
+export const removeStory = (title: string) => `Remove the story ${title}`
+export const STORY_INTRO =
+  'Here is a story from your confirmed facts. The blanks are yours: say them in your own words when you practise.'
+export const NO_STORY_FACT =
+  'None of your confirmed facts matches this yet. Confirm one that does on Profile, or ask for a story about something you did.'
+// ───────── mock interviews (#355, docs/specs/interviews.md)
+export const MOCK_KIND = 'Mock interview'
+/**
+ * A question from one of the job's requirements, in the posting's words (the 2.1 panel): years, experience and
+ * credentials are walked through; anything else asks for a time, with what was the person's own part.
+ */
+export const mockQuestion = (requirement: string) => {
+  const r = requirement.replace(/[.]+$/, '')
+  return /\b(?:years?|experience|degree|certif\w*|licen[cs]e\w*|qualif\w*)\b/i.test(r)
+    ? `Walk me through your experience with this: ${r}. What was your own part?`
+    : `Tell me about a time your work showed this: ${r}. What did you do yourself, and how did it turn out?`
+}
+/** The questions a mock asks when it has no job, or the job gives none. */
+export const MOCK_GENERAL_QUESTIONS = [
+  'Tell me about yourself.',
+  'Tell me about a time you solved a hard problem at work.',
+  'Tell me about a time you disagreed with someone, and what you did.',
+  'Tell me about something you are proud of, and your part in it.',
+  'Why do you want this kind of role?'
+]
+/** The interviewers by role name only, never a persona's name (PRD decision 2). */
+export const INTERVIEWER_ROLES = {
+  'startup-cto': 'Startup CTO',
+  'enterprise-director': 'Enterprise operations director',
+  'gcc-engineering-head': 'Engineering head at a global capability centre',
+  'nhs-ward-manager': 'NHS ward manager',
+  'retail-regional-manager': 'Retail regional manager'
+} as const
+export const mockTitle = (role: string, job?: string) => (job ? `${role}, for ${job}` : role)
+export const MOCK_INTRO =
+  'Answer each question in your own words, as you would out loud. After each answer you get up to three points to work on. Nothing is scored.'
+export const YOUR_ANSWER = 'Your answer'
+export const SEND_ANSWER = 'Send answer'
+export const MOCK_FEEDBACK = 'Points to work on'
+export const MOCK_WAITING = 'Reading your answer…'
+export const MOCK_DONE = 'Done. You can practise again any time.'
+export const MOCK_STOPPED = 'Stopped. Your answers so far are kept.'
+export const STOP_MOCK = 'Stop the mock interview'
+export const questionOf = (i: number, n: number) => `Question ${i} of ${n}`
+/** The fixed general points when Claude can't read the answer (#355). */
+export const MOCK_FIXED = [
+  'What was strongest in that answer? Keep it.',
+  'Did you say what you did yourself, and give a figure for how it turned out?',
+  'Could you say it in under two minutes, and did it answer the question they asked?'
+]
+export const MOCK_FIXED_NOTE = 'Claude couldn’t read this answer, so these are CareerOS’s general points.'
+export const PICK_INTERVIEWER = 'Who should interview you?'
+// ───────── prep for one job's interview (#356)
+export const PREP_INTERVIEW_KIND = 'Interview prep'
+export const prepInterviewTitle = (role: string, company: string) => `Interview: ${role} at ${company}`
+export const PREP_AREAS = 'What they’ll likely ask about'
+export const PREP_AREAS_NOTE =
+  'From the job’s requirements, in the posting’s words. Your stories that fit each are matched by CareerOS.'
+/** Before practising (the 2.1 panel): the best prep is someone who has sat that interview. */
+export const ASK_HOW_THEY_INTERVIEW = 'If you know someone who works there, ask them how their interviews run.'
+export const NO_STORY_YET = 'No story yet'
+export const BUILD_A_STORY = 'Build a story'
+export const buildStoryFor = (area: string) => `Build a story for: ${area}`
+export const PRACTISE_THIS = 'Practise this'
+export const SYSTEM_DESIGN_TITLE = 'If there is a system design round'
+/** General advice, marked general: how such a round usually runs and how to prepare. No figures, studies or sources. */
+export const SYSTEM_DESIGN_GENERAL = [
+  'General advice, not about you: a system design round usually starts with a broad problem.',
+  'Ask questions to narrow it, sketch the main parts, then talk through the trade-offs you would make and why.',
+  'To prepare, practise out loud with one system you built or worked on yourself.'
+]
+export const INTERVIEWER = 'Interviewer'
+// ───────── outreach plans (#357, docs/specs/networking.md): one step at a time, never a quota
+export const OUTREACH_KIND = 'Outreach plan'
+export const OUTREACH_TITLE = 'Your next step to reach someone'
+export const OUTREACH_NOTE =
+  'One step at a time, in this order for each job: someone you added who works there, your own network, an informational interview, then applying. Only contacts you add.'
+export const outreachStep = (
+  way: 'referral' | 'network' | 'informational' | 'apply',
+  company: string,
+  role: string,
+  name?: string
+) =>
+  way === 'referral'
+    ? `When you're ready: ask ${name ?? 'your contact'} at ${company} for an introduction, or a conversation about the ${role} role.`
+    : way === 'network'
+      ? `When you're ready: ask the people you know who has worked at ${company}, or knows someone there.`
+      : way === 'informational'
+        ? `When you're ready: ask someone at ${company} who does this kind of work for a conversation about it.`
+        : `When you're ready: apply for ${role} at ${company}, with a resume made for it.`
+export const DRAFT_IT = 'Draft it'
+export const OPEN_JOB = 'Open the job'
+export const STEP_DONE = 'Done'
+export const NOT_THIS_ONE = 'Not this one'
+export const OUTREACH_EMPTY = 'That’s a step for every saved job. Add a job to keep going, whenever you’re ready.'
+export const OUTREACH_NO_JOBS =
+  'An outreach plan works from your saved jobs still to apply for, and there are none yet.'
+// ───────── comparing offers (#358, docs/specs/offers.md): the person's own figures, never a market figure
+export const OFFERS_KIND = 'Offers'
+export const OFFERS_TITLE = 'Your offers side by side'
+export const OFFER_FORM_KIND = 'Add an offer'
+export const OFFER_KINDS = {
+  base: 'Base pay',
+  bonus: 'Bonus',
+  equity: 'Equity',
+  'sign-on': 'Sign-on',
+  other: 'Other'
+} as const
+export const PERIODS = { year: 'a year', month: 'a month', hour: 'an hour', once: 'once' } as const
+export const OFFER_COMPANY = 'Company'
+export const OFFER_ROLE = 'Role'
+export const OFFER_JOB = 'For a saved job (optional)'
+export const OFFER_ITEM = 'What it is'
+export const OFFER_LABEL = 'Your name for it'
+export const OFFER_AMOUNT = 'Amount'
+export const OFFER_CURRENCY = 'Currency (three letters, such as USD, GBP or INR)'
+export const OFFER_PERIOD = 'How often'
+export const OFFER_INCLUDES = 'What it includes (optional)'
+export const OFFER_VESTING = 'Vesting, in your words'
+export const OFFER_CLIFF = 'Cliff, in your words (optional)'
+export const ADD_ITEM = 'Add another figure'
+export const REMOVE_ITEM = 'Remove this figure'
+export const SAVE_OFFER = 'Save offer'
+export const ADD_OFFER = 'Add an offer'
+export const OFFER_SAVED = 'Offer saved.'
+export const OFFER_CANCELLED = 'No offer added. You can add one any time.'
+export const OFFER_REMOVED = (company: string) => `Removed the offer from ${company}.`
+export const editOffer = (company: string) => `Edit the offer from ${company}`
+export const removeOffer = (company: string) => `Remove the offer from ${company}`
+export const FIRST_YEAR = 'First-year cash'
+export const ONE_OFF = 'Of which one-off (sign-on)'
+export const FROM_YOUR_FIGURES = 'From your figures'
+export const YOUR_FIGURE = 'Your figure'
+export const OFFERS_MIXED = 'These are in different currencies, so CareerOS hasn’t compared them.'
+export const OFFERS_HOURLY = 'Hourly: not summed, since the hours aren’t known.'
+export const OFFERS_EQUITY = 'Equity is shown as you typed it. CareerOS never puts a value on it.'
+export const OFFERS_NOTE =
+  'CareerOS has no salary data. Every figure here is one you typed, and every sum is made from them.'
+export const NO_OFFERS = 'No offers yet. Add one with the figures from the offer letter.'
+export const OFFER_PROBLEMS = {
+  company: 'Add the company.',
+  items: 'Add at least one figure.',
+  amount: 'Each amount needs to be a number, such as 180000.',
+  currency: 'Each currency needs to be a three-letter code, such as USD.',
+  label: 'Give an “Other” figure your own name for it.'
+} as const
+/** The coach picker in a new, empty conversation (#352). */
+export const TALK_TO = 'Talk to'
+export const INTERVIEW_SCOPE = 'Stories, mock interviews, prep for one job'
+export const NETWORKING_SCOPE = 'Outreach plans, contacts, drafts'
+export const INTERVIEW_LEADS = [
+  'Leads: stories from your facts, mock interviews and prep for one job.',
+  'Hands back to the Career coach for the resume, fit reads and offers.'
+]
+export const NETWORKING_LEADS = [
+  'Leads: an outreach plan for your saved jobs, one step at a time, your contacts and the drafts to them.',
+  'Never sets a quota, and never finds people for you: only contacts you add.'
+]
 export const aboutCoach = (name: string) => `About the ${name}`
 /**
  * The info panel: who writes what (design decision 4). Until the coach runtime ships, the coach's words are templates
@@ -24,7 +214,7 @@ export const notAPerson = (name: string) => `The ${name.toLowerCase()} isn't a p
 export const YOU = 'You'
 /** The quiet footer on each coach message: who wrote it. */
 export const BY_CAREEROS = 'Written by CareerOS from your facts'
-export const BY_CLAUDE = 'Claude read this, then code checked it'
+export const BY_CLAUDE = 'Claude wrote this, and CareerOS checked it against your facts'
 export const CAREER_LEADS = [
   'Leads: the first week, jobs and fit, networking, follow-ups, resume and LinkedIn, screen prep and stories.',
   'Also: skills, gaps across your jobs and learning plans.'
@@ -35,10 +225,16 @@ export const SKILL_LEADS = [
 ]
 export const CHECKED_FIRST = 'Everything it says about you is checked against your facts first.'
 export const joined = (name: string) => `${name} joined. It sees this conversation.`
+/** A coach that joined by a hand-over (#352) is told a short brief by code, never the transcript. */
+export const joinedWithBrief = (name: string) => `${name} joined. It sees a short brief, not the conversation so far.`
 
 // ───────── what the coaches say (general sentences cite no facts; the one that does is filled from a record)
 export const CAREER_HELLO = "I'm the Career coach. I help with jobs, your resume and the people who can help."
 export const SKILL_HELLO = "I'm the Skill coach. I help with your skills, the gaps across your jobs and learning plans."
+export const INTERVIEW_HELLO =
+  "I'm the Interview coach. I help you build stories from your facts, practise answers and get ready for one job's interview."
+export const NETWORKING_HELLO =
+  "I'm the Networking coach. I help you reach people at the jobs you saved, one step at a time."
 export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
@@ -158,6 +354,9 @@ export const BREAK_OFFER =
   'If you want your time away to show, add it as a career break: dates and a label. Any reason you write stays private.'
 export const CREDENTIAL_OFFER =
   'If you hold a licence, a certification or a degree recognised here, add it in Profile with its status, in your own words.'
+/** Changing fields (#468): the Credential card is right here. */
+export const CREDENTIAL_OFFER_HERE =
+  'If you hold a licence or a certification for the field you’re moving into, add it here with its status, in your own words.'
 /** Leaving the military, after Roles that fit (PRD 6.2). */
 export const CLEARANCE_OFFER =
   'If you hold a security clearance, you can add it as a credential, in your own words, with its status. Only the level, never anything classified.'
@@ -374,34 +573,41 @@ export const checkedAgainst = (n: number, needsOk = 0) =>
   `Checked against ${n} of your facts` + (needsOk ? `, ${needsOk} ${needsOk === 1 ? 'needs' : 'need'} your OK` : '')
 export const CHECKED_TITLE = 'How this was checked'
 export const CHECKS_EXPLAINED =
-  'Every sentence about you is checked against your facts before it shows. A sentence that fails is left out, and you see that it was.'
+  'Every sentence about you is checked against your facts before it shows. A sentence that fails is left out, and you see that it was. The check reads facts and figures, not how big your role was.'
 export const UNCONFIRMED_NOTE =
-  'Facts that still need your OK can back what a coach says here, and are marked that way. Confirm them on Profile or from a chip.'
+  'A coach may use facts that are still waiting for your OK, and marks each one that way. Confirm them on Profile or from a tag.'
+/** Said at the reply when part of it was left out (#460): plainly that something was removed, and where to see why. */
 export const leftOut = (n: number) =>
-  n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
-/** Why a sentence was left out: the rule it failed, never the sentence. */
+  n === 1 ? 'Part of this was left out. See why.' : `${n} sentences were left out. See why.`
+/**
+ * Why a sentence was left out: the rule it failed, never the sentence (#460: "the left-out sentence", never "it", so it
+ * never reads as something the person said).
+ */
 export const RULE_WORDS: Record<ChatRule, string> = {
-  'no-basis': "It didn't rest on any of your facts.",
-  'unknown-record': "It cited a fact that isn't in your profile.",
-  'rejected-record': 'It cited a fact you rejected.',
-  'number-not-in-records': "A figure in it isn't in the facts it cited.",
-  'term-not-in-records': "A name or word in it isn't in the facts it cited.",
-  'not-held': "It said a credential is held, and you haven't marked that credential active.",
+  'no-basis': "The left-out sentence didn't rest on any of your facts.",
+  'unknown-record': "The left-out sentence pointed to a fact that isn't in your profile.",
+  'rejected-record': 'The left-out sentence used a fact you rejected.',
+  'number-not-in-records': "The left-out sentence had a figure that isn't in the facts it used.",
+  'term-not-in-records':
+    "The left-out sentence had a name or a word that isn't in the facts it used. If your work went by other words, add them to the fact in your own words on Profile.",
+  'not-held': "The left-out sentence said you hold a credential that you haven't marked active.",
   // The chat rules (#328): a Claude-written sentence is shown only if it passes all of these.
-  marker: "It didn't say which of your facts it rests on.",
-  'unsent-record': 'It cited a fact the coach wasn’t given.',
-  'claims-confirmed': 'It said one of your facts was confirmed or checked.',
-  negation: 'It said something about you that none of your facts say.',
-  'claims-target-job': 'It gave you the job’s title as if you held it.',
-  name: 'It named a person or company not in your facts.',
-  count: 'It gave a count or a total that your facts don’t give.',
-  filler: 'It used a stock phrase instead of what you did.',
-  link: 'It had a link you didn’t give.',
-  'says-more': 'A second check found it said more than your facts.',
-  pushes: 'It pushed you to do more when things are hard.',
-  promises: 'It promised how things will turn out, which no one can know.',
-  pay: 'It gave a pay figure that isn’t in the posting or anything you told me.',
-  visa: 'It stated a visa or immigration rule that I can’t check. Ask your school’s international office, an immigration adviser or the government’s own pages.'
+  marker: "The left-out sentence didn't say which of your facts it used.",
+  'unsent-record': 'The left-out sentence used a fact the coach wasn’t given.',
+  'claims-confirmed': 'The left-out sentence said one of your facts was confirmed or checked.',
+  negation: 'The left-out sentence said you lack something one of your facts shows.',
+  'claims-target-job': 'The left-out sentence gave you the job’s title as if you already held it.',
+  name: 'The left-out sentence named a person or company that isn’t in your facts. If it is another spelling of one of yours, add it under Other spellings on Profile.',
+  count: 'The left-out sentence gave a count or a total that your facts don’t give.',
+  filler: 'The left-out sentence used a worn-out phrase, such as “passionate”, instead of saying what you did.',
+  link: 'The left-out sentence had a link or an email address you didn’t give.',
+  'says-more': 'A second check found the left-out sentence said more than your facts.',
+  pushes: 'The left-out sentence pushed you to do more when things are hard.',
+  promises: 'The left-out sentence promised how things will turn out, which no one can know.',
+  pay: 'The left-out sentence gave a pay figure that isn’t in the posting or anything you told me.',
+  fairness:
+    'The left-out sentence brought up age, background or another personal trait, or weighed one. CareerOS never does.',
+  visa: 'The left-out sentence stated a visa or immigration rule that I can’t check. Ask your school’s international office, an immigration adviser or the government’s own pages.'
 }
 /** A Claude-written reply that failed before anything was shown (#335), by what went wrong. */
 export const RETRY_WORDS: Record<string, string> = {
@@ -422,13 +628,19 @@ export const STOPPED = 'Stopped.'
 export const usingTool = (what: string) => `Looking at ${what}…`
 export const RULE_UNKNOWN = "It didn't pass the check against your facts."
 export const GENERAL = 'general'
-export const UNCONFIRMED = 'needs your OK'
+export const UNCONFIRMED = 'waiting for your OK'
 export const REJECTED = 'rejected'
 export const REMOVED = 'removed'
-export const factName = (label: string, state: string) => `Fact: ${label}. ${state}. Open it in Details.`
+/** A fact tag's spoken name, kept short (#461); what pressing it does is its description, CHIP_HELP. */
+export const factName = (label: string, state: string) => `Fact: ${label}. ${state}.`
+/** The description every fact tag points to, said after its name. */
+export const CHIP_HELP = 'Opens the fact in Details.'
+/** Said once, on the first reply with tags in a conversation (#461). */
+export const TAGS_EXPLAINED =
+  'The tags after a sentence are the facts from your profile it rests on. Press one to see the fact and where it came from.'
 export const STATE_WORDS = {
   confirmed: 'Confirmed',
-  unconfirmed: 'Needs your OK',
+  unconfirmed: 'Waiting for your OK',
   rejected: 'Rejected',
   removed: 'Removed'
 }
@@ -570,7 +782,7 @@ export const TOP_GAP = 'Top gap:'
 export const NEXT_LEAD = 'Next:'
 export const openJobIn = (title: string) => `Open ${title}`
 export const BATCH_REASSURE =
-  'Sorted by code from each job’s deal-breakers and latest fit read. It changes as you answer and read.'
+  'Sorted by CareerOS from each job’s deal-breakers and latest fit read. It changes as you answer and read.'
 export const batchTitle = (read: number, total: number) => `${read} of ${total} read as jobs`
 export const batchNotRead = (n: number) =>
   n === 1 ? '1 couldn’t be read; the reason is above.' : `${n} couldn’t be read; the reasons are above.`
@@ -582,8 +794,12 @@ export const jobsGone = (n: number) =>
 // ───────── the Skill coach: hand-overs, gaps across jobs, your words and learning plans (docs/specs/chat.md)
 // Every sentence here is general or cites the record it names. None names a course, a provider or a link.
 export const HANDOVER_KIND = 'Switch coach'
-export const HANDOVER_TITLE = 'The Skill coach is best for this.'
-export const HANDOVER_NOTE = 'It maps skills to your jobs and makes learning plans. It will see this conversation.'
+/** The Hand-over card (#352): the coach that can help, what it leads, and what it will see. */
+export const handoverTitle = (name: string) => `The ${name} can help with this.`
+export const handoverNote = (scope: string) =>
+  `${scope}. If you switch, it sees a short brief: this conversation's job, if any, and the facts used so far. Not the messages.`
+/** Stay with the coach the person is talking to, with any coach (#352). */
+export const stayed = (name: string) => `Staying with the ${name}. Ask me anything here.`
 export const SWITCH = 'Switch'
 export const STAY = 'Stay'
 export const switchTo = (name: string) => `Switch to the ${name}`
@@ -691,7 +907,7 @@ export const SUGGESTION_TAG = 'Suggestion'
 export const SUGGESTED_LABEL = 'Suggested wordings'
 export const SUGGESTED_TAG = 'Suggested'
 export const SUGGESTED_NOTE =
-  'Claude suggested these, and code checked each keeps to your fact. Pick one to edit it, or write your own. Nothing is saved until you save it.'
+  'Claude suggested these, and CareerOS checked each keeps to your fact. Pick one to edit it, or write your own. Nothing is saved until you save it.'
 export const wordingLabel = (w: string) => `Use this wording: ${w}`
 export const SUGGESTIONS_NOTE =
   'Suggestions from a fixed word list, not facts. They change the words, never what you did.'
@@ -819,7 +1035,7 @@ export const CONTACT_GONE_DRAFT = 'The contact this draft was for is no longer s
 export const CONFIRM_THIS_FIRST = 'Confirm this first'
 /** Under a draft Claude worded (#344): which sentences are Claude's and which are CareerOS's. */
 export const DRAFT_WORDED =
-  'Claude worded the sentences about your work, and code checked each against your facts. The greeting, the ask, the easy no and the sign-off are CareerOS’s.'
+  'Claude worded the sentences about your work, and CareerOS checked each against your facts. The greeting, the ask, the easy no and the sign-off are CareerOS’s.'
 // ───────── recruiter-screen prep (#338)
 export const PREP_KIND = 'Screen prep'
 export const prepTitle = (role: string, company: string) => `Recruiter screen: ${role} at ${company}`
@@ -839,6 +1055,11 @@ export const PREP_GENERAL = [
   'Where are you in your search? Any other interviews or offers?',
   'Do you have any questions for me?'
 ]
+/** A question about why the person left, which gets its own fixed help (#465). */
+export const ASKS_WHY_LEAVE = /\bwhy\b.*\bleav(?:e|ing)\b|\bwhy did you leave\b/i
+/** The help under "Why did you leave?": a shape with blanks, never a reason from CareerOS (#465). */
+export const LEAVE_HELP =
+  'One way to answer, in your own words: “My role at [company] ended in [month] because [the reason, briefly, such as a restructuring]. Since then I have [what you have done]. Now I am looking for [what you want next].” Keep it short and say nothing against anyone.'
 export const PREP_NOTE =
   'The answers about work, place, notice and pay come from what you told CareerOS. They are never sent to Claude. No market pay figures are used.'
 export const prepRule = (rule: 'pay' | 'facts') =>
@@ -849,8 +1070,8 @@ export const prepRule = (rule: 'pay' | 'facts') =>
 export const CANADIAN_EXPERIENCE = [
   '“Canadian experience” usually means employers want to see that you know the words, tools and standards used in your field in Canada.',
   'Work you did elsewhere counts. Describe it in the words Canadian postings use, and add anything you have done in Canada, paid or volunteer.',
-  'If your field is regulated, such as engineering or nursing, your provincial regulator says how your licence and degree are recognised. A credential assessment can help in other fields.',
-  'In some provinces, such as Ontario, employers may not require Canadian experience. This is general information, not advice: a settlement agency or an employment lawyer can tell you what applies where you live.'
+  'A regulated job is one you need a licence for, such as engineer, nurse or electrician. Each province has its own regulator for each such job, and it says how your licence and degree are recognized: search for your job’s name, the word “regulator” and your province. In other jobs, a credential assessment can help an employer read your degree.',
+  'In some provinces, such as Ontario, human rights rules say an employer generally can’t make Canadian experience a firm requirement. This is general information, not advice: a settlement agency or an employment lawyer can tell you what applies where you live.'
 ]
 export const UK_CV = [
   'A UK CV is often two pages, unless the employer says otherwise: your contact details, a short profile, your experience with the newest first, then education and skills.',
@@ -876,6 +1097,11 @@ export const PREP_LINES = (searching?: Searching) => ({
   sponsorYes: 'You said you will need them to sponsor you.',
   sponsorNo: 'You said you won’t need sponsorship.',
   sponsorUnknown: 'You haven’t said whether you will need sponsorship.',
+  /** Under "you won't need sponsorship" (#466): the answer covers the whole job, not only today. */
+  sponsorHelp:
+    'Answer for the whole time you’d expect to be in the job, not only today. If you’re not sure whether you’ll need sponsorship later, your school’s international office or an immigration adviser can tell you.',
+  /** When the person needs sponsorship and the posting is silent (#466). */
+  askEarly: 'Ask early in the call whether they sponsor, so neither of you spends time on a role that can’t work.',
   postingSays: (says: string) => (/^the posting/i.test(says) ? `${says}.` : `The posting: ${says}.`),
   placeLabel: 'Location and office',
   place: (where: string) => `The posting says: ${where}.`,
@@ -945,7 +1171,7 @@ export const FILL_JOB_LINK = 'the job link or requisition ID'
 export const THANKS = 'Thanks,'
 export const whoAsk = (role: string, company: string) =>
   `I’m looking at a ${role} role at ${company}. Do you know anyone who works there?`
-export const WHO_NO = 'A name is all I’m after, and no worries if nobody comes to mind.'
+export const WHO_NO = 'A name is all I’m after, and it’s fine if nobody comes to mind.'
 export const schoolAsk = (role: string, company: string) =>
   `I’m looking at ${role} roles at ${company}. Do you know any alumni who work there?`
 export const referralApplying = (role: string, company: string) => `I’m applying for the ${role} role at ${company}: `
@@ -954,6 +1180,8 @@ export const REFERRAL_ASK = 'Would you be willing to refer me for it?'
 export const REFERRAL_RESUME = 'I can send my resume, and the posting is linked above.'
 export const SUMMARY_LEAD = 'A summary you can forward: '
 export const SUMMARY_ROLE = 'I’m '
+/** After the referral ask, for someone changing fields: where they are going, in their own words (#468). */
+export const movingInto = (wants: string) => `I’m moving into ${wants.replace(/[.]+$/, '')}.`
 /** The referral's fit line (#446): a confirmed skill the job's core requirements name. */
 export const fitLine = (skill: string) => `The role asks for ${skill}, which I have.`
 /** Years of experience, counted by code, are capped at "more than 15", which is true and keeps an age signal out (#436). */
@@ -975,7 +1203,7 @@ export const REFERRAL_NO = 'If now isn’t a good time, that’s completely fine
 export const infoWhy = (role: string, company: string) =>
   `I’m looking at ${role} roles and would like to understand the work better from someone at ${company}.`
 export const INFO_ASK = 'Would you have 20 minutes some time to tell me what your work on the team is like day to day?'
-export const INFO_NO = 'If you’re busy, no worries at all.'
+export const INFO_NO = 'If you’re busy, that’s completely fine.'
 export const followApplied = (role: string, company: string) => `I applied for the ${role} role at ${company} on `
 export const STILL_KEEN = '. I’m still keen on it.'
 export const FOLLOW_MORE = 'Since I applied: '
@@ -1008,7 +1236,7 @@ export const waitsOnYou = (n: number) =>
 export const NO_FILLER = 'No filler phrases'
 export const HAS_FILLER = 'Has a filler phrase that reads as written by a machine'
 export const leftOutDraft = (n: number) =>
-  n === 1 ? 'I kept this to what your facts show' : `I left out ${n} sentences, to keep to what your facts show`
+  n === 1 ? 'Part of this was left out. See why.' : `${n} sentences were left out. See why.`
 export const EDIT_HOLDS = 'Your edit adds nothing your facts don’t show'
 /** Why the person's edit doesn't hold against the facts the draft rests on. */
 export const EDIT_FAILS: Partial<Record<EditProblem, string>> = {
@@ -1053,7 +1281,7 @@ export const NO_FLAGS_TITLE = 'Nothing in your dates stands out'
 export const NO_FLAGS =
   'No job under a year, no overlapping dates and no gap over six months, from the dates in your facts.'
 export const FLAGS_HOW =
-  'Found by code from the dates and titles in your facts. You don’t have to explain any of them, but a sentence ready in your own words helps in a screen.'
+  'Found by CareerOS from the dates and titles in your facts. You don’t have to explain any of them, but a sentence ready in your own words helps in a screen.'
 export const FLAGS_LABEL = 'Things a reader may ask about'
 export const FLAGS_INTRO =
   'Here is what a recruiter may notice in your dates. Any explanation is yours to write; I never supply the reason.'
@@ -1165,7 +1393,7 @@ const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
   refresher: {
     name: 'A refresher course or credential update',
     short: 'Bring a skill or a licence up to date first.',
-    what: 'A short course, or renewing a licence or certificate, can bring your field’s tools and rules up to date and gives you something recent to name. If your job needs registration or a licence, check your professional body’s return-to-practice rules first: they say what you need before you can work again.'
+    what: 'A short course, or renewing a licence or certificate, can bring your field’s tools and rules up to date and gives you something recent to name. Many professions have no such rules. If yours needs registration or a licence, its professional body’s return-to-practice rules say what you need before you work again.'
   },
   contract: {
     name: 'Contract or temporary work',

@@ -88,6 +88,8 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
   listJobs: { ok: {}, bad: null },
   getJob: { ok: { id: TARGET.id }, bad: { id: 4 } },
   getFitRead: { ok: { targetId: TARGET.id }, bad: {} },
+  handOver: { ok: { to: 'skill' }, bad: { to: 'mentor' } },
+  interviewPrep: { ok: { targetId: TARGET.id }, bad: { targetId: 4 } },
   shortlist: { ok: {}, bad: null },
   firstWeekPlan: { ok: {}, bad: null },
   privacyFacts: { ok: {}, bad: null },
@@ -106,6 +108,10 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
   writeResume: { ok: { targetId: TARGET.id }, bad: {} },
   writeLinkedInEdits: { ok: {}, bad: null },
   batchRead: { ok: { text: 'https://a.example/1 https://b.example/2' }, bad: { text: 3 } },
+  buildStory: { ok: { theme: 'a pricing change' }, bad: { theme: '' } },
+  compareOffers: { ok: {}, bad: null },
+  listStories: { ok: {}, bad: null },
+  mockInterview: { ok: { interviewer: 'startup-cto', targetId: TARGET.id }, bad: { interviewer: 'Dana' } },
   draftMessage: { ok: { kind: 'who', targetId: TARGET.id }, bad: { kind: 'spam', targetId: TARGET.id } },
   proposeFact: {
     ok: { sourceId: 'src_resume', draft: { kind: 'skill', name: 'SQL', prov: { quote: 'SQL' } } },
@@ -124,6 +130,7 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
   proposeContact: { ok: { words: 'Priya Okonkwo at Acme, we worked together' }, bad: {} },
   leaveOut: { ok: { resumeId: 'res_1', recordId: anyRole, what: 'dates' }, bad: { resumeId: 'res_1', what: 'all' } },
   setDirection: { ok: { wants: 'Product lead' }, bad: { wants: 1 } },
+  saveOutreachPlan: { ok: {}, bad: { targetIds: 'all' } },
   savePlan: { ok: { gap: 'Payments', targetIds: [TARGET.id, 'tgt_gone'] }, bad: { gap: 'Payments' } }
 }
 
@@ -152,9 +159,9 @@ describe('the tool registry', () => {
       expect(readFileSync(join(dir, f), 'utf8'), f).not.toMatch(/model\/repo/)
   })
 
-  it('offers at most 16 tools for any conversation type, each a registered tool', () => {
+  it('offers at most 16 tools for any conversation type and coach, each a registered tool', () => {
     for (const type of ['topic', 'job'] as const) {
-      const list = toolsFor(type)
+      const list = toolsFor(type, { coach: Object.keys(TOOLS) })
       expect(list.length).toBeLessThanOrEqual(MAX_TOOLS)
       for (const t of list) expect(TOOLS[t.name]).toBe(t)
     }
@@ -223,5 +230,21 @@ describe('what a tool never gives back (#326)', () => {
       values: Record<string, string>
     }
     expect(cred.values).not.toHaveProperty('status')
+  })
+})
+
+describe('handOver (#352)', () => {
+  it('offers another coach that is on, never the same one, never one that is off', async () => {
+    const ctx = context({ coach: 'career', coaches: ['career', 'skill'] })
+    expect(await TOOLS.handOver.run(ctx, { to: 'skill' })).toEqual({ card: 'handover', to: 'skill' })
+    expect(await TOOLS.handOver.run(ctx, { to: 'career' })).toEqual({ card: 'none', refused: 'same-coach' })
+    expect(await TOOLS.handOver.run(ctx, { to: 'networking' })).toEqual({ card: 'none', refused: 'not-enabled' })
+  })
+  it('is offered only to a coach whose list names it', () => {
+    expect(toolsFor('topic', { coach: ['listFacts'] }).map((t) => t.name)).toEqual(['listFacts'])
+    expect(toolsFor('topic', { coach: ['listFacts', 'handOver'] }).map((t) => t.name)).toEqual([
+      'handOver',
+      'listFacts'
+    ])
   })
 })

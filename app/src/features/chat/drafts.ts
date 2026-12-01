@@ -53,6 +53,7 @@ import {
   REFERRAL_ASK,
   REFERRAL_RESUME,
   SUMMARY_ROLE,
+  movingInto,
   fitLine,
   REFERRAL_NO,
   STILL_KEEN,
@@ -160,6 +161,18 @@ function fitSkill(records: Rec[], t: Target): (Rec & { kind: 'skill' }) | undefi
   )
 }
 
+/**
+ * True when what the person wants shares no word with any title they have held: a move into a new field (#468), so
+ * the referral ask says where they are going, not only where they have been.
+ */
+export function newField(wants: string, records: Rec[]): boolean {
+  const words = (s: string) => s.toLowerCase().match(/\p{L}{4,}/gu) ?? []
+  const want = new Set(words(wants))
+  if (!want.size) return false
+  const held = records.flatMap((r) => (r.kind === 'position' && r.prov.review !== 'rejected' ? words(r.title) : []))
+  return !held.some((w) => want.has(w))
+}
+
 /** A day 'YYYY-MM-DD' in words: "2 November 2026". */
 function dayWords(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
@@ -170,7 +183,15 @@ function dayWords(day: string): string {
 /** The draft's paragraphs, built from the fixed templates, the job, the recipient and the records the card names. */
 export function buildDraft(
   card: DraftCard,
-  o: { target: Target; to: Recipient | null; records: Rec[]; today: Date; appliedOn?: string }
+  o: {
+    target: Target
+    to: Recipient | null
+    records: Rec[]
+    today: Date
+    appliedOn?: string
+    /** What the person wants next, in their own words: said in a referral ask when it is a new field (#468). */
+    wants?: string
+  }
 ): Para[] {
   const { target: t, records } = o
   const byId = new Map(records.map((r) => [r.id, r]))
@@ -228,6 +249,7 @@ export function buildDraft(
           t.url ? { kind: 'text', text: t.url } : { kind: 'fill', text: FILL_JOB_LINK },
           { kind: 'text', text: `. ${REFERRAL_ASK}` }
         ),
+        ...(o.wants && newField(o.wants, records) ? [para({ kind: 'own', text: movingInto(o.wants) })] : []),
         { kind: 'summary', parts: summary },
         para({ kind: 'text', text: REFERRAL_RESUME }),
         para({ kind: 'text', text: REFERRAL_NO }),

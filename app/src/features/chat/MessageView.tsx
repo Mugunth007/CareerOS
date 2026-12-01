@@ -13,9 +13,10 @@ import {
   PersonMessage,
   QuickReplies,
   Sentence,
-  UserMessage
+  UserMessage,
+  focusSoon
 } from '../../ui'
-import type { Block, Id, Message, ReplyId } from '../../model/types'
+import type { Block, CoachId, Id, Message, ReplyId } from '../../model/types'
 import type { MessageActions } from './actions'
 import { AliasesCard, DirectionCard, FactsFoundCard, FirstWeekCard, RoutesCard, WellbeingCard } from './Cards'
 import { BatchCard, FitCard, JobCard, QuestionCard, QuestionsCard, RunCard, WorkQuestionsCard } from './JobCards'
@@ -29,6 +30,9 @@ import { PitchCard } from './PitchCard'
 import { countsThings } from '../../domain/pace'
 import { MORE_CARDS, moreCardsLabel } from '../messages'
 import { ScreenPrepCard } from './ScreenPrepCard'
+import { InterviewPrepCard, MockCard, StoryCard } from './InterviewCards'
+import { OutreachCard } from './NetworkingCards'
+import { OfferFormCard, OffersCard } from './OfferCards'
 import { isListItem, richText } from './richText'
 import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
 import { coachOf } from './coaches'
@@ -47,6 +51,7 @@ import {
   TRY_AGAIN,
   RULE_UNKNOWN,
   RULE_WORDS,
+  TAGS_EXPLAINED,
   SOURCE_GONE,
   WELLBEING_KIND,
   YOU,
@@ -54,6 +59,7 @@ import {
   checkedAgainst,
   factsRead,
   joined,
+  joinedWithBrief,
   leftOut
 } from './copy'
 
@@ -160,6 +166,18 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <RunCard runId={card.runId} a={a} />
         case 'handover':
           return <HandoverCard msg={msg} card={card} a={a} />
+        case 'story':
+          return <StoryCard msg={msg} card={card} a={a} />
+        case 'mock':
+          return <MockCard msg={msg} card={card} a={a} />
+        case 'interview-prep':
+          return <InterviewPrepCard targetId={card.targetId} a={a} />
+        case 'outreach':
+          return <OutreachCard msg={msg} card={card} a={a} />
+        case 'offers':
+          return <OffersCard a={a} />
+        case 'offer-form':
+          return <OfferFormCard msg={msg} card={card} a={a} />
         case 'gaps':
           return <GapsCard a={a} />
         case 'skill-map':
@@ -243,7 +261,16 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
 }
 
 /** One message. Dividers and notes stand on their own line; the rest of a coach's blocks sit under its name. */
-export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
+export function MessageView({
+  msg,
+  a,
+  explainTags = false
+}: {
+  msg: Message
+  a: MessageActions
+  /** The first reply with fact tags in the conversation: it says once what they are (#461). */
+  explainTags?: boolean
+}) {
   const [more, setMore] = useState(false)
   if (msg.from === 'person') {
     return (
@@ -265,14 +292,15 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
   const coach = coachOf(msg.coach)
   const standalone = (b: Block) => b.kind === 'divider'
   const all = msg.blocks.filter((b) => !standalone(b))
-  // Quieter mode (#343): the first card of an answer, the rest behind More. The Wellbeing card always shows.
-  const cards = all.filter((b) => b.kind === 'card' && b.card.type !== 'wellbeing')
+  // Quieter mode (#343): the first card of an answer, the rest behind More. The Wellbeing card always shows, and so do
+  // the returner's routes and break cards, which are whole answers on their own (#464).
+  const cards = all.filter((b) => b.kind === 'card' && !['wellbeing', 'routes', 'career-break'].includes(b.card.type))
   const folded = a.quiet && !more ? new Set(cards.slice(1)) : new Set<Block>()
   const inner = all.filter((b) => !folded.has(b))
   const out: ReactNode[] = msg.blocks.filter(standalone).map((b, i) =>
     b.kind === 'divider' ? (
       <Divider key={`d${i}`} coach={b.coach}>
-        {joinedLine(b.coach)}
+        {joinedLine(b.coach, !!b.brief)}
       </Divider>
     ) : null
   )
@@ -299,9 +327,23 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
             <CoachBlock block={b} msg={msg} a={a} />
           </Fragment>
         ))}
+        {explainTags && <p className="hint chat-tags-help">{TAGS_EXPLAINED}</p>}
         {folded.size > 0 && (
           <div className="ui-actions">
-            <Button size="sm" aria-label={moreCardsLabel} onClick={() => setMore(true)}>
+            <Button
+              size="sm"
+              aria-label={moreCardsLabel}
+              onClick={(e) => {
+                // The button goes away: focus moves to the first card it showed (#463).
+                const msgEl = e.currentTarget.closest('.ui-coach-msg')
+                const before = msgEl?.querySelectorAll('.ui-card').length ?? 0
+                setMore(true)
+                focusSoon(() => {
+                  const c = msgEl?.querySelectorAll<HTMLElement>('.ui-card')[before]
+                  return c?.querySelector<HTMLElement>('h2, h3, h4') ?? c ?? null
+                })
+              }}
+            >
               {MORE_CARDS}
             </Button>
           </div>
@@ -311,7 +353,7 @@ export function MessageView({ msg, a }: { msg: Message; a: MessageActions }) {
   return <>{out}</>
 }
 
-const joinedLine = (id: 'career' | 'skill') => joined(coachOf(id).name)
+const joinedLine = (id: CoachId, brief: boolean) => (brief ? joinedWithBrief : joined)(coachOf(id).name)
 
 /**
  * A reply group's name: the question it answers, the last sentence the coach said before it, so a screen reader

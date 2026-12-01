@@ -178,21 +178,21 @@ describe('one coach in 2.0 (#201)', () => {
   })
 })
 
-describe('the Skill coach folded into the Career coach (#304)', () => {
-  it('#/c/new?coach=skill starts a Career coach conversation', async () => {
+describe('the Skill coach, its own coach again in 2.1 (#352, #444)', () => {
+  it('#/c/new?coach=skill starts a Skill coach conversation', async () => {
     const { repo } = await boot('#/c/new?coach=skill')
-    expect(document.querySelector('.chat')?.getAttribute('data-coach')).toBe('career')
+    expect(document.querySelector('.chat')?.getAttribute('data-coach')).toBe('skill')
     expect(cards('Gaps across jobs')).toHaveLength(0)
     type('What should I learn first?')
     await waitFor(() => lastCard('Gaps across jobs'))
     const conv = await stored(repo)
-    expect(conv?.coach).toBe('career')
+    expect(conv?.coach).toBe('skill')
     expect(
-      conv?.messages.filter((m) => m.from === 'coach').every((m) => m.from === 'coach' && m.coach === 'career')
+      conv?.messages.filter((m) => m.from === 'coach').every((m) => m.from === 'coach' && m.coach === 'skill')
     ).toBe(true)
   })
 
-  it('a stored Skill coach conversation opens in its colour, and its next reply comes from the Career coach', async () => {
+  it('a Skill coach conversation stored by 2.0 opens in its colour, and the Skill coach answers it', async () => {
     const old = aConversation({
       id: 'conv_skill',
       title: 'Learning',
@@ -206,7 +206,7 @@ describe('the Skill coach folded into the Career coach (#304)', () => {
     await waitFor(() => lastCard('Gaps across jobs'))
     const conv = await repo.chats.get('conv_skill')
     expect(conv?.messages[0]).toMatchObject({ from: 'coach', coach: 'skill' })
-    expect(conv?.messages.at(-1)).toMatchObject({ from: 'coach', coach: 'career' })
+    expect(conv?.messages.at(-1)).toMatchObject({ from: 'coach', coach: 'skill' })
   })
 })
 

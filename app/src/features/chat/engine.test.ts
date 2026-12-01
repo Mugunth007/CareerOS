@@ -8,7 +8,7 @@ import { coachFrom, coachOf } from './coaches'
 import {
   CAREER_HELLO,
   CONFIRM_LATER,
-  CREDENTIAL_OFFER,
+  CREDENTIAL_OFFER_HERE,
   CRISIS_REPLY,
   DIRECTION_INTRO,
   DISTRESS_REPLY,
@@ -137,11 +137,11 @@ describe('guided engine', () => {
     expect(engine.pick('open-profile', undefined, ctx)).toEqual({ kind: 'go', hash: '#/profile' })
   })
 
-  it('starts every conversation with the Career coach in 2.0; the Skill coach is kept, turned off, for 2.1 (#304)', () => {
-    expect(coachFrom('skill')).toBe('career')
-    expect(coachFrom('interview')).toBe('career')
+  it('starts a conversation with an enabled coach, else the Career coach (#352)', () => {
+    expect(coachFrom('skill')).toBe('skill')
+    expect(coachFrom('mentor')).toBe('career')
     expect(coachFrom(undefined)).toBe('career')
-    expect(coachOf('skill')).toMatchObject({ id: 'skill', hello: SKILL_HELLO, enabled: false })
+    expect(coachOf('skill')).toMatchObject({ id: 'skill', hello: SKILL_HELLO, enabled: true })
   })
 
   it('keeps the divider for a coach joining, for hand-overs in 2.1: the divider, then that coach says hello', () => {
@@ -246,10 +246,12 @@ describe('Getting started', () => {
     expect(out.map(texts)).toEqual([
       ['Found 9 facts.', CONFIRM_LATER],
       [ROLES_INTRO],
-      [CREDENTIAL_OFFER],
+      [CREDENTIAL_OFFER_HERE],
       [DIRECTION_INTRO],
       [GOT_A_JOB]
     ])
+    // #468: the Credential card itself is offered, with its status.
+    expect(JSON.stringify(out[2])).toContain('"add-credential"')
     expect(out[1].at(-1)).toEqual({ kind: 'card', card: { type: 'roles' } })
   })
 

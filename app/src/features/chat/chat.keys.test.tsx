@@ -46,6 +46,34 @@ describe('the keyboard map', () => {
     expect(document.activeElement).toBe(box())
     fireEvent.keyDown(window, { key: '¬', code: 'KeyL', altKey: true })
     expect(document.activeElement?.closest('.ui-coach-msg')).toBeTruthy()
+    // #463: the message itself, never a heading inside it.
+    expect(document.activeElement?.matches('h2, h3, h4')).toBe(false)
+  })
+
+  it('Alt+R says the latest reply in words, sentence by sentence, without its tags (#463)', async () => {
+    const c = conv()
+    c.messages.push({
+      id: 'm3',
+      at: c.createdAt,
+      from: 'coach',
+      coach: 'career',
+      blocks: [
+        {
+          kind: 'sentences',
+          items: [
+            { text: 'You know **SQL**.', facts: ['rec_sql'] },
+            { text: 'Lead with it.', facts: [] }
+          ],
+          leftOut: [],
+          checkedAgainst: ['rec_sql'],
+          by: 'claude'
+        }
+      ]
+    })
+    await openChat({ id: 'conv_k', data: { conversations: [c] } })
+    await within(log()).findByText('Lead with it.')
+    fireEvent.keyDown(window, { key: '®', code: 'KeyR', altKey: true })
+    await waitFor(() => expect(screen.getByTestId('announcer').textContent).toBe('You know SQL. Lead with it.'))
   })
 })
 

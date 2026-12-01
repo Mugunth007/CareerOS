@@ -18,7 +18,9 @@ What it keeps:
 - **Your choices:** the theme, where you're searching, your notice period, the month your money plan runs to, and similar settings.
 - **LinkedIn:** the LinkedIn text you imported or typed, and the edits written for it.
 - **Conversations and messages:** what you and the coaches said, and the cards in each conversation. A card points at the records it shows. It does not keep a second copy of them.
-- **Plans:** the First-week plan and learning plans, and what you ticked.
+- **Plans:** the First-week plan, learning plans and outreach plans, and what you ticked, marked done or passed on.
+- **Stories:** interview stories CareerOS built from your confirmed facts, with the blanks you filled in your own words.
+- **Offers:** offers you added: the company, the role and each figure you typed (base, bonus, equity, sign-on, other), with its currency and how often it is paid. CareerOS has no salary data, and never adds a figure of its own.
 - **Drafts:** messages for one job, built by code from fixed templates and your facts, with your edits.
 - **Contacts:** people you added: a name, a company, a role, how you know them and an optional private note.
 - **Other spellings:** other ways a company, school or credential is written, such as a short form or a former name.
@@ -49,6 +51,7 @@ CareerOS calls Claude only for the tasks below, and only when you ask for one or
 | `draftPitch` | you ask for help with “Tell me about yourself” | Only the facts you confirmed, your own words for your roles, what you said you want next and, if the pitch is for one job, its role and company. Never facts you haven't confirmed, the conversation, contacts or anything you keep private |
 | `prepSheet` | you ask to prepare for a recruiter screen for one job | The job's role, company and what it asks, and only the facts you confirmed. Never your answers about work authorisation, sponsorship, place or notice, your pay figure, the conversation or anything you keep private: the sheet's lines on those are filled in by the app |
 | `wordDraft` | a referral ask or follow-up draft, to word its sentences about your work | Only the confirmed achievements the draft rests on, and the job's role and company. Never a contact's name or private note, the conversation or anything you keep private: the name is added to the draft by the app |
+| `mockFeedback` | you answer a question in a mock interview, once per answer | The question, your answer as you typed it, what the interviewer (a role, such as "Startup CTO") cares about, and up to five of your confirmed facts that bear on the question, without dates. Never your name, location, schools, the conversation or anything you keep private |
 
 Before you add a resume or a file, leave out your date of birth, photo, nationality, health details, patient details, ID numbers and anything you would not share with an employer. The coach says so before the first upload, the same on every route.
 
@@ -56,7 +59,9 @@ Your email address and phone number are not in the facts sent with `assessFit`, 
 
 **Conversations with Claude-written replies.** Where the coach writes its replies with Claude, each message you send is sent to Claude with `chatTurn`, as the table says, whatever it is about. That includes anything you type about a visa, your health or a patient, so leave out what you would not share with an employer. The line under the message box says so while you type about them. A message with words of distress is sent, so the coach can answer it kindly after a fixed acknowledgement from code; it and the reply are never sent with later messages. A message with words of crisis is never sent: see [The wellbeing check](#the-wellbeing-check).
 
-**The coach's tools.** In a reply, the coach may ask the app for some of your data. What each one gives Claude: your facts (at most 40, with whether you confirmed each; never one you rejected), your saved jobs and their fit reads and verdicts (never your deal-breaker answers), how your facts meet the jobs' requirements, what a recruiter may ask about your dates (a career break by its dates only), the routes back after a break (fixed words), and your contacts as ids only, with which saved job each is at. Tools that write something, such as a new fact or a plan, only offer a card for you to accept; they send nothing more.
+**The coach's tools.** In a reply, the coach may ask the app for some of your data. What each one gives Claude: your facts (at most 40, with whether you confirmed each; never one you rejected), your saved jobs and their fit reads and verdicts (never your deal-breaker answers), how your facts meet the jobs' requirements, what a recruiter may ask about your dates (a career break by its dates only), the routes back after a break (fixed words), your contacts as ids only, with which saved job each is at, your saved stories as titles, themes and the ids of the facts they rest on (never the words you wrote in them), your offers' figures and code's first-year sums of them, and interview prep for one job (its requirements and which stories fit them). Tools that write something, such as a new fact or a plan, only offer a card for you to accept; they send nothing more.
+
+**Coaches and hand-overs (2.1).** Each coach (Career, Skill, Interview, Networking) sends Claude its own rules and only its own tools. When you switch coaches with a Hand-over card, the new coach is sent a short brief written by code (the job's id, if any, and the ids of the facts used so far), and only the messages after the switch. It is never sent what the earlier coach said.
 
 **Conversations with set replies.** Where Claude-written replies are not on, the coach's replies are written by code, and a message you send is not sent to Claude, except something you choose to have read: a posting, a resume, a page or a file, sent to `readPosting`, `readLink` or `readResume` as in the table, and words the set replies don't understand, sent alone to `route`.
 
@@ -122,7 +127,7 @@ CareerOS checks every resume line in code against your profile. These checks are
 
 ## Backups
 
-A backup file is in format version 2 (schema 2). It holds your sources, facts, jobs, fit reads, resumes, what you want next, your deal-breaker and must-have answers, your choices (including your notice period), your LinkedIn text and edits, your conversations and their messages (wellbeing messages included), plans, drafts, contacts with their private notes, other spellings, career breaks with their reasons, and the activity log. It does not hold the diagnostics log, runs, or the backups kept in your account.
+A backup file is in format version 3 (schema 3). It holds your sources, facts, jobs, fit reads, resumes, what you want next, your deal-breaker and must-have answers, your choices (including your notice period), your LinkedIn text and edits, your conversations and their messages (wellbeing messages included), plans, drafts, contacts with their private notes, other spellings, career breaks with their reasons, the activity log, and (from format version 3) your stories and offers. It does not hold the diagnostics log, runs, or the backups kept in your account.
 
 A backup from CareerOS 1.x (schema 1) restores into 2.0, with no conversations. CareerOS 1.x refuses a schema 2 backup.
 

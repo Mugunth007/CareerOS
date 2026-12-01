@@ -112,7 +112,7 @@ describe('the canvas', () => {
         })
       )
     })
-    const chip = await screen.findByRole('button', { name: /^Fact: Analyst at Northwind\. Needs your OK\./ })
+    const chip = await screen.findByRole('button', { name: /^Fact: Analyst at Northwind · waiting for your OK/ })
     chip.focus()
     fireEvent.click(chip)
     const panel = await screen.findByRole('complementary', { name: 'Fact' })
@@ -122,7 +122,7 @@ describe('the canvas', () => {
     await waitFor(async () => expect((await repo.records.get('rec_role'))?.prov.review).toBe('confirmed'))
     // Every chip that cites the fact follows the record.
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /^Fact: Analyst at Northwind\. Confirmed\./ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /^Fact: Analyst at Northwind\. Confirmed/ })).toBeTruthy()
     )
     fireEvent.click(within(panel).getByRole('button', { name: 'Close Details' }))
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Fact' })).toBeNull())

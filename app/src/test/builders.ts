@@ -13,7 +13,8 @@ import type {
   Rec,
   Review,
   Source,
-  Target
+  Target,
+  CoachId
 } from '../model/types'
 import { localRuntime, type LocalRuntime, type LocalSeed } from '../runtime/local'
 import { AiError, type Runtime } from '../runtime/types'
@@ -141,7 +142,7 @@ export const aPersonMessage = (text: string, id = 'msg_p'): Message => ({
 })
 
 /** A message from a coach with general sentences (they cite no facts). */
-export const aCoachMessage = (texts: string[], id = 'msg_c', coach: 'career' | 'skill' = 'career'): Message => ({
+export const aCoachMessage = (texts: string[], id = 'msg_c', coach: CoachId = 'career'): Message => ({
   id,
   at: AT,
   from: 'coach',

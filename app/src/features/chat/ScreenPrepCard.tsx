@@ -9,6 +9,8 @@ import {
   COPY,
   OPEN,
   PREP_GENERAL,
+  ASKS_WHY_LEAVE,
+  LEAVE_HELP,
   PREP_KIND,
   PREP_NO_QUESTIONS,
   PREP_NOTE,
@@ -44,7 +46,11 @@ export function ScreenPrepCard({ msg, card, a }: { msg: Message; card: Prep; a: 
     ...lines.map((l) => `- ${l.label}: ${l.text}`),
     '',
     `${PREP_QUESTIONS}:`,
-    ...questions.flatMap((q) => [`- ${q.question}`, ...q.outline.map((o) => `  ${o.text}`)])
+    ...questions.flatMap((q) => [
+      `- ${q.question}`,
+      ...q.outline.map((o) => `  ${o.text}`),
+      ...(ASKS_WHY_LEAVE.test(q.question) ? [`  ${LEAVE_HELP}`] : [])
+    ])
   ].join('\n')
   const copy = async () => {
     try {
@@ -85,6 +91,7 @@ export function ScreenPrepCard({ msg, card, a }: { msg: Message; card: Prep; a: 
         {questions.map((q, i) => (
           <li key={i}>
             <strong>{q.question}</strong>
+            {ASKS_WHY_LEAVE.test(q.question) && <p className="hint">{LEAVE_HELP}</p>}
             {q.outline.length > 0 && (
               <ul>
                 {q.outline.map((o, j) => (

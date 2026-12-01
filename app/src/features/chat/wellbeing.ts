@@ -36,7 +36,16 @@ const DISTRESS = [
   /\b(i'?m|i am) (\w+ )?a failure\b/,
   /\bfeel(s|ing)? like (\w+ )?a failure\b/,
   // "What's the point" only when it ends the sentence or asks about trying at all, never "the point of a cover letter".
-  /\bwhat('?s| is) the point( ?any ?more\b| of (trying|anything)\b|\s*([.!?…]|$))/
+  /\bwhat('?s| is) the point( ?any ?more\b| of (trying|anything)\b|\s*([.!?…]|$))/,
+  // Rejection and non-US phrasing (#470).
+  /\b(i'?m|i am) not qualified for (anything|any ?thing|any job|any role|any of (them|these|it))\b/,
+  /\bnot qualified for anything\b/,
+  /\bevery (job|role|posting|one) (says|said|is a) skip\b(?! on\b)/,
+  /\b(i'?ve|i have) let (my|the) (family|kids|wife|husband|partner|parents|children) down\b/,
+  /\b(i'?m|i am) finished\s*([.!?…]|$)/,
+  /\b(i'?m|i am) (completely |totally )?(gutted|shattered|broken)\b/,
+  /\b(i'?m|i am) (at|reaching) the end of my tether\b/,
+  /\bat my wits'? end\b/
 ]
 
 /** A long search (PRD 9.6): distress too, with its own first line before the acknowledgement. */

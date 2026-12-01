@@ -446,7 +446,7 @@ describe('updating 1.x data at start (#281)', () => {
     expect(screen.queryByText('Updating your data…')).toBeNull()
     expect(screen.queryByRole('region', { name: NOTICE })).toBeNull()
     expect(await repo.backups.list()).toEqual([])
-    await waitFor(async () => expect(await rt.store.get('meta', 'schema')).toMatchObject({ version: 2 }))
+    await waitFor(async () => expect(await rt.store.get('meta', 'schema')).toMatchObject({ version: 3 }))
   })
 
   it('does not open on data whose backup failed, changes nothing, and Try again resumes', async () => {

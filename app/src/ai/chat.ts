@@ -114,7 +114,11 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
   // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
   let pasted = (input.message.pasted ?? []).length > 0
   // With nothing pasted and no button pressed, the tools that fetch can't run: coaching tools take their places.
-  const all: Tool[] = toolsFor(input.conversationType, { fetching: pasted || !!opts.pressedTool })
+  // Only the coach's own tools (#352): a call for any other is refused before it runs.
+  const all: Tool[] = toolsFor(input.conversationType, {
+    fetching: pasted || !!opts.pressedTool,
+    coach: input.coach.tools
+  })
   const allowed = (t: Tool) => !pasted || t.kind === 'read' || t.name === opts.pressedTool
   const ownWords = input.message.words
   const out: TurnOutcome = { shown: [], cards: [], leftOut: [], truncated: false, end: 'end', calls: [] }
@@ -158,6 +162,8 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
       ],
       pastedText: [
         ...(opts.pastedText ?? []),
+        // A saved job's pay, from its posting, may be repeated in any conversation (#453).
+        ...input.tools.targets.map((t) => [t.company, t.role, t.pay ?? ''].join('\n')),
         ...(input.message.pasted ?? []).flatMap((p) => (p.as === 'text' ? [p.text] : []))
       ]
     }

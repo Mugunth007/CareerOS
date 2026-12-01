@@ -6,7 +6,7 @@ import { ConflictError } from '../../model/errors'
 import type { Repo } from '../../model/repo'
 import type { ConversationHead, Draft, FitRead, Plan, Prefs, Status, Target } from '../../model/types'
 import { YOUR_DATA_HASH, chatHash, jobChatHash, jobFollowUpHash } from '../../router'
-import { Button, Card, Checklist, Empty, Field, PageHeader, Row, Rows, Tag } from '../../ui'
+import { Button, Card, Checklist, Empty, Field, PageHeader, Row, Rows, Tag, announce, focusSoon } from '../../ui'
 import { tickPlan, weekPlans, type WeekPlan } from '../chat'
 import { LoadFailed } from '../LoadFailed'
 import {
@@ -15,6 +15,7 @@ import {
   CHANGED_ELSEWHERE,
   CHECK_NAMES,
   PICK_UP_AGAIN,
+  PICKED_UP,
   SAVE_FAILED,
   VERDICT_WORDS,
   actionWords,
@@ -307,7 +308,16 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         <SaveError message={saveError} onDismiss={() => setSaveError(null)} />
         <p>{BREAK_TODAY_LINE}</p>
         <div className="ui-actions">
-          <Button onClick={() => void setPref({ breakUntil: undefined, backFrom: day })}>{PICK_UP_AGAIN}</Button>
+          <Button
+            onClick={() => {
+              // The break view goes away: say so, and put the person at the top of Today (#463).
+              announce(PICKED_UP)
+              void setPref({ breakUntil: undefined, backFrom: day })
+              focusSoon(() => document.querySelector<HTMLElement>('main.today h1'))
+            }}
+          >
+            {PICK_UP_AGAIN}
+          </Button>
         </div>
       </main>
     )

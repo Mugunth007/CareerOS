@@ -39,7 +39,13 @@ export function prepLines(
   const says = sponsorshipOf(target).says
   out.push({
     label: words.sponsorLabel,
-    text: `${sponsor === 'yes' ? words.sponsorYes : sponsor === 'no' ? words.sponsorNo : words.sponsorUnknown} ${words.postingSays(SPONSOR_SAYS[says])}`,
+    text: [
+      sponsor === 'yes' ? words.sponsorYes : sponsor === 'no' ? words.sponsorNo : words.sponsorUnknown,
+      words.postingSays(SPONSOR_SAYS[says]),
+      // #466: a next step when the posting is silent and the person needs sponsorship, and help with a "no".
+      ...(sponsor === 'yes' && says === 'unknown' ? [words.askEarly] : []),
+      ...(sponsor === 'no' ? [words.sponsorHelp] : [])
+    ].join(' '),
     from: sponsor ? words.fromYourAnswer : words.notAnswered
   })
   if (target.location?.trim()) {
