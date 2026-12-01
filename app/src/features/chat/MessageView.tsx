@@ -32,6 +32,7 @@ import { MORE_CARDS, moreCardsLabel } from '../messages'
 import { ScreenPrepCard } from './ScreenPrepCard'
 import { InterviewPrepCard, MockCard, StoryCard } from './InterviewCards'
 import { OutreachCard } from './NetworkingCards'
+import { FirstNinetyCard } from './FirstNinetyCard'
 import { OfferFormCard, OffersCard } from './OfferCards'
 import { isListItem, richText } from './richText'
 import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
@@ -174,6 +175,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <InterviewPrepCard targetId={card.targetId} a={a} />
         case 'outreach':
           return <OutreachCard msg={msg} card={card} a={a} />
+        case 'first-90':
+          return <FirstNinetyCard msg={msg} card={card} a={a} />
         case 'offers':
           return <OffersCard a={a} />
         case 'offer-form':

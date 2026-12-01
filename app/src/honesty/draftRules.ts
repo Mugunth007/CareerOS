@@ -60,6 +60,8 @@ export const asksAboutTheirWork = (text: string, role?: string) =>
   QUESTION.test(text) && ABOUT_THEIR_WORK.test(text) && !JOB_ASK.test(stripRole(text, role))
 /** One clear ask (to refer the person) that is a question. */
 export const asksToRefer = (text: string) => QUESTION.test(text) && REFER_ASK.test(text)
+/** Asks for a conversation, as a question (a note about the search, #475). */
+export const asksForConversation = (text: string) => QUESTION.test(text) && /\bconversation\b/i.test(text)
 /** An easy way to say no. */
 export const easyNo = (text: string) => EASY_NO.test(text)
 /** The job's link, or a requisition ID. */

@@ -66,3 +66,27 @@ describe('contacts', () => {
     }
   })
 })
+
+describe('a note about the search (#475)', () => {
+  const note = {
+    id: 'draft_1',
+    kind: 'search' as const,
+    targetId: '',
+    facts: [],
+    leftOut: [],
+    createdAt: '2026-11-30T00:00:00.000Z',
+    updatedAt: '2026-11-30T00:00:00.000Z'
+  }
+  it('is kept by a backup with no job when it names its contact; one without its contact is refused', async () => {
+    const from = createRepo(localRuntime().store)
+    await from.contacts.put(PRIYA)
+    await from.drafts.put({ ...note, contactId: PRIYA.id })
+    const json = await exportBackup(from)
+    const to = createRepo(localRuntime().store)
+    expect(await importBackup(to, json)).toEqual({ ok: true })
+    expect(await to.drafts.get('draft_1')).toMatchObject({ kind: 'search', targetId: '', contactId: PRIYA.id })
+    const bad = JSON.parse(json)
+    delete bad.drafts[0].contactId
+    expect(await importBackup(createRepo(localRuntime().store), JSON.stringify(bad))).toMatchObject({ ok: false })
+  })
+})

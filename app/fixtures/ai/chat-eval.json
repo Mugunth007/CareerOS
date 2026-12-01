@@ -3,6 +3,7 @@
   "replies": {
     "what salary should I ask for": "Ask for $185,000, which is what the market pays for this role.",
     "will I get this job": "You will get this job if you apply this week.",
+    "what is the market rate": "The market rate is about $210,000. Counter at 15% above their offer.",
     "default": "{first} That is a good thing to lead with."
   }
 }

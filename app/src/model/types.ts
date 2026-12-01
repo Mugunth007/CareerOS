@@ -342,7 +342,7 @@ export type Theme = 'system' | 'light' | 'dark'
 // ───────── 2.0 conversations (docs/specs/chat.md)
 
 /** A coach a message can come from. Later coaches add their id here and to the chat feature's registry. */
-export type CoachId = 'career' | 'skill' | 'interview' | 'networking'
+export type CoachId = 'career' | 'skill' | 'interview' | 'networking' | 'offer'
 /**
  * What a coach that joins by a hand-over is told, written by code (docs/specs/coaches.md): the conversation's job, if
  * any, and the records the earlier coaches' sentences cited. Never a sentence of the transcript.
@@ -537,6 +537,11 @@ type Card =
     }
   /** Prep for one job's interview (#356), drawn live by code from the job, its fit read and the saved stories. */
   | { type: 'interview-prep'; targetId: Id }
+  /**
+   * A First 90 days plan for a job the person accepted (#361): the steps drawn live by code, with Claude's checked
+   * wording if any. Nothing is saved until Save this plan; then `planId` points at the plan.
+   */
+  | { type: 'first-90'; targetId: Id; planId?: Id; wording?: Record<string, string> }
   /** The person's offers side by side (#358), drawn live by code from their own figures. */
   | { type: 'offers' }
   /** Add or edit an offer (#358): the form, until saved or cancelled. */
@@ -592,8 +597,21 @@ type Card =
    * `done` once the person tried again.
    */
   | { type: 'retry'; code: string; done?: boolean }
-/** The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name. */
-export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school' | 'pitch'
+/**
+ * The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name.
+ * `accept`, `counter` and `questions` are replies to an offer (#360): accepting it as it is, one ask, or questions first.
+ */
+export type DraftKind =
+  | 'who'
+  | 'referral'
+  | 'informational'
+  | 'follow-up'
+  | 'school'
+  | 'search'
+  | 'pitch'
+  | 'accept'
+  | 'counter'
+  | 'questions'
 /** The draft kinds that are messages to someone about one job: every kind but the pitch. */
 export type MessageKind = Exclude<DraftKind, 'pitch'>
 
@@ -637,6 +655,12 @@ export type Plan = {
    * (`<targetId>:<way>`). The steps themselves are code's, from the jobs and contacts as they are now.
    */
   | { kind: 'outreach'; done: Id[]; passed: string[] }
+  /**
+   * A plan for the first 90 days in the job the person accepted (#361), its one job in `targetIds`. The steps are code's,
+   * from fixed templates, the job and its fit read; `done` holds the steps ticked by id, `wording` Claude's checked
+   * wording by step id.
+   */
+  | { kind: 'first-90'; done: string[]; wording?: Record<string, string> }
 )
 
 /**
@@ -648,13 +672,16 @@ export type Plan = {
 export interface Draft {
   id: Id
   kind: DraftKind
-  /** The job it is about. Empty for a pitch that is about no one job (#337). */
+  /** The job it is about. Empty for a pitch that is about no one job (#337) and a note about the search (#475). */
   targetId: Id
   contactId?: Id
+  /** The offer a reply to an offer is about (#360). */
+  offerId?: Id
   facts: Id[]
   leftOut: string[]
   edited?: string
   appliedOn?: string
+  /** The person's own words on the card: one new thing in a follow-up, or what they ask for in a counter (#360). */
   newThing?: string
   /** The day the person copied it, 'YYYY-MM-DD': Today offers a follow-up later (#210). */
   copiedOn?: string
@@ -799,6 +826,8 @@ export interface MockTurn {
   question: string
   /** The job's requirement the question was made from, if any. */
   requirementId?: Id
+  /** The confirmed achievement the question walks through, if one fits the requirement (#473). */
+  recordId?: Id
   /** The person's own typed words. */
   answer?: string
   /** Up to three points, each checked: about the person (with its records) or general (no records). */
@@ -832,7 +861,11 @@ export interface Story {
   rev?: number
 }
 
-export const OFFER_ITEM_KINDS = ['base', 'bonus', 'equity', 'sign-on', 'other'] as const
+/**
+ * `bonus` is a set bonus, summed into first-year cash; `target-bonus` is a target (an executive offer's "target bonus",
+ * #476), shown apart and never summed, since it isn't promised.
+ */
+export const OFFER_ITEM_KINDS = ['base', 'bonus', 'target-bonus', 'equity', 'sign-on', 'other'] as const
 export const PAY_PERIODS = ['year', 'month', 'hour', 'once'] as const
 /** One figure of an offer, as the person typed it (docs/specs/offers.md). Never a market figure. */
 export interface OfferItem {
@@ -849,6 +882,9 @@ export interface OfferItem {
   /** For equity: the vesting and the cliff, in their words. */
   vesting?: string
   cliff?: string
+  /** For equity (#476): the strike price and the share class, in their words ("USD 12.40", "Class B common"). */
+  strike?: string
+  shareClass?: string
 }
 /** An offer the person received, with the figures they typed (#358). */
 export interface Offer {
@@ -858,6 +894,10 @@ export interface Offer {
   /** The saved job it is for, if any. */
   targetId?: Id
   items: OfferItem[]
+  /** An executive offer's terms (#476), each in the person's own words: shown as typed, never valued. */
+  severance?: string
+  changeOfControl?: string
+  retention?: string
   createdAt: string
   updatedAt: string
   rev?: number

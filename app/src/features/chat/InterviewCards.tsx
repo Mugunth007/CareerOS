@@ -6,6 +6,7 @@ import { storiesFor } from '../../honesty/stories'
 import { INTERVIEWERS, type Id, type Interviewer, type Message, type Story, type StoryPart } from '../../model/types'
 import type { MessageActions } from './actions'
 import { Chip } from './Chip'
+import { readyLines } from './screenPrep'
 import {
   ASK_HOW_THEY_INTERVIEW,
   BUILD_A_STORY,
@@ -19,6 +20,8 @@ import {
   PREP_AREAS,
   PREP_AREAS_NOTE,
   PREP_INTERVIEW_KIND,
+  READY_NOTE,
+  READY_TITLE,
   SELECTED,
   SYSTEM_DESIGN_GENERAL,
   SYSTEM_DESIGN_TITLE,
@@ -337,6 +340,8 @@ export function InterviewPrepCard({ targetId, a }: { targetId: Id; a: MessageAct
     .filter((q) => q.tier !== 'gate')
     .map((q) => ({ q, fits: storiesFor(q.id, t, fit, stories, a.records) }))
   const sd = hasSystemDesign(t.role, t.requirements)
+  const me = a.records.find((r) => r.kind === 'person' && r.prov.review === 'confirmed')
+  const ready = readyLines(t, a.answers, a.direction, a.where, me?.kind === 'person' ? me.location : undefined)
   const title = prepInterviewTitle(t.role, t.company)
   const text = [
     title,
@@ -346,7 +351,10 @@ export function InterviewPrepCard({ targetId, a }: { targetId: Id; a: MessageAct
       `- ${q.text}`,
       ...(fits.length ? fits.map((s) => `  ${s.title}`) : [`  ${NO_STORY_YET}`])
     ]),
-    ...(sd ? ['', `${SYSTEM_DESIGN_TITLE}:`, ...SYSTEM_DESIGN_GENERAL] : [])
+    ...(sd ? ['', `${SYSTEM_DESIGN_TITLE}:`, ...SYSTEM_DESIGN_GENERAL] : []),
+    '',
+    `${READY_TITLE}:`,
+    ...ready.map((l) => `- ${l.label}: ${l.blank ? `[${l.text}]` : l.text}`)
   ].join('\n')
   const copy = async () => {
     try {
@@ -397,6 +405,19 @@ export function InterviewPrepCard({ targetId, a }: { targetId: Id; a: MessageAct
           ))}
         </div>
       )}
+      <h4 className="chat-prep-head">{READY_TITLE}</h4>
+      <p className="chat-meta">{READY_NOTE}</p>
+      <Rows label={READY_TITLE}>
+        {ready.map((l) => (
+          <Row
+            key={l.label}
+            label={l.label}
+            trailing={l.from ? <span className="chat-meta">{l.from}</span> : undefined}
+          >
+            {l.blank ? <em className="chat-meta">[{l.text}]</em> : l.text}
+          </Row>
+        ))}
+      </Rows>
       <p className="chat-meta">{ASK_HOW_THEY_INTERVIEW}</p>
       <div className="row-start">
         <label className="chat-meta" htmlFor={`interviewer-${t.id}`}>

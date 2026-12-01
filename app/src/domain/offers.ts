@@ -1,6 +1,7 @@
 // Comparing offers (#358, docs/specs/offers.md): code, never Claude. Only plain sums of the person's own figures, per
 // currency. Different currencies are never converted, an hourly figure is never summed, and equity is never valued.
-// CareerOS has no salary data (PRD 9.5).
+// CareerOS has no salary data (PRD 9.5). An executive offer's target bonus, strike price, share class and terms
+// (severance, change of control, retention; #476) are the person's own: shown as typed, never summed or valued.
 import type { Offer, OfferItem } from '../model/types'
 
 /** One offer as the comparison shows it. */
@@ -10,6 +11,8 @@ interface OfferColumn {
   firstYear: Record<string, number>
   /** The one-off part of the first year (sign-on), by currency: it won't come again in year two. */
   oneOff: Record<string, number>
+  /** It has a target bonus, which isn't in first-year cash: it's a target, not a promise (#476). */
+  targetBonus: boolean
   /** It has an hourly figure, which isn't summed: the hours aren't known. */
   hourly: boolean
   /** Equity as typed: the grant, the vesting and the cliff. Never a value. */
@@ -35,7 +38,7 @@ export function compareOffers(offers: Offer[]): Comparison {
     const oneOff: Record<string, number> = {}
     let hourly = false
     for (const item of offer.items) {
-      if (item.kind === 'equity' || item.kind === 'other' || !item.currency) continue
+      if (item.kind === 'equity' || item.kind === 'other' || item.kind === 'target-bonus' || !item.currency) continue
       // A bonus paid more often than once a year counts for the year; a sign-on once.
       const amount = forYear(item)
       if (amount === null) {
@@ -45,11 +48,15 @@ export function compareOffers(offers: Offer[]): Comparison {
       firstYear[item.currency] = (firstYear[item.currency] ?? 0) + amount
       if (item.kind === 'sign-on') oneOff[item.currency] = (oneOff[item.currency] ?? 0) + amount
     }
-    return { offer, firstYear, oneOff, hourly, equity: offer.items.filter((i) => i.kind === 'equity') }
+    const targetBonus = offer.items.some((i) => i.kind === 'target-bonus')
+    return { offer, firstYear, oneOff, targetBonus, hourly, equity: offer.items.filter((i) => i.kind === 'equity') }
   })
   const currencies = new Set(columns.flatMap((c) => Object.keys(c.firstYear)))
   return { columns, mixedCurrencies: currencies.size > 1 }
 }
+
+/** An executive offer's terms, each in the person's own words (#476). */
+export const OFFER_TERMS = ['severance', 'changeOfControl', 'retention'] as const
 
 /**
  * Every figure the person typed and every sum code made from them, with each offer's company and role: the pay figures
@@ -60,16 +67,20 @@ export function ownFigures(offers: Offer[]): string[] {
   return [
     ...offers.map((o) => `${o.company} ${o.role}`.trim()),
     ...offers.flatMap((o) => o.items.map((i) => `${i.currency ?? ''} ${i.amount}`)),
+    ...offers.flatMap((o) => o.items.flatMap((i) => [i.strike ?? '', i.shareClass ?? '']).filter(Boolean)),
+    ...offers.flatMap((o) => OFFER_TERMS.map((t) => o[t] ?? '').filter(Boolean)),
     ...c.columns.flatMap((col) => Object.entries(col.firstYear).map(([cur, n]) => `${cur} ${n}`))
   ]
 }
 
 /** Why an offer's fields can't be saved, or null. Amounts are the person's own numbers, as typed. */
 export function offerProblem(
-  o: Pick<Offer, 'company' | 'items'>
-): 'company' | 'items' | 'amount' | 'currency' | 'label' | null {
+  o: Pick<Offer, 'company' | 'items' | (typeof OFFER_TERMS)[number]>
+): 'company' | 'items' | 'amount' | 'currency' | 'label' | 'long' | null {
   if (!o.company.trim()) return 'company'
   if (!o.items.length) return 'items'
+  if (OFFER_TERMS.some((t) => (o[t]?.trim().length ?? 0) > 400)) return 'long'
+  if (o.items.some((i) => (i.strike?.length ?? 0) > 80 || (i.shareClass?.length ?? 0) > 80)) return 'long'
   for (const i of o.items) {
     if (!Number.isFinite(i.amount) || i.amount < 0) return 'amount'
     if (i.kind !== 'equity' && !/^[A-Z]{3}$/.test(i.currency ?? '')) return 'currency'

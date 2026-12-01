@@ -137,8 +137,16 @@ export interface MessageActions {
   onMockStop(messageId: Id): void
   onPrepStory(targetId: Id, requirementId: Id): void
   onPrepPractise(targetId: Id, interviewer: Interviewer): void
-  onOutreachMark(messageId: Id, step: { targetId: Id; way: string }, as: 'done' | 'pass'): Promise<void>
-  onOutreachDraft(messageId: Id, step: { targetId: Id; way: string; contactId?: Id }): void
+  /** On a First 90 days card (#361): saves the plan, then ticks or unticks one of its steps by id. */
+  onSaveFirst90(messageId: Id): Promise<void>
+  onFirst90Step(messageId: Id, step: string, done: boolean): void
+  onOutreachMark(
+    messageId: Id,
+    step: { targetId?: Id; way: string; contactId?: Id },
+    as: 'done' | 'pass',
+    checkBackOn?: string
+  ): Promise<void>
+  onOutreachDraft(messageId: Id, step: { targetId?: Id; way: string; contactId?: Id }): void
   /** The person's offers (#358), drawn live on the comparison card. */
   offers: Map<Id, Offer>
   onSaveOffer(messageId: Id, fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items'>): Promise<string | null>

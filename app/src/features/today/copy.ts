@@ -11,6 +11,8 @@ export const QUESTIONS_HINT = 'Only you can answer these. Each answer carries ov
 export const ANSWER = 'Answer'
 export const answerFor = (title: string) => `Answer the questions for ${title}`
 export const PLANS = "This week's plan"
+/** The same section's heading when it holds a First 90 days plan, which runs for months, not a week (#361). */
+export const PLANS_ONGOING = 'Your plans'
 export const inConversation = (title: string) => `From the conversation ${title}`
 /** A plan kept from a conversation the person deleted (PRD 6.7). */
 export const fromDeleted = (title: string) => `From the conversation ${title}, which you deleted`
@@ -44,6 +46,12 @@ export const SAVE_RUNWAY = 'Save'
 export const RUNWAY_BAD = 'Write the month as YYYY-MM.'
 export const copiedFollowUp = (company: string) =>
   `Follow up on the note you sent about ${company}, if you haven't heard back`
+/** Once a job is Accepted (#361): why the search steps are gone, and how to bring them back. */
+export const STARTED =
+  'You’ve accepted a job, so Today no longer suggests search steps. To see them again, change that job’s status on Jobs.'
+/** The quiet bridge from the search to the new job (#361): no counts, no dates. */
+export const BEFORE_YOU_START =
+  'Before you start: once it’s safe, tell the other employers your decision, and keep in touch with the people who helped you.'
 export const NOTHING_NEEDED = 'Nothing needs you right now.'
 export const NO_JOBS = "Add a job you're aiming for"
 export const ADD_A_JOB = 'Add a job'

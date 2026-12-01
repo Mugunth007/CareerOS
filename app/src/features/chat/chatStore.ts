@@ -133,9 +133,11 @@ import {
   MOCK_WAITING,
   STORY_CHANGED,
   STORY_SAVED,
-  storyPartFails
+  storyPartFails,
+  checkBackStep
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
+import { draftMessage as searchDraft } from '../../domain/drafts'
 import { sameCompany, spellingsOf } from './drafts'
 import type { BreakFields } from '../../domain/breaks'
 import { offerRoles } from './facts'
@@ -162,7 +164,7 @@ import { runTask } from '../../ai/task'
 import { rankFacts } from '../../ai/context'
 import { mockFeedback } from '../../ai/tasks/mockFeedback'
 import { buildStory, checkStory } from '../../honesty/stories'
-import { offerProblem } from '../../domain/offers'
+import { OFFER_TERMS, offerProblem } from '../../domain/offers'
 import { INTERVIEWER_CARES, definitionOf } from '../coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
@@ -346,17 +348,36 @@ export interface ChatState extends AsyncSlice {
   /** From a Prep card (#356): a story for one requirement, or a mock interview for the job. */
   prepStory(targetId: Id, requirementId: Id): Promise<void>
   prepPractise(targetId: Id, interviewer: Interviewer): Promise<void>
+  /** On a First 90 days card (#361): Save this plan writes it as a plan of kind first-90; then its ticks. */
+  saveFirst90(messageId: Id): Promise<void>
+  setFirst90Step(messageId: Id, step: string, done: boolean): Promise<void>
   /** On an Outreach plan card (#357): the step shown now is done, or the person passes on it; saved as a plan. */
-  outreachMark(messageId: Id, step: { targetId: Id; way: string }, as: 'done' | 'pass'): Promise<void>
+  /**
+   * Done or Not this one on an outreach step. Done on an ask may carry a day to check back ('YYYY-MM-DD', #474): it is
+   * saved on the job as its date and its next step, and the plan skips the job until then. A step that starts from a
+   * person (#475) has no job: Done or Not this one finishes it.
+   */
+  outreachMark(
+    messageId: Id,
+    step: { targetId?: Id; way: string; contactId?: Id },
+    as: 'done' | 'pass',
+    checkBackOn?: string
+  ): Promise<void>
   /** Saves an offer from an Add an offer card (#358). Words for the person when it can't. */
-  saveOffer(messageId: Id, fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items'>): Promise<string | null>
+  saveOffer(
+    messageId: Id,
+    fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items' | (typeof OFFER_TERMS)[number]>
+  ): Promise<string | null>
   dismissOffer(messageId: Id): Promise<void>
   /** Opens a form for an existing offer, or a new one. */
   offerForm(offerId?: Id): Promise<void>
   removeOffer(offerId: Id): Promise<void>
   undoRemoveOffer(offerId: Id): Promise<void>
-  /** The draft for the step shown now: a referral ask, a "who do you know?" note or an informational ask. */
-  outreachDraft(messageId: Id, step: { targetId: Id; way: string; contactId?: Id }): Promise<void>
+  /**
+   * The draft for the step shown now: a referral ask, a "who do you know?" note, an informational ask, or a note about
+   * the search to a contact (#475).
+   */
+  outreachDraft(messageId: Id, step: { targetId?: Id; way: string; contactId?: Id }): Promise<void>
   updateBreak(id: Id, f: BreakFields): Promise<string | null>
   dismissBreak(messageId: Id): Promise<void>
   removeBreak(id: Id): Promise<void>
@@ -433,6 +454,8 @@ const wordsOf = (m: Message) =>
     .join(' ')
     .trim()
 /** The facts whose name Facts found offers other spellings for (PRD 6.5): a role's organisation, a school, a credential. */
+/** A note about the search to one contact (#475): no job, and the facts chosen once by draftFacts. */
+const searchNote = (contactId: Id, records: Rec[]) => searchDraft({ kind: 'search', targetId: '', contactId, records })
 const OFFERS_ALIASES: Rec['kind'][] = ['position', 'education', 'credential']
 const bytes = (t: string) => new TextEncoder().encode(t).length
 
@@ -1330,9 +1353,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         : []
       // No person record and no dates: the read is the same for paired personas (#355).
       const usable = records.filter((r) => r.prov.review === 'confirmed' && r.kind !== 'person' && r.kind !== 'link')
-      const picked = (
-        fromFit.length ? usable.filter((r) => fromFit.includes(r.id)) : rankFacts(usable, t.question)
-      ).slice(0, 5)
+      // The achievement the question walks through comes first (#473), so a point can name it.
+      const own = usable.filter((r) => r.id === t.recordId)
+      const picked = [
+        ...own,
+        ...(fromFit.length ? usable.filter((r) => fromFit.includes(r.id)) : rankFacts(usable, t.question)).filter(
+          (r) => r.id !== t.recordId
+        )
+      ].slice(0, 5)
       // A degree goes without its school, so no school reaches the read (the 2.1 red team, fairness).
       const given = picked.map((r) => ({
         id: r.id,
@@ -2222,7 +2250,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async prepPractise(targetId, interviewer) {
         const t = get().targets.get(targetId)
         if (!t || get().busy) return
-        await coachSays(card({ type: 'mock', interviewer, targetId: t.id, turns: mockQuestions(t) }))
+        await coachSays(
+          card({ type: 'mock', interviewer, targetId: t.id, turns: mockQuestions(t, get().records, interviewer) })
+        )
       },
       async saveOffer(messageId, fields) {
         const b = cardIn(messageId, 'offer-form')
@@ -2237,6 +2267,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           role: fields.role.trim(),
           ...(fields.targetId && get().targets.has(fields.targetId) ? { targetId: fields.targetId } : {}),
           items: fields.items,
+          ...Object.fromEntries(OFFER_TERMS.flatMap((t) => (fields[t]?.trim() ? [[t, fields[t].trim()]] : []))),
           createdAt: had?.createdAt ?? at,
           updatedAt: at,
           ...(had?.rev ? { rev: had.rev } : {})
@@ -2282,7 +2313,36 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         removedOffers.delete(offerId)
         set({ offers: new Map(get().offers).set(offerId, { ...doc, rev: 1 }) })
       },
-      async outreachMark(messageId, step, as) {
+      async saveFirst90(messageId) {
+        const b = cardIn(messageId, 'first-90')
+        if (b?.card.type !== 'first-90' || b.card.planId || get().busy) return
+        const t = get().targets.get(b.card.targetId)
+        // Only for a job the person accepted (#361).
+        if (t?.status !== 'Accepted') return
+        const at = now()
+        const plan: Plan = {
+          id: newId('plan'),
+          kind: 'first-90',
+          targetIds: [t.id],
+          done: [],
+          ...(b.card.wording ? { wording: b.card.wording } : {}),
+          madeIn: { id: get().conv!.id, title: get().conv!.title },
+          createdAt: at,
+          updatedAt: at
+        }
+        let rev = 0
+        if (!(await runSave(ctx, async () => (rev = await repo.plans.put(plan))))) return
+        set({ plans: new Map(get().plans).set(plan.id, { ...plan, rev }) })
+        await changeCard(messageId, (x) =>
+          x.card.type === 'first-90' ? { kind: 'card', card: { ...x.card, planId: plan.id } } : null
+        )
+      },
+      setFirst90Step: async (messageId, step, done) => {
+        const b = cardIn(messageId, 'first-90')
+        if (b?.card.type !== 'first-90' || !b.card.planId) return
+        await tickAndLog(b.card.planId, 'first-90', step, done)
+      },
+      async outreachMark(messageId, step, as, checkBackOn) {
         const b = cardIn(messageId, 'outreach')
         if (b?.card.type !== 'outreach' || get().busy) return
         const at = now()
@@ -2301,6 +2361,23 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
                 updatedAt: at
               }
         if (base.kind !== 'outreach') return
+        if (step.way === 'person') {
+          // A step that starts from a person (#475): Done keeps the contact as done, Not this one as passed on.
+          if (!step.contactId) return
+          const mark: Plan =
+            as === 'done'
+              ? { ...base, done: [...new Set([...base.done, step.contactId])], updatedAt: at }
+              : { ...base, passed: [...new Set([...base.passed, `${step.contactId}:person`])], updatedAt: at }
+          let markRev = 0
+          if (!(await runSave(ctx, async () => void (markRev = await repo.plans.put(mark))))) return
+          set({ plans: new Map(get().plans).set(mark.id, { ...mark, rev: markRev }) })
+          if (!b.card.planId)
+            await changeCard(messageId, (x) =>
+              x.card.type === 'outreach' ? { kind: 'card', card: { ...x.card, planId: mark.id } } : null
+            )
+          return
+        }
+        if (!step.targetId) return
         const key = `${step.targetId}:${step.way}`
         // Done on an ask moves the job on to applying, since a referral or a conversation still needs an application
         // (the 2.1 panel); Done on applying finishes the job. Not this one passes on that way in only.
@@ -2311,8 +2388,27 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             : as === 'done'
               ? { ...base, passed: [...new Set([...base.passed, ...asks])], updatedAt: at }
               : { ...base, passed: [...new Set([...base.passed, key])], updatedAt: at }
+        // A day to check back, picked on Done for an ask: the job's date and a next step the person set (#474).
+        const t = get().targets.get(step.targetId)
+        const way = step.way === 'referral' || step.way === 'network' || step.way === 'informational' ? step.way : null
+        const name = step.contactId ? get().contacts.find((c) => c.id === step.contactId)?.name : undefined
+        const job: Target | null =
+          as === 'done' && way && t && checkBackOn && /^\d{4}-\d{2}-\d{2}$/.test(checkBackOn)
+            ? {
+                ...t,
+                dueOn: checkBackOn,
+                nextStep: checkBackStep(way, t.company, t.role, checkBackOn, name),
+                nextStepBy: 'person'
+              }
+            : null
         let rev = 0
-        if (!(await runSave(ctx, async () => (rev = await repo.plans.put(next))))) return
+        let jobRev = 0
+        const ok = await runSave(ctx, async () => {
+          if (job) jobRev = await repo.targets.put(job)
+          rev = await repo.plans.put(next)
+        })
+        if (!ok) return
+        if (job) set({ targets: new Map(get().targets).set(job.id, { ...job, rev: jobRev }) })
         set({ plans: new Map(get().plans).set(next.id, { ...next, rev }) })
         if (!b.card.planId)
           await changeCard(messageId, (x) =>
@@ -2320,7 +2416,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           )
       },
       async outreachDraft(_messageId, step) {
-        const t = get().targets.get(step.targetId)
+        if (step.way === 'person') {
+          // A note about the search to a contact (#475): about no one job; the name is put in by the card.
+          if (!step.contactId || get().busy || !get().contacts.some((c) => c.id === step.contactId)) return
+          const draft = { ...searchNote(step.contactId, get().records), leftOut: [] }
+          await coachSays({ kind: 'new-draft', draft } as OutBlock)
+          return
+        }
+        const t = step.targetId ? get().targets.get(step.targetId) : undefined
         if (!t || get().busy || step.way === 'apply') return
         const kind = step.way === 'referral' ? 'referral' : step.way === 'network' ? 'who' : 'informational'
         const draft = {

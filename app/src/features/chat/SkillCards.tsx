@@ -515,11 +515,13 @@ export function PlanCard({
     )
   const { companies, weeks } = planItems(card, a)
   const title = planTitle(card.gap, weeks.length)
-  const meanwhile = (m: string) => (
-    <>
-      <b>{MEANWHILE}</b> {m}
-    </>
-  )
+  // Once the person has accepted a job, the weeks have no search step (#361).
+  const meanwhile = (m?: string) =>
+    m ? (
+      <>
+        <b>{MEANWHILE}</b> {m}
+      </>
+    ) : undefined
   return (
     <div ref={ref}>
       <Card

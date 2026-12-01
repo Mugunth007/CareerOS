@@ -70,3 +70,47 @@ describe('compareOffers (#358): plain sums of the person’s own figures', () =>
     expect(parseAmount('lots')).toBeNaN()
   })
 })
+
+describe('executive offers (#476): target bonus, strike price, share class and terms as typed', () => {
+  const exec = offer('exec', [
+    { kind: 'base', amount: 400000, currency: 'USD', period: 'year' },
+    { kind: 'target-bonus', amount: 200000, currency: 'USD', period: 'year', includes: '50% of base' },
+    { kind: 'sign-on', amount: 50000, currency: 'USD', period: 'once' },
+    { kind: 'equity', amount: 100000, period: 'once', strike: 'USD 12.40', shareClass: 'Class B common' }
+  ])
+  const terms = {
+    ...exec,
+    severance: '12 months base',
+    changeOfControl: 'double trigger, 18 months',
+    retention: 'USD 75,000 after 2 years'
+  }
+
+  it('keeps a target bonus out of first-year cash, and the sign-on apart as one-off', () => {
+    const [col] = compareOffers([terms]).columns
+    expect(col.firstYear).toEqual({ USD: 450000 })
+    expect(col.oneOff).toEqual({ USD: 50000 })
+    expect(col.targetBonus).toBe(true)
+  })
+
+  it('lets a coach repeat the target bonus, the strike price and the terms as typed, and sums nothing from them', () => {
+    const f = ownFigures([terms])
+    expect(f).toEqual(
+      expect.arrayContaining([
+        'USD 200000',
+        'USD 12.40',
+        'Class B common',
+        '12 months base',
+        'double trigger, 18 months',
+        'USD 75,000 after 2 years'
+      ])
+    )
+    expect(f).not.toContain('USD 650000')
+  })
+
+  it('refuses words too long to keep', () => {
+    expect(offerProblem({ company: 'A', items: exec.items, severance: 'x'.repeat(401) })).toBe('long')
+    const [, , , equity] = exec.items
+    expect(offerProblem({ company: 'A', items: [{ ...equity, shareClass: 'x'.repeat(81) }] })).toBe('long')
+    expect(offerProblem(terms)).toBeNull()
+  })
+})

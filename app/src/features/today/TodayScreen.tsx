@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { localDay } from '../../domain/days'
+import { isOfferReply } from '../../domain/drafts'
 import { jobVerdict, openQuestions, type DealBreaker, type JobVerdict } from '../../domain/dealBreakers'
 import { titleOf } from '../../domain/targets'
+import { hasStarted } from '../../domain/firstNinety'
 import { ConflictError } from '../../model/errors'
 import type { Repo } from '../../model/repo'
 import type { ConversationHead, Draft, FitRead, Plan, Prefs, Status, Target } from '../../model/types'
@@ -66,6 +68,9 @@ import {
   RUNWAY_HINT,
   SAVE_RUNWAY,
   SHOW_DONE,
+  STARTED,
+  BEFORE_YOU_START,
+  PLANS_ONGOING,
   copiedFollowUp,
   doneCount,
   runwayTo
@@ -89,7 +94,7 @@ function copiedNotes(drafts: Draft[], heads: ConversationHead[], targets: Target
   const live = new Set(heads.map((h) => h.id))
   const out: CopiedNote[] = []
   for (const d of [...drafts].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
-    if (!d.copiedOn || d.kind === 'follow-up' || d.kind === 'pitch') continue
+    if (!d.copiedOn || d.kind === 'follow-up' || d.kind === 'pitch' || isOfferReply(d.kind)) continue
     const t = byId.get(d.targetId)
     const days = (today.getTime() - new Date(`${d.copiedOn}T12:00:00`).getTime()) / 86_400_000
     if (t && t.status === 'To apply' && days >= COPIED_FOLLOW_UP_DAYS && !out.some((o) => o.target.id === t.id))
@@ -111,6 +116,8 @@ type DoneCount = { key: keyof typeof doneCount; n: number }
 
 interface Loaded {
   targets: Target[]
+  /** A job is Accepted: the search nudges stop (#361). */
+  started: boolean
   actions: Action[]
   questions: { target: Target; asks: DealBreaker[] }[]
   plans: WeekPlan[]
@@ -202,7 +209,13 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           .filter((t) => !OVER.includes(t.status))
           .map((t) => ({ target: t, asks: openQuestions(verdicts.get(t.id)!) }))
           .filter((q) => q.asks.length > 0)
-        const plans = weekPlans(plansStored, heads, { records: recs, sources, targets, searching: prefs.searching })
+        const plans = weekPlans(plansStored, heads, {
+          records: recs,
+          sources,
+          targets,
+          searching: prefs.searching,
+          fits: latest
+        })
         // From the activity log, so removing a job or a conversation doesn't lower them; jobs read has no entry yet.
         const c = doneCounts(log)
         const done = (
@@ -220,15 +233,20 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           .map(([key, n]) => ({ key, n }))
         if (alive) {
           setFailed(false)
+          // Once a job is Accepted the person has started: Today stops search nudges (#361). An offer still open
+          // elsewhere keeps its "decide" line, since the employer is waiting for an answer.
+          const started = hasStarted(targets)
+          const actions = nextActions({ targets, records: recs, resumes, today: day, fits: reads, verdicts, contacts })
           setState({
             targets,
-            actions: nextActions({ targets, records: recs, resumes, today: day, fits: reads, verdicts, contacts }),
-            questions,
+            started,
+            actions: started ? actions.filter((a) => a.kind === 'decide') : actions,
+            questions: started ? [] : questions,
             plans,
             unconfirmed: recs.filter((r) => r.prov.review === 'unreviewed').length,
             verdicts,
             next,
-            copied: copiedNotes(drafts, heads, targets, now),
+            copied: started ? [] : copiedNotes(drafts, heads, targets, now),
             done,
             prefs,
             hasData: recs.length > 0 || targets.length > 0
@@ -282,7 +300,9 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   const due = state?.actions.filter((a) => DUE_KINDS.includes(a.kind)) ?? []
   const facts = state?.actions.filter((a) => a.kind === 'review-facts') ?? []
   const closed = state?.actions.filter((a) => a.kind === 'after-no') ?? []
-  const open = state?.targets.filter((t) => !OVER.includes(t.status)).sort((x, y) => x.tier - y.tier) ?? []
+  const open = state?.started
+    ? []
+    : (state?.targets.filter((t) => !OVER.includes(t.status)).sort((x, y) => x.tier - y.tier) ?? [])
   const setPref = async (p: Partial<Prefs>) => {
     try {
       await repo.setPrefs(p)
@@ -343,6 +363,8 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
       {failed && <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />}
       <SaveError message={saveError} onDismiss={() => setSaveError(null)} />
       {one && state && justBack(state.prefs, day) && <p className="hint">{BACK_ONE_THING}</p>}
+      {state?.started && <p className="hint">{STARTED}</p>}
+      {state?.started && <p className="hint">{BEFORE_YOU_START}</p>}
 
       {shows('due') && (due.length > 0 || (state?.copied.length ?? 0) > 0) && (
         <Section title={DUE}>
@@ -406,7 +428,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
       )}
 
       {shows('plans') && state && state.plans.length > 0 && (
-        <Section title={PLANS}>
+        <Section title={state.plans.some((p) => p.plan.kind === 'first-90') ? PLANS_ONGOING : PLANS}>
           {firstOnly(state.plans).map((p) => (
             <div className="today-plan" key={p.plan.id}>
               <div className="ui-card-kind">{p.kind}</div>

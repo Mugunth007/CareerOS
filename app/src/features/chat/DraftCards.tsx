@@ -17,12 +17,12 @@ import {
   announce,
   focusSoon
 } from '../../ui'
-import { HOW_KNOWN } from '../../domain/contacts'
+import { HOW_KNOWN, isSearchContact } from '../../domain/contacts'
 import { NEVER_TO_CLAUDE, PRIVATE_NOTE } from '../messages'
 import { appliedOn } from '../../domain/followUp'
 import { labelOf } from '../../domain/labels'
 import { titleOf } from '../../domain/targets'
-import type { Id, MessageKind, Message, Rec, Target } from '../../model/types'
+import type { Id, MessageKind, Message, Offer, Rec, Target } from '../../model/types'
 import type { ContactFields, MessageActions } from './actions'
 import { Chip, needsOk } from './Chip'
 import { explainOf } from './glossary'
@@ -30,6 +30,13 @@ import {
   ADD_BREAK,
   ADD_CONTACT,
   ADD_IT,
+  ASK_COUNTER,
+  COUNTER_HINT,
+  COUNTER_LABEL,
+  OFFER_DRAFT_GONE,
+  acceptTitle,
+  counterTitle,
+  offerQuestionsTitle,
   APPLIED_LABEL,
   ASK_APPLIED,
   ASK_NEW_THING,
@@ -74,6 +81,7 @@ import {
   SAVE,
   SAVE_CONTACT,
   SCHOOL_TITLE,
+  SEARCH_TITLE,
   SELECTED,
   SUMMARY_LEAD,
   UNDO,
@@ -116,6 +124,7 @@ import {
   checkEdit,
   draftRules,
   firstName,
+  isOfferReply,
   resolveDraft,
   sameCompany,
   spellingsOf,
@@ -157,17 +166,32 @@ const words = (text: string) =>
   ))
 
 /** Who a draft is to: the contact it names (saved, or the name the person put on the job on Jobs). */
-function recipientOf(card: DraftCardData, t: Target, a: MessageActions): { to: Recipient | null; gone: boolean } {
-  if (card.kind !== 'referral') return { to: null, gone: false }
+function recipientOf(
+  card: DraftCardData,
+  t: Target | undefined,
+  a: MessageActions
+): { to: Recipient | null; gone: boolean } {
+  if (card.kind !== 'referral' && card.kind !== 'search') return { to: null, gone: false }
   if (card.contactId) {
     const c = a.contacts.find((x) => x.id === card.contactId)
-    return c ? { to: { name: c.name }, gone: false } : { to: null, gone: true }
+    if (!c) return { to: null, gone: true }
+    return { to: card.kind === 'search' ? { name: c.name, company: c.company } : { name: c.name }, gone: false }
   }
-  const named = t.contact?.trim()
+  const named = t?.contact?.trim()
   return { to: named ? { name: named } : null, gone: !named }
 }
 
-function draftTitle(kind: MessageKind, t: Target, to: Recipient | null): string {
+function draftTitle(kind: MessageKind, t: Target | undefined, to: Recipient | null, offer?: Offer): string {
+  if (kind === 'search') return to?.company ? referralTitle(to.name, to.company) : SEARCH_TITLE
+  if (kind === 'accept' || kind === 'counter' || kind === 'questions') {
+    const company = offer?.company ?? t?.company ?? ''
+    return kind === 'accept'
+      ? acceptTitle(company)
+      : kind === 'counter'
+        ? counterTitle(company)
+        : offerQuestionsTitle(company)
+  }
+  if (!t) return SEARCH_TITLE
   switch (kind) {
     case 'who':
       return WHO_TITLE
@@ -188,15 +212,16 @@ function AskBlock({
   onAnswer,
   busy
 }: {
-  ask: 'applied' | 'new-thing'
+  ask: 'applied' | 'new-thing' | 'counter'
   onAnswer: (v: string) => void
   busy: boolean
 }) {
   const [value, setValue] = useState('')
   const applied = ask === 'applied'
+  const counter = ask === 'counter'
   return (
     <ConfirmFirst
-      title={applied ? ASK_APPLIED : ASK_NEW_THING}
+      title={applied ? ASK_APPLIED : counter ? ASK_COUNTER : ASK_NEW_THING}
       actions={
         <Button size="sm" disabled={busy || !value.trim()} onClick={() => onAnswer(value)}>
           {applied ? USE_THIS_DAY : ADD_IT}
@@ -206,7 +231,13 @@ function AskBlock({
       {applied ? (
         <Field label={APPLIED_LABEL} type="date" value={value} onChange={setValue} />
       ) : (
-        <TextArea label={NEW_THING_LABEL} minRows={2} value={value} onChange={setValue} hint={NEW_THING_HINT} />
+        <TextArea
+          label={counter ? COUNTER_LABEL : NEW_THING_LABEL}
+          minRows={2}
+          value={value}
+          onChange={setValue}
+          hint={counter ? COUNTER_HINT : NEW_THING_HINT}
+        />
       )}
     </ConfirmFirst>
   )
@@ -224,21 +255,28 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
   const [editing, setEditing] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const kind = DRAFT_KINDS[card.kind]
-  const t = a.targets.get(card.targetId)
-  if (!t)
+  const t = card.targetId ? a.targets.get(card.targetId) : undefined
+  // A reply to an offer (#360) is drawn from the offer; its job, if any, may be gone.
+  const offer = card.offerId ? a.offers.get(card.offerId) : undefined
+  const forOffer = isOfferReply(card.kind)
+  if (forOffer ? !offer : !t && card.kind !== 'search')
     return (
       <Card kind={kind}>
-        <p>{DRAFT_GONE}</p>
+        <p>{forOffer ? OFFER_DRAFT_GONE : DRAFT_GONE}</p>
       </Card>
     )
   const { to, gone } = recipientOf(card, t, a)
+  // A note about the search (#475) is about no one job: its wording turns on whether it goes to a search firm.
+  const contact = card.contactId ? a.contacts.find((x) => x.id === card.contactId) : undefined
   const paras = buildDraft(card, {
-    target: t,
     to,
     records: a.records,
     today: a.today,
-    appliedOn: appliedOn(t),
-    ...(a.direction?.wants ? { wants: a.direction.wants } : {})
+    target: t,
+    appliedOn: t ? appliedOn(t) : undefined,
+    ...(a.direction?.wants ? { wants: a.direction.wants } : {}),
+    ...(card.kind === 'search' && contact && isSearchContact(contact) ? { searchFirm: true } : {}),
+    ...(offer ? { offer } : {})
   })
   const r = resolveDraft(paras, card, a.records)
   const rests = r.facts.map((id) => a.byId.get(id)).filter((x): x is Rec => !!x)
@@ -247,7 +285,7 @@ export function DraftCard({ msg, card, a }: { msg: Message; card: DraftCardData;
     : undefined
   const text = card.edited ?? r.text
   const rules = draftRules(card, text, r, { target: t, to, editProblem })
-  const title = draftTitle(card.kind, t, to)
+  const title = draftTitle(card.kind, t, to, offer)
   const waiting = r.pending > 0 && !card.edited
   const next = () =>
     focusSoon(firstIn(ref.current, '.ui-confirm-first button:not([disabled])'), inCard(ref.current, 'copy'))

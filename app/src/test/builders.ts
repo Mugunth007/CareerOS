@@ -8,6 +8,7 @@ import type {
   FitRead,
   Id,
   Message,
+  Offer,
   Plan,
   Prov,
   Rec,
@@ -195,6 +196,7 @@ export interface StoreData {
   plans?: Plan[]
   drafts?: Draft[]
   careerBreaks?: CareerBreak[]
+  offers?: Offer[]
   meta?: Record<string, unknown>
 }
 
@@ -208,6 +210,7 @@ export async function seededRepo(rt: Runtime, data: StoreData = {}): Promise<Rep
   for (const p of data.plans ?? []) await repo.plans.put(p)
   for (const d of data.drafts ?? []) await repo.drafts.put(d)
   for (const b of data.careerBreaks ?? []) await repo.careerBreaks.put(b)
+  for (const o of data.offers ?? []) await repo.offers.put(o)
   for (const c of data.conversations ?? []) await repo.chats.save(c)
   for (const [id, doc] of Object.entries(data.meta ?? {})) await repo.meta.put(id, doc)
   return repo

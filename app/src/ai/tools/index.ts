@@ -6,8 +6,10 @@ import { batchRead } from './batchRead'
 import { buildStory } from './buildStory'
 import { compareOffers } from './compareOffers'
 import { draftMessage } from './draftMessage'
+import { draftOfferReply } from './draftOfferReply'
 import { draftPitch } from './draftPitch'
 import { explainLine } from './explainLine'
+import { firstNinetyDays } from './firstNinetyDays'
 import { firstWeekPlan } from './firstWeekPlan'
 import { gapsAcrossJobs } from './gapsAcrossJobs'
 import { getFitRead } from './getFitRead'
@@ -57,8 +59,10 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   buildStory,
   compareOffers,
   draftMessage,
+  draftOfferReply,
   draftPitch,
   explainLine,
+  firstNinetyDays,
   firstWeekPlan,
   gapsAcrossJobs,
   getFitRead,
@@ -148,21 +152,35 @@ const OFFERED: Record<ConversationType, string[]> = {
  */
 const FETCHING = ['readResume', 'readLink', 'readPosting', 'batchRead']
 /**
- * Tools only some coaches have, offered when the coach's own list names them (the Interview and Networking coaches'
- * tools, and handOver). The Career coach's 2.0 lists above stay as they were.
+ * Tools only some coaches have, offered when the coach's own list names them (the Interview, Networking and Offer
+ * coaches' tools, and handOver). The Career coach's 2.0 lists above stay as they were.
  */
 const COACH_ONLY: Record<ConversationType, string[]> = {
   topic: [
     'handOver',
     'compareOffers',
+    'draftOfferReply',
     'buildStory',
     'listStories',
     'mockInterview',
     'interviewPrep',
     'saveOutreachPlan'
   ],
-  job: ['handOver', 'buildStory', 'listStories', 'mockInterview', 'interviewPrep', 'saveOutreachPlan']
+  job: [
+    'handOver',
+    'draftOfferReply',
+    'buildStory',
+    'listStories',
+    'mockInterview',
+    'interviewPrep',
+    'saveOutreachPlan'
+  ]
 }
+/**
+ * Coach tools offered after the type's own, so they never push a 2.0 tool out of the Career coach's 16: the Offer
+ * coach's `compareOffers` in a job's conversation (#360). The Career coach's list names it too, and the cut drops it.
+ */
+const COACH_AFTER: Record<ConversationType, string[]> = { topic: [], job: ['compareOffers'] }
 /** What a topic conversation offers in their places, when nothing was pasted or pressed (M7). */
 const COACHING: Record<ConversationType, string[]> = {
   topic: ['draftPitch', 'savePlan', 'proposeCareerBreak', 'routes'],
@@ -170,18 +188,27 @@ const COACHING: Record<ConversationType, string[]> = {
 }
 
 /**
+ * Once the person has accepted a job (#361), `firstNinetyDays` takes a place that is over: the First-week plan's in a
+ * topic conversation, and the recruiter flags' in the accepted job's conversation. So it is offered only then, and the
+ * Career coach's lists stay at 16.
+ */
+const STARTED: Record<ConversationType, string> = { topic: 'firstWeekPlan', job: 'recruiterFlags' }
+
+/**
  * The tools a conversation of this type offers a coach, at most 16: the type's tools that are also in the coach's own
- * list (docs/specs/coaches.md), the coach's own tools for this type first. Without a list, the type's tools.
+ * list (docs/specs/coaches.md), the coach's own tools for this type first. Without a list, the type's tools. `started`
+ * is set when a job is Accepted: in a topic conversation any job, in a job's conversation that job.
  */
 export function toolsFor(
   type: ConversationType,
-  o: { fetching?: boolean; coach?: readonly string[] } = { fetching: true }
+  o: { fetching?: boolean; coach?: readonly string[]; started?: boolean } = { fetching: true }
 ): Tool<any, any>[] {
   const fetching = o.fetching ?? true
-  const names = fetching ? OFFERED[type] : [...OFFERED[type].filter((n) => !FETCHING.includes(n)), ...COACHING[type]]
+  const offered = o.started ? OFFERED[type].map((n) => (n === STARTED[type] ? 'firstNinetyDays' : n)) : OFFERED[type]
+  const names = fetching ? offered : [...offered.filter((n) => !FETCHING.includes(n)), ...COACHING[type]]
   // A coach's own tools come first, so the cut at 16 never drops them (#352).
   const mine = o.coach
-    ? [...new Set([...(COACH_ONLY[type] ?? []), ...names])].filter((n) => o.coach!.includes(n))
+    ? [...new Set([...(COACH_ONLY[type] ?? []), ...names, ...COACH_AFTER[type]])].filter((n) => o.coach!.includes(n))
     : names
   return mine.map((n) => TOOLS[n]).slice(0, MAX_TOOLS)
 }

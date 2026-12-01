@@ -17,10 +17,12 @@ import type {
 import type { Runtime } from '../../runtime/types'
 import { CAPABILITIES } from '../../workflows/capabilities'
 import { definitionOf } from '../coaches'
-import { enabledCoaches } from './coaches'
+import { enabledCoaches, prepHandsOverTo } from './coaches'
 import type { OutBlock } from './engine'
 import { ownFigures } from '../../domain/offers'
 import { storedBlocks } from './fallback'
+import { isOfferReply } from './drafts'
+import { notAdviceFor } from './notAdvice'
 import { isInterviewer, mockQuestions } from './mockInterview'
 import { wellbeingOf } from './wellbeing'
 
@@ -190,7 +192,12 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
     b.kind === 'sentences' && b.items.length ? { ...b, by: 'claude' as const } : b
   )
   const shown = text.filter((b) => b.kind !== 'sentences' || b.items.length > 0 || b.leftOut.length > 0)
-  return { blocks: [...shown, ...cardBlocks(outcome.cards, input, ownWords(message))], outcome }
+  // An Offer coach turn about legal, severance, benefits, visa or tax topics, in the person's words or in the reply
+  // Claude was allowed to show, ends with code's "not advice" lines (#360, PRD 9.8).
+  const said = shown.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : [])).join(' ')
+  const notAdvice: OutBlock[] =
+    conv.coach === 'offer' ? notAdviceFor(ownWords(message), said).map((text) => ({ kind: 'note', text })) : []
+  return { blocks: [...shown, ...notAdvice, ...cardBlocks(outcome.cards, input, ownWords(message))], outcome }
 }
 
 /**
@@ -200,7 +207,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
  */
 export function cardBlocks(
   cards: CardRef[],
-  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target> },
+  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target>; tools?: Pick<ToolContext, 'offers'> },
   words: string
 ): OutBlock[] {
   const out: OutBlock[] = []
@@ -212,12 +219,17 @@ export function cardBlocks(
     const block = cardBlock(c, input, words)
     if (block) out.push(block)
   }
+  // A job's interview prep is followed by the hand-over to the Networking coach, once (#477). Only the Interview coach
+  // shows the Prep card.
+  const to = prepHandsOverTo('interview')
+  const has = (type: string) => out.some((b) => b.kind === 'card' && b.card.type === type)
+  if (to && has('interview-prep') && !has('handover')) out.push({ kind: 'card', card: { type: 'handover', to } })
   return out
 }
 
 function cardBlock(
   c: CardRef,
-  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target> },
+  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target>; tools?: Pick<ToolContext, 'offers'> },
   words: string
 ): OutBlock | null {
   const str = (k: string) => (typeof c[k] === 'string' ? (c[k] as string) : undefined)
@@ -236,14 +248,20 @@ function cardBlock(
     case 'routes':
       return { kind: 'card', card: { type: 'routes' } }
     case 'mock': {
-      // The questions are code's, from the job's requirements (#355); the interviewer goes by role only.
+      // The questions are code's, from the person's confirmed achievements that fit the job's requirements, or the
+      // requirements themselves (#355, #473); the interviewer goes by role only.
       const interviewer = str('interviewer')
       if (!isInterviewer(interviewer)) return null
       const targetId = str('targetId')
       const target = targetId ? input.targets?.get(targetId) : undefined
       return {
         kind: 'card',
-        card: { type: 'mock', interviewer, ...(target ? { targetId: target.id } : {}), turns: mockQuestions(target) }
+        card: {
+          type: 'mock',
+          interviewer,
+          ...(target ? { targetId: target.id } : {}),
+          turns: mockQuestions(target, input.records, interviewer)
+        }
       }
     }
     case 'offers':
@@ -251,7 +269,20 @@ function cardBlock(
     case 'outreach': {
       const ids = Array.isArray(c.targetIds) ? (c.targetIds as unknown[]).filter(isText) : []
       const known = ids.filter((id) => input.targets?.has(id))
-      return known.length ? { kind: 'card', card: { type: 'outreach', targetIds: known } } : null
+      // No jobs at all is a plan that starts from the people the person added (#475).
+      return known.length || !ids.length ? { kind: 'card', card: { type: 'outreach', targetIds: known } } : null
+    }
+    case 'first-90': {
+      // Only for a job the person accepted (#361); the wording was checked by the tool.
+      const targetId = str('targetId')
+      const t = targetId ? input.targets?.get(targetId) : undefined
+      if (t?.status !== 'Accepted') return null
+      const raw = c.wording && typeof c.wording === 'object' ? Object.entries(c.wording as Record<string, unknown>) : []
+      const wording = Object.fromEntries(raw.filter((e): e is [string, string] => isText(e[1])))
+      return {
+        kind: 'card',
+        card: { type: 'first-90', targetId: t.id, ...(Object.keys(wording).length ? { wording } : {}) }
+      }
     }
     case 'interview-prep': {
       const targetId = str('targetId')
@@ -267,7 +298,7 @@ function cardBlock(
     case 'handover': {
       // Only the person's Switch moves the conversation (#352); the card names the coach, nothing else.
       const to = str('to')
-      return to && ['career', 'skill', 'interview', 'networking'].includes(to)
+      return to && ['career', 'skill', 'interview', 'networking', 'offer'].includes(to)
         ? { kind: 'card', card: { type: 'handover', to: to as CoachId } }
         : null
     }
@@ -280,15 +311,18 @@ function cardBlock(
     }
     case 'draft': {
       const kind = str('kind')
+      // A reply to an offer (#360) names the offer, and its job only if the offer has one.
+      const offerId = kind && isOfferReply(kind) ? str('offerId') : undefined
       const targetId = str('targetId')
-      if (!kind || !targetId) return null
+      if (!kind || (offerId ? !input.tools?.offers?.some((o) => o.id === offerId) : !targetId)) return null
       const facts = Array.isArray(c.facts) ? (c.facts as unknown[]).filter(isText) : []
       const contactId = str('contactId')
       return {
         kind: 'new-draft',
         draft: {
           kind: kind as never,
-          targetId,
+          targetId: targetId ?? '',
+          ...(offerId ? { offerId } : {}),
           ...(contactId ? { contactId } : {}),
           facts,
           leftOut: [],

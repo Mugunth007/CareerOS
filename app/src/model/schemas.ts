@@ -273,7 +273,9 @@ const OfferItemSchema = z.object({
   period: z.enum(PAY_PERIODS),
   includes: z.string().max(200).optional(),
   vesting: z.string().max(120).optional(),
-  cliff: z.string().max(80).optional()
+  cliff: z.string().max(80).optional(),
+  strike: z.string().max(80).optional(),
+  shareClass: z.string().max(80).optional()
 })
 const OfferSchema = z.object({
   id: str,
@@ -281,6 +283,9 @@ const OfferSchema = z.object({
   role: z.string().max(160),
   targetId: str.optional(),
   items: z.array(OfferItemSchema).min(1).max(20),
+  severance: z.string().max(400).optional(),
+  changeOfControl: z.string().max(400).optional(),
+  retention: z.string().max(400).optional(),
   createdAt: str,
   updatedAt: str,
   rev
@@ -316,7 +321,7 @@ const PrefsSchema = z.object({
   rev
 })
 
-const coach = z.enum(['career', 'skill', 'interview', 'networking'])
+const coach = z.enum(['career', 'skill', 'interview', 'networking', 'offer'])
 const REPLY_IDS = [
   'add-resume',
   'look-at-job',
@@ -378,6 +383,8 @@ const TopicSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('topic') }),
   z.object({ kind: z.literal('job'), targetId: str })
 ])
+/** Claude's checked wording of First 90 days steps, by step id (#361). */
+const ninetyWording = z.record(z.string().max(20), z.string().min(1).max(300))
 const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('source'), sourceId: str }),
   z.object({ type: z.literal('facts'), sourceId: str }),
@@ -440,6 +447,7 @@ const CardSchema = z.discriminatedUnion('type', [
         z.object({
           question: z.string().max(400),
           requirementId: str.optional(),
+          recordId: str.optional(),
           answer: z.string().max(4000).optional(),
           feedback: z
             .array(z.object({ text: z.string().min(1), facts: z.array(str) }))
@@ -452,6 +460,12 @@ const CardSchema = z.discriminatedUnion('type', [
     ended: z.enum(['done', 'stopped']).optional()
   }),
   z.object({ type: z.literal('interview-prep'), targetId: str }),
+  z.object({
+    type: z.literal('first-90'),
+    targetId: str,
+    planId: str.optional(),
+    wording: ninetyWording.optional()
+  }),
   z.object({ type: z.literal('offers') }),
   z.object({
     type: z.literal('offer-form'),
@@ -497,10 +511,23 @@ const CardSchema = z.discriminatedUnion('type', [
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {
-  kind: z.enum(['who', 'referral', 'informational', 'follow-up', 'school', 'pitch']),
-  // Empty only for a pitch about no one job (#337).
+  kind: z.enum([
+    'who',
+    'referral',
+    'informational',
+    'follow-up',
+    'school',
+    'search',
+    'pitch',
+    'accept',
+    'counter',
+    'questions'
+  ]),
+  // Empty only for a pitch about no one job (#337), a note to a contact about the search (#475) and a reply to an offer
+  // with no saved job (#360).
   targetId: z.string(),
   contactId: opt,
+  offerId: opt,
   facts: z.array(str),
   leftOut: z.array(str),
   edited: z.string().max(CONTACT_LIMITS.edit).optional(),
@@ -549,11 +576,15 @@ const PlanSchema = z.discriminatedUnion('kind', [
     weeks: z.number().int().min(2).max(6).optional(),
     wording: z.array(z.string().min(1).max(300).nullable()).max(6).optional()
   }),
-  z.object({ ...planBase, kind: z.literal('outreach'), done: z.array(str).max(100), passed: z.array(str).max(400) })
+  z.object({ ...planBase, kind: z.literal('outreach'), done: z.array(str).max(100), passed: z.array(str).max(400) }),
+  z.object({ ...planBase, kind: z.literal('first-90'), done: z.array(str).max(20), wording: ninetyWording.optional() })
 ])
 const DraftSchema = z
   .object({ id: str, ...draftFields, madeIn, createdAt: str, updatedAt: str, rev })
-  .refine((d) => d.kind === 'pitch' || d.targetId.length > 0, { message: 'a message draft needs its job' })
+  .refine((d) => d.kind === 'pitch' || d.kind === 'search' || d.targetId.length > 0, {
+    message: 'a message draft needs its job'
+  })
+  .refine((d) => d.kind !== 'search' || !!d.contactId, { message: 'a note about the search needs its contact' })
 const AliasSchema = z.object({
   id: str,
   name: z.string().min(1).max(200),

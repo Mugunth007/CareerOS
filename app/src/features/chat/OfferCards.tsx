@@ -2,7 +2,7 @@
 // Every figure is the person's; every sum is code's, per currency. Nothing is converted, and equity is never valued.
 import { useId, useRef, useState } from 'react'
 import { Aside, Button, Card, Field, Row, Rows, focusSoon } from '../../ui'
-import { compareOffers, parseAmount } from '../../domain/offers'
+import { OFFER_TERMS, compareOffers, parseAmount } from '../../domain/offers'
 import { OFFER_ITEM_KINDS, PAY_PERIODS, type Id, type Message, type Offer, type OfferItem } from '../../model/types'
 import type { MessageActions } from './actions'
 import {
@@ -12,12 +12,15 @@ import {
   EDIT,
   FIRST_YEAR,
   FROM_YOUR_FIGURES,
+  NOT_GIVEN,
   NO_OFFERS,
   OFFERS_EQUITY,
   OFFERS_HOURLY,
   OFFERS_KIND,
   OFFERS_MIXED,
   OFFERS_NOTE,
+  OFFERS_TARGET_BONUS,
+  OFFERS_TERMS,
   OFFERS_TITLE,
   ONE_OFF,
   OFFER_AMOUNT,
@@ -34,6 +37,11 @@ import {
   OFFER_PERIOD,
   OFFER_ROLE,
   OFFER_SAVED,
+  OFFER_SHARE_CLASS,
+  OFFER_STRIKE,
+  OFFER_TERMS_LEGEND,
+  OFFER_TERM_FIELDS,
+  OFFER_TERM_LABELS,
   OFFER_VESTING,
   PERIODS,
   REMOVE,
@@ -41,6 +49,7 @@ import {
   SAVE_OFFER,
   UNDO,
   YOUR_FIGURE,
+  OFFER_YOUR_WORDS,
   editOffer,
   removeOffer
 } from './copy'
@@ -55,6 +64,8 @@ interface Row {
   includes: string
   vesting: string
   cliff: string
+  strike: string
+  shareClass: string
 }
 const EMPTY_ROW: Row = {
   kind: 'base',
@@ -64,7 +75,9 @@ const EMPTY_ROW: Row = {
   period: 'year',
   includes: '',
   vesting: '',
-  cliff: ''
+  cliff: '',
+  strike: '',
+  shareClass: ''
 }
 const rowOf = (i: OfferItem): Row => ({
   kind: i.kind,
@@ -74,7 +87,9 @@ const rowOf = (i: OfferItem): Row => ({
   period: i.period,
   includes: i.includes ?? '',
   vesting: i.vesting ?? '',
-  cliff: i.cliff ?? ''
+  cliff: i.cliff ?? '',
+  strike: i.strike ?? '',
+  shareClass: i.shareClass ?? ''
 })
 const itemOf = (r: Row): OfferItem => {
   const opt = (s: string) => s.trim() || undefined
@@ -87,7 +102,9 @@ const itemOf = (r: Row): OfferItem => {
     ...(opt(r.label) ? { label: r.label.trim() } : {}),
     ...(opt(r.includes) ? { includes: r.includes.trim() } : {}),
     ...(r.kind === 'equity' && opt(r.vesting) ? { vesting: r.vesting.trim() } : {}),
-    ...(r.kind === 'equity' && opt(r.cliff) ? { cliff: r.cliff.trim() } : {})
+    ...(r.kind === 'equity' && opt(r.cliff) ? { cliff: r.cliff.trim() } : {}),
+    ...(r.kind === 'equity' && opt(r.strike) ? { strike: r.strike.trim() } : {}),
+    ...(r.kind === 'equity' && opt(r.shareClass) ? { shareClass: r.shareClass.trim() } : {})
   }
 }
 
@@ -134,6 +151,11 @@ export function OfferFormCard({
   const [role, setRole] = useState(had?.role ?? '')
   const [targetId, setTargetId] = useState(had?.targetId ?? '')
   const [rows, setRows] = useState<Row[]>(had ? had.items.map(rowOf) : [EMPTY_ROW])
+  const [terms, setTerms] = useState<Record<(typeof OFFER_TERMS)[number], string>>({
+    severance: had?.severance ?? '',
+    changeOfControl: had?.changeOfControl ?? '',
+    retention: had?.retention ?? ''
+  })
   const [problem, setProblem] = useState<string | null>(null)
   if (card.dismissed)
     return (
@@ -163,7 +185,8 @@ export function OfferFormCard({
                   company,
                   role,
                   ...(targetId ? { targetId } : {}),
-                  items: rows.map(itemOf)
+                  items: rows.map(itemOf),
+                  ...Object.fromEntries(OFFER_TERMS.filter((t) => terms[t].trim()).map((t) => [t, terms[t].trim()]))
                 })
                 setProblem(why)
                 if (why) focusSoon(() => ref.current?.querySelector('[role="alert"]'))
@@ -208,6 +231,13 @@ export function OfferFormCard({
               <>
                 <Field label={OFFER_VESTING} value={r.vesting} onChange={(vesting) => change(i, { vesting })} />
                 <Field label={OFFER_CLIFF} value={r.cliff} onChange={(cliff) => change(i, { cliff })} />
+                <Field label={OFFER_STRIKE} value={r.strike} max={80} onChange={(strike) => change(i, { strike })} />
+                <Field
+                  label={OFFER_SHARE_CLASS}
+                  value={r.shareClass}
+                  max={80}
+                  onChange={(shareClass) => change(i, { shareClass })}
+                />
               </>
             ) : (
               <>
@@ -232,6 +262,18 @@ export function OfferFormCard({
             {ADD_ITEM}
           </Button>
         </div>
+        <fieldset className="chat-offer-row">
+          <legend className="chat-meta">{OFFER_TERMS_LEGEND}</legend>
+          {OFFER_TERMS.map((t) => (
+            <Field
+              key={t}
+              label={OFFER_TERM_FIELDS[t]}
+              value={terms[t]}
+              max={400}
+              onChange={(v) => setTerms({ ...terms, [t]: v })}
+            />
+          ))}
+        </fieldset>
         {problem && (
           <p role="alert" tabIndex={-1} className="chat-meta">
             {problem}
@@ -249,7 +291,9 @@ function figure(i: OfferItem): string {
     return [
       `${i.currency ? money(i.amount, i.currency) : i.amount.toLocaleString('en-US')}`,
       i.vesting,
-      i.cliff ? `cliff ${i.cliff}` : ''
+      i.cliff ? `cliff ${i.cliff}` : '',
+      i.strike ? `strike ${i.strike}` : '',
+      i.shareClass
     ]
       .filter(Boolean)
       .join(', ')
@@ -261,6 +305,8 @@ export function OffersCard({ a }: { a: MessageActions }) {
   const ref = useRef<HTMLDivElement>(null)
   const [removed, setRemoved] = useState<Offer | null>(null)
   const c = compareOffers([...a.offers.values()])
+  // A term is a row for every offer when any offer has it, so the offers line up side by side (#476).
+  const terms = OFFER_TERMS.filter((t) => c.columns.some((col) => col.offer[t]))
   return (
     <div ref={ref}>
       <Card
@@ -297,6 +343,15 @@ export function OffersCard({ a }: { a: MessageActions }) {
                 {money(n, cur)}
               </Row>
             ))}
+            {terms.map((t) => (
+              <Row
+                key={t}
+                label={OFFER_TERM_LABELS[t]}
+                trailing={col.offer[t] ? <span className="chat-meta">{OFFER_YOUR_WORDS}</span> : undefined}
+              >
+                {col.offer[t] ?? NOT_GIVEN}
+              </Row>
+            ))}
             {col.hourly && <p className="chat-meta">{OFFERS_HOURLY}</p>}
             <div className="ui-actions">
               <Button size="sm" aria-label={editOffer(col.offer.company)} onClick={() => a.onOfferForm(col.offer.id)}>
@@ -331,6 +386,8 @@ export function OffersCard({ a }: { a: MessageActions }) {
         )}
         {c.mixedCurrencies && <p>{OFFERS_MIXED}</p>}
         {c.columns.some((x) => x.equity.length) && <p className="chat-meta">{OFFERS_EQUITY}</p>}
+        {c.columns.some((x) => x.targetBonus) && <p className="chat-meta">{OFFERS_TARGET_BONUS}</p>}
+        {terms.length > 0 && <p className="chat-meta">{OFFERS_TERMS}</p>}
         <Aside>{OFFERS_NOTE}</Aside>
       </Card>
     </div>

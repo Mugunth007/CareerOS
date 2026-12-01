@@ -8,6 +8,7 @@ import {
   interviewCoach,
   interviewers,
   networkingCoach,
+  offerCoach,
   section,
   skillCoach,
   toolNames
@@ -18,6 +19,7 @@ import { CAREER_COACH } from './career'
 import { INTERVIEW_COACH } from './interview'
 import { INTERVIEWER_CARES } from './interviewers'
 import { NETWORKING_COACH } from './networking'
+import { OFFER_COACH } from './offer'
 import { SKILL_COACH } from './skill'
 import { DEFINITIONS } from './index'
 
@@ -135,5 +137,33 @@ describe('the Networking coach definition (#357)', () => {
     expect(NETWORKING_COACH.tools).toEqual(expect.arrayContaining(['listContacts', 'draftMessage', 'saveOutreachPlan']))
     expect(JSON.stringify(NETWORKING_COACH)).not.toMatch(/blind spot|\bRavi\b|\bMenon\b/i)
     expect(CAREER_COACH.tools).not.toContain('saveOutreachPlan')
+  })
+})
+
+describe('the Offer coach definition (#360)', () => {
+  const offerMd = persona('offer-coach.md')
+  it('is the checked-in file a fresh build makes, and is in DEFINITIONS', () => {
+    expect(OFFER_COACH).toEqual(offerCoach(offerMd, toolNames()))
+    expect(DEFINITIONS.offer).toBe(OFFER_COACH)
+    expect(OFFER_COACH.role).toBe('Offer coach')
+  })
+  it('has the persona file’s sections, keeps no blind spot, and leads with accepting as it is', () => {
+    for (const s of ['What you care about', 'How you talk', 'Your blind spot', 'How you work'])
+      expect(section(offerMd, s).length).toBeGreaterThan(20)
+    const text = JSON.stringify(OFFER_COACH)
+    expect(text).not.toMatch(/blind spot/i)
+    expect(text).not.toContain(section(offerMd, 'Your blind spot').slice(0, 60))
+    expect(OFFER_COACH.rules[0]).toMatch(/^Accepting an offer as it is is always a good choice/)
+    expect(OFFER_COACH.rules.some((r) => /never give a market figure/i.test(r))).toBe(true)
+    expect(OFFER_COACH.rules.some((r) => r.startsWith('Fairness'))).toBe(true)
+  })
+  it('reads offers and jobs, drafts only by draftOfferReply, and carries no persona name', () => {
+    expect(OFFER_COACH.tools).toEqual(
+      expect.arrayContaining(['compareOffers', 'draftOfferReply', 'listJobs', 'getJob', 'handOver'])
+    )
+    for (const t of OFFER_COACH.tools) expect(TOOLS, t).toHaveProperty(t)
+    for (const t of ['draftMessage', 'writeResume', 'assessFit']) expect(OFFER_COACH.tools).not.toContain(t)
+    expect(CAREER_COACH.tools).not.toContain('draftOfferReply')
+    expect(JSON.stringify(OFFER_COACH)).not.toMatch(/\bNadia\b|\bBrennan\b/)
   })
 })

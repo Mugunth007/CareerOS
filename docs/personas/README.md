@@ -47,6 +47,7 @@ The job-search trade: coaching, recruiting, placement, resume parsing, internati
 | `ats-specialist` | sonnet | Tom Becker, applicant tracking system implementer turned resume-parsing consultant. |
 | `career-coach` | opus | Dr. Elaine Okafor, career coach for mid-career and senior professionals in transition. |
 | `global-cv-specialist` | sonnet | Fatima Al-Sayed, international careers consultant who has worked in Dubai, London, Singapore and Mumbai. |
+| `offer-coach` | opus | Dr. Nadia Brennan, offer and negotiation coach who helps people weigh job offers and ask for changes without pressure. |
 | `outplacement-buyer` | sonnet | Linda Park, VP of People who has run three layoffs and bought outplacement services. |
 | `placement-agent` | opus | Ravi Menon, placement agency owner in executive search, outplacement and campus placement. |
 | `recruiter` | opus | Marcus Bell, agency and in-house recruiter who screens 200 resumes a week. |

@@ -1,6 +1,21 @@
 import { firstWeekPlan, type FirstWeekPlan } from '../../domain/firstWeek'
-import type { ConversationHead, FirstWeekItem, Id, Plan, Rec, Searching, Source, Target } from '../../model/types'
+import { firstNinetySteps, hasStarted, type NinetyStep } from '../../domain/firstNinety'
+import type {
+  ConversationHead,
+  FirstWeekItem,
+  FitRead,
+  Id,
+  Plan,
+  Rec,
+  Searching,
+  Source,
+  Target
+} from '../../model/types'
 import {
+  FIRST_90_KIND,
+  FIRST_90_STEPS,
+  first90Title,
+  month,
   FIRST_WEEK,
   FIRST_WEEK_KIND,
   FIRST_WEEK_MONEY,
@@ -32,11 +47,46 @@ export function planWeeks(
     return t ? [t.company] : []
   })
   const steps = planSteps(card.gap, companies, card.weeks ?? 3)
-  const meanwhile = meanwhileFor(targets, steps.length)
+  // Once the person has started a job they accepted, the search steps stop (#361).
+  const meanwhile = hasStarted(targets) ? [] : meanwhileFor(targets, steps.length)
   return {
     companies,
-    weeks: steps.map((step, i) => ({ step: week(i + 1, card.wording?.[i] ?? step), meanwhile: meanwhile[i] }))
+    weeks: steps.map((step, i): { step: string; meanwhile?: string } => ({
+      step: week(i + 1, card.wording?.[i] ?? step),
+      ...(meanwhile[i] ? { meanwhile: meanwhile[i] } : {})
+    }))
   }
+}
+
+/** One First 90 days step in words: Claude's checked wording if it has one, else the fixed step. */
+function ninetyWords(s: NinetyStep): string {
+  const f = FIRST_90_STEPS
+  switch (s.id) {
+    case 'learn':
+      return s.about ? f.learn(s.about) : f.learnAny
+    case 'gap-who':
+    case 'gap-do':
+    case 'strength':
+      return f[s.id](s.about ?? '')
+    default:
+      return f[s.id]
+  }
+}
+
+/**
+ * The First 90 days steps for one accepted job (#361), each "Month <n>. <step>", drawn live from the job, its latest
+ * fit read and the records. Code picks the steps; a step Claude worded, and code checked, uses that wording.
+ */
+export function ninetyItems(
+  target: Target,
+  fit: FitRead | undefined,
+  records: Rec[],
+  wording?: Record<string, string>
+): { id: string; label: string }[] {
+  return firstNinetySteps(target, fit, records).map((s) => ({
+    id: s.id,
+    label: month(s.month, wording?.[s.id] ?? ninetyWords(s))
+  }))
 }
 
 /** A plan holds only if every week has its search step (#341): learning never replaces the search. */
@@ -64,6 +114,8 @@ export interface PlanData {
   sources: Pick<Source, 'kind'>[]
   targets: Target[]
   searching?: Searching
+  /** Each job's latest fit read, for a First 90 days plan's steps. */
+  fits?: Map<Id, FitRead>
 }
 
 /** One plan, as Today lists it. Item ids are a First-week item, or a week's place. */
@@ -95,6 +147,21 @@ export function weekPlans(plans: Plan[], heads: ConversationHead[], data: PlanDa
           conversationTitle: head?.title ?? plan.madeIn?.title ?? ''
         }
         if (plan.kind === 'outreach') return []
+        if (plan.kind === 'first-90') {
+          const t = targets.find((x) => x.id === plan.targetIds[0])
+          if (!t) return []
+          return [
+            {
+              ...at,
+              kind: FIRST_90_KIND,
+              title: first90Title(t.company),
+              items: ninetyItems(t, data.fits?.get(t.id), data.records, plan.wording).map((it) => ({
+                ...it,
+                done: plan.done.includes(it.id)
+              }))
+            }
+          ]
+        }
         if (plan.kind === 'first-week')
           return [
             {
@@ -127,7 +194,7 @@ export function tickPlan(plan: Plan, item: string, done: boolean, at: string): P
     const rest = plan.done.filter((d) => d !== item)
     return { ...plan, done: done ? [...rest, item as FirstWeekItem] : rest, updatedAt: at }
   }
-  if (plan.kind === 'outreach') {
+  if (plan.kind === 'outreach' || plan.kind === 'first-90') {
     const rest = plan.done.filter((d) => d !== item)
     return { ...plan, done: done ? [...rest, item] : rest, updatedAt: at }
   }

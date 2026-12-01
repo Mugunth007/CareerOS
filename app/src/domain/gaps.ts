@@ -56,6 +56,8 @@ const PERSON_ONLY = new Set<GateKind>(['work-authorization', 'relocation', 'onsi
 // Asks that come with time in a role: years, a track record, leading people, seniority, a clearance.
 const NEEDS_ROLE =
   /\b\d+\s*\+?\s*(?:(?:-|–|to)\s*\d+\s*)?years?\b|\byears of\b|\btrack record\b|\bproven\b|\bpeople manag|\bmanag(?:e|ed|ing) (?:a |people|teams?|engineers|staff|direct)|\bmanagement experience\b|\b(?:lead|led|leading) (?:a |cross-functional |engineering )?teams?\b|\bdirect reports\b|\bclearance\b|\bexperience (?:as|leading|managing|owning|running)\b|\bseniority\b|\bexecutive\b|\bP&L\b/i
+/** True when a requirement asks for time in a role (years, a track record, leading people): no plan can give it. */
+export const needsRole = (text: string) => NEEDS_ROLE.test(text)
 // Asks for familiarity with something, which weeks of practice can give.
 const LEARNABLE_LEAD = /^(?:familiarity|knowledge|working knowledge|understanding|exposure|awareness|comfort|basic)\b/i
 

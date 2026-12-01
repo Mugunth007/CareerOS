@@ -19,8 +19,19 @@ export const HOW_KNOWN = [
   'Met at an event',
   'Introduced by someone',
   'Online only',
+  'Search firm or recruiter',
   'Other'
 ] as const
+
+/** The HOW_KNOWN choice that marks a search firm or a recruiter (#475). */
+const SEARCH_FIRM: (typeof HOW_KNOWN)[number] = 'Search firm or recruiter'
+
+/**
+ * A search firm or a recruiter (#475): marked so in how the person knows them, or with a role that says so. Their
+ * outreach step is to tell them what the person is looking for, not to ask about one job.
+ */
+export const isSearchContact = (c: Pick<Contact, 'how' | 'role'>): boolean =>
+  c.how === SEARCH_FIRM || /\b(?:recruit\w*|headhunt\w*|search (?:partner|consultant|firm))\b/i.test(c.role ?? '')
 
 /**
  * All a coach is ever given about a contact: its id and company (D4, decision C). Code puts the name into a finished

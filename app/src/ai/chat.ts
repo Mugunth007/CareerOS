@@ -117,7 +117,12 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
   // Only the coach's own tools (#352): a call for any other is refused before it runs.
   const all: Tool[] = toolsFor(input.conversationType, {
     fetching: pasted || !!opts.pressedTool,
-    coach: input.coach.tools
+    coach: input.coach.tools,
+    // A job is Accepted (#361): in a job's conversation that job, in a topic conversation any job.
+    started:
+      input.conversationType === 'job'
+        ? input.job?.target.status === 'Accepted'
+        : input.tools.targets.some((t) => t.status === 'Accepted')
   })
   const allowed = (t: Tool) => !pasted || t.kind === 'read' || t.name === opts.pressedTool
   const ownWords = input.message.words

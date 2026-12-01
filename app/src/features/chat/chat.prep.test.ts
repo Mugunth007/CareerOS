@@ -7,6 +7,7 @@ import { buildStory } from '../../honesty/stories'
 import type { FitRead, Rec, Story } from '../../model/types'
 import { AT, aConversation, aCoachMessage, fakeRuntime, seededRepo } from '../../test/builders'
 import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
+import { cardBlocks } from './claude'
 import { createChatStore } from './chatStore'
 import { INTERVIEW_HELLO, SYSTEM_DESIGN_GENERAL } from './copy'
 
@@ -76,11 +77,25 @@ describe('the Prep card in a job’s conversation (#356)', () => {
     const { store } = await start()
     await store.getState().send([{ kind: 'words', text: 'interview prep please' }])
     expect(cards(store, 'interview-prep')).toHaveLength(1)
+    // #477: then the hand-over to the Networking coach, to find someone who knows how they interview.
+    expect(cards(store, 'handover')).toEqual([{ kind: 'card', card: { type: 'handover', to: 'networking' } }])
     // A story only when a confirmed fact shares a word with the requirement; else the honest line, never a forced one.
     await store.getState().prepStory(TARGET.id, core.id)
     const said = JSON.stringify(store.getState().conv!.messages.at(-1))
     expect(cards(store, 'story').length + (said.includes('None of your confirmed facts') ? 1 : 0)).toBe(1)
     await store.getState().prepPractise(TARGET.id, 'nhs-ward-manager')
     expect(cards(store, 'mock')[0]).toMatchObject({ card: { interviewer: 'nhs-ward-manager', targetId: TARGET.id } })
+  })
+})
+
+describe('Claude’s Prep card (#477)', () => {
+  it('is followed by the hand-over to the Networking coach, once', () => {
+    const input = { records: ALL, targets: new Map([[TARGET.id, TARGET]]) }
+    const prep = { card: 'interview-prep', targetId: TARGET.id }
+    expect(cardBlocks([prep], input, '')).toEqual([
+      { kind: 'card', card: { type: 'interview-prep', targetId: TARGET.id } },
+      { kind: 'card', card: { type: 'handover', to: 'networking' } }
+    ])
+    expect(cardBlocks([prep, { card: 'handover', to: 'career' }], input, '')).toHaveLength(2)
   })
 })
