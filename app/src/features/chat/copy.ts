@@ -180,6 +180,25 @@ export const OPEN_JOB = 'Open the job'
 export const STEP_DONE = 'Done'
 export const NOT_THIS_ONE = 'Not this one'
 export const OUTREACH_EMPTY = 'That’s a step for every saved job. Add a job to keep going, whenever you’re ready.'
+export const OUTREACH_WAITING =
+  'The rest of your jobs wait for the day you picked to check back. They come back here on that day.'
+// A check-back day the person picks on Done for an ask (#474): one date, never a count.
+export const CHECK_BACK_ON = 'Check back on'
+export const CHECK_BACK_HINT =
+  'If you want a reminder, pick a day. This job waits until then, and Today shows it on that day. Leave it empty for none.'
+/** The job's next step once the person picks a day to check back, kept as a step they set. */
+export const checkBackStep = (
+  way: 'referral' | 'network' | 'informational',
+  company: string,
+  role: string,
+  on: string,
+  name?: string
+) =>
+  way === 'referral'
+    ? `Check back with ${name ?? 'your contact'} about the ${role} role at ${company} on ${on}.`
+    : way === 'network'
+      ? `Check back with the people you asked about ${company} on ${on}.`
+      : `Check back about a conversation at ${company} on ${on}.`
 export const OUTREACH_NO_JOBS =
   'An outreach plan works from your saved jobs still to apply for, and there are none yet.'
 // ───────── comparing offers (#358, docs/specs/offers.md): the person's own figures, never a market figure

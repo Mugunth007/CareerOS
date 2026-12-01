@@ -408,7 +408,7 @@ export function ChatScreen({
     onMockStop: (mid) => void s.stopMock(mid),
     onPrepStory: (tid, rid) => void s.prepStory(tid, rid),
     onPrepPractise: (tid, who) => void s.prepPractise(tid, who),
-    onOutreachMark: (mid, step, as) => s.outreachMark(mid, step, as),
+    onOutreachMark: (mid, step, as, on) => s.outreachMark(mid, step, as, on),
     onOutreachDraft: (mid, step) => void s.outreachDraft(mid, step),
     offers: s.offers,
     onSaveOffer: (mid, f) => s.saveOffer(mid, f),

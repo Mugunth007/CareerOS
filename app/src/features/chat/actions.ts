@@ -137,7 +137,12 @@ export interface MessageActions {
   onMockStop(messageId: Id): void
   onPrepStory(targetId: Id, requirementId: Id): void
   onPrepPractise(targetId: Id, interviewer: Interviewer): void
-  onOutreachMark(messageId: Id, step: { targetId: Id; way: string }, as: 'done' | 'pass'): Promise<void>
+  onOutreachMark(
+    messageId: Id,
+    step: { targetId: Id; way: string; contactId?: Id },
+    as: 'done' | 'pass',
+    checkBackOn?: string
+  ): Promise<void>
   onOutreachDraft(messageId: Id, step: { targetId: Id; way: string; contactId?: Id }): void
   /** The person's offers (#358), drawn live on the comparison card. */
   offers: Map<Id, Offer>

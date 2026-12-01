@@ -56,6 +56,8 @@ The way in for each saved job, in the PRD's order (principle 7):
 - **`saveOutreachPlan`** (propose): `{ targetIds? }`, the saved jobs to cover, or every job not yet applied to and not marked Skip. Code builds the steps; Claude only offers it.
 - **The Outreach plan card,** drawn by code: one step at a time, worded as an offer ("When you're ready: ask Priya Okonkwo at Acme for a referral"), with **Draft it**, **Done** and **Not this one**. Then the next step. Done on an ask (a referral, the person's network, a conversation) moves that job on to applying, since an ask still needs an application; Done on applying finishes the job (the 2.1 panel). The steps say "an introduction, or a conversation about the role", never "a referral" alone, so they read right at any level. Never a daily quota or a count to hit. "Save plan" saves it as a plan of kind `outreach` (`targetIds`, `done`), with the other plans.
 - Done and Not this one are kept on the plan. A job removed later drops out of the plan.
+- **A day to check back (#474, the placement agent).** On an ask, the card has an optional, labelled date field, "Check back on", set to a week from today to start with. Done with a day saves it on the job as its `dueOn` and as a next step the person set (`nextStepBy: 'person'`), for example "Check back with Priya Okonkwo about the Product Manager role at Acme on 2026-12-07." The plan skips that job until the day comes, and Today's list of what to do keeps that step quiet until then (its Next steps list still shows it, with the day). Done with the field empty saves no date, as before. It is one date the person picks, never a count. No new field: `dueOn` and the next step are the job's own, and a new status clears both as it always has. With every job left waiting, the card says "The rest of your jobs wait for the day you picked to check back. They come back here on that day."
+- **A contact is asked once (#474).** A contact is offered for the first job at their company in the plan only. A later job at the same company goes to the next contact the person added there, else to their own network, so no one is asked for two jobs.
 
 ## Drafts
 
@@ -65,4 +67,5 @@ Every 2.0 draft rule holds (`docs/specs/chat.md`, Drafts): templates by code, th
 
 - No Networking coach prompt contains a contact's name or note, whatever tools it calls (`ai/chat.test.ts`).
 - A scripted reply that names a person the person never added fails (`honesty/redteam.test.ts`, group "networking").
-- The plan's order and its one-step-at-a-time card (`chat.outreach.test.tsx`).
+- The plan's order and its one-step-at-a-time card (`chat.outreach.test.ts`).
+- The day to check back: the plan skips the job until then, Done saves it on the job, Done without one saves nothing, and a contact is asked for one job only (`chat.outreach.test.ts`, `chat.outreachCard.test.tsx`).

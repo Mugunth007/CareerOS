@@ -133,7 +133,8 @@ import {
   MOCK_WAITING,
   STORY_CHANGED,
   STORY_SAVED,
-  storyPartFails
+  storyPartFails,
+  checkBackStep
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
 import { sameCompany, spellingsOf } from './drafts'
@@ -347,7 +348,16 @@ export interface ChatState extends AsyncSlice {
   prepStory(targetId: Id, requirementId: Id): Promise<void>
   prepPractise(targetId: Id, interviewer: Interviewer): Promise<void>
   /** On an Outreach plan card (#357): the step shown now is done, or the person passes on it; saved as a plan. */
-  outreachMark(messageId: Id, step: { targetId: Id; way: string }, as: 'done' | 'pass'): Promise<void>
+  /**
+   * Done or Not this one on an outreach step. Done on an ask may carry a day to check back ('YYYY-MM-DD', #474): it is
+   * saved on the job as its date and its next step, and the plan skips the job until then.
+   */
+  outreachMark(
+    messageId: Id,
+    step: { targetId: Id; way: string; contactId?: Id },
+    as: 'done' | 'pass',
+    checkBackOn?: string
+  ): Promise<void>
   /** Saves an offer from an Add an offer card (#358). Words for the person when it can't. */
   saveOffer(messageId: Id, fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items'>): Promise<string | null>
   dismissOffer(messageId: Id): Promise<void>
@@ -2289,7 +2299,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         removedOffers.delete(offerId)
         set({ offers: new Map(get().offers).set(offerId, { ...doc, rev: 1 }) })
       },
-      async outreachMark(messageId, step, as) {
+      async outreachMark(messageId, step, as, checkBackOn) {
         const b = cardIn(messageId, 'outreach')
         if (b?.card.type !== 'outreach' || get().busy) return
         const at = now()
@@ -2318,8 +2328,27 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             : as === 'done'
               ? { ...base, passed: [...new Set([...base.passed, ...asks])], updatedAt: at }
               : { ...base, passed: [...new Set([...base.passed, key])], updatedAt: at }
+        // A day to check back, picked on Done for an ask: the job's date and a next step the person set (#474).
+        const t = get().targets.get(step.targetId)
+        const way = step.way === 'referral' || step.way === 'network' || step.way === 'informational' ? step.way : null
+        const name = step.contactId ? get().contacts.find((c) => c.id === step.contactId)?.name : undefined
+        const job: Target | null =
+          as === 'done' && way && t && checkBackOn && /^\d{4}-\d{2}-\d{2}$/.test(checkBackOn)
+            ? {
+                ...t,
+                dueOn: checkBackOn,
+                nextStep: checkBackStep(way, t.company, t.role, checkBackOn, name),
+                nextStepBy: 'person'
+              }
+            : null
         let rev = 0
-        if (!(await runSave(ctx, async () => (rev = await repo.plans.put(next))))) return
+        let jobRev = 0
+        const ok = await runSave(ctx, async () => {
+          if (job) jobRev = await repo.targets.put(job)
+          rev = await repo.plans.put(next)
+        })
+        if (!ok) return
+        if (job) set({ targets: new Map(get().targets).set(job.id, { ...job, rev: jobRev }) })
         set({ plans: new Map(get().plans).set(next.id, { ...next, rev }) })
         if (!b.card.planId)
           await changeCard(messageId, (x) =>
