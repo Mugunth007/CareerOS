@@ -58,7 +58,11 @@ function fakeDb() {
 test('artifact adapter maps a null sample to unavailable and not_granted to declined', async () => {
   const none = await artifactRuntime(fake({}))
   expect(await none.ai.available()).toBe(false)
-  await expect(none.ai.json('t', 'p')).rejects.toMatchObject({ code: 'unavailable' })
+  await expect(none.ai.json('t', 'p')).rejects.toMatchObject({ code: 'unavailable', reason: 'no-sample' })
+  await expect(none.ai.chat({ messages: [] } as never)).rejects.toMatchObject({
+    code: 'unavailable',
+    reason: 'no-sample'
+  })
 
   const sample = {
     limits: async () => ({ maxPromptBytes: 1000 }),
@@ -243,6 +247,25 @@ describe('contract: sample', () => {
         })
       )
       await expect(rt.ai.json('t', 'p')).rejects.toMatchObject({ code: app })
+    }
+  })
+
+  it('keeps the platform code as the reason for unavailable and declined (#486)', async () => {
+    for (const platform of [
+      'not_granted',
+      'sampling_disabled',
+      'not_declared',
+      'capability_disabled',
+      'capability_removed'
+    ]) {
+      const rt = await artifactRuntime(
+        fake({
+          sample: sampleWith(async () => {
+            throw { code: platform }
+          })
+        })
+      )
+      await expect(rt.ai.json('t', 'p')).rejects.toMatchObject({ reason: platform })
     }
   })
 

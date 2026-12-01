@@ -47,6 +47,18 @@ const week = [
 ]
 
 describe('Settings > Diagnostics', () => {
+  it('says why Claude was unavailable, by reason (#486)', async () => {
+    const { region } = await open([
+      entry('2026-11-25T10:00:00.000Z', { code: 'unavailable', reason: 'no-sample' }),
+      entry('2026-11-25T10:01:00.000Z', { code: 'unavailable', reason: 'no-sample' }),
+      entry('2026-11-25T10:02:00.000Z', { code: 'unavailable', reason: 'sampling_disabled' })
+    ])
+    expect(
+      await region.findByText("2 couldn't finish: Claude unavailable (this page has no access to Claude here)")
+    ).toBeTruthy()
+    expect(region.getByText("1 couldn't finish: Claude unavailable (Claude said sampling_disabled)")).toBeTruthy()
+  })
+
   it("shows this week's calls, the failures by code and the three tasks that sent the most", async () => {
     const { region } = await open(week)
     expect(await region.findByText('CareerOS asked Claude 6 times in the last 7 days.')).toBeTruthy()

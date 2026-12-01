@@ -1,4 +1,4 @@
-import type { Tier } from '../runtime/types'
+import type { AiReason, Tier } from '../runtime/types'
 
 export type Id = string
 export type Review = 'unreviewed' | 'confirmed' | 'rejected'
@@ -1052,6 +1052,8 @@ export interface Diagnostic {
   answerBytes: number
   ms: number
   code: DiagnosticCode
+  /** Why Claude was unavailable or declined, when the runtime knows: a code from a fixed list, never words (#486). */
+  reason?: AiReason
   /** The chat turn the call was part of, as the turn's start time in ms: a number, never text (#349). */
   turn?: number
 }

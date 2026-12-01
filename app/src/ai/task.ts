@@ -3,7 +3,7 @@ import { report } from './diagnostics'
 import { AiError } from './errors'
 import { byteLength } from './size'
 import type { DiagnosticCode, Generated } from '../model/types'
-import type { Runtime, Tier } from '../runtime/types'
+import type { AiReason, Runtime, Tier } from '../runtime/types'
 
 export interface Task<I, O> {
   name: string
@@ -46,7 +46,7 @@ export async function runTask<I, O>(rt: Runtime, task: Task<I, O>, input: I, sig
   for (let attempt = 1; attempt <= 2; attempt++) {
     const started = Date.now()
     let answerBytes = 0
-    const done = (code: DiagnosticCode) =>
+    const done = (code: DiagnosticCode, reason?: AiReason) =>
       report({
         at: new Date(started).toISOString(),
         task: task.name,
@@ -56,7 +56,8 @@ export async function runTask<I, O>(rt: Runtime, task: Task<I, O>, input: I, sig
         promptBytes,
         answerBytes,
         ms: Math.max(0, Date.now() - started),
-        code
+        code,
+        ...(reason ? { reason } : {})
       })
     let out: O | null
     try {
@@ -64,7 +65,8 @@ export async function runTask<I, O>(rt: Runtime, task: Task<I, O>, input: I, sig
       answerBytes = sizeOf(raw)
       out = checkAnswer(task, raw, input)
     } catch (e) {
-      done(e instanceof AiError ? e.code : 'failed')
+      if (e instanceof AiError) done(e.code, e.reason)
+      else done('failed')
       throw e
     }
     done(out === null ? 'schema' : 'ok')

@@ -765,7 +765,7 @@ export function SettingsScreen({
             {week.failed.length > 0 && (
               <ul className="settings-lines">
                 {week.failed.map((f) => (
-                  <li key={f.code}>{couldNotFinish(f.count, f.code)}</li>
+                  <li key={`${f.code}:${f.reason ?? ''}`}>{couldNotFinish(f.count, f.code, f.reason)}</li>
                 ))}
               </ul>
             )}

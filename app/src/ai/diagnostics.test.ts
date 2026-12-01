@@ -96,6 +96,15 @@ describe('diagnostics from runTask', () => {
     }
   )
 
+  it('writes the reason Claude was unavailable, a code and never words (#486)', async () => {
+    const got = capture()
+    const rt = localRuntime({ ai: { readResume: new AiError('unavailable', `${ANSWERED} ${TYPED}`, 'no-sample') } })
+    await expect(runTask(rt, task, TYPED)).rejects.toMatchObject({ code: 'unavailable' })
+    expect(got[0]).toMatchObject({ code: 'unavailable', reason: 'no-sample' })
+    expect(DiagnosticSchema.safeParse(got[0]).success).toBe(true)
+    expect(DiagnosticSchema.safeParse({ ...got[0], reason: 'anything typed' }).success).toBe(false)
+  })
+
   it('writes failed for an error that is not an AiError', async () => {
     const got = capture()
     const rt = localRuntime()

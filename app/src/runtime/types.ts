@@ -1,10 +1,31 @@
 export type Tier = 'quick' | 'default' | 'complex'
 export type AiErrorCode = 'unavailable' | 'declined' | 'rate-limited' | 'too-long' | 'failed' | 'cancelled'
 
+/**
+ * Why Claude was unavailable or declined (#486), for the diagnostics log: the platform's own error code, or what the
+ * page lacked. A fixed list of codes, never words.
+ */
+export const AI_REASONS = [
+  /** `claude.use('sample')` gave null: this page has no access to Claude in this view. */
+  'no-sample',
+  /** `sample` is there but cannot chat (no turns, streaming or tools). */
+  'no-chat',
+  /** Claude-written replies are turned off in this build. */
+  'chat-off',
+  'not_granted',
+  'sampling_disabled',
+  'not_declared',
+  'tools_unavailable',
+  'capability_disabled',
+  'capability_removed'
+] as const
+export type AiReason = (typeof AI_REASONS)[number]
+
 export class AiError extends Error {
   constructor(
     public code: AiErrorCode,
-    message?: string
+    message?: string,
+    public reason?: AiReason
   ) {
     super(message ?? code)
     this.name = 'AiError'

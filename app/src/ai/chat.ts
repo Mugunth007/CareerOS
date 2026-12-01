@@ -1,7 +1,7 @@
 import { checkChatSentence, type ChatCheckContext, type ChatRule, type Claim, type ReplyMode } from '../honesty/claims'
 import type { DiagnosticCode } from '../model/types'
 import { requestBytes } from '../runtime/chatTurns'
-import type { ChatMessage, ChatResult, Runtime, ToolCall } from '../runtime/types'
+import type { AiReason, ChatMessage, ChatResult, Runtime, ToolCall } from '../runtime/types'
 import { classifierGate } from '../honesty/classifierGate'
 import { recordText } from '../honesty/checks'
 import { refit, type TurnInput } from './context'
@@ -109,7 +109,7 @@ export function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {})
 }
 
 async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
-  if (!(opts.enabled ?? __CHAT__)) throw new AiError('unavailable')
+  if (!(opts.enabled ?? __CHAT__)) throw new AiError('unavailable', undefined, 'chat-off')
   // A pasted turn (#331): the new message holds pasted text, or a tool in this turn returned fetched or pasted text.
   // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
   let pasted = (input.message.pasted ?? []).length > 0
@@ -200,7 +200,7 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
       res = await rt.ai.chat({ ...request, onText: (d) => take(split.push(d)) })
     } catch (e) {
       const code = e instanceof AiError ? e.code : 'failed'
-      diagnose(started, bytes, 0, code)
+      diagnose(started, bytes, 0, code, e instanceof AiError ? e.reason : undefined)
       // Stop keeps what was shown; a rate limit stops at once and is never retried in a loop.
       return { ...out, end: code === 'cancelled' ? 'cancelled' : 'error', error: code }
     }
@@ -381,7 +381,13 @@ function idsIn(value: unknown, known: Set<string>, out = new Set<string>()): Set
 }
 
 /** One diagnostics entry per Claude call: sizes, time and how it ended, never any text (#289). */
-function diagnose(started: number, promptBytes: number, answerBytes: number, code: DiagnosticCode): void {
+function diagnose(
+  started: number,
+  promptBytes: number,
+  answerBytes: number,
+  code: DiagnosticCode,
+  reason?: AiReason
+): void {
   report({
     at: new Date(started).toISOString(),
     task: 'chatTurn',
@@ -390,6 +396,7 @@ function diagnose(started: number, promptBytes: number, answerBytes: number, cod
     promptBytes,
     answerBytes,
     ms: Math.max(0, Date.now() - started),
-    code
+    code,
+    ...(reason ? { reason } : {})
   })
 }
