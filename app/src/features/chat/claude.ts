@@ -270,6 +270,18 @@ function cardBlock(
       // No jobs at all is a plan that starts from the people the person added (#475).
       return known.length || !ids.length ? { kind: 'card', card: { type: 'outreach', targetIds: known } } : null
     }
+    case 'first-90': {
+      // Only for a job the person accepted (#361); the wording was checked by the tool.
+      const targetId = str('targetId')
+      const t = targetId ? input.targets?.get(targetId) : undefined
+      if (t?.status !== 'Accepted') return null
+      const raw = c.wording && typeof c.wording === 'object' ? Object.entries(c.wording as Record<string, unknown>) : []
+      const wording = Object.fromEntries(raw.filter((e): e is [string, string] => isText(e[1])))
+      return {
+        kind: 'card',
+        card: { type: 'first-90', targetId: t.id, ...(Object.keys(wording).length ? { wording } : {}) }
+      }
+    }
     case 'interview-prep': {
       const targetId = str('targetId')
       return targetId && input.targets?.has(targetId)

@@ -1,6 +1,7 @@
 import { buildStory } from '../../honesty/stories'
 import { mockQuestions } from './mockInterview'
 import { outreachJobs } from './outreach'
+import { isAccepted, latestAccepted } from '../../domain/firstNinety'
 import type {
   Block,
   CoachId,
@@ -35,6 +36,9 @@ import {
   JUST_ASK,
   MOOD_ACK,
   PLAN_INTRO,
+  FIRST_90_HANDOVER,
+  FIRST_90_INTRO,
+  FIRST_90_NOT_YET,
   ROLES_INTRO,
   ROLES_NONE,
   START_HELLO,
@@ -527,6 +531,20 @@ const outreachTurn = (ctx: EngineContext): Turn => {
     ? { kind: 'say', blocks: [{ kind: 'card', card: { type: 'outreach', targetIds: ids } }] }
     : { kind: 'say', blocks: [say(OUTREACH_NO_JOBS)] }
 }
+/** Asking about the first 90 days in a new job (#361). */
+const ASKS_FIRST_90 =
+  /\bfirst (?:90|ninety) days\b|\bfirst three months\b|\bstart(?:ing)? (?:my|the|a) new job\b|\bonboarding plan\b/i
+/**
+ * The First 90 days card (#361), only for a job the person accepted: this conversation's job, or in a topic
+ * conversation the one accepted most recently. The Offer coach hands it to the Career coach, who leads it.
+ */
+const firstNinetyTurn = (ctx: EngineContext): Turn => {
+  if (ctx.coach === 'offer')
+    return { kind: 'say', blocks: [say(FIRST_90_HANDOVER), { kind: 'card', card: { type: 'handover', to: 'career' } }] }
+  const t = ctx.conv?.topic.kind === 'job' ? jobOf(ctx) : latestAccepted(ctx.targets?.values() ?? [])
+  if (!isAccepted(t)) return { kind: 'say', blocks: [say(FIRST_90_NOT_YET)] }
+  return { kind: 'say', blocks: [say(FIRST_90_INTRO), { kind: 'card', card: { type: 'first-90', targetId: t.id } }] }
+}
 /** Asking for a mock interview (#355), or for one job's interview prep (#356). */
 const ASKS_MOCK = /\bmock interview\b|\bpractis(?:e|ing) (?:an |my |the )?interview\b|\binterview me\b/i
 const ASKS_INTERVIEW_PREP =
@@ -662,6 +680,7 @@ export const guidedEngine: CoachEngine = {
     if (ASKS_ROUTES.test(ownWords(message))) return routesTurn()
     if (ASKS_STORY.test(ownWords(message))) return storyTurn(ownWords(message), ctx)
     if (ASKS_MOCK.test(ownWords(message))) return mockTurn(ctx)
+    if (ASKS_FIRST_90.test(ownWords(message))) return firstNinetyTurn(ctx)
     if (ASKS_OUTREACH.test(ownWords(message))) return outreachTurn(ctx)
     if (ASKS_OFFERS.test(ownWords(message)))
       return {

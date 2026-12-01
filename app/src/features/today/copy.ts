@@ -44,6 +44,9 @@ export const SAVE_RUNWAY = 'Save'
 export const RUNWAY_BAD = 'Write the month as YYYY-MM.'
 export const copiedFollowUp = (company: string) =>
   `Follow up on the note you sent about ${company}, if you haven't heard back`
+/** Once a job is Accepted (#361): why the search steps are gone, and how to bring them back. */
+export const STARTED =
+  'You’ve accepted a job, so Today no longer suggests search steps. To see them again, change that job’s status on Jobs.'
 export const NOTHING_NEEDED = 'Nothing needs you right now.'
 export const NO_JOBS = "Add a job you're aiming for"
 export const ADD_A_JOB = 'Add a job'

@@ -93,6 +93,7 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
   interviewPrep: { ok: { targetId: TARGET.id }, bad: { targetId: 4 } },
   shortlist: { ok: {}, bad: null },
   firstWeekPlan: { ok: {}, bad: null },
+  firstNinetyDays: { ok: { targetId: TARGET.id }, bad: { targetId: 4 } },
   privacyFacts: { ok: {}, bad: null },
   listContacts: { ok: {}, bad: null },
   recruiterFlags: { ok: {}, bad: null },

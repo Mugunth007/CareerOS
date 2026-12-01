@@ -348,6 +348,9 @@ export interface ChatState extends AsyncSlice {
   /** From a Prep card (#356): a story for one requirement, or a mock interview for the job. */
   prepStory(targetId: Id, requirementId: Id): Promise<void>
   prepPractise(targetId: Id, interviewer: Interviewer): Promise<void>
+  /** On a First 90 days card (#361): Save this plan writes it as a plan of kind first-90; then its ticks. */
+  saveFirst90(messageId: Id): Promise<void>
+  setFirst90Step(messageId: Id, step: string, done: boolean): Promise<void>
   /** On an Outreach plan card (#357): the step shown now is done, or the person passes on it; saved as a plan. */
   /**
    * Done or Not this one on an outreach step. Done on an ask may carry a day to check back ('YYYY-MM-DD', #474): it is
@@ -2309,6 +2312,35 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!(await runSave(ctx, () => repo.offers.put(doc)))) return
         removedOffers.delete(offerId)
         set({ offers: new Map(get().offers).set(offerId, { ...doc, rev: 1 }) })
+      },
+      async saveFirst90(messageId) {
+        const b = cardIn(messageId, 'first-90')
+        if (b?.card.type !== 'first-90' || b.card.planId || get().busy) return
+        const t = get().targets.get(b.card.targetId)
+        // Only for a job the person accepted (#361).
+        if (t?.status !== 'Accepted') return
+        const at = now()
+        const plan: Plan = {
+          id: newId('plan'),
+          kind: 'first-90',
+          targetIds: [t.id],
+          done: [],
+          ...(b.card.wording ? { wording: b.card.wording } : {}),
+          madeIn: { id: get().conv!.id, title: get().conv!.title },
+          createdAt: at,
+          updatedAt: at
+        }
+        let rev = 0
+        if (!(await runSave(ctx, async () => (rev = await repo.plans.put(plan))))) return
+        set({ plans: new Map(get().plans).set(plan.id, { ...plan, rev }) })
+        await changeCard(messageId, (x) =>
+          x.card.type === 'first-90' ? { kind: 'card', card: { ...x.card, planId: plan.id } } : null
+        )
+      },
+      setFirst90Step: async (messageId, step, done) => {
+        const b = cardIn(messageId, 'first-90')
+        if (b?.card.type !== 'first-90' || !b.card.planId) return
+        await tickAndLog(b.card.planId, 'first-90', step, done)
       },
       async outreachMark(messageId, step, as, checkBackOn) {
         const b = cardIn(messageId, 'outreach')

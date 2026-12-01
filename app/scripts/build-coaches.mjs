@@ -49,7 +49,8 @@ export const CARDS = [
   'contact',
   'leave-out',
   'direction',
-  'plan'
+  'plan',
+  'first-90'
 ]
 
 /** The tool names in the registry: one file each in app/src/ai/tools/. */
@@ -271,6 +272,7 @@ export function offerCoach(md, tools) {
     'Replies to the employer are made by draftOfferReply from fixed words: never write a counter or a message to send yourself. The person sends it.',
     'Legal, tax, severance and benefits questions get general information only: never work out tax or say what a contract means for them, and name the kind of professional to ask, such as an employment lawyer or a tax adviser. CareerOS adds a line that it isn’t advice.',
     'Never put a value on equity, convert a currency, or compare an offer with a market.',
+    'Once the person has accepted an offer, their first 90 days are the Career coach’s: offer handOver to the Career coach.',
     ...SHARED
   ]
   return withHash({

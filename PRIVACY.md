@@ -18,7 +18,7 @@ What it keeps:
 - **Your choices:** the theme, where you're searching, your notice period, the month your money plan runs to, and similar settings.
 - **LinkedIn:** the LinkedIn text you imported or typed, and the edits written for it.
 - **Conversations and messages:** what you and the coaches said, and the cards in each conversation. A card points at the records it shows. It does not keep a second copy of them.
-- **Plans:** the First-week plan, learning plans and outreach plans, and what you ticked, marked done or passed on.
+- **Plans:** the First-week plan, learning plans, outreach plans and First 90 days plans (with any step wording Claude suggested that passed the checks), and what you ticked, marked done or passed on.
 - **Stories:** interview stories CareerOS built from your confirmed facts, with the blanks you filled in your own words.
 - **Offers:** offers you added: the company, the role and each figure you typed (base, bonus, target bonus, equity, sign-on, other), with its currency and how often it is paid, an equity grant's strike price and share class, and any severance, change-of-control or retention terms, in your words. CareerOS has no salary data, and never adds a figure of its own.
 - **Drafts:** messages for one job, a note about your search to one of your contacts, or a reply to one of your offers (saying yes, questions, or a counter with your own ask in your words), built by code from fixed templates and your facts, with your edits. CareerOS never sends them: you do.

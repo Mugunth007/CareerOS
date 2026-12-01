@@ -137,6 +137,9 @@ export interface MessageActions {
   onMockStop(messageId: Id): void
   onPrepStory(targetId: Id, requirementId: Id): void
   onPrepPractise(targetId: Id, interviewer: Interviewer): void
+  /** On a First 90 days card (#361): saves the plan, then ticks or unticks one of its steps by id. */
+  onSaveFirst90(messageId: Id): Promise<void>
+  onFirst90Step(messageId: Id, step: string, done: boolean): void
   onOutreachMark(
     messageId: Id,
     step: { targetId?: Id; way: string; contactId?: Id },

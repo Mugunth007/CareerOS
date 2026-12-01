@@ -72,6 +72,7 @@ export const POLICY = {
   proposeFact: { tier: null, evidence: 'code only: no Claude call' },
   recruiterFlags: { tier: null, evidence: 'code only: no Claude call' },
   routes: { tier: null, evidence: 'code only: no Claude call' },
+  firstNinetyDays: { tier: null, evidence: 'code only: no Claude call' },
   saveOutreachPlan: { tier: null, evidence: 'code only: no Claude call' },
   savePlan: { tier: null, evidence: 'code only: no Claude call' },
   setDirection: { tier: null, evidence: 'code only: no Claude call' },

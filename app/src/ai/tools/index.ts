@@ -9,6 +9,7 @@ import { draftMessage } from './draftMessage'
 import { draftOfferReply } from './draftOfferReply'
 import { draftPitch } from './draftPitch'
 import { explainLine } from './explainLine'
+import { firstNinetyDays } from './firstNinetyDays'
 import { firstWeekPlan } from './firstWeekPlan'
 import { gapsAcrossJobs } from './gapsAcrossJobs'
 import { getFitRead } from './getFitRead'
@@ -61,6 +62,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   draftOfferReply,
   draftPitch,
   explainLine,
+  firstNinetyDays,
   firstWeekPlan,
   gapsAcrossJobs,
   getFitRead,
@@ -186,15 +188,24 @@ const COACHING: Record<ConversationType, string[]> = {
 }
 
 /**
+ * Once the person has accepted a job (#361), `firstNinetyDays` takes a place that is over: the First-week plan's in a
+ * topic conversation, and the recruiter flags' in the accepted job's conversation. So it is offered only then, and the
+ * Career coach's lists stay at 16.
+ */
+const STARTED: Record<ConversationType, string> = { topic: 'firstWeekPlan', job: 'recruiterFlags' }
+
+/**
  * The tools a conversation of this type offers a coach, at most 16: the type's tools that are also in the coach's own
- * list (docs/specs/coaches.md), the coach's own tools for this type first. Without a list, the type's tools.
+ * list (docs/specs/coaches.md), the coach's own tools for this type first. Without a list, the type's tools. `started`
+ * is set when a job is Accepted: in a topic conversation any job, in a job's conversation that job.
  */
 export function toolsFor(
   type: ConversationType,
-  o: { fetching?: boolean; coach?: readonly string[] } = { fetching: true }
+  o: { fetching?: boolean; coach?: readonly string[]; started?: boolean } = { fetching: true }
 ): Tool<any, any>[] {
   const fetching = o.fetching ?? true
-  const names = fetching ? OFFERED[type] : [...OFFERED[type].filter((n) => !FETCHING.includes(n)), ...COACHING[type]]
+  const offered = o.started ? OFFERED[type].map((n) => (n === STARTED[type] ? 'firstNinetyDays' : n)) : OFFERED[type]
+  const names = fetching ? offered : [...offered.filter((n) => !FETCHING.includes(n)), ...COACHING[type]]
   // A coach's own tools come first, so the cut at 16 never drops them (#352).
   const mine = o.coach
     ? [...new Set([...(COACH_ONLY[type] ?? []), ...names, ...COACH_AFTER[type]])].filter((n) => o.coach!.includes(n))

@@ -383,6 +383,8 @@ const TopicSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('topic') }),
   z.object({ kind: z.literal('job'), targetId: str })
 ])
+/** Claude's checked wording of First 90 days steps, by step id (#361). */
+const ninetyWording = z.record(z.string().max(20), z.string().min(1).max(300))
 const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('source'), sourceId: str }),
   z.object({ type: z.literal('facts'), sourceId: str }),
@@ -458,6 +460,12 @@ const CardSchema = z.discriminatedUnion('type', [
     ended: z.enum(['done', 'stopped']).optional()
   }),
   z.object({ type: z.literal('interview-prep'), targetId: str }),
+  z.object({
+    type: z.literal('first-90'),
+    targetId: str,
+    planId: str.optional(),
+    wording: ninetyWording.optional()
+  }),
   z.object({ type: z.literal('offers') }),
   z.object({
     type: z.literal('offer-form'),
@@ -568,7 +576,8 @@ const PlanSchema = z.discriminatedUnion('kind', [
     weeks: z.number().int().min(2).max(6).optional(),
     wording: z.array(z.string().min(1).max(300).nullable()).max(6).optional()
   }),
-  z.object({ ...planBase, kind: z.literal('outreach'), done: z.array(str).max(100), passed: z.array(str).max(400) })
+  z.object({ ...planBase, kind: z.literal('outreach'), done: z.array(str).max(100), passed: z.array(str).max(400) }),
+  z.object({ ...planBase, kind: z.literal('first-90'), done: z.array(str).max(20), wording: ninetyWording.optional() })
 ])
 const DraftSchema = z
   .object({ id: str, ...draftFields, madeIn, createdAt: str, updatedAt: str, rev })

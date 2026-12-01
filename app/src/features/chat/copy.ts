@@ -313,7 +313,7 @@ export const YOU = 'You'
 export const BY_CAREEROS = 'Written by CareerOS from your facts'
 export const BY_CLAUDE = 'Claude wrote this, and CareerOS checked it against your facts'
 export const CAREER_LEADS = [
-  'Leads: the first week, jobs and fit, networking, follow-ups, resume and LinkedIn, screen prep and stories.',
+  'Leads: the first week, jobs and fit, networking, follow-ups, resume and LinkedIn, screen prep and stories, and your first 90 days in a new job.',
   'Also: skills, gaps across your jobs and learning plans.'
 ]
 export const SKILL_LEADS = [
@@ -1086,6 +1086,34 @@ export const OPEN_PLAN = 'Open the plan in Details'
 export const removePlan = (gap: string) => `Remove the plan for ${gap}`
 export const PLAN_REMOVED = 'You removed this plan.'
 export const undoPlan = (gap: string) => `Undo: bring back the plan for ${gap}`
+
+// The First 90 days card (#361, docs/specs/plans.md): fixed steps, grouped by month, for a job the person accepted.
+export const FIRST_90_KIND = 'First 90 days'
+export const first90Title = (company: string) => `Your first 90 days at ${company}`
+export const FIRST_90_LABEL = 'First 90 days steps'
+export const month = (n: number, step: string) => `Month ${n}. ${step}`
+export const FIRST_90_NOTE = 'Take it at your own pace. Skip or change any step: it’s a guide, not a test.'
+export const SAVE_FIRST_90 = 'Save this plan'
+export const saveFirst90 = (company: string) => `Save the plan for your first 90 days at ${company}`
+export const FIRST_90_SAVED = 'Saved. Today shows these steps too.'
+export const FIRST_90_INTRO =
+  'Congratulations on the new job. Here is a plan for your first few months, from the job’s own requirements.'
+export const FIRST_90_NOT_YET =
+  'Once you accept an offer, mark that job Accepted on Jobs, and I can make a plan for your first 90 days there.'
+export const FIRST_90_HANDOVER = 'Congratulations. The Career coach helps with the first 90 days in a new job.'
+export const FIRST_90_STEPS = {
+  manager: 'Ask your manager what a good first few months looks like, and agree on it together.',
+  people: 'Meet the people you will work with most, and ask each what they need from you.',
+  learn: (req: string) => `See how the team handles “${req}”, and ask for one recent example.`,
+  learnAny: 'See how the team plans and tracks its work, and ask for one recent example.',
+  'gap-who': (req: string) => `Find someone who knows “${req}” well, and ask how it is done here.`,
+  strength: (req: string) => `Where it helps the team, offer what you already know about “${req}”.`,
+  small: 'Finish one small piece of work from start to end, and share it.',
+  'gap-do': (req: string) => `Do one small piece of work on “${req}”, and ask for feedback.`,
+  own: 'Agree with your manager one thing you will own, and how you will both know it went well.',
+  'check-in': 'Ask your manager what is going well and what to change.',
+  record: 'Write down what you did in your own words, and add it to your profile.'
+}
 
 // ───────── drafts, contacts and the way in (PRD 6.5, 9.10; docs/specs/chat.md)
 // The drafts' words are fixed templates here; code fills them from the job, the contact and the records, never Claude.

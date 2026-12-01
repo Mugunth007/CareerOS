@@ -537,6 +537,11 @@ type Card =
     }
   /** Prep for one job's interview (#356), drawn live by code from the job, its fit read and the saved stories. */
   | { type: 'interview-prep'; targetId: Id }
+  /**
+   * A First 90 days plan for a job the person accepted (#361): the steps drawn live by code, with Claude's checked
+   * wording if any. Nothing is saved until Save this plan; then `planId` points at the plan.
+   */
+  | { type: 'first-90'; targetId: Id; planId?: Id; wording?: Record<string, string> }
   /** The person's offers side by side (#358), drawn live by code from their own figures. */
   | { type: 'offers' }
   /** Add or edit an offer (#358): the form, until saved or cancelled. */
@@ -650,6 +655,12 @@ export type Plan = {
    * (`<targetId>:<way>`). The steps themselves are code's, from the jobs and contacts as they are now.
    */
   | { kind: 'outreach'; done: Id[]; passed: string[] }
+  /**
+   * A plan for the first 90 days in the job the person accepted (#361), its one job in `targetIds`. The steps are code's,
+   * from fixed templates, the job and its fit read; `done` holds the steps ticked by id, `wording` Claude's checked
+   * wording by step id.
+   */
+  | { kind: 'first-90'; done: string[]; wording?: Record<string, string> }
 )
 
 /**
