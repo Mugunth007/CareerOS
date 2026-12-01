@@ -1,6 +1,6 @@
 import { sameCompany, spellingsOf } from '../../domain/contacts'
 import { countYears } from '../../domain/dealBreakers'
-import { draftFacts, strongest } from '../../domain/drafts'
+import { draftFacts, isOfferReply, strongest } from '../../domain/drafts'
 import { article } from '../../honesty/pitch'
 import { checkLine, checkProse } from '../../honesty/checks'
 import {
@@ -19,9 +19,24 @@ import {
 import { lineContext } from '../../honesty/resumeLines'
 import type { LineProblem } from '../../honesty/rules'
 import { claimsTargetJob, holdsARole, type EditProblem } from '../../honesty/targetClaim'
-import type { Contact, Id, MessageKind, Rec, Target } from '../../model/types'
+import type { Contact, Id, MessageKind, Offer, Rec, Target } from '../../model/types'
 import {
   ABOUT_THEIR_WORK,
+  ACCEPT_NEXT,
+  ACCEPT_YES,
+  ACCEPTS_AS_IS,
+  ASKS_QUESTIONS,
+  COUNTER_BRING,
+  COUNTER_LEAD,
+  COUNTER_OPEN,
+  NEEDS_ACCEPT,
+  NEEDS_ASK,
+  NEEDS_QUESTION,
+  OFFER_QUESTIONS,
+  QUESTIONS_LEAD,
+  SAYS_ASK,
+  YOU_SEND_IT,
+  offerThanks,
   ASKS_CONVERSATION,
   ASKS_FOR_JOB,
   CONFIRMED_ONLY,
@@ -105,8 +120,11 @@ export type Part =
   | FactPart
   /** The person's own words, typed on the card. */
   | { kind: 'own'; text: string }
-  /** Something only the person can say, asked on the card: the day they applied, or one new thing. */
-  | { kind: 'ask'; ask: 'applied' | 'new-thing' }
+  /**
+   * Something only the person can say, asked on the card: the day they applied, one new thing, or a counter's ask
+   * (#360).
+   */
+  | { kind: 'ask'; ask: 'applied' | 'new-thing' | 'counter' }
 export type Para = { kind: 'para'; parts: Part[] } | { kind: 'summary'; parts: FactPart[] }
 
 /** What a draft card holds that the draft is built from. */
@@ -116,6 +134,8 @@ export interface DraftCard {
   worded?: Record<string, string>
   targetId: Id
   contactId?: Id
+  /** The offer a reply to an offer is about (#360). */
+  offerId?: Id
   facts: Id[]
   leftOut: string[]
   edited?: string
@@ -134,6 +154,8 @@ type FactState = 'ok' | 'confirm' | 'left' | 'failed'
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? name
 const sentence = (t: string) => `${t.trim().replace(/[.\s]+$/, '')}.`
+/** The person's own sentence, ending as they ended it: a question keeps its question mark. */
+const ownSentence = (t: string) => (/[.?!]$/.test(t.trim()) ? t.trim() : sentence(t))
 /** The person's name for the sign-off, from their person record once they have confirmed it; else a blank. */
 function signOff(records: Rec[]): Part[] {
   const p = records.find((r) => r.kind === 'person' && r.prov.review === 'confirmed')
@@ -208,6 +230,8 @@ export function buildDraft(
     wants?: string
     /** The note about the search is to a search firm or recruiter (#475). */
     searchFirm?: boolean
+    /** The offer a reply to an offer is about (#360). */
+    offer?: Offer
   }
 ): Para[] {
   const { records } = o
@@ -236,6 +260,7 @@ export function buildDraft(
       sign
     ]
   }
+  if (isOfferReply(card.kind)) return o.offer ? offerReply(card, o.offer, mine, sign) : []
   const t = o.target
   if (!t) return []
   switch (card.kind) {
@@ -315,6 +340,68 @@ export function buildDraft(
         ),
         para(...more),
         para({ kind: 'text', text: FOLLOW_ASK }),
+        sign
+      ]
+    }
+  }
+}
+
+/**
+ * The questions a reply to an offer asks (#360), chosen by code from what the offer leaves out: always the offer in
+ * writing, the start date and the deadline; how the equity vests when a grant has no vesting or cliff; what decides a
+ * target bonus when there is one.
+ */
+export function offerQuestions(offer: Offer): string[] {
+  const equity = offer.items.filter((i) => i.kind === 'equity')
+  return [
+    OFFER_QUESTIONS.writing,
+    ...(equity.some((i) => !i.vesting?.trim() || !i.cliff?.trim()) ? [OFFER_QUESTIONS.vesting] : []),
+    ...(offer.items.some((i) => i.kind === 'target-bonus') ? [OFFER_QUESTIONS.targetBonus] : []),
+    OFFER_QUESTIONS.start,
+    OFFER_QUESTIONS.deadline
+  ]
+}
+
+/** A reply to an offer (#360), from fixed words, the offer's company and role, and the person's own ask. */
+function offerReply(card: DraftCard, offer: Offer, mine: Rec[], sign: Para): Para[] {
+  const hello = para(...greet())
+  const thanks = offerThanks(offer.role, offer.company)
+  switch (card.kind) {
+    case 'accept':
+      return [
+        hello,
+        para({ kind: 'text', text: `${thanks}${ACCEPT_YES}` }),
+        para({ kind: 'text', text: ACCEPT_NEXT }),
+        sign
+      ]
+    case 'questions':
+      return [
+        hello,
+        para({ kind: 'text', text: `${thanks}${QUESTIONS_LEAD}` }),
+        para({
+          kind: 'text',
+          text: offerQuestions(offer)
+            .map((q) => `- ${q}`)
+            .join('\n')
+        }),
+        sign
+      ]
+    default: {
+      // One ask, in the person's own words, and a reason from one confirmed fact, which waits on the person if it isn't.
+      const why = mine.find((r) => r.kind === 'achievement')
+      return [
+        hello,
+        para({ kind: 'text', text: `${thanks}${COUNTER_LEAD}` }),
+        para(card.newThing ? { kind: 'own', text: ownSentence(card.newThing) } : { kind: 'ask', ask: 'counter' }),
+        ...(why?.kind === 'achievement'
+          ? [
+              para(
+                { kind: 'text', text: COUNTER_BRING },
+                factOf([why.id], sentence(why.text), why.positionId ? [why.positionId] : [])
+              )
+            ]
+          : []),
+        para({ kind: 'text', text: COUNTER_OPEN }),
         sign
       ]
     }
@@ -478,6 +565,26 @@ export function draftRules(
 ): DraftRule[] {
   const t = o.target
   const out: DraftRule[] = []
+  if (isOfferReply(card.kind)) {
+    const asked = r.paras.flatMap((p) => p.parts).some((p) => p.kind === 'ask')
+    if (card.kind === 'counter')
+      out.push(
+        ok(!asked, SAYS_ASK, NEEDS_ASK),
+        r.confirming ? { state: 'waiting', text: waitsOnYou(r.confirming) } : { state: 'ok', text: CONFIRMED_ONLY }
+      )
+    if (card.kind === 'questions') out.push(ok(/\?/.test(text), ASKS_QUESTIONS, NEEDS_QUESTION))
+    if (card.kind === 'accept') out.push(ok(says(text, ACCEPT_YES), ACCEPTS_AS_IS, NEEDS_ACCEPT))
+    if (card.kind !== 'counter' && !card.edited) out.push({ state: 'ok', text: NO_FACTS_USED })
+    out.push(ok(!hasFiller(text), NO_FILLER, HAS_FILLER), { state: 'ok', text: YOU_SEND_IT })
+    if (r.failed.length) out.push({ state: 'waiting', text: leftOutDraft(r.failed.length) })
+    if (card.edited && o.editProblem)
+      out.push(
+        o.editProblem === 'none'
+          ? { state: 'ok', text: EDIT_HOLDS }
+          : { state: 'waiting', text: EDIT_FAILS[o.editProblem] ?? EDIT_FAILS_OTHER }
+      )
+    return out
+  }
   if (card.kind === 'search')
     out.push(
       ok(!says(text, `[${FILL_WANTS}]`), SAYS_WANTS, NEEDS_WANTS),
@@ -553,5 +660,5 @@ export function contactAt(
 }
 
 export { sameCompany, spellingsOf }
-export { draftFacts, strongest }
+export { draftFacts, isOfferReply, strongest }
 export { first as firstName }

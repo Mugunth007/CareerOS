@@ -321,7 +321,7 @@ const PrefsSchema = z.object({
   rev
 })
 
-const coach = z.enum(['career', 'skill', 'interview', 'networking'])
+const coach = z.enum(['career', 'skill', 'interview', 'networking', 'offer'])
 const REPLY_IDS = [
   'add-resume',
   'look-at-job',
@@ -503,10 +503,23 @@ const CardSchema = z.discriminatedUnion('type', [
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {
-  kind: z.enum(['who', 'referral', 'informational', 'follow-up', 'school', 'search', 'pitch']),
-  // Empty only for a pitch about no one job (#337) and a note to a contact about the search (#475).
+  kind: z.enum([
+    'who',
+    'referral',
+    'informational',
+    'follow-up',
+    'school',
+    'search',
+    'pitch',
+    'accept',
+    'counter',
+    'questions'
+  ]),
+  // Empty only for a pitch about no one job (#337), a note to a contact about the search (#475) and a reply to an offer
+  // with no saved job (#360).
   targetId: z.string(),
   contactId: opt,
+  offerId: opt,
   facts: z.array(str),
   leftOut: z.array(str),
   edited: z.string().max(CONTACT_LIMITS.edit).optional(),

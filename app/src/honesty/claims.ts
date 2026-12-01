@@ -109,6 +109,8 @@ export type ChatRule =
   | 'pay'
   /** A visa or immigration rule with a figure, a deadline or odds, stated from memory (#454). */
   | 'visa'
+  /** Pressure about an offer (#360): telling the person they must accept, counter or negotiate, or to hurry. */
+  | 'pressure'
   /** A protected trait or its proxy raised or weighed by the coach (#462, conflict D). */
   | 'fairness'
 
@@ -196,6 +198,14 @@ const PROMISES =
 // Pay with no sign (#453): a currency code, "a year" after a figure in thousands, or "salary of" before one.
 const MONEY =
   /[$£€₹]\s?\d[\d,.]*\s?(?:k|m|bn|million|thousand)?\b|\b\d[\d,.]*\s?(?:k|K)\b|\b\d[\d,.]*\s?(?:dollars|pounds|euros|rupees|lakhs?|lpa|ctc|per (?:hour|year|annum))\b|\b\d[\d,.]*\s?(?:usd|gbp|eur|inr|cad|aud)\b|\b(?:usd|gbp|eur|inr|cad|aud)\s?\d[\d,.]*\b|\b\d{1,3}(?:,\d{3})+(?=\s*(?:a|an|per|\/)\s*(?:year|yr|annum|month|hour)\b|\s+(?:base|salary|annually|a year)\b)|\b(?:salary|base pay|base|pay|compensation|package|comp)\s+(?:of|around|about|near|is|at)\s+(?:about\s+|around\s+)?\d[\d,.]*/gi
+// A percentage in a sentence about pay or an offer (#360): "ask for 10% more" from memory is a pay figure too.
+const PERCENT = /\d[\d.,]*\s?(?:%|percent\b|per cent\b)/gi
+const PAY_TALK =
+  /\b(?:offers?|salary|salaries|pay|paid|base|bonus|raises?|counter\w*|ask(?:ing)? for|negotiat\w*|equity|compensation|comp|package|sign-?on|market|increase|above|below|more)\b/i
+// Pressure about an offer (#360): a must or a never about accepting, countering or negotiating, or a hurry. The
+// choice is the person's, and accepting as it is is always one.
+const PRESSURE =
+  /\b(?:you (?:must|have to|need to|should|ought to)|always|never)\s+(?:just\s+)?(?:accept|decline|turn down|reject|counter|negotiate)\b|\baccept the first offer\b|\bmoney on the table\b|\bbefore (?:it|the offer)(?:['’]s| is) (?:gone|pulled|withdrawn)\b|\b(?:take|accept) it or leave it\b/i
 /** A figure as its digits, with "k" read as thousands: "$150k" and "$150,000" are the same figure. */
 const figureOf = (s: string) => {
   const d = (/\d[\d,.]*/.exec(s)?.[0] ?? '').replace(/[,.](?=\d{3}\b)/g, '').replace(/[^\d.]/g, '')
@@ -359,6 +369,11 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     ].join('\n')
   )
   for (const m of text.matchAll(MONEY)) if (!said.has(figureOf(m[0]))) return { ok: false, rule: 'pay' }
+  // A percentage about pay or an offer, too (#360): "counter at 10% above" is never from memory.
+  if (PAY_TALK.test(plain(text)))
+    for (const m of text.matchAll(PERCENT)) if (!said.has(figureOf(m[0]))) return { ok: false, rule: 'pay' }
+  // 16. Never pressure about an offer (#360): accepting as it is, asking questions and countering are all the person's.
+  if (PRESSURE.test(plain(text))) return { ok: false, rule: 'pressure' }
 
   // 14. A visa or immigration rule, deadline, fee or odds is never stated from memory (#454), unless the person typed
   // or pasted those very words.

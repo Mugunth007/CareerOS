@@ -29,13 +29,21 @@ export function strongest(records: Rec[], n: number, skip: Id[] = []): Achieveme
     .slice(0, n)
 }
 
+/** The draft kinds that reply to an offer (#360): saying yes as it is, questions first, or one ask. */
+export const OFFER_REPLIES = ['accept', 'questions', 'counter'] as const
+export const isOfferReply = (kind: string): kind is (typeof OFFER_REPLIES)[number] =>
+  (OFFER_REPLIES as readonly string[]).includes(kind)
+
 /**
  * The records a new draft rests on, chosen once, when it is made, so it stays the same draft: for a referral ask the
  * most recent role and the two strongest achievements. A follow-up uses none: an achievement is on the resume already,
  * so the person is asked for a real update since they applied (#446). A note about the search (#475) rests on the most
- * recent role and the strongest achievement. The others use no facts either.
+ * recent role and the strongest achievement, and a counter to an offer (#360) on the strongest achievement. The others
+ * use no facts either.
  */
 export function draftFacts(kind: DraftKind, records: Rec[]): Id[] {
+  // A counter to an offer (#360) gives one reason from the person's work: their strongest achievement.
+  if (kind === 'counter') return strongest(records, 1).map((a) => a.id)
   if (kind === 'referral' || kind === 'search') {
     const role = currentRole(records)
     return [...(role ? [role.id] : []), ...strongest(records, kind === 'search' ? 1 : 2).map((a) => a.id)]

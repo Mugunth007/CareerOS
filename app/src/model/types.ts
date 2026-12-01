@@ -342,7 +342,7 @@ export type Theme = 'system' | 'light' | 'dark'
 // ───────── 2.0 conversations (docs/specs/chat.md)
 
 /** A coach a message can come from. Later coaches add their id here and to the chat feature's registry. */
-export type CoachId = 'career' | 'skill' | 'interview' | 'networking'
+export type CoachId = 'career' | 'skill' | 'interview' | 'networking' | 'offer'
 /**
  * What a coach that joins by a hand-over is told, written by code (docs/specs/coaches.md): the conversation's job, if
  * any, and the records the earlier coaches' sentences cited. Never a sentence of the transcript.
@@ -592,8 +592,21 @@ type Card =
    * `done` once the person tried again.
    */
   | { type: 'retry'; code: string; done?: boolean }
-/** The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name. */
-export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school' | 'search' | 'pitch'
+/**
+ * The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name.
+ * `accept`, `counter` and `questions` are replies to an offer (#360): accepting it as it is, one ask, or questions first.
+ */
+export type DraftKind =
+  | 'who'
+  | 'referral'
+  | 'informational'
+  | 'follow-up'
+  | 'school'
+  | 'search'
+  | 'pitch'
+  | 'accept'
+  | 'counter'
+  | 'questions'
 /** The draft kinds that are messages to someone about one job: every kind but the pitch. */
 export type MessageKind = Exclude<DraftKind, 'pitch'>
 
@@ -651,10 +664,13 @@ export interface Draft {
   /** The job it is about. Empty for a pitch that is about no one job (#337) and a note about the search (#475). */
   targetId: Id
   contactId?: Id
+  /** The offer a reply to an offer is about (#360). */
+  offerId?: Id
   facts: Id[]
   leftOut: string[]
   edited?: string
   appliedOn?: string
+  /** The person's own words on the card: one new thing in a follow-up, or what they ask for in a counter (#360). */
   newThing?: string
   /** The day the person copied it, 'YYYY-MM-DD': Today offers a follow-up later (#210). */
   copiedOn?: string

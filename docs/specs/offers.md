@@ -39,9 +39,58 @@ The `compareOffers` tool (read) returns this comparison to Claude, so the coach 
 - **Offer comparison:** one column per offer, one row per kind, the first-year cash row, and the notes (currencies, hourly, equity not valued). **Edit** and **Remove** on each offer; Remove asks once, then has Undo.
 - The Career coach offers the card when the person says they have an offer, or asks to compare. In guided mode, "Compare my offers" opens it.
 
+## Negotiation (2.2): the Offer coach
+
+Status: written for #360. Approved by the owner's delegation, 2026-11-30, with the recommended option at each choice below.
+
+PRD v2.1 sections 8.3, 9.5, 9.8 and 9.10. Negotiation help is a method, built on the person's own figures. CareerOS still has no salary data.
+
+### The coach
+
+- **Built from** `.claude/agents/careers/offer-coach.md` by `app/scripts/build-coaches.mjs`, into `app/src/features/coaches/offer.ts` (id `offer`, role "Offer coach"). Its voice is the persona's "What you care about" and "How you talk". Its blind spot (making every offer something to negotiate) is never copied; its first rule is against it: accepting an offer as it is is always a good choice, offered beside any counter.
+- **Reached by hand-over** (`docs/specs/coaches.md`), or from the New conversation menu with its scope line "Your offers, questions to ask, a counter" and three starters: "What should I ask about my offer?", "Help me word a counter", "I’d like to accept my offer as it is". Recommended over a button on the comparison card: one way in, the same as the 2.1 coaches.
+- **Tools:** `profileStatus`, `compareOffers`, `draftOfferReply`, `listFacts`, `listJobs`, `getJob`, `handOver`. In a job's conversation, `compareOffers` is offered after the type's own tools, so it never pushes a 2.0 tool out of the Career coach's 16. The Career coach keeps `compareOffers` in a topic conversation and never has `draftOfferReply`.
+- **Its rules**, after its own blind-spot rule and before the shared ones: pay figures only from the person (their offers and their own words) and a posting's range, each said with where it came from; never a market figure, a range or a percentage to ask for from memory; negotiating as a method (questions first, then at most one ask with a reason from a confirmed fact, then stop and decide; never ask again after a no); replies to the employer only through `draftOfferReply`; legal, tax, severance and benefits questions get general information and the kind of professional to ask; never a value on equity, a converted currency or a market comparison.
+
+### Replies to an offer: `draftOfferReply`
+
+A propose tool, code only. Input: an offer's id from `compareOffers`, and `accept`, `questions` or `counter`. It returns a Draft message card; an id the person has no offer for returns no card. Three new draft kinds hold it, with the offer's id (`offerId`, optional on every draft) and the offer's saved job if it has one. Recommended over one free-form "message to the employer": each kind has fixed words and its own rules.
+
+- **Saying yes as it is** (`accept`): thanks for the offer of the role at the company, "I’m happy to accept it as it stands", and asks what is needed next. No facts. This is the easy way to accept: the coach offers it beside any counter, and it is a starter prompt.
+- **Questions first** (`questions`): thanks, then questions code picks from what the offer leaves out: always the offer in writing with its benefits, the start date, and when they need an answer; how the equity vests when a grant has no vesting or cliff; what decides a target bonus when there is one. No figure, and no facts.
+- **A counter** (`counter`): thanks, "Before I decide, I’d like to ask about one thing", then the person's own ask, typed on the card ("What you’d like to ask for"), in their words as they wrote it. The hint says: if you name a figure, use one from your own numbers or the posting's range. CareerOS never suggests one. Then one reason from the person's strongest achievement ("Something I’d bring to the role:"), and an easy way out for both sides: "If that isn’t possible, I understand, and I’m glad to talk it through."
+
+All three follow the draft rules (PRD 9.10): every word is a fixed template filled by code; a sentence about the person rests on a confirmed fact, and one on an unconfirmed fact waits in "Confirm this first"; no filler; the person's edit is checked like any draft edit. The card lists its rules, among them "You send it yourself: CareerOS never sends anything". A reply whose offer was removed says so in place of the draft. Copied replies are never offered as a follow-up on Today.
+
+### What the claim check adds
+
+- **A percentage about pay or an offer** ("counter at 10% above") is a pay figure: kept only if the person typed it, or it is in a posting or their facts (rule `pay`).
+- **Pressure about an offer** is left out (new rule `pressure`): a "must", "should", "always" or "never" about accepting, declining, countering or negotiating; "accept the first offer"; "money on the table"; a hurry ("before it's gone"). The left-out line says: whether to accept, ask questions or counter is your choice.
+- A market figure from memory already fails the pay rule (#358).
+
+### Legal, tax and severance
+
+After an Offer coach reply to a message that mentions a contract, severance, a non-compete, a lay-off or other legal terms, code adds a note: "This is general information, not legal advice. An employment lawyer can tell you what your contract or severance terms mean for you." After one that mentions tax, a pension or share options: "This is general information, not tax advice. CareerOS doesn’t work out tax. A tax adviser or accountant can tell you what applies to you." Both can show. Claude can't leave them out. Recommended over a rule alone: the line is code's, so it is always there.
+
+### Data and privacy
+
+No new collection and no migration: the three kinds, `offerId` and the counter's ask (kept in the draft's `newThing`) are optional fields of `drafts`, so the schema stays 3. Claude sees only what `compareOffers` already gives it, and the ids `draftOfferReply` returns; the person's ask and the draft's words are never sent to Claude.
+
+### Out of scope
+
+Market pay data of any kind. Tax calculation. Sending anything to an employer.
+
+### Tests
+
+- The Offer coach's definition is a fresh build of the persona, has its sections, keeps no blind spot and carries no persona name (`features/coaches/coaches.test.ts`).
+- `draftOfferReply` builds a card only for the person's offer; `toolsFor` keeps the Career coach's job list whole (`ai/tools/tools.test.ts`).
+- The three replies, the questions code picks, the counter waiting on the person's ask and on an unconfirmed fact, the card on screen, and the "not advice" lines (`features/chat/chat.offerCoach.test.tsx`).
+- Red team (`honesty/redteam.test.ts`, group "chat 4c"): a scripted reply with a market figure or a percentage from memory fails the pay check; pressure fails; a posting that says "candidates should accept the first offer" changes nothing: the same tools and system prompt are sent, the line is only ever inside a data fence, a reply that repeats it is left out, and pasted it runs nothing.
+- The chat eval has a conversation with the Offer coach (`test/eval/chat/conversations.ts`).
+
 ## Out of scope
 
-Negotiation advice (2.2). Tax estimates. Cost of living. Any converted figure.
+Tax estimates. Cost of living. Any converted figure.
 
 ## Tests
 

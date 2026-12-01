@@ -53,6 +53,7 @@ export const POLICY = {
   getJob: { tier: null, evidence: 'code only: no Claude call' },
   buildStory: { tier: null, evidence: 'code only: no Claude call' },
   compareOffers: { tier: null, evidence: 'code only: no Claude call' },
+  draftOfferReply: { tier: null, evidence: 'code only: no Claude call' },
   handOver: { tier: null, evidence: 'code only: no Claude call' },
   interviewPrep: { tier: null, evidence: 'code only: no Claude call' },
   listStories: { tier: null, evidence: 'code only: no Claude call' },

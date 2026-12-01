@@ -6,6 +6,7 @@ import { batchRead } from './batchRead'
 import { buildStory } from './buildStory'
 import { compareOffers } from './compareOffers'
 import { draftMessage } from './draftMessage'
+import { draftOfferReply } from './draftOfferReply'
 import { draftPitch } from './draftPitch'
 import { explainLine } from './explainLine'
 import { firstWeekPlan } from './firstWeekPlan'
@@ -57,6 +58,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   buildStory,
   compareOffers,
   draftMessage,
+  draftOfferReply,
   draftPitch,
   explainLine,
   firstWeekPlan,
@@ -148,21 +150,35 @@ const OFFERED: Record<ConversationType, string[]> = {
  */
 const FETCHING = ['readResume', 'readLink', 'readPosting', 'batchRead']
 /**
- * Tools only some coaches have, offered when the coach's own list names them (the Interview and Networking coaches'
- * tools, and handOver). The Career coach's 2.0 lists above stay as they were.
+ * Tools only some coaches have, offered when the coach's own list names them (the Interview, Networking and Offer
+ * coaches' tools, and handOver). The Career coach's 2.0 lists above stay as they were.
  */
 const COACH_ONLY: Record<ConversationType, string[]> = {
   topic: [
     'handOver',
     'compareOffers',
+    'draftOfferReply',
     'buildStory',
     'listStories',
     'mockInterview',
     'interviewPrep',
     'saveOutreachPlan'
   ],
-  job: ['handOver', 'buildStory', 'listStories', 'mockInterview', 'interviewPrep', 'saveOutreachPlan']
+  job: [
+    'handOver',
+    'draftOfferReply',
+    'buildStory',
+    'listStories',
+    'mockInterview',
+    'interviewPrep',
+    'saveOutreachPlan'
+  ]
 }
+/**
+ * Coach tools offered after the type's own, so they never push a 2.0 tool out of the Career coach's 16: the Offer
+ * coach's `compareOffers` in a job's conversation (#360). The Career coach's list names it too, and the cut drops it.
+ */
+const COACH_AFTER: Record<ConversationType, string[]> = { topic: [], job: ['compareOffers'] }
 /** What a topic conversation offers in their places, when nothing was pasted or pressed (M7). */
 const COACHING: Record<ConversationType, string[]> = {
   topic: ['draftPitch', 'savePlan', 'proposeCareerBreak', 'routes'],
@@ -181,7 +197,7 @@ export function toolsFor(
   const names = fetching ? OFFERED[type] : [...OFFERED[type].filter((n) => !FETCHING.includes(n)), ...COACHING[type]]
   // A coach's own tools come first, so the cut at 16 never drops them (#352).
   const mine = o.coach
-    ? [...new Set([...(COACH_ONLY[type] ?? []), ...names])].filter((n) => o.coach!.includes(n))
+    ? [...new Set([...(COACH_ONLY[type] ?? []), ...names, ...COACH_AFTER[type]])].filter((n) => o.coach!.includes(n))
     : names
   return mine.map((n) => TOOLS[n]).slice(0, MAX_TOOLS)
 }

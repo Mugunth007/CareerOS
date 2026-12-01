@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { tool, type CardRef } from './types'
 
 /** Every coach a conversation can be handed to (model/types.ts CoachId). Which are on comes from the context. */
-const COACH_IDS = ['career', 'skill', 'interview', 'networking'] as const
+const COACH_IDS = ['career', 'skill', 'interview', 'networking', 'offer'] as const
 
 /**
  * Offers the person a Hand-over card to another coach (docs/specs/coaches.md). It never switches anything: only the
@@ -12,7 +12,7 @@ export const handOver = tool({
   name: 'handOver',
   kind: 'propose',
   description:
-    'Offer the person a hand-over to another coach that leads this work: the Career coach (jobs, fit, resume, screen prep, offers), the Skill coach (skills, gaps, learning plans), the Interview coach (stories, mock interviews, prep for a job) or the Networking coach (outreach plans, contacts, drafts). Shows a card with Switch and Stay; only the person switches.',
+    'Offer the person a hand-over to another coach that leads this work: the Career coach (jobs, fit, resume, screen prep, offers), the Skill coach (skills, gaps, learning plans), the Interview coach (stories, mock interviews, prep for a job), the Networking coach (outreach plans, contacts, drafts) or the Offer coach (an offer: what to ask, a counter, saying yes). Shows a card with Switch and Stay; only the person switches.',
   input: z.object({ to: z.enum(COACH_IDS) }),
   output: z.union([
     z.object({ card: z.literal('handover'), to: z.enum(COACH_IDS) }),

@@ -10,6 +10,7 @@ import writeLinkedInJson from '../../../fixtures/ai/writeLinkedInEdits.jordan.js
 import type { CareerBreak, Contact, EligibilityAnswer, Rec } from '../../model/types'
 import { AT, aRecord, aSource, fakeRuntime } from '../../test/builders'
 import { FIT, RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
+import { CAREER_COACH } from '../../features/coaches/career'
 import { POLICY } from '../policy'
 import { MAX_TOOLS, TOOLS, resultText, toSampleTools, toolsFor, type ToolContext } from './index'
 
@@ -110,6 +111,7 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
   batchRead: { ok: { text: 'https://a.example/1 https://b.example/2' }, bad: { text: 3 } },
   buildStory: { ok: { theme: 'a pricing change' }, bad: { theme: '' } },
   compareOffers: { ok: {}, bad: null },
+  draftOfferReply: { ok: { offerId: 'offer_1', kind: 'counter' }, bad: { offerId: 'offer_1', kind: 'demand' } },
   listStories: { ok: {}, bad: null },
   mockInterview: { ok: { interviewer: 'startup-cto', targetId: TARGET.id }, bad: { interviewer: 'Dana' } },
   draftMessage: { ok: { kind: 'who', targetId: TARGET.id }, bad: { kind: 'spam', targetId: TARGET.id } },
@@ -246,5 +248,60 @@ describe('handOver (#352)', () => {
       'handOver',
       'listFacts'
     ])
+  })
+})
+
+describe('draftOfferReply (#360)', () => {
+  const offer = {
+    id: 'offer_1',
+    company: 'Acme',
+    role: 'Senior PM',
+    targetId: TARGET.id,
+    items: [{ kind: 'base' as const, amount: 180000, currency: 'USD', period: 'year' as const }],
+    createdAt: AT,
+    updatedAt: AT
+  }
+  it('offers a reply to one of the person’s offers, built by code; a counter rests on one achievement', async () => {
+    const ctx = context({ offers: [offer] })
+    expect(await TOOLS.draftOfferReply.run(ctx, { offerId: 'offer_1', kind: 'accept' })).toEqual({
+      card: 'draft',
+      kind: 'accept',
+      offerId: 'offer_1',
+      targetId: TARGET.id,
+      facts: []
+    })
+    const counter = (await TOOLS.draftOfferReply.run(ctx, { offerId: 'offer_1', kind: 'counter' })) as {
+      facts: string[]
+    }
+    expect(counter.facts).toHaveLength(1)
+    expect(records.find((r) => r.id === counter.facts[0])?.kind).toBe('achievement')
+  })
+  it('refuses an offer the person doesn’t have', async () => {
+    expect(await TOOLS.draftOfferReply.run(context({ offers: [] }), { offerId: 'nope', kind: 'questions' })).toEqual({
+      card: 'none',
+      refused: 'no-offer'
+    })
+  })
+  it('is offered to a coach that names it, in a topic and in a job’s conversation, with compareOffers', () => {
+    const coach = ['compareOffers', 'draftOfferReply', 'getJob', 'listFacts', 'handOver']
+    expect(toolsFor('topic', { coach }).map((t) => t.name)).toEqual([
+      'handOver',
+      'compareOffers',
+      'draftOfferReply',
+      'listFacts'
+    ])
+    expect(toolsFor('job', { coach }).map((t) => t.name)).toEqual([
+      'handOver',
+      'draftOfferReply',
+      'getJob',
+      'listFacts',
+      'compareOffers'
+    ])
+  })
+  it('never pushes a 2.0 tool out of the Career coach’s list in a job’s conversation', () => {
+    const names = toolsFor('job', { coach: CAREER_COACH.tools }).map((t) => t.name)
+    expect(names).toHaveLength(MAX_TOOLS)
+    expect(names).toContain('leaveOut')
+    expect(names).not.toContain('compareOffers')
   })
 })

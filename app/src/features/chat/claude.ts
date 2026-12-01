@@ -21,6 +21,8 @@ import { enabledCoaches, prepHandsOverTo } from './coaches'
 import type { OutBlock } from './engine'
 import { ownFigures } from '../../domain/offers'
 import { storedBlocks } from './fallback'
+import { isOfferReply } from './drafts'
+import { notAdviceFor } from './notAdvice'
 import { isInterviewer, mockQuestions } from './mockInterview'
 import { wellbeingOf } from './wellbeing'
 
@@ -190,7 +192,10 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
     b.kind === 'sentences' && b.items.length ? { ...b, by: 'claude' as const } : b
   )
   const shown = text.filter((b) => b.kind !== 'sentences' || b.items.length > 0 || b.leftOut.length > 0)
-  return { blocks: [...shown, ...cardBlocks(outcome.cards, input, ownWords(message))], outcome }
+  // The Offer coach's reply to a legal, severance or tax question ends with code's "not advice" line (#360, PRD 9.8).
+  const notAdvice: OutBlock[] =
+    conv.coach === 'offer' ? notAdviceFor(ownWords(message)).map((text) => ({ kind: 'note', text })) : []
+  return { blocks: [...shown, ...notAdvice, ...cardBlocks(outcome.cards, input, ownWords(message))], outcome }
 }
 
 /**
@@ -200,7 +205,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
  */
 export function cardBlocks(
   cards: CardRef[],
-  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target> },
+  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target>; tools?: Pick<ToolContext, 'offers'> },
   words: string
 ): OutBlock[] {
   const out: OutBlock[] = []
@@ -222,7 +227,7 @@ export function cardBlocks(
 
 function cardBlock(
   c: CardRef,
-  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target> },
+  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target>; tools?: Pick<ToolContext, 'offers'> },
   words: string
 ): OutBlock | null {
   const str = (k: string) => (typeof c[k] === 'string' ? (c[k] as string) : undefined)
@@ -279,7 +284,7 @@ function cardBlock(
     case 'handover': {
       // Only the person's Switch moves the conversation (#352); the card names the coach, nothing else.
       const to = str('to')
-      return to && ['career', 'skill', 'interview', 'networking'].includes(to)
+      return to && ['career', 'skill', 'interview', 'networking', 'offer'].includes(to)
         ? { kind: 'card', card: { type: 'handover', to: to as CoachId } }
         : null
     }
@@ -292,15 +297,18 @@ function cardBlock(
     }
     case 'draft': {
       const kind = str('kind')
+      // A reply to an offer (#360) names the offer, and its job only if the offer has one.
+      const offerId = kind && isOfferReply(kind) ? str('offerId') : undefined
       const targetId = str('targetId')
-      if (!kind || !targetId) return null
+      if (!kind || (offerId ? !input.tools?.offers?.some((o) => o.id === offerId) : !targetId)) return null
       const facts = Array.isArray(c.facts) ? (c.facts as unknown[]).filter(isText) : []
       const contactId = str('contactId')
       return {
         kind: 'new-draft',
         draft: {
           kind: kind as never,
-          targetId,
+          targetId: targetId ?? '',
+          ...(offerId ? { offerId } : {}),
           ...(contactId ? { contactId } : {}),
           facts,
           leftOut: [],

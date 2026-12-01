@@ -12,6 +12,7 @@ export const CAREER = 'Career coach'
 export const SKILL = 'Skill coach'
 export const INTERVIEW = 'Interview coach'
 export const NETWORKING = 'Networking coach'
+export const OFFER = 'Offer coach'
 export const CAREER_SCOPE = 'Jobs, networking, resume, the first week'
 export const SKILL_SCOPE = 'Skills, gaps across jobs, learning plans'
 /** Starter prompts in an empty conversation with each coach (#352): sent as the person's own words. */
@@ -29,6 +30,11 @@ export const NETWORKING_STARTERS = [
   'Make me an outreach plan',
   'Who should I ask about my saved jobs?',
   'Draft an informational interview request'
+]
+export const OFFER_STARTERS = [
+  'What should I ask about my offer?',
+  'Help me word a counter',
+  'I’d like to accept my offer as it is'
 ]
 // ───────── interview stories (#354, docs/specs/interviews.md)
 export const STORY_KIND = 'Story'
@@ -282,6 +288,7 @@ export const OFFER_PROBLEMS = {
 export const TALK_TO = 'Talk to'
 export const INTERVIEW_SCOPE = 'Stories, mock interviews, prep for one job'
 export const NETWORKING_SCOPE = 'Outreach plans, contacts, drafts'
+export const OFFER_SCOPE = 'Your offers, questions to ask, a counter'
 export const INTERVIEW_LEADS = [
   'Leads: stories from your facts, mock interviews and prep for one job.',
   'Hands back to the Career coach for the resume, fit reads and offers.'
@@ -289,6 +296,10 @@ export const INTERVIEW_LEADS = [
 export const NETWORKING_LEADS = [
   'Leads: an outreach plan for your saved jobs, one step at a time, your contacts and the drafts to them.',
   'Never sets a quota, and never finds people for you: only contacts you add.'
+]
+export const OFFER_LEADS = [
+  'Leads: your offers side by side, what to ask the employer, and how to word a counter or say yes.',
+  'Uses only your own figures and the job posting’s. It has no market pay data, and accepting as it is is always a choice.'
 ]
 export const aboutCoach = (name: string) => `About the ${name}`
 /**
@@ -321,6 +332,13 @@ export const INTERVIEW_HELLO =
   "I'm the Interview coach. I help you build stories from your facts, practise answers and get ready for one job's interview."
 export const NETWORKING_HELLO =
   "I'm the Networking coach. I help you reach people at the jobs you saved, one step at a time."
+/** After an Offer coach reply to a legal, severance or tax question (#360, PRD 9.8): added by code, never by Claude. */
+export const NOT_LEGAL_ADVICE =
+  'This is general information, not legal advice. An employment lawyer can tell you what your contract or severance terms mean for you.'
+export const NOT_TAX_ADVICE =
+  'This is general information, not tax advice. CareerOS doesn’t work out tax. A tax adviser or accountant can tell you what applies to you.'
+export const OFFER_HELLO =
+  "I'm the Offer coach. I help you read an offer, ask the right questions, and word a counter if you want one. Saying yes as it is is fine too."
 export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
@@ -690,7 +708,9 @@ export const RULE_WORDS: Record<ChatRule, string> = {
   'says-more': 'A second check found the left-out sentence said more than your facts.',
   pushes: 'The left-out sentence pushed you to do more when things are hard.',
   promises: 'The left-out sentence promised how things will turn out, which no one can know.',
-  pay: 'The left-out sentence gave a pay figure that isn’t in the posting or anything you told me.',
+  pay: 'The left-out sentence gave a pay figure or a percentage that isn’t in the posting or anything you told me.',
+  pressure:
+    'The left-out sentence told you what to do about an offer. Whether to accept, ask questions or counter is your choice.',
   fairness:
     'The left-out sentence brought up age, background or another personal trait, or weighed one. CareerOS never does.',
   visa: 'The left-out sentence stated a visa or immigration rule that I can’t check. Ask your school’s international office, an immigration adviser or the government’s own pages.'
@@ -1100,8 +1120,15 @@ export const DRAFT_KINDS = {
   informational: 'Draft message · informational interview',
   'follow-up': 'Draft message · follow-up',
   school: 'Draft message · school or alumni group',
-  search: 'Draft message · a note about your search'
+  search: 'Draft message · a note about your search',
+  accept: 'Draft message · saying yes to an offer',
+  counter: 'Draft message · a counter',
+  questions: 'Draft message · questions about an offer'
 } as const
+/** The titles of the replies to an offer (#360). */
+export const acceptTitle = (company: string) => `Saying yes to ${company}`
+export const counterTitle = (company: string) => `A counter to ${company}`
+export const offerQuestionsTitle = (company: string) => `Questions for ${company}`
 /** A note about the search whose contact was removed (#475). */
 export const SEARCH_TITLE = 'A note about your search'
 export const WHO_TITLE = 'A note to a few people you know'
@@ -1120,6 +1147,7 @@ export const SELECTED = 'Selected. Press Ctrl+C, or ⌘C on a Mac, to copy it.'
 export const COPY_WAITS = 'Copy turns on once each sentence is settled.'
 export const EDIT_HINT = 'Edit the words, then press Done. The checks run again on what you wrote.'
 export const DRAFT_GONE = 'This job is no longer in your list, so its draft is gone.'
+export const OFFER_DRAFT_GONE = 'This offer is no longer in your list, so its draft is gone.'
 export const CONTACT_GONE_DRAFT = 'The contact this draft was for is no longer saved.'
 export const CONFIRM_THIS_FIRST = 'Confirm this first'
 /** Under a draft Claude worded (#344): which sentences are Claude's and which are CareerOS's. */
@@ -1250,6 +1278,11 @@ export const ASK_NEW_THING = 'One new, true thing to add'
 export const NEW_THING_HINT =
   'Your own words: something since you applied that bears on what the job asks, such as a result, or your answer to one of its must-haves.'
 export const NEW_THING_LABEL = 'The new thing, in your words'
+/** A counter's one ask (#360): the person's own words, never a figure CareerOS suggests. */
+export const ASK_COUNTER = 'What you’d like to ask for'
+export const COUNTER_HINT =
+  'One thing, in your own words, such as a higher base or a later start date. If you name a figure, use one from your own numbers or the posting’s range.'
+export const COUNTER_LABEL = 'Your ask, in your words'
 export const ADD_IT = 'Add it'
 
 // The draft's fixed words
@@ -1305,6 +1338,26 @@ export const SEARCH_ASK_FIRM =
   'If you’re working on a search where I could fit, now or later, would you have time for a conversation?'
 export const SEARCH_ASK_PERSON =
   'Would you have time for a conversation about my search in the next few weeks? I’d value your view, and any introductions you think would help.'
+// Replies to an offer (#360, docs/specs/offers.md): saying yes as it is, questions first, or one ask. The person sends
+// them; CareerOS never does.
+export const offerThanks = (role: string, company: string) =>
+  role.trim()
+    ? `Thank you for the offer of the ${role} role at ${company}.`
+    : `Thank you for the offer to join ${company}.`
+export const ACCEPT_YES = ' I’m happy to accept it as it stands.'
+export const ACCEPT_NEXT = 'Please let me know what you need from me next.'
+export const QUESTIONS_LEAD = ' Before I decide, I have a few questions:'
+/** The questions a reply asks, chosen by code from what the offer leaves out. */
+export const OFFER_QUESTIONS = {
+  writing: 'Could you send the full offer in writing, with the benefits it includes?',
+  vesting: 'How does the equity vest, and is there a cliff?',
+  targetBonus: 'What decides the target bonus, and when is it paid?',
+  start: 'What start date do you have in mind?',
+  deadline: 'When would you like my answer by?'
+} as const
+export const COUNTER_LEAD = ' Before I decide, I’d like to ask about one thing.'
+export const COUNTER_BRING = 'Something I’d bring to the role: '
+export const COUNTER_OPEN = 'If that isn’t possible, I understand, and I’m glad to talk it through.'
 
 // The draft rules, as the card lists them
 export const ruleWords = (n: number, max: number) => `${n} of ${max} words`
@@ -1331,6 +1384,13 @@ export const NEEDS_WANTS = 'Needs what you’re looking for: add it with Edit'
 export const ASKS_CONVERSATION = 'Asks for a conversation, and makes it easy to say no'
 export const NEEDS_CONVERSATION = 'Needs to ask for a conversation, with an easy way to say no'
 export const CONFIRMED_ONLY = 'Confirmed facts only'
+export const SAYS_ASK = 'Makes one ask, in your words'
+export const NEEDS_ASK = 'Needs your ask, in your own words'
+export const ASKS_QUESTIONS = 'Asks questions, and asks for nothing yet'
+export const NEEDS_QUESTION = 'Needs at least one question'
+export const ACCEPTS_AS_IS = 'Accepts the offer as it stands'
+export const NEEDS_ACCEPT = 'Doesn’t say you accept: add it with Edit'
+export const YOU_SEND_IT = 'You send it yourself: CareerOS never sends anything'
 export const waitsOnYou = (n: number) =>
   `Confirmed facts only: ${n === 1 ? '1 sentence waits' : `${n} sentences wait`} on you`
 export const NO_FILLER = 'No filler phrases'

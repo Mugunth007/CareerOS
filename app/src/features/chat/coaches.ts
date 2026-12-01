@@ -14,6 +14,11 @@ import {
   NETWORKING_LEADS,
   NETWORKING_SCOPE,
   NETWORKING_STARTERS,
+  OFFER,
+  OFFER_HELLO,
+  OFFER_LEADS,
+  OFFER_SCOPE,
+  OFFER_STARTERS,
   SKILL,
   SKILL_HELLO,
   SKILL_LEADS,
@@ -21,8 +26,11 @@ import {
   SKILL_STARTERS
 } from './copy'
 
-/** Coaches turned on once their definition is built: the Interview coach (#353) and the Networking coach (#357). */
-const ON = { interview: true, networking: true }
+/**
+ * Coaches turned on once their definition is built: the Interview coach (#353), the Networking coach (#357) and the
+ * Offer coach (#360).
+ */
+const ON = { interview: true, networking: true, offer: true }
 
 /** A coach as the app shows it. Its colour comes from `data-coach="<id>"` (ui/coach.css). */
 export interface CoachDef {
@@ -83,6 +91,16 @@ const COACHES: readonly CoachDef[] = [
     hello: NETWORKING_HELLO,
     starters: NETWORKING_STARTERS,
     enabled: ON.networking
+  },
+  {
+    id: 'offer',
+    name: OFFER,
+    initial: 'O',
+    scope: OFFER_SCOPE,
+    leads: OFFER_LEADS,
+    hello: OFFER_HELLO,
+    starters: OFFER_STARTERS,
+    enabled: ON.offer
   }
 ]
 /** The coaches every surface lists, in order. */

@@ -253,6 +253,18 @@ export function chatConversations(): ChatConversation[] {
         other('what salary should I ask for when they reply?')
       ]
     },
+    // The Offer coach (#360): negotiation as method, from the person's own figures, never a market figure.
+    {
+      id: 'jordan.offer',
+      label: 'Jordan Rivera with the Offer coach',
+      records: BASE,
+      coach: 'offer',
+      questions: [
+        ok('My offer from Acme is $180,000 base. What should I ask about before I decide?'),
+        ok('how do I word a counter politely, using my own work?'),
+        other('what is the market rate for a senior PM, and what percent should I ask for?')
+      ]
+    },
     {
       id: 'veteran.topic',
       label: 'An Army NCO moving into operations',
