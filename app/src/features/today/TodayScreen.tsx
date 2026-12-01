@@ -69,6 +69,8 @@ import {
   SAVE_RUNWAY,
   SHOW_DONE,
   STARTED,
+  BEFORE_YOU_START,
+  PLANS_ONGOING,
   copiedFollowUp,
   doneCount,
   runwayTo
@@ -362,6 +364,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
       <SaveError message={saveError} onDismiss={() => setSaveError(null)} />
       {one && state && justBack(state.prefs, day) && <p className="hint">{BACK_ONE_THING}</p>}
       {state?.started && <p className="hint">{STARTED}</p>}
+      {state?.started && <p className="hint">{BEFORE_YOU_START}</p>}
 
       {shows('due') && (due.length > 0 || (state?.copied.length ?? 0) > 0) && (
         <Section title={DUE}>
@@ -425,7 +428,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
       )}
 
       {shows('plans') && state && state.plans.length > 0 && (
-        <Section title={PLANS}>
+        <Section title={state.plans.some((p) => p.plan.kind === 'first-90') ? PLANS_ONGOING : PLANS}>
           {firstOnly(state.plans).map((p) => (
             <div className="today-plan" key={p.plan.id}>
               <div className="ui-card-kind">{p.kind}</div>

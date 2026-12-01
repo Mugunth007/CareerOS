@@ -8,10 +8,14 @@ import { openChat } from '../../test/screens/chat'
 import { createChatStore } from './chatStore'
 import {
   ACCEPT_YES,
+  COUNTER_HINT,
   COUNTER_OPEN,
   NEEDS_ASK,
+  NOT_BENEFITS_ADVICE,
+  NOT_FOR_SEVERANCE,
   NOT_LEGAL_ADVICE,
   NOT_TAX_ADVICE,
+  NOT_VISA_ADVICE,
   OFFER_DRAFT_GONE,
   OFFER_HELLO,
   OFFER_QUESTIONS,
@@ -119,12 +123,41 @@ describe('replies to an offer, built by code (#360)', () => {
   })
 })
 
+describe('the counter’s ask (#360)', () => {
+  it('never invites current or past pay, and says a reason from work is enough', () => {
+    expect(COUNTER_HINT).not.toMatch(/current|past|previous|your own numbers/i)
+    expect(COUNTER_HINT).toMatch(/the offer’s figures, what you need, or the posting’s range/)
+    expect(COUNTER_HINT).toMatch(/A reason from your work is enough\./)
+  })
+})
+
 describe('the "not advice" line (#360, PRD 9.8)', () => {
   it('is chosen by code from the person’s words', () => {
-    expect(notAdviceFor('What does the severance in my contract mean?')).toEqual([NOT_LEGAL_ADVICE])
+    expect(notAdviceFor('Is the non-compete in my contract enforceable?')).toEqual([NOT_LEGAL_ADVICE])
     expect(notAdviceFor('How much tax will I pay on the RSUs?')).toEqual([NOT_TAX_ADVICE])
     expect(notAdviceFor('Is the non-compete taxed?')).toEqual([NOT_LEGAL_ADVICE, NOT_TAX_ADVICE])
+    expect(notAdviceFor('When do I lose COBRA cover?')).toEqual([NOT_BENEFITS_ADVICE])
+    expect(notAdviceFor('Will this job sponsor my visa?')).toEqual([NOT_VISA_ADVICE])
+    expect(notAdviceFor('Should I exercise my stock options?')).toEqual([NOT_TAX_ADVICE])
     expect(notAdviceFor('What should I ask about?')).toEqual([])
+  })
+  it('says the coach is for new offers when the person asks about a severance deal or their exit', () => {
+    for (const q of [
+      'What does the severance in my contract mean?',
+      'I was let go. Is my exit package fair?',
+      'Can I claim unemployment while I decide?'
+    ])
+      expect(notAdviceFor(q)).toEqual([NOT_FOR_SEVERANCE])
+    expect(NOT_FOR_SEVERANCE).toMatch(/employment lawyer/)
+    expect(NOT_FOR_SEVERANCE).toMatch(/benefits or HR contact/)
+  })
+  it('reads Claude’s reply too, so a point Claude raises gets the line', () => {
+    expect(notAdviceFor('What should I ask about?', 'The vesting may have tax effects for you.')).toEqual([
+      NOT_TAX_ADVICE
+    ])
+    expect(notAdviceFor('Is this a good offer?', 'Check whether the role keeps your visa sponsorship.')).toEqual([
+      NOT_VISA_ADVICE
+    ])
   })
 })
 
@@ -170,9 +203,15 @@ describe('the Offer coach in a conversation (#360)', () => {
     await store.getState().send([{ kind: 'words', text: 'Is the severance in my contract taxed?' }])
     const blocks = store.getState().conv!.messages.at(-1)!.blocks
     expect(blocks.filter((b) => b.kind === 'note')).toEqual([
-      { kind: 'note', text: NOT_LEGAL_ADVICE },
+      { kind: 'note', text: NOT_FOR_SEVERANCE },
       { kind: 'note', text: NOT_TAX_ADVICE }
     ])
+  })
+  it('a legal point in Claude’s reply, to a plain question, gets the line too', async () => {
+    const { store } = await start([[{ text: 'Ask whether the non-compete applies after you leave.' }]])
+    await store.getState().send([{ kind: 'words', text: 'What should I ask about?' }])
+    const blocks = store.getState().conv!.messages.at(-1)!.blocks
+    expect(blocks.filter((b) => b.kind === 'note')).toEqual([{ kind: 'note', text: NOT_LEGAL_ADVICE }])
   })
 })
 

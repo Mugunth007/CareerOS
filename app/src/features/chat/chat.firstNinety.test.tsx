@@ -10,9 +10,17 @@ import { FIT, RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import { MAX_TOOLS, TOOLS, toolsFor } from '../../ai/tools'
 import { CAREER_COACH } from '../coaches/career'
 import { TodayScreen } from '../today'
-import { STARTED } from '../today/copy'
+import { BEFORE_YOU_START, PLANS, PLANS_ONGOING, STARTED } from '../today/copy'
 import { createChatStore } from './chatStore'
-import { FIRST_90_HANDOVER, FIRST_90_NOT_YET, FIRST_90_NOTE, OFFER_HELLO, first90Title, saveFirst90 } from './copy'
+import {
+  FIRST_90_HANDOVER,
+  FIRST_90_NOT_YET,
+  FIRST_90_NOTE,
+  FIRST_90_STEPS,
+  OFFER_HELLO,
+  first90Title,
+  saveFirst90
+} from './copy'
 import { ninetyItems, planWeeks, weekPlans } from './plans'
 
 afterEach(cleanup)
@@ -30,13 +38,17 @@ describe('the steps, by code (#361)', () => {
     const steps = firstNinetySteps(ACCEPTED, READ, RESUME_RECORDS)
     expect(steps.map((s) => `${s.month}:${s.id}`)).toEqual([
       '1:manager',
+      '1:thanks',
+      '1:basics',
+      '1:one-to-one',
       '1:people',
+      '1:deciders',
       '1:learn',
       '1:gap-who',
+      '2:own',
       '2:strength',
       '2:small',
       '2:gap-do',
-      '3:own',
       '3:check-in',
       '3:record'
     ])
@@ -48,21 +60,36 @@ describe('the steps, by code (#361)', () => {
     expect(items[0].label).toMatch(/^Month 1\. /)
     expect(items.at(-1)?.label).toMatch(/^Month 3\. /)
     expect(items.find((i) => i.id === 'gap-do')?.label).toBe(
-      'Month 2. Do one small piece of work on “Experience shipping payments or billing software”, and ask for feedback.'
+      'Month 2. Do one small piece of work on this part of the job, and ask for feedback: “Experience shipping payments or billing software”.'
     )
+    // The first week: what good looks like, in writing, with the first review; and thanks to the people who helped.
+    expect(items[0].label).toMatch(/get it in writing.*first formal review/)
+    expect(items.find((i) => i.id === 'thanks')?.label).toMatch(/where you landed, and thank them/)
+  })
+  it('a requirement met only by facts the person hasn’t confirmed is a gap', () => {
+    // The fixture's read: payments software is transferable, from an achievement not confirmed yet.
+    const steps = firstNinetySteps(ACCEPTED, FIT, RESUME_RECORDS)
+    expect(steps.find((s) => s.id === 'gap-who')?.about).toBe('Experience shipping payments or billing software')
+    expect(steps.find((s) => s.id === 'learn')?.about).toBeUndefined()
   })
   it('has no gap or strength steps without a fit read, and Claude’s checked wording replaces a step', () => {
     expect(firstNinetySteps(ACCEPTED, undefined, RESUME_RECORDS).map((s) => s.id)).toEqual([
       'manager',
+      'thanks',
+      'basics',
+      'one-to-one',
       'people',
+      'deciders',
       'learn',
-      'small',
       'own',
+      'small',
       'check-in',
       'record'
     ])
     const items = ninetyItems(ACCEPTED, undefined, RESUME_RECORDS, { people: 'Have coffee with your new team.' })
-    expect(items[1].label).toBe('Month 1. Have coffee with your new team.')
+    expect(items.find((i) => i.id === 'people')?.label).toBe('Month 1. Have coffee with your new team.')
+    // With no read, the "see how" step names no requirement.
+    expect(items.find((i) => i.id === 'learn')?.label).toBe(`Month 1. ${FIRST_90_STEPS.learnAny}`)
   })
   it('picks the job accepted most recently', () => {
     const older = { ...ACCEPTED, id: 'tgt_old', statusSince: '2026-01-01' }
@@ -254,7 +281,11 @@ describe('once a job is Accepted, the search steps stop (#361)', () => {
       [ninety, aLearningPlan({ id: 'plan_sql', targetIds: [GLOBEX.id], createdAt: '2026-10-01T00:00:00.000Z' })]
     )
     expect(await screen.findByText(STARTED)).toBeTruthy()
-    const plans = screen.getByRole('region', { name: "This week's plan" })
+    // One quiet bridge line, with no counts or dates.
+    expect(screen.getByText(BEFORE_YOU_START)).toBeTruthy()
+    // A plan for months is not "this week's".
+    expect(screen.queryByRole('region', { name: PLANS })).toBeNull()
+    const plans = screen.getByRole('region', { name: PLANS_ONGOING })
     expect(within(plans).getByText(first90Title('Acme'))).toBeTruthy()
     expect(within(plans).queryByText(/Meanwhile/)).toBeNull()
     // No Coming up (the follow-up on Globex), no Your jobs.
@@ -270,6 +301,7 @@ describe('once a job is Accepted, the search steps stop (#361)', () => {
     await openToday([{ ...GLOBEX, statusSince: '2026-11-01' }])
     expect(await screen.findByRole('region', { name: 'Coming up' })).toBeTruthy()
     expect(screen.queryByText(STARTED)).toBeNull()
+    expect(screen.queryByText(BEFORE_YOU_START)).toBeNull()
   })
 })
 
@@ -297,7 +329,7 @@ describe('the card on screen (#361)', () => {
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
     expect(document.body.textContent).not.toMatch(/\d+ of \d+/)
     fireEvent.click(save)
-    expect(await screen.findAllByRole('checkbox')).toHaveLength(10)
+    expect(await screen.findAllByRole('checkbox')).toHaveLength(14)
     expect(await repo.plans.all()).toHaveLength(1)
   })
 })

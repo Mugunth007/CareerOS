@@ -299,7 +299,8 @@ export const NETWORKING_LEADS = [
 ]
 export const OFFER_LEADS = [
   'Leads: your offers side by side, what to ask the employer, and how to word a counter or say yes.',
-  'Uses only your own figures and the job posting’s. It has no market pay data, and accepting as it is is always a choice.'
+  'Uses only your own figures and the job posting’s. It has no market pay data, and accepting as it is is always a choice.',
+  'It’s for your new offers, not for reviewing a severance deal.'
 ]
 export const aboutCoach = (name: string) => `About the ${name}`
 /**
@@ -332,9 +333,18 @@ export const INTERVIEW_HELLO =
   "I'm the Interview coach. I help you build stories from your facts, practise answers and get ready for one job's interview."
 export const NETWORKING_HELLO =
   "I'm the Networking coach. I help you reach people at the jobs you saved, one step at a time."
-/** After an Offer coach reply to a legal, severance or tax question (#360, PRD 9.8): added by code, never by Claude. */
+/**
+ * After an Offer coach turn about legal, severance, benefits, visa or tax topics, in the person's words or Claude's
+ * reply (#360, PRD 9.8): added by code, never by Claude.
+ */
 export const NOT_LEGAL_ADVICE =
-  'This is general information, not legal advice. An employment lawyer can tell you what your contract or severance terms mean for you.'
+  'This is general information, not legal advice. An employment lawyer can tell you what your contract terms mean for you.'
+export const NOT_FOR_SEVERANCE =
+  'This is general information, not legal advice. The Offer coach is for your new offers, not for reviewing a severance deal from a job you’re leaving. An employment lawyer can tell you what its terms mean for you, and your benefits or HR contact can tell you what carries on and for how long.'
+export const NOT_BENEFITS_ADVICE =
+  'This is general information, not benefits advice. Your benefits or HR contact can tell you what your cover includes and what applies to you.'
+export const NOT_VISA_ADVICE =
+  'This is general information, not immigration advice. An immigration lawyer can tell you what applies to your visa or work permit.'
 export const NOT_TAX_ADVICE =
   'This is general information, not tax advice. CareerOS doesn’t work out tax. A tax adviser or accountant can tell you what applies to you.'
 export const OFFER_HELLO =
@@ -1102,15 +1112,23 @@ export const FIRST_90_NOT_YET =
   'Once you accept an offer, mark that job Accepted on Jobs, and I can make a plan for your first 90 days there.'
 export const FIRST_90_HANDOVER = 'Congratulations. The Career coach helps with the first 90 days in a new job.'
 export const FIRST_90_STEPS = {
-  manager: 'Ask your manager what a good first few months looks like, and agree on it together.',
+  manager:
+    'In your first week, agree with your manager what good looks like in your first few months, get it in writing, and ask when your first formal review is, or when any probation ends.',
+  thanks:
+    'In your first week, tell the people who helped you, such as anyone who referred you, people you talked to and the recruiter, where you landed, and thank them.',
+  basics: 'Ask what training, system access, safety or compliance steps the role needs, and when each is due.',
+  'one-to-one': 'Set up a regular one-to-one with your manager, to talk about how it is going.',
   people: 'Meet the people you will work with most, and ask each what they need from you.',
-  learn: (req: string) => `See how the team handles “${req}”, and ask for one recent example.`,
+  deciders: 'Find out who makes the decisions about your work, and how they like to hear from you.',
+  learn: (req: string) => `Ask for one recent example of how the team does this part of the job: “${req}”.`,
   learnAny: 'See how the team plans and tracks its work, and ask for one recent example.',
-  'gap-who': (req: string) => `Find someone who knows “${req}” well, and ask how it is done here.`,
-  strength: (req: string) => `Where it helps the team, offer what you already know about “${req}”.`,
-  small: 'Finish one small piece of work from start to end, and share it.',
-  'gap-do': (req: string) => `Do one small piece of work on “${req}”, and ask for feedback.`,
+  'gap-who': (req: string) =>
+    `Find someone who knows this part of the job well, and ask how it is done here: “${req}”.`,
   own: 'Agree with your manager one thing you will own, and how you will both know it went well.',
+  strength: (req: string) =>
+    `Where it helps the team, offer what you already know about this part of the job: “${req}”.`,
+  small: 'Finish one small piece of work from start to end, and share it.',
+  'gap-do': (req: string) => `Do one small piece of work on this part of the job, and ask for feedback: “${req}”.`,
   'check-in': 'Ask your manager what is going well and what to change.',
   record: 'Write down what you did in your own words, and add it to your profile.'
 }
@@ -1309,7 +1327,7 @@ export const NEW_THING_LABEL = 'The new thing, in your words'
 /** A counter's one ask (#360): the person's own words, never a figure CareerOS suggests. */
 export const ASK_COUNTER = 'What you’d like to ask for'
 export const COUNTER_HINT =
-  'One thing, in your own words, such as a higher base or a later start date. If you name a figure, use one from your own numbers or the posting’s range.'
+  'One thing, in your own words, such as a higher base or a later start date. If you name a figure, use the offer’s figures, what you need, or the posting’s range. A reason from your work is enough.'
 export const COUNTER_LABEL = 'Your ask, in your words'
 export const ADD_IT = 'Add it'
 

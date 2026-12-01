@@ -38,6 +38,8 @@ The step follows the status and its dates, in any tier, unless the person typed 
 ## Once you've accepted a job (#361)
 - When any job is Accepted, the person has started, and Today stops search nudges: Coming up keeps only a decision on another job's offer (that employer is waiting for an answer), with no follow-ups, preparing or copied-note follow-ups; no Only you can answer these, no Your jobs, no facts a resume relies on, and learning plans lose their Meanwhile steps. This week's plan (with a First 90 days plan, plans.md), the count of facts waiting, the backup card and Done so far stay.
 - One quiet line says why, under the heading: "You’ve accepted a job, so Today no longer suggests search steps. To see them again, change that job’s status on Jobs."
+- Under it, one quiet bridge line for the time before the start date, with no counts and no dates: "Before you start: once it’s safe, tell the other employers your decision, and keep in touch with the people who helped you."
+- While This week's plan holds a First 90 days plan, which runs for months, its heading is "Your plans".
 
 ## Facts waiting for you
 - The facts a resume relies on (above), then "n facts are waiting for you to confirm them." (or "1 fact is waiting for you to confirm it.") counting every fact not yet reviewed, and "Open Profile". Profile's filter is not an address, so this opens Profile as it is.

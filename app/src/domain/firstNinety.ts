@@ -8,13 +8,17 @@ import type { FitRead, Rec, Requirement, Target } from '../model/types'
 /** The steps, in order. Each id is stable, so a tick or Claude's wording stays with its step. */
 const NINETY_STEPS = [
   'manager',
+  'thanks',
+  'basics',
+  'one-to-one',
   'people',
+  'deciders',
   'learn',
   'gap-who',
+  'own',
   'strength',
   'small',
   'gap-do',
-  'own',
   'check-in',
   'record'
 ] as const
@@ -22,13 +26,17 @@ type NinetyStepId = (typeof NINETY_STEPS)[number]
 
 const MONTH: Record<NinetyStepId, 1 | 2 | 3> = {
   manager: 1,
+  thanks: 1,
+  basics: 1,
+  'one-to-one': 1,
   people: 1,
+  deciders: 1,
   learn: 1,
   'gap-who': 1,
+  own: 2,
   strength: 2,
   small: 2,
   'gap-do': 2,
-  own: 3,
   'check-in': 3,
   record: 3
 }
@@ -61,24 +69,27 @@ const usable = (r: Requirement) => r.tier === 'core' || r.tier === 'listed'
 
 /**
  * The plan's steps for one accepted job. A gap is a core or listed requirement the latest read found new or partly
- * met; a strength one the read found met by a confirmed fact; the "see how" step names the first core requirement that
- * is neither. None of them is one that asks for time in a role (years, leading people). With no read, no gap or
- * strength steps.
+ * met, or met only by facts the person hasn't confirmed; a strength one the read found met by a confirmed fact; the
+ * "see how" step names the first core requirement that is neither. None of them is one that asks for time in a role
+ * (years, leading people). With no read, no gap or strength steps, and the "see how" step names no requirement.
  */
 export function firstNinetySteps(target: Target, fit: FitRead | undefined, records: Rec[]): NinetyStep[] {
   const reqs = target.requirements.filter(usable)
   const byId = new Map(reqs.map((r) => [r.id, r]))
   const confirmed = new Set(records.filter((r) => r.prov.review === 'confirmed').map((r) => r.id))
   const items = fit?.items ?? []
+  const backed = (i: (typeof items)[number]) => i.recordIds.some((id) => confirmed.has(id))
   const gap = items
-    .filter((i) => i.result === 'new' || i.result === 'partly')
+    .filter((i) => i.result === 'new' || i.result === 'partly' || !backed(i))
     .map((i) => byId.get(i.requirementId))
     .find((r): r is Requirement => !!r && !needsRole(r.text))
   const strength = items
-    .filter((i) => i.result === 'met' && i.recordIds.some((id) => confirmed.has(id)))
+    .filter((i) => i.result === 'met' && backed(i))
     .map((i) => byId.get(i.requirementId))
     .find((r): r is Requirement => !!r && r.id !== gap?.id && !needsRole(r.text))
-  const learn = reqs.find((r) => r.tier === 'core' && r.id !== gap?.id && r.id !== strength?.id && !needsRole(r.text))
+  const learn = fit
+    ? reqs.find((r) => r.tier === 'core' && r.id !== gap?.id && r.id !== strength?.id && !needsRole(r.text))
+    : undefined
   const about: Partial<Record<NinetyStepId, string>> = {
     ...(learn ? { learn: learn.text } : {}),
     ...(gap ? { 'gap-who': gap.text, 'gap-do': gap.text } : {}),

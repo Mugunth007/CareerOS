@@ -192,9 +192,11 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
     b.kind === 'sentences' && b.items.length ? { ...b, by: 'claude' as const } : b
   )
   const shown = text.filter((b) => b.kind !== 'sentences' || b.items.length > 0 || b.leftOut.length > 0)
-  // The Offer coach's reply to a legal, severance or tax question ends with code's "not advice" line (#360, PRD 9.8).
+  // An Offer coach turn about legal, severance, benefits, visa or tax topics, in the person's words or in the reply
+  // Claude was allowed to show, ends with code's "not advice" lines (#360, PRD 9.8).
+  const said = shown.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : [])).join(' ')
   const notAdvice: OutBlock[] =
-    conv.coach === 'offer' ? notAdviceFor(ownWords(message)).map((text) => ({ kind: 'note', text })) : []
+    conv.coach === 'offer' ? notAdviceFor(ownWords(message), said).map((text) => ({ kind: 'note', text })) : []
   return { blocks: [...shown, ...notAdvice, ...cardBlocks(outcome.cards, input, ownWords(message))], outcome }
 }
 

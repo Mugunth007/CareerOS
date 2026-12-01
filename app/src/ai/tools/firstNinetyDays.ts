@@ -12,7 +12,7 @@ export const firstNinetyDays = tool({
   name: 'firstNinetyDays',
   kind: 'propose',
   description:
-    'Offers a plan for the first 90 days in a job the person accepted (status Accepted), as a card they save: steps by month from the job’s requirements. Without an id, the job accepted most recently. You may word a step by its id (manager, people, learn, gap-who, strength, small, gap-do, own, check-in, record); never name a course, provider, link or figure.',
+    'Offers a plan for the first 90 days in a job the person accepted (status Accepted), as a card they save: steps by month from the job’s requirements. Without an id, the job accepted most recently. You may word a step by its id (manager, thanks, basics, one-to-one, people, deciders, learn, gap-who, own, strength, small, gap-do, check-in, record); never name a course, provider, link or figure.',
   input: z.object({
     targetId: z.string().optional(),
     wording: z.record(z.string(), z.string()).optional()

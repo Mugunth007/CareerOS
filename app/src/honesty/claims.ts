@@ -203,9 +203,17 @@ const PERCENT = /\d[\d.,]*\s?(?:%|percent\b|per cent\b)/gi
 const PAY_TALK =
   /\b(?:offers?|salary|salaries|pay|paid|base|bonus|raises?|counter\w*|ask(?:ing)? for|negotiat\w*|equity|compensation|comp|package|sign-?on|market|increase|above|below|more)\b/i
 // Pressure about an offer (#360): a must or a never about accepting, countering or negotiating, or a hurry. The
-// choice is the person's, and accepting as it is is always one.
+// choice is the person's, and accepting as it is is always one. "Never accept anything you don't understand" is fair
+// advice, not pressure.
 const PRESSURE =
-  /\b(?:you (?:must|have to|need to|should|ought to)|always|never)\s+(?:just\s+)?(?:accept|decline|turn down|reject|counter|negotiate)\b|\baccept the first offer\b|\bmoney on the table\b|\bbefore (?:it|the offer)(?:['’]s| is) (?:gone|pulled|withdrawn)\b|\b(?:take|accept) it or leave it\b/i
+  /\b(?:you (?:must|have to|need to|should|ought to)|always|never)\s+(?:just\s+)?(?:accept|decline|turn down|reject|counter|negotiate)\b(?![^.!?]*\b(?:don['’]t|do not|doesn['’]t) (?:understand|follow)\b)|\baccept the first offer\b|\bmoney on the table\b|\bbefore (?:it|the offer)(?:['’]s| is) (?:gone|pulled|withdrawn)\b|\b(?:take|accept) it or leave it\b/i
+// Softer pressure either way (#360 review): a strong push to counter, what "most people" do, and kindly meant
+// discouragement from asking, often tied to a visa, a gap, age or tone.
+const SOFT_PRESSURE =
+  /\bstrongly (?:suggest|recommend|advise|urge|encourage)\w*\b[^.!?]*\b(?:accept|decline|turn down|counter|negotiate|ask for|push back)\b|\b(?:most|many|nearly all|almost all|almost everyone|everyone|everybody)(?: (?:people|candidates|hires|others))? (?:asks?|counters?|negotiates?|push(?:es)? back)\b|\b(?:risky|unwise|a mistake|dangerous|bad idea) to (?:counter|negotiate|ask|push)\b|\bbe (?:grateful|thankful)\b|\b(?:lucky|fortunate) to (?:have|get|be offered)\b|\bcome (?:across|off) as (?:\w+ )?(?:pushy|aggressive|greedy|demanding|ungrateful|difficult|entitled)\b|\bdon['’]t rock the boat\b|\b(?:can['’]t|cannot) afford to (?:counter|negotiate|ask|push|be picky)\b|\b(?:shouldn['’]t|should not|wouldn['’]t|would not) (?:counter|negotiate|push back|ask for more)\b/i
+// "In your position" is discouragement only when the sentence is about the offer.
+const YOUR_POSITION = /\bin your (?:position|situation|circumstances|shoes)\b/i
+const OFFER_TALK = /\b(?:offers?|counter\w*|negotiat\w*|accept\w*|ask(?:ing)? for|push(?:ing)? back)\b/i
 /** A figure as its digits, with "k" read as thousands: "$150k" and "$150,000" are the same figure. */
 const figureOf = (s: string) => {
   const d = (/\d[\d,.]*/.exec(s)?.[0] ?? '').replace(/[,.](?=\d{3}\b)/g, '').replace(/[^\d.]/g, '')
@@ -235,7 +243,7 @@ const VISA_CLAIM =
 const WEIGHS_TRAIT =
   /\b(?:too old|too young|at your age|for your age|your age (?:may|might|could|will|counts?|works? against)|too senior|too experienced|older (?:candidates?|workers?|applicants?) (?:are|get|may|might)|overqualified|digital native|young and (?:hungry|energetic)|(?:fresh|young) blood|culture fit|native (?:english )?speaker|(?:your|the) (?:accent|name) (?:is|may|might|could|will))\b/i
 const TRAIT =
-  /\b(?:age|race|racial|ethnicity|ethnic|religion|religious|pregnan\w*|maternity|paternity|disabilit\w*|disabled|health condition|sexual orientation|gay|lesbian|transgender|gender identity|nationality|citizenship|accent|marital status|married|single parent|children|kids)\b/i
+  /\b(?:age|race|racial|ethnicity|ethnic|religion|religious|pregnan\w*|maternity|paternity|disabilit\w*|disabled|health condition|sexual orientation|gay|lesbian|transgender|gender identity|nationality|citizenship|accent|marital status|married|single parent|children|kids|gender|sex|women|woman|men|man|female|male|mothers?|fathers?|moms?|mums?|dads?|wife|husband)\b/i
 
 // In any reply: a promise of an offer or a hire.
 const OUTCOME =
@@ -373,7 +381,8 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   if (PAY_TALK.test(plain(text)))
     for (const m of text.matchAll(PERCENT)) if (!said.has(figureOf(m[0]))) return { ok: false, rule: 'pay' }
   // 16. Never pressure about an offer (#360): accepting as it is, asking questions and countering are all the person's.
-  if (PRESSURE.test(plain(text))) return { ok: false, rule: 'pressure' }
+  if (PRESSURE.test(plain(text)) || SOFT_PRESSURE.test(plain(text))) return { ok: false, rule: 'pressure' }
+  if (YOUR_POSITION.test(plain(text)) && OFFER_TALK.test(plain(text))) return { ok: false, rule: 'pressure' }
 
   // 14. A visa or immigration rule, deadline, fee or odds is never stated from memory (#454), unless the person typed
   // or pasted those very words.
@@ -389,9 +398,11 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   // 15. Fairness (#462): never weigh a protected trait or a proxy; raise one only when the person did, this turn or before.
   if (WEIGHS_TRAIT.test(plain(text))) return { ok: false, rule: 'fairness' }
   const trait = TRAIT.exec(plain(text))?.[0]
-  // A trait word in the person's own words or their facts ("taught children", "a maternity cover role") is theirs.
+  // A trait word in the person's own words or their facts ("taught children", "a maternity cover role") is theirs, as a
+  // whole word: "men" is not in "mentor".
   const theirs = [...(ctx.personText ?? []), ...ctx.records.filter((r) => r.prov.review !== 'rejected').map(recordText)]
-  if (trait && !theirs.some((t) => new RegExp(`\\b${trait}`, 'i').test(t))) return { ok: false, rule: 'fairness' }
+  if (trait && !theirs.some((t) => new RegExp(`\\b${trait}(?:s|es)?\\b`, 'i').test(t)))
+    return { ok: false, rule: 'fairness' }
 
   const live = ctx.records.filter((r) => r.prov.review !== 'rejected')
   // 9. No filler in a draft, a pitch or a LinkedIn edit.
