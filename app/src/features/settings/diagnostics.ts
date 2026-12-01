@@ -1,11 +1,12 @@
 import type { Diagnostic, DiagnosticCode } from '../../model/types'
+import type { AiReason } from '../../runtime/types'
 
 const WEEK_MS = 7 * 86_400_000
 
 export interface WeekSummary {
   calls: number
-  /** How many ended in each code other than ok, most first. */
-  failed: { code: Exclude<DiagnosticCode, 'ok'>; count: number }[]
+  /** How many ended in each code other than ok, with the reason when one was logged (#486), most first. */
+  failed: { code: Exclude<DiagnosticCode, 'ok'>; reason?: AiReason; count: number }[]
   /** The three tasks that sent the most prompt bytes, most first. */
   top: { task: string; bytes: number }[]
 }
@@ -14,17 +15,22 @@ export interface WeekSummary {
 export function summarise(entries: readonly Diagnostic[], now: Date): WeekSummary {
   const from = now.getTime() - WEEK_MS
   const week = entries.filter((e) => Date.parse(e.at) > from)
-  const failed = new Map<Exclude<DiagnosticCode, 'ok'>, number>()
+  const failed = new Map<string, { code: Exclude<DiagnosticCode, 'ok'>; reason?: AiReason; count: number }>()
   const sent = new Map<string, number>()
   for (const e of week) {
-    if (e.code !== 'ok') failed.set(e.code, (failed.get(e.code) ?? 0) + 1)
+    if (e.code !== 'ok') {
+      const key = e.reason ? `${e.code}:${e.reason}` : e.code
+      const f = failed.get(key) ?? { code: e.code, ...(e.reason ? { reason: e.reason } : {}), count: 0 }
+      f.count++
+      failed.set(key, f)
+    }
     sent.set(e.task, (sent.get(e.task) ?? 0) + e.promptBytes)
   }
   const most = <K>(m: Map<K, number>) => [...m].sort((a, b) => b[1] - a[1])
   return {
     // A refused tool call (#331) is logged, but it is not a call to Claude.
     calls: week.filter((e) => e.code !== 'refused').length,
-    failed: most(failed).map(([code, count]) => ({ code, count })),
+    failed: [...failed.values()].sort((a, b) => b.count - a.count),
     top: most(sent)
       .slice(0, 3)
       .map(([task, bytes]) => ({ task, bytes }))

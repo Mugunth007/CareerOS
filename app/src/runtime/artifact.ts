@@ -1,7 +1,7 @@
 import { LIST_LIMIT, markListFull } from './limits'
 import { bytes, requestBytes, turnsOf } from './chatTurns'
 import type { Capabilities, CapabilityName, ChatSample, Claude, ContentBlock, SampleTool } from './platform'
-import { AiError, type ChatRequest, type ChatResult, type Runtime, type ToolCall } from './types'
+import { AiError, type AiReason, type ChatRequest, type ChatResult, type Runtime, type ToolCall } from './types'
 
 const code = (e: unknown): string | undefined =>
   e && typeof e === 'object' ? (e as { code?: string }).code : undefined
@@ -48,13 +48,13 @@ function mapAiError(e: unknown): AiError {
   if (e instanceof AiError) return e
   switch (code(e)) {
     case 'not_granted':
-      return new AiError('declined')
+      return new AiError('declined', undefined, 'not_granted')
     case 'sampling_disabled':
     case 'not_declared':
     case 'tools_unavailable':
     case 'capability_disabled':
     case 'capability_removed':
-      return new AiError('unavailable')
+      return new AiError('unavailable', undefined, code(e) as AiReason)
     case 'cancelled':
       return new AiError('cancelled')
     case 'rate_limited':
@@ -213,11 +213,11 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
     ai: {
       available: async () => !!sample,
       async maxPromptBytes() {
-        if (!sample) throw new AiError('unavailable')
+        if (!sample) throw new AiError('unavailable', undefined, 'no-sample')
         return (await sample.limits()).maxPromptBytes
       },
       async json(_task, prompt, opts) {
-        if (!sample) throw new AiError('unavailable')
+        if (!sample) throw new AiError('unavailable', undefined, 'no-sample')
         try {
           const { maxPromptBytes } = await sample.limits()
           if (bytes(prompt) > maxPromptBytes) throw new AiError('too-long')
@@ -235,7 +235,7 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
         }
       },
       async chat(req) {
-        if (!chatSample) throw new AiError('unavailable')
+        if (!chatSample) throw new AiError('unavailable', undefined, sample ? 'no-chat' : 'no-sample')
         try {
           return await chatOver(chatSample, req, nextId)
         } catch (e) {

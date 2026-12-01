@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { CONTACT_LIMITS } from '../runtime/limits'
+import { AI_REASONS } from '../runtime/types'
 import {
   ACTIVITY_KINDS,
   DIAGNOSTIC_CODES,
@@ -717,6 +718,7 @@ export const DiagnosticSchema = z
     answerBytes: count,
     ms: count,
     code: z.enum(DIAGNOSTIC_CODES),
+    reason: z.enum(AI_REASONS).optional(),
     turn: count.optional()
   })
   .strict()
