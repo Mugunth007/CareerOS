@@ -17,7 +17,7 @@ import type {
 import type { Runtime } from '../../runtime/types'
 import { CAPABILITIES } from '../../workflows/capabilities'
 import { definitionOf } from '../coaches'
-import { enabledCoaches } from './coaches'
+import { enabledCoaches, prepHandsOverTo } from './coaches'
 import type { OutBlock } from './engine'
 import { ownFigures } from '../../domain/offers'
 import { storedBlocks } from './fallback'
@@ -212,6 +212,11 @@ export function cardBlocks(
     const block = cardBlock(c, input, words)
     if (block) out.push(block)
   }
+  // A job's interview prep is followed by the hand-over to the Networking coach, once (#477). Only the Interview coach
+  // shows the Prep card.
+  const to = prepHandsOverTo('interview')
+  const has = (type: string) => out.some((b) => b.kind === 'card' && b.card.type === type)
+  if (to && has('interview-prep') && !has('handover')) out.push({ kind: 'card', card: { type: 'handover', to } })
   return out
 }
 

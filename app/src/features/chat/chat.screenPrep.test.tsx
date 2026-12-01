@@ -10,9 +10,9 @@ import { AT, aConversation, aCoachMessage, fakeRuntime, seededRepo } from '../..
 import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import type { MessageActions } from './actions'
 import { createChatStore } from './chatStore'
-import { LEAVE_HELP, PREP_GENERAL, PREP_INTRO } from './copy'
+import { LEAVE_HELP, PREP_GENERAL, PREP_INTRO, READY_BLANKS, READY_TITLE } from './copy'
 import { MessageView } from './MessageView'
-import { prepLines } from './screenPrep'
+import { prepLines, readyLines } from './screenPrep'
 
 afterEach(cleanup)
 
@@ -237,6 +237,61 @@ describe('the Screen prep card', () => {
     expect(screen.getByText('You said you are authorized to work in the US.')).toBeTruthy()
     expect(screen.getByText(PREP_GENERAL[0])).toBeTruthy()
     // #465: "why did you leave?" has a shape with blanks, never a reason.
+    expect(screen.getByText(LEAVE_HELP)).toBeTruthy()
+  })
+})
+
+describe('the interview prep card’s "Be ready to say" block (#477)', () => {
+  it('draws notice, pay and place from the person’s answers, as screen prep does, and why you are leaving as a shape', () => {
+    const lines = readyLines(JOB, ANSWERS, FLOOR, WHERE)
+    expect(lines.map((l) => l.label)).toEqual(['Notice period', 'Pay', 'Location and office', 'Why you are leaving'])
+    const screen = prepLines(JOB, ANSWERS, FLOOR, WHERE)
+    expect(lines[0]).toMatchObject({ text: screen[3].text, blank: false, from: screen[3].from })
+    expect(lines[1]).toMatchObject({ text: screen[4].text, blank: false })
+    expect(lines[2]).toMatchObject({ text: screen[2].text, blank: false })
+    expect(lines[3]).toMatchObject({ text: LEAVE_HELP, blank: false })
+  })
+
+  it('leaves a blank for the person’s words where they gave no answer, never a figure of CareerOS’s', () => {
+    const lines = readyLines({ ...JOB, pay: undefined, location: undefined }, [], null, {})
+    expect(lines.slice(0, 3)).toEqual([
+      { label: 'Notice period', text: READY_BLANKS.notice, blank: true },
+      { label: 'Pay', text: READY_BLANKS.pay, blank: true },
+      { label: 'Location and office', text: READY_BLANKS.place, blank: true }
+    ])
+    for (const l of lines) expect(l.text).not.toMatch(/\d/)
+  })
+
+  it('shows on the card, with the blanks in brackets', () => {
+    const msg: Message = {
+      id: 'm1',
+      at: '',
+      from: 'coach',
+      coach: 'interview',
+      blocks: [{ kind: 'card', card: { type: 'interview-prep', targetId: JOB.id } }]
+    }
+    render(
+      <MessageView
+        msg={msg}
+        a={
+          {
+            records: RECS,
+            byId: new Map(RECS.map((r) => [r.id, r])),
+            sources: new Map(),
+            targets: new Map([[JOB.id, JOB]]),
+            fits: new Map(),
+            stories: new Map(),
+            answers: ANSWERS,
+            direction: null,
+            where: { searching: 'us' },
+            onOpenText: () => {}
+          } as unknown as MessageActions
+        }
+      />
+    )
+    expect(screen.getByRole('heading', { name: READY_TITLE })).toBeTruthy()
+    expect(screen.getByText(`[${READY_BLANKS.notice}]`)).toBeTruthy()
+    expect(screen.getByText(/The posting’s range: \$150,000 - \$180,000\./)).toBeTruthy()
     expect(screen.getByText(LEAVE_HELP)).toBeTruthy()
   })
 })

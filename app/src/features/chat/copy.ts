@@ -135,6 +135,16 @@ export const PREP_AREAS_NOTE =
   'From the job’s requirements, in the posting’s words. Your stories that fit each are matched by CareerOS.'
 /** Before practising (the 2.1 panel): the best prep is someone who has sat that interview. */
 export const ASK_HOW_THEY_INTERVIEW = 'If you know someone who works there, ask them how their interviews run.'
+/** Asked directly in most interviews, and they decide offers (#477): the person's own answers, or blanks. */
+export const READY_TITLE = 'Be ready to say'
+export const READY_NOTE =
+  'Most interviewers ask these directly. The answers are yours, from what you told CareerOS. CareerOS gives no figures.'
+export const READY_LEAVE = 'Why you are leaving'
+export const READY_BLANKS = {
+  notice: 'How soon you could start, in your words',
+  pay: 'What you will ask for, in your words',
+  place: 'Where you can work from, and whether you would move, in your words'
+}
 export const NO_STORY_YET = 'No story yet'
 export const BUILD_A_STORY = 'Build a story'
 export const buildStoryFor = (area: string) => `Build a story for: ${area}`

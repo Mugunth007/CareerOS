@@ -46,6 +46,8 @@ A story is the person's answer to a "tell me about a time…" question, built fr
 - **Before practising:** "If you know someone who works there, ask them how their interviews run." An area with none shows "No story yet" and **Build a story**.
 - **System-design rounds:** when the role or a requirement says system design or architecture, one fixed paragraph of general guidance, marked general: how such a round usually runs (a broad problem, questions to narrow it, a sketch, trade-offs) and how to prepare (practise out loud with one past system of your own). No figures, studies or named sources.
 - **The Prep card,** drawn by code: the job, the areas with their stories, and **Open**, **Copy** and **Practise this** (starts a mock interview for this job).
+- **Be ready to say (#477):** a fixed block on the Prep card for what most interviewers ask directly and what decides offers: notice period, pay, location and why you are leaving. Notice, pay and location are drawn by code from the person's own answers and the posting, the same lines as screen prep (never sent to Claude). Where there is no answer, the line is a blank in brackets for the person's own words. Why you are leaving is the fixed shape with blanks from screen prep. CareerOS supplies no figure.
+- **Then the Networking coach (#477):** the Prep card is followed by a Hand-over card to the Networking coach, to find someone who knows how they interview. Code adds it, in guided mode and after Claude's card, unless the turn already has a hand-over; only the person's Switch moves the conversation.
 
 ## Tests
 
@@ -54,3 +56,4 @@ A story is the person's answer to a "tell me about a time…" question, built fr
 - A mock interview resumes after reload, on the scripted runtime (`chat.mock.test.tsx`); no persona name on screen.
 - Paired personas send the same feedback prompt (`chat.mock.test.tsx`).
 - Story matching is code and unit-tested; a scripted general sentence with a figure fails (`interviews.test.ts`).
+- The Be ready to say lines match screen prep's or are blanks, with no figure of CareerOS's, and the Prep card is followed by the Networking hand-over (`chat.screenPrep.test.tsx`, `chat.prep.test.ts`).

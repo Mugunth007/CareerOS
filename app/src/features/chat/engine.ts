@@ -21,7 +21,7 @@ import type {
   Target
 } from '../../model/types'
 import { currentRole } from '../../domain/profile'
-import { coachOf } from './coaches'
+import { coachOf, prepHandsOverTo } from './coaches'
 import {
   ADD_RESUME_HOW,
   CONFIRM_LATER,
@@ -552,9 +552,16 @@ const mockTurn = (ctx: EngineContext): Turn => {
 /** Prep for this conversation's job (#356); one job at a time, so a topic conversation is asked to open one. */
 const interviewPrepTurn = (ctx: EngineContext): Turn => {
   const t = jobOf(ctx)
-  return t
-    ? { kind: 'say', blocks: [{ kind: 'card', card: { type: 'interview-prep', targetId: t.id } }] }
-    : { kind: 'say', blocks: [say(PREP_NO_JOB)] }
+  if (!t) return { kind: 'say', blocks: [say(PREP_NO_JOB)] }
+  // Then the Networking coach, to find someone who knows how they interview (#477).
+  const to = prepHandsOverTo(ctx.coach)
+  return {
+    kind: 'say',
+    blocks: [
+      { kind: 'card', card: { type: 'interview-prep', targetId: t.id } },
+      ...(to ? [{ kind: 'card' as const, card: { type: 'handover' as const, to } }] : [])
+    ]
+  }
 }
 /** The routes back in (#339), drawn by code for where the person is searching. */
 const routesTurn = (): Turn => ({

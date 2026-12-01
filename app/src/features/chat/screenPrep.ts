@@ -3,13 +3,14 @@ import { payFloor, SPONSOR_KEY, WORK_KEY } from '../../domain/dealBreakers'
 import { answerIn, sponsorshipOf } from '../../domain/eligibility'
 import type { Direction, EligibilityAnswer, Target } from '../../model/types'
 import { NOTICE_WORDS, PAY_CURRENCIES_DIFFER, SPONSOR_SAYS } from '../messages'
-import { PREP_LINES } from './copy'
+import { LEAVE_HELP, PREP_LINES, READY_BLANKS, READY_LEAVE } from './copy'
 
 // The Screen prep card's code-filled lines (#338): work authorisation, sponsorship, place, notice period and pay, from
 // the person's stored answers and the posting, in fixed words. They are drawn live, so they change when an answer does,
 // and none of these answers is ever sent to Claude (PRD 16 D3).
 
 export interface PrepLine {
+  key: 'work' | 'sponsor' | 'place' | 'notice' | 'pay'
   /** What the line is about. */
   label: string
   text: string
@@ -31,6 +32,7 @@ export function prepLines(
   const out: PrepLine[] = []
   const work = answerIn(answers, WORK_KEY, target.id)?.answer
   out.push({
+    key: 'work',
     label: words.workLabel,
     text: work === 'yes' ? words.workYes(country) : work === 'no' ? words.workNo(country) : words.workUnknown,
     from: work ? words.fromYourAnswer : words.notAnswered
@@ -38,6 +40,7 @@ export function prepLines(
   const sponsor = answerIn(answers, SPONSOR_KEY, target.id)?.answer
   const says = sponsorshipOf(target).says
   out.push({
+    key: 'sponsor',
     label: words.sponsorLabel,
     text: [
       sponsor === 'yes' ? words.sponsorYes : sponsor === 'no' ? words.sponsorNo : words.sponsorUnknown,
@@ -54,12 +57,14 @@ export function prepLines(
     // A hybrid or on-site job in another city: the recruiter will ask, and the answer is the person's to give.
     const away = !!home?.trim() && !/\bremote\b/i.test(place) && city(home) !== city(place)
     out.push({
+      key: 'place',
       label: words.placeLabel,
       text: away ? `${words.place(place)} ${words.youLive(home!.trim())}` : words.place(place),
       from: away ? words.fromPostingAndProfile : words.fromPosting
     })
   }
   out.push({
+    key: 'notice',
     label: words.noticeLabel,
     text: where.notice ? words.notice(NOTICE_WORDS[where.notice]) : words.noticeUnknown,
     from: where.notice ? words.fromYourAnswer : words.notAnswered
@@ -70,6 +75,7 @@ export function prepLines(
   const mark = (t?: string) => t?.match(/[$£€₹]/)?.[0]
   const differ = !!floor && !!mark(range) && !!mark(floor.text) && mark(range) !== mark(floor.text)
   out.push({
+    key: 'pay',
     label: words.payLabel,
     text: [
       floor ? words.yourFloor(floor.text) : words.noFloor,
@@ -83,4 +89,34 @@ export function prepLines(
       words.notAnswered
   })
   return out
+}
+
+/** A "Be ready to say" line (#477): the person's own answer, or a blank for their words. Never a CareerOS figure. */
+export interface ReadyLine {
+  label: string
+  /** The answer, or the blank's prompt. */
+  text: string
+  blank: boolean
+  /** Where an answer came from, in words. */
+  from?: string
+}
+
+/**
+ * The interview prep card's "Be ready to say" lines (#477): notice period, pay, place and why you are leaving, which
+ * decide offers. Drawn from the same answers as screen prep's; where there is none, a blank for the person's words.
+ */
+export function readyLines(...args: Parameters<typeof prepLines>): ReadyLine[] {
+  const lines = prepLines(...args)
+  const words = PREP_LINES(args[3].searching)
+  const line = (key: 'notice' | 'pay' | 'place', label: string): ReadyLine => {
+    const l = lines.find((x) => x.key === key && x.from !== words.notAnswered)
+    return l ? { label, text: l.text, blank: false, from: l.from } : { label, text: READY_BLANKS[key], blank: true }
+  }
+  return [
+    line('notice', words.noticeLabel),
+    line('pay', words.payLabel),
+    line('place', words.placeLabel),
+    // A shape with blanks, never a reason from CareerOS (#465).
+    { label: READY_LEAVE, text: LEAVE_HELP, blank: false }
+  ]
 }

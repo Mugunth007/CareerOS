@@ -97,3 +97,10 @@ export function coachFrom(id: string | undefined): CoachId {
   const c = COACHES.find((x) => x.id === id)
   return c && c.enabled ? c.id : DEFAULT_COACH
 }
+
+/**
+ * After a job's interview prep (#477), the hand-over to the Networking coach to find someone who knows how they
+ * interview: when that coach is on and isn't the one talking.
+ */
+export const prepHandsOverTo = (from: CoachId): CoachId | null =>
+  from !== 'networking' && enabledCoaches().some((c) => c.id === 'networking') ? 'networking' : null
