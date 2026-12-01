@@ -799,6 +799,8 @@ export interface MockTurn {
   question: string
   /** The job's requirement the question was made from, if any. */
   requirementId?: Id
+  /** The confirmed achievement the question walks through, if one fits the requirement (#473). */
+  recordId?: Id
   /** The person's own typed words. */
   answer?: string
   /** Up to three points, each checked: about the person (with its records) or general (no records). */

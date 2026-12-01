@@ -440,6 +440,7 @@ const CardSchema = z.discriminatedUnion('type', [
         z.object({
           question: z.string().max(400),
           requirementId: str.optional(),
+          recordId: str.optional(),
           answer: z.string().max(4000).optional(),
           feedback: z
             .array(z.object({ text: z.string().min(1), facts: z.array(str) }))

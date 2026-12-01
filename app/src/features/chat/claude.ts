@@ -236,14 +236,20 @@ function cardBlock(
     case 'routes':
       return { kind: 'card', card: { type: 'routes' } }
     case 'mock': {
-      // The questions are code's, from the job's requirements (#355); the interviewer goes by role only.
+      // The questions are code's, from the person's confirmed achievements that fit the job's requirements, or the
+      // requirements themselves (#355, #473); the interviewer goes by role only.
       const interviewer = str('interviewer')
       if (!isInterviewer(interviewer)) return null
       const targetId = str('targetId')
       const target = targetId ? input.targets?.get(targetId) : undefined
       return {
         kind: 'card',
-        card: { type: 'mock', interviewer, ...(target ? { targetId: target.id } : {}), turns: mockQuestions(target) }
+        card: {
+          type: 'mock',
+          interviewer,
+          ...(target ? { targetId: target.id } : {}),
+          turns: mockQuestions(target, input.records, interviewer)
+        }
       }
     }
     case 'offers':

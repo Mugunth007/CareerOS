@@ -1,4 +1,4 @@
-import type { ReplyId, Searching } from '../../model/types'
+import type { Interviewer, ReplyId, Searching } from '../../model/types'
 import type { ChatRule } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
@@ -63,6 +63,35 @@ export const mockQuestion = (requirement: string) => {
     ? `Walk me through your experience with this: ${r}. What was your own part?`
     : `Tell me about a time your work showed this: ${r}. What did you do yourself, and how did it turn out?`
 }
+/**
+ * A question from one of the person's confirmed achievements that fits a requirement (#473): walked through in the
+ * achievement's own words, with what was theirs and what went wrong.
+ */
+export const mockWalkThrough = (achievement: string) =>
+  `Walk me through this: “${achievement.trim().replace(/[.;:]+$/, '')}”. What did you do yourself, and what went wrong?`
+/**
+ * Each interviewer's fixed follow-ups (#473), taken in turn after each job question: first what was the person's own,
+ * then what they would do differently.
+ */
+export const MOCK_FOLLOW_UPS = {
+  'startup-cto': ['Then: which part did you build and ship yourself?', 'Then: what would you do differently now?'],
+  'enterprise-director': [
+    'Then: who was on your team, and how did you measure the result?',
+    'Then: what would you do differently now?'
+  ],
+  'gcc-engineering-head': [
+    'Then: what was your part, not the team’s, and which decision was yours?',
+    'Then: what would you do differently now?'
+  ],
+  'nhs-ward-manager': [
+    'Then: how did you keep patients and staff safe while you did it?',
+    'Then: what would you do differently now?'
+  ],
+  'retail-regional-manager': [
+    'Then: how did your team on the floor take it, and what was your part?',
+    'Then: what would you do differently now?'
+  ]
+} as const satisfies Record<Interviewer, readonly [string, string]>
 /** The questions a mock asks when it has no job, or the job gives none. */
 export const MOCK_GENERAL_QUESTIONS = [
   'Tell me about yourself.',

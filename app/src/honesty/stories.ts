@@ -25,21 +25,39 @@ const blank = (): StoryPart => ({ text: '', facts: [], blank: true })
 const listOf = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
 
 /**
- * The confirmed achievement that best fits a theme: most words shared with it, then one with a figure, then the one
- * listed first (the newest role's). Null when the person has no confirmed achievement.
+ * Words too common to say two lines are about the same thing (#473): sharing "with" or "experience" is no match.
+ * Dropped before words are cut to six letters, so "experience" goes but "experiments" stays.
  */
-function storyFact(theme: string, records: Rec[], recordId?: Id): Achievement | null {
-  const live = records.filter((r): r is Achievement => r.kind === 'achievement' && confirmed(r))
-  if (recordId) return live.find((r) => r.id === recordId) ?? null
-  const want = words(theme)
+const COMMON = new Set(
+  'with from that this these those their them have into over more than also about across within using will able ability year years experience strong skill skills knowledge work working worked excellent good including other such based'.split(
+    ' '
+  )
+)
+const matchWords = (s: string) =>
+  new Set((s.toLowerCase().match(/\p{L}{4,}/gu) ?? []).filter((w) => !COMMON.has(w)).map((w) => w.slice(0, 6)))
+
+/**
+ * The confirmed achievement that best fits a line (a story's theme, or a job's requirement for a mock question): most
+ * meaningful words shared with it, then one with a figure, then the one listed first (the newest role's). Null when
+ * none shares a meaningful word with it. Achievements in `skip` are never picked.
+ */
+export function matchAchievement(line: string, records: Rec[], skip: ReadonlySet<Id> = new Set()): Achievement | null {
+  const live = records.filter((r): r is Achievement => r.kind === 'achievement' && confirmed(r) && !skip.has(r.id))
+  const want = matchWords(line)
   const score = (a: Achievement) => {
     let n = 0
-    for (const w of words(a.text)) if (want.has(w)) n++
+    for (const w of matchWords(a.text)) if (want.has(w)) n++
     return n * 10 + (a.numbers.length ? 1 : 0)
   }
-  // A fact that shares no word with the theme is never picked (the 2.1 panel): a story must be about what was asked.
+  // A fact that shares no word with the line is never picked (the 2.1 panel): a story must be about what was asked.
   const best = live.map((a, i) => ({ a, i, s: score(a) })).sort((x, y) => y.s - x.s || x.i - y.i)[0]
   return best && best.s >= 10 ? best.a : null
+}
+
+/** The confirmed achievement a story is built from: the one given, or the one that best fits the theme. */
+function storyFact(theme: string, records: Rec[], recordId?: Id): Achievement | null {
+  if (!recordId) return matchAchievement(theme, records)
+  return records.find((r): r is Achievement => r.kind === 'achievement' && confirmed(r) && r.id === recordId) ?? null
 }
 
 /** A story's draft, unsaved: built from one confirmed achievement and its confirmed role. */

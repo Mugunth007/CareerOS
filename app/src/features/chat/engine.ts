@@ -539,7 +539,12 @@ const mockTurn = (ctx: EngineContext): Turn => {
     blocks: [
       {
         kind: 'card',
-        card: { type: 'mock', interviewer: 'startup-cto', ...(t ? { targetId: t.id } : {}), turns: mockQuestions(t) }
+        card: {
+          type: 'mock',
+          interviewer: 'startup-cto',
+          ...(t ? { targetId: t.id } : {}),
+          turns: mockQuestions(t, ctx.records, 'startup-cto')
+        }
       }
     ]
   }

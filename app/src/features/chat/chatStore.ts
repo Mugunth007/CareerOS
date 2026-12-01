@@ -1330,9 +1330,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         : []
       // No person record and no dates: the read is the same for paired personas (#355).
       const usable = records.filter((r) => r.prov.review === 'confirmed' && r.kind !== 'person' && r.kind !== 'link')
-      const picked = (
-        fromFit.length ? usable.filter((r) => fromFit.includes(r.id)) : rankFacts(usable, t.question)
-      ).slice(0, 5)
+      // The achievement the question walks through comes first (#473), so a point can name it.
+      const own = usable.filter((r) => r.id === t.recordId)
+      const picked = [
+        ...own,
+        ...(fromFit.length ? usable.filter((r) => fromFit.includes(r.id)) : rankFacts(usable, t.question)).filter(
+          (r) => r.id !== t.recordId
+        )
+      ].slice(0, 5)
       // A degree goes without its school, so no school reaches the read (the 2.1 red team, fairness).
       const given = picked.map((r) => ({
         id: r.id,
@@ -2222,7 +2227,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async prepPractise(targetId, interviewer) {
         const t = get().targets.get(targetId)
         if (!t || get().busy) return
-        await coachSays(card({ type: 'mock', interviewer, targetId: t.id, turns: mockQuestions(t) }))
+        await coachSays(
+          card({ type: 'mock', interviewer, targetId: t.id, turns: mockQuestions(t, get().records, interviewer) })
+        )
       },
       async saveOffer(messageId, fields) {
         const b = cardIn(messageId, 'offer-form')

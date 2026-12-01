@@ -44,12 +44,44 @@ const mockCard = (m: Message[]) => {
 
 describe('the questions (#355)', () => {
   it('come from the job’s core requirements first, never a must-have only the person can answer', () => {
-    const qs = mockQuestions(TARGET)
+    const qs = mockQuestions(TARGET, [], 'startup-cto')
     const gates = TARGET.requirements.filter((q) => q.tier === 'gate').map((q) => q.id)
     expect(qs.length).toBeGreaterThan(0)
     expect(qs.length).toBeLessThanOrEqual(5)
     expect(qs.some((q) => gates.includes(q.requirementId ?? ''))).toBe(false)
-    expect(mockQuestions(null)[0].question).toBe('Tell me about yourself.')
+    expect(mockQuestions(null, ALL, 'startup-cto')[0].question).toBe('Tell me about yourself.')
+  })
+  it('walk through a confirmed achievement that shares a meaningful word with the requirement, each one once (#473)', () => {
+    const qs = mockQuestions(TARGET, ALL, 'startup-cto')
+    const sqlQ = qs.find((q) => q.requirementId === 'req_sql')!
+    // "Comfort with SQL and dashboards" fits the dashboards achievement, in its own words.
+    expect(sqlQ.recordId).toBe('rec_ach_dash')
+    expect(sqlQ.question).toMatch(
+      /^Walk me through this: “Shipped self-serve dashboards.*”\. What did you do yourself, and what went wrong\?/
+    )
+    // "Experience" never matches "experiments", and "with" is no match: the payments requirement keeps its template.
+    const pay = qs.find((q) => q.requirementId === 'req_payments')!
+    expect(pay.recordId).toBeUndefined()
+    expect(pay.question).toMatch(/^Walk me through your experience with this: Experience shipping payments/)
+    const ids = qs.flatMap((q) => (q.recordId ? [q.recordId] : []))
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+  it('only ever name a confirmed achievement', () => {
+    const unconfirmed = ALL.map((r) =>
+      r.id === 'rec_ach_dash' ? { ...r, prov: { ...r.prov, review: 'unreviewed' } } : r
+    ) as Rec[]
+    const qs = mockQuestions(TARGET, unconfirmed, 'startup-cto')
+    expect(qs.some((q) => q.recordId === 'rec_ach_dash')).toBe(false)
+    expect(qs.map((q) => q.question).join(' ')).not.toContain('self-serve dashboards')
+  })
+  it('give each interviewer its own fixed follow-ups, in turn', () => {
+    const cto = mockQuestions(TARGET, ALL, 'startup-cto')
+    const gcc = mockQuestions(TARGET, ALL, 'gcc-engineering-head')
+    expect(cto[0].question).toMatch(/Then: which part did you build and ship yourself\?$/)
+    expect(cto[1].question).toMatch(/Then: what would you do differently now\?$/)
+    expect(gcc[0].question).toMatch(/Then: what was your part, not the team’s, and which decision was yours\?$/)
+    expect(cto.map((q) => q.recordId)).toEqual(gcc.map((q) => q.recordId))
+    for (const q of [...cto, ...gcc]) expect(q.question.length).toBeLessThanOrEqual(400)
   })
   it('name the interviewer by role only, never a persona’s name', () => {
     const roles = JSON.stringify(INTERVIEWER_ROLES)
@@ -124,6 +156,17 @@ describe('a mock interview in a conversation (#355)', () => {
     const msg = mockMsg(a.store.getState().conv!.messages)
     await a.store.getState().answerMock(msg.id, 0, 'I added $24M ARR with self-serve dashboards.')
     expect(mockCard(a.store.getState().conv!.messages).turns[0].feedback?.map((p) => p.text)).toEqual(MOCK_FIXED)
+  })
+
+  it('sends the achievement a question walks through to its feedback, so a point can name it (#473)', async () => {
+    const a = await start()
+    await a.store.getState().send([{ kind: 'words', text: 'can we practise for the Acme job?' }])
+    const msg = mockMsg(a.store.getState().conv!.messages)
+    const turns = mockCard(a.store.getState().conv!.messages).turns
+    const i = turns.findIndex((t) => t.recordId === 'rec_ach_dash')
+    expect(i).toBeGreaterThanOrEqual(0)
+    for (let k = 0; k <= i; k++) await a.store.getState().answerMock(msg.id, k, 'I shipped the dashboards.')
+    expect(String(a.rt.asked.mockFeedback[i])).toContain('rec_ach_dash')
   })
 
   it('never sends a school to the feedback prompt, even for a degree requirement', async () => {
