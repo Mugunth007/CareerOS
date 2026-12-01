@@ -139,11 +139,11 @@ export interface MessageActions {
   onPrepPractise(targetId: Id, interviewer: Interviewer): void
   onOutreachMark(
     messageId: Id,
-    step: { targetId: Id; way: string; contactId?: Id },
+    step: { targetId?: Id; way: string; contactId?: Id },
     as: 'done' | 'pass',
     checkBackOn?: string
   ): Promise<void>
-  onOutreachDraft(messageId: Id, step: { targetId: Id; way: string; contactId?: Id }): void
+  onOutreachDraft(messageId: Id, step: { targetId?: Id; way: string; contactId?: Id }): void
   /** The person's offers (#358), drawn live on the comparison card. */
   offers: Map<Id, Offer>
   onSaveOffer(messageId: Id, fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items'>): Promise<string | null>

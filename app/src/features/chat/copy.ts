@@ -161,7 +161,15 @@ export const INTERVIEWER = 'Interviewer'
 export const OUTREACH_KIND = 'Outreach plan'
 export const OUTREACH_TITLE = 'Your next step to reach someone'
 export const OUTREACH_NOTE =
-  'One step at a time, in this order for each job: someone you added who works there, your own network, an informational interview, then applying. Only contacts you add.'
+  'One step at a time. First the people you added who aren’t at one of your saved jobs, such as a search firm. Then for each job: someone you added who works there, your own network, an informational interview, then applying. Only contacts you add.'
+/**
+ * A step that starts from a person, not a job (#475): a search firm or recruiter is told what the person is looking
+ * for; anyone else is asked for a conversation about the search.
+ */
+export const personStep = (name: string, company: string, search: boolean) =>
+  search
+    ? `When you're ready: tell ${name} at ${company} what you’re looking for, and ask for a conversation.`
+    : `When you're ready: ask ${name} at ${company} for a conversation about your search.`
 export const outreachStep = (
   way: 'referral' | 'network' | 'informational' | 'apply',
   company: string,
@@ -200,7 +208,7 @@ export const checkBackStep = (
       ? `Check back with the people you asked about ${company} on ${on}.`
       : `Check back about a conversation at ${company} on ${on}.`
 export const OUTREACH_NO_JOBS =
-  'An outreach plan works from your saved jobs still to apply for, and there are none yet.'
+  'An outreach plan works from your saved jobs still to apply for and the people you added, and there are none yet.'
 // ───────── comparing offers (#358, docs/specs/offers.md): the person's own figures, never a market figure
 export const OFFERS_KIND = 'Offers'
 export const OFFERS_TITLE = 'Your offers side by side'
@@ -1071,8 +1079,11 @@ export const DRAFT_KINDS = {
   referral: 'Draft message · referral ask',
   informational: 'Draft message · informational interview',
   'follow-up': 'Draft message · follow-up',
-  school: 'Draft message · school or alumni group'
+  school: 'Draft message · school or alumni group',
+  search: 'Draft message · a note about your search'
 } as const
+/** A note about the search whose contact was removed (#475). */
+export const SEARCH_TITLE = 'A note about your search'
 export const WHO_TITLE = 'A note to a few people you know'
 export const SCHOOL_TITLE = 'A note to your school, alumni group or career office'
 export const referralTitle = (name: string, company: string) => `To ${name} at ${company}`
@@ -1267,6 +1278,13 @@ export const STILL_KEEN = '. I’m still keen on it.'
 export const FOLLOW_MORE = 'Since I applied: '
 /** One specific ask, never a vague offer to send more (#446, #348: readers wanted something to answer). */
 export const FOLLOW_ASK = 'Is there an update on timing, or a good time for a short call?'
+/** A note about the search (#475), to a search firm, a recruiter or someone the person knows: peer to peer. */
+export const SEARCH_OPEN = 'I’m looking for my next role: '
+export const FILL_WANTS = 'the kind of role you want next'
+export const SEARCH_ASK_FIRM =
+  'If you’re working on a search where I could fit, now or later, would you have time for a conversation?'
+export const SEARCH_ASK_PERSON =
+  'Would you have time for a conversation about my search in the next few weeks? I’d value your view, and any introductions you think would help.'
 
 // The draft rules, as the card lists them
 export const ruleWords = (n: number, max: number) => `${n} of ${max} words`
@@ -1288,6 +1306,10 @@ export const NAMES_ROLE_DATE = 'Names the role and when you applied'
 export const NEEDS_ROLE_DATE = 'Needs the role and when you applied'
 export const ONE_NEW_THING = 'Adds one new, true thing'
 export const NEEDS_NEW_THING = 'Needs one new, true thing'
+export const SAYS_WANTS = 'Says what you’re looking for'
+export const NEEDS_WANTS = 'Needs what you’re looking for: add it with Edit'
+export const ASKS_CONVERSATION = 'Asks for a conversation, and makes it easy to say no'
+export const NEEDS_CONVERSATION = 'Needs to ask for a conversation, with an easy way to say no'
 export const CONFIRMED_ONLY = 'Confirmed facts only'
 export const waitsOnYou = (n: number) =>
   `Confirmed facts only: ${n === 1 ? '1 sentence waits' : `${n} sentences wait`} on you`

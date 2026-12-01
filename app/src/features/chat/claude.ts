@@ -262,7 +262,8 @@ function cardBlock(
     case 'outreach': {
       const ids = Array.isArray(c.targetIds) ? (c.targetIds as unknown[]).filter(isText) : []
       const known = ids.filter((id) => input.targets?.has(id))
-      return known.length ? { kind: 'card', card: { type: 'outreach', targetIds: known } } : null
+      // No jobs at all is a plan that starts from the people the person added (#475).
+      return known.length || !ids.length ? { kind: 'card', card: { type: 'outreach', targetIds: known } } : null
     }
     case 'interview-prep': {
       const targetId = str('targetId')

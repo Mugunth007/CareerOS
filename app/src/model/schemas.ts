@@ -498,8 +498,8 @@ const CardSchema = z.discriminatedUnion('type', [
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {
-  kind: z.enum(['who', 'referral', 'informational', 'follow-up', 'school', 'pitch']),
-  // Empty only for a pitch about no one job (#337).
+  kind: z.enum(['who', 'referral', 'informational', 'follow-up', 'school', 'search', 'pitch']),
+  // Empty only for a pitch about no one job (#337) and a note to a contact about the search (#475).
   targetId: z.string(),
   contactId: opt,
   facts: z.array(str),
@@ -554,7 +554,10 @@ const PlanSchema = z.discriminatedUnion('kind', [
 ])
 const DraftSchema = z
   .object({ id: str, ...draftFields, madeIn, createdAt: str, updatedAt: str, rev })
-  .refine((d) => d.kind === 'pitch' || d.targetId.length > 0, { message: 'a message draft needs its job' })
+  .refine((d) => d.kind === 'pitch' || d.kind === 'search' || d.targetId.length > 0, {
+    message: 'a message draft needs its job'
+  })
+  .refine((d) => d.kind !== 'search' || !!d.contactId, { message: 'a note about the search needs its contact' })
 const AliasSchema = z.object({
   id: str,
   name: z.string().min(1).max(200),

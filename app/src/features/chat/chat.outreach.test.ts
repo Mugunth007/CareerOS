@@ -7,8 +7,10 @@ import { RESUME_RECORDS } from '../../test/fixtures/resumeFixtures'
 import { nextActions } from '../../domain/nextActions'
 import { DEFINITIONS } from '../coaches'
 import { createChatStore } from './chatStore'
-import { NETWORKING_HELLO } from './copy'
-import { nextStep, outreachJobs, waysIn } from './outreach'
+import { NETWORKING_HELLO, SEARCH_ASK_FIRM, SEARCH_ASK_PERSON } from './copy'
+import { buildDraft, resolveDraft, draftFacts } from './drafts'
+import { isSearchContact } from '../../domain/contacts'
+import { nextStep, outreachJobs, peopleFirst, waysIn } from './outreach'
 
 const ACME_TOO = aTarget({
   id: 'tgt_acme2',
@@ -186,5 +188,117 @@ describe('the Networking coach in a conversation (#357)', () => {
     const { store } = await start([[{ text: 'Ask Sarah Chen at Acme for a referral.' }]])
     await store.getState().send([{ kind: 'words', text: 'who could I ask at Acme?' }])
     expect(JSON.stringify(store.getState().conv!.messages.at(-1))).not.toContain('Sarah Chen')
+  })
+})
+
+describe('a way in that starts from a person, not a job (#475)', () => {
+  const HEIDRICK: Contact = {
+    id: 'con_jane',
+    name: 'Jane Moss',
+    company: 'Heidrick Partners',
+    how: 'Search firm or recruiter',
+    note: 'ZEBRA-NOTE',
+    addedAt: AT,
+    updatedAt: AT
+  }
+  // Initech has a job already applied to, and none still to apply for.
+  const BOARD: Contact = { ...PRIYA, id: 'con_ana', name: 'Ana Ruiz', company: 'Initech', how: 'Worked together' }
+
+  it('knows a search firm or recruiter by how the person knows them, or by their role', () => {
+    expect(isSearchContact(HEIDRICK)).toBe(true)
+    expect(isSearchContact({ role: 'Executive recruiter' })).toBe(true)
+    expect(isSearchContact({ role: 'Search partner' })).toBe(true)
+    expect(isSearchContact(PRIYA)).toBe(false)
+  })
+  it('offers a search firm and someone at a company with no job still to apply for first, then the jobs', () => {
+    const ids = ['tgt_acme', 'tgt_globex']
+    const all = [PRIYA, HEIDRICK, BOARD]
+    expect(peopleFirst(all, targets.values(), []).map((c) => c.id)).toEqual(['con_jane', 'con_ana'])
+    expect(nextStep(ids, null, targets, all, [])).toEqual({ way: 'person', contactId: 'con_jane' })
+    expect(nextStep(ids, { done: ['con_jane'], passed: [] }, targets, all, [])).toEqual({
+      way: 'person',
+      contactId: 'con_ana'
+    })
+    // Not this one passes on that person; then the jobs, with Priya asked about Acme only.
+    expect(nextStep(ids, { done: ['con_jane'], passed: ['con_ana:person'] }, targets, all, [])).toMatchObject({
+      targetId: 'tgt_acme',
+      way: 'referral',
+      contactId: 'con_priya'
+    })
+  })
+  it('works with no saved jobs, and never asks a contact given a job ask for a conversation as well', () => {
+    expect(nextStep([], null, new Map(), [HEIDRICK], [])).toEqual({ way: 'person', contactId: 'con_jane' })
+    // An in-house recruiter at Acme who is the contact for the Acme job gets that ask only.
+    const inHouse: Contact = { ...PRIYA, role: 'Recruiter' }
+    expect(peopleFirst([inHouse], targets.values(), [], new Set(['con_priya']))).toEqual([])
+  })
+  it('drafts a note about the search from confirmed facts, with the contact’s name and never their note', () => {
+    const facts = draftFacts('search', RESUME_RECORDS)
+    expect(facts.length).toBeGreaterThan(0)
+    const card = { kind: 'search' as const, targetId: '', contactId: 'con_jane', facts, leftOut: [] }
+    const text = (searchFirm: boolean) =>
+      resolveDraft(
+        buildDraft(card, {
+          to: { name: HEIDRICK.name, company: HEIDRICK.company },
+          records: RESUME_RECORDS,
+          today: new Date(2026, 10, 30),
+          wants: 'a CFO role at a growth-stage company',
+          searchFirm
+        }),
+        card,
+        RESUME_RECORDS
+      ).text
+    expect(text(true)).toMatch(/^Hi Jane,/)
+    expect(text(true)).toContain('I’m looking for my next role: a CFO role at a growth-stage company.')
+    expect(text(true)).toContain(SEARCH_ASK_FIRM)
+    expect(text(false)).toContain(SEARCH_ASK_PERSON)
+    expect(text(true)).not.toContain('ZEBRA-NOTE')
+  })
+})
+
+describe('a person-first step in a conversation (#475)', () => {
+  const HEIDRICK: Contact = {
+    id: 'con_jane',
+    name: 'Jane Moss',
+    company: 'Heidrick Partners',
+    how: 'Search firm or recruiter',
+    note: 'ZEBRA-NOTE',
+    addedAt: AT,
+    updatedAt: AT
+  }
+  it('offers a plan with no saved jobs, drafts the note, and Done finishes the step; Claude never sees the name', async () => {
+    const rt = fakeRuntime({
+      ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } },
+      chat: [[{ toolCall: { name: 'saveOutreachPlan', input: {} } }], [{ text: 'Here is a first step.' }]]
+    } as never)
+    const repo = await seededRepo(rt, {
+      records: RESUME_RECORDS,
+      targets: [DONE],
+      conversations: [
+        aConversation({
+          id: 'c1',
+          coach: 'networking',
+          messages: [aCoachMessage([NETWORKING_HELLO], 'h', 'networking')]
+        })
+      ]
+    } as never)
+    await repo.contacts.put(HEIDRICK)
+    const store = createChatStore(repo, rt, { id: 'c1', coach: 'networking', chat: true })
+    await store.getState().load()
+    await store.getState().send([{ kind: 'words', text: 'I am starting a search for a CFO role' }])
+    const msg = store
+      .getState()
+      .conv!.messages.find((m) => m.blocks.some((b) => b.kind === 'card' && b.card.type === 'outreach'))!
+    expect(msg).toBeDefined()
+    await store.getState().outreachDraft(msg.id, { way: 'person', contactId: 'con_jane' })
+    const [draft] = await repo.drafts.all()
+    expect(draft).toMatchObject({ kind: 'search', targetId: '', contactId: 'con_jane' })
+    await store.getState().outreachMark(msg.id, { way: 'person', contactId: 'con_jane' }, 'done')
+    const [plan] = await repo.plans.all()
+    expect(plan).toMatchObject({ kind: 'outreach', done: ['con_jane'] })
+    const sent = JSON.stringify(rt.chatCalls)
+    expect(sent).not.toContain('Jane')
+    expect(sent).not.toContain('Heidrick')
+    expect(sent).not.toContain('ZEBRA-NOTE')
   })
 })

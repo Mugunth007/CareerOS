@@ -593,7 +593,7 @@ type Card =
    */
   | { type: 'retry'; code: string; done?: boolean }
 /** The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name. */
-export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school' | 'pitch'
+export type DraftKind = 'who' | 'referral' | 'informational' | 'follow-up' | 'school' | 'search' | 'pitch'
 /** The draft kinds that are messages to someone about one job: every kind but the pitch. */
 export type MessageKind = Exclude<DraftKind, 'pitch'>
 
@@ -648,7 +648,7 @@ export type Plan = {
 export interface Draft {
   id: Id
   kind: DraftKind
-  /** The job it is about. Empty for a pitch that is about no one job (#337). */
+  /** The job it is about. Empty for a pitch that is about no one job (#337) and a note about the search (#475). */
   targetId: Id
   contactId?: Id
   facts: Id[]

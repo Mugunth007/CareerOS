@@ -137,6 +137,7 @@ import {
   checkBackStep
 } from './copy'
 import { cleanContact, type ContactFields } from '../../domain/contacts'
+import { draftMessage as searchDraft } from '../../domain/drafts'
 import { sameCompany, spellingsOf } from './drafts'
 import type { BreakFields } from '../../domain/breaks'
 import { offerRoles } from './facts'
@@ -350,11 +351,12 @@ export interface ChatState extends AsyncSlice {
   /** On an Outreach plan card (#357): the step shown now is done, or the person passes on it; saved as a plan. */
   /**
    * Done or Not this one on an outreach step. Done on an ask may carry a day to check back ('YYYY-MM-DD', #474): it is
-   * saved on the job as its date and its next step, and the plan skips the job until then.
+   * saved on the job as its date and its next step, and the plan skips the job until then. A step that starts from a
+   * person (#475) has no job: Done or Not this one finishes it.
    */
   outreachMark(
     messageId: Id,
-    step: { targetId: Id; way: string; contactId?: Id },
+    step: { targetId?: Id; way: string; contactId?: Id },
     as: 'done' | 'pass',
     checkBackOn?: string
   ): Promise<void>
@@ -365,8 +367,11 @@ export interface ChatState extends AsyncSlice {
   offerForm(offerId?: Id): Promise<void>
   removeOffer(offerId: Id): Promise<void>
   undoRemoveOffer(offerId: Id): Promise<void>
-  /** The draft for the step shown now: a referral ask, a "who do you know?" note or an informational ask. */
-  outreachDraft(messageId: Id, step: { targetId: Id; way: string; contactId?: Id }): Promise<void>
+  /**
+   * The draft for the step shown now: a referral ask, a "who do you know?" note, an informational ask, or a note about
+   * the search to a contact (#475).
+   */
+  outreachDraft(messageId: Id, step: { targetId?: Id; way: string; contactId?: Id }): Promise<void>
   updateBreak(id: Id, f: BreakFields): Promise<string | null>
   dismissBreak(messageId: Id): Promise<void>
   removeBreak(id: Id): Promise<void>
@@ -443,6 +448,8 @@ const wordsOf = (m: Message) =>
     .join(' ')
     .trim()
 /** The facts whose name Facts found offers other spellings for (PRD 6.5): a role's organisation, a school, a credential. */
+/** A note about the search to one contact (#475): no job, and the facts chosen once by draftFacts. */
+const searchNote = (contactId: Id, records: Rec[]) => searchDraft({ kind: 'search', targetId: '', contactId, records })
 const OFFERS_ALIASES: Rec['kind'][] = ['position', 'education', 'credential']
 const bytes = (t: string) => new TextEncoder().encode(t).length
 
@@ -2318,6 +2325,23 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
                 updatedAt: at
               }
         if (base.kind !== 'outreach') return
+        if (step.way === 'person') {
+          // A step that starts from a person (#475): Done keeps the contact as done, Not this one as passed on.
+          if (!step.contactId) return
+          const mark: Plan =
+            as === 'done'
+              ? { ...base, done: [...new Set([...base.done, step.contactId])], updatedAt: at }
+              : { ...base, passed: [...new Set([...base.passed, `${step.contactId}:person`])], updatedAt: at }
+          let markRev = 0
+          if (!(await runSave(ctx, async () => void (markRev = await repo.plans.put(mark))))) return
+          set({ plans: new Map(get().plans).set(mark.id, { ...mark, rev: markRev }) })
+          if (!b.card.planId)
+            await changeCard(messageId, (x) =>
+              x.card.type === 'outreach' ? { kind: 'card', card: { ...x.card, planId: mark.id } } : null
+            )
+          return
+        }
+        if (!step.targetId) return
         const key = `${step.targetId}:${step.way}`
         // Done on an ask moves the job on to applying, since a referral or a conversation still needs an application
         // (the 2.1 panel); Done on applying finishes the job. Not this one passes on that way in only.
@@ -2356,7 +2380,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           )
       },
       async outreachDraft(_messageId, step) {
-        const t = get().targets.get(step.targetId)
+        if (step.way === 'person') {
+          // A note about the search to a contact (#475): about no one job; the name is put in by the card.
+          if (!step.contactId || get().busy || !get().contacts.some((c) => c.id === step.contactId)) return
+          const draft = { ...searchNote(step.contactId, get().records), leftOut: [] }
+          await coachSays({ kind: 'new-draft', draft } as OutBlock)
+          return
+        }
+        const t = step.targetId ? get().targets.get(step.targetId) : undefined
         if (!t || get().busy || step.way === 'apply') return
         const kind = step.way === 'referral' ? 'referral' : step.way === 'network' ? 'who' : 'informational'
         const draft = {

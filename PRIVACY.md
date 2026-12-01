@@ -21,7 +21,7 @@ What it keeps:
 - **Plans:** the First-week plan, learning plans and outreach plans, and what you ticked, marked done or passed on.
 - **Stories:** interview stories CareerOS built from your confirmed facts, with the blanks you filled in your own words.
 - **Offers:** offers you added: the company, the role and each figure you typed (base, bonus, equity, sign-on, other), with its currency and how often it is paid. CareerOS has no salary data, and never adds a figure of its own.
-- **Drafts:** messages for one job, built by code from fixed templates and your facts, with your edits.
+- **Drafts:** messages for one job, or a note about your search to one of your contacts, built by code from fixed templates and your facts, with your edits.
 - **Contacts:** people you added: a name, a company, a role, how you know them and an optional private note.
 - **Other spellings:** other ways a company, school or credential is written, such as a short form or a former name.
 - **Career breaks:** dates, a label you choose and an optional reason.

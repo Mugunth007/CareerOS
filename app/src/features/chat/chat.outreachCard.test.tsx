@@ -1,7 +1,7 @@
 // The Outreach plan card's check-back day (#474): an optional, labelled date on an ask, a week out to start with.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { Target } from '../../model/types'
+import type { Contact, Target } from '../../model/types'
 import { aTarget } from '../../test/builders'
 import type { MessageActions } from './actions'
 import { OutreachCard } from './NetworkingCards'
@@ -74,4 +74,76 @@ it('shows no check-back day on the apply step', () => {
   expect(screen.queryByLabelText('Check back on')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(onOutreachMark).toHaveBeenCalledWith('m1', expect.objectContaining({ way: 'apply' }), 'done', undefined)
+})
+
+it('a step that starts from a search firm tells them what you’re looking for, with Draft it and no check-back day (#475)', () => {
+  const jane: Contact = {
+    id: 'con_jane',
+    name: 'Jane Moss',
+    company: 'Heidrick Partners',
+    how: 'Search firm or recruiter',
+    addedAt: '',
+    updatedAt: ''
+  }
+  const onOutreachMark = vi.fn(async () => {})
+  const onOutreachDraft = vi.fn()
+  const a = {
+    plans: new Map(),
+    targets: new Map(),
+    contacts: [jane],
+    records: [],
+    busy: false,
+    today: new Date(2026, 10, 30),
+    onOutreachMark,
+    onOutreachDraft,
+    onOpenJob: vi.fn()
+  } as unknown as MessageActions
+  render(<OutreachCard msg={{ id: 'm1' } as never} card={{ targetIds: [] }} a={a} />)
+  expect(
+    screen.getByText(
+      "When you're ready: tell Jane Moss at Heidrick Partners what you’re looking for, and ask for a conversation."
+    )
+  ).toBeTruthy()
+  expect(screen.queryByLabelText('Check back on')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Draft it' }))
+  expect(onOutreachDraft).toHaveBeenCalledWith('m1', { way: 'person', contactId: 'con_jane' })
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+  expect(onOutreachMark).toHaveBeenCalledWith('m1', { way: 'person', contactId: 'con_jane' }, 'done', undefined)
+})
+
+it('the note about the search is drawn with the contact’s name, its rules and Copy, about no one job (#475)', async () => {
+  const { DraftCard } = await import('./DraftCards')
+  const jane: Contact = {
+    id: 'con_jane',
+    name: 'Jane Moss',
+    company: 'Heidrick Partners',
+    how: 'Search firm or recruiter',
+    note: 'ZEBRA-NOTE',
+    addedAt: '',
+    updatedAt: ''
+  }
+  const a = {
+    targets: new Map(),
+    contacts: [jane],
+    records: [],
+    byId: new Map(),
+    busy: false,
+    today: new Date(2026, 10, 30),
+    direction: { wants: 'a CFO role' }
+  } as unknown as MessageActions
+  render(
+    <DraftCard
+      msg={{ id: 'm1' } as never}
+      card={{ kind: 'search', targetId: '', contactId: 'con_jane', facts: [], leftOut: [] }}
+      a={a}
+    />
+  )
+  expect(screen.getByText('To Jane Moss at Heidrick Partners')).toBeTruthy()
+  const letter = document.querySelector('.chat-draft')!.textContent!
+  expect(letter).toContain('Hi Jane,')
+  expect(letter).toContain('I’m looking for my next role: a CFO role.')
+  expect(letter).toContain('would you have time for a conversation?')
+  expect(letter).not.toContain('ZEBRA-NOTE')
+  expect(screen.getByText('Says what you’re looking for')).toBeTruthy()
+  expect(screen.getByText('Asks for a conversation, and makes it easy to say no')).toBeTruthy()
 })

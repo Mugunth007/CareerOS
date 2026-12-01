@@ -6,6 +6,7 @@ import { checkLine, checkProse } from '../../honesty/checks'
 import {
   DRAFT_LIMITS,
   asksAboutTheirWork,
+  asksForConversation,
   asksOnlyForName,
   asksToRefer,
   easyNo,
@@ -21,6 +22,7 @@ import { claimsTargetJob, holdsARole, type EditProblem } from '../../honesty/tar
 import type { Contact, Id, MessageKind, Rec, Target } from '../../model/types'
 import {
   ABOUT_THEIR_WORK,
+  ASKS_CONVERSATION,
   ASKS_FOR_JOB,
   CONFIRMED_ONLY,
   EDIT_FAILS,
@@ -28,6 +30,7 @@ import {
   EDIT_HOLDS,
   FILL_FIRST_NAME,
   FILL_JOB_LINK,
+  FILL_WANTS,
   FILL_YOUR_NAME,
   FOLLOW_ASK,
   FOLLOW_MORE,
@@ -40,7 +43,9 @@ import {
   NAMES_COMPANY_ROLE,
   NAMES_ROLE_DATE,
   NEEDS_NEW_THING,
+  NEEDS_CONVERSATION,
   NEEDS_ROLE_DATE,
+  NEEDS_WANTS,
   NO_CLEAR_ASK,
   NO_COMPANY_ROLE,
   NO_FACTS_USED,
@@ -52,6 +57,10 @@ import {
   ONLY_A_NAME,
   REFERRAL_ASK,
   REFERRAL_RESUME,
+  SAYS_WANTS,
+  SEARCH_ASK_FIRM,
+  SEARCH_ASK_PERSON,
+  SEARCH_OPEN,
   SUMMARY_ROLE,
   movingInto,
   fitLine,
@@ -117,6 +126,8 @@ export interface DraftCard {
 /** Who a draft is to: a contact the person added, or the contact named on the job by the person on Jobs. */
 export interface Recipient {
   name: string
+  /** Where they work, for a note about the search (#475): words an edit may use, like the job's. */
+  company?: string
 }
 
 type FactState = 'ok' | 'confirm' | 'left' | 'failed'
@@ -184,19 +195,49 @@ function dayWords(day: string): string {
 export function buildDraft(
   card: DraftCard,
   o: {
-    target: Target
+    /** The job; none for a note about the search (#475), which is about no one job. */
+    target?: Target
     to: Recipient | null
     records: Rec[]
     today: Date
     appliedOn?: string
-    /** What the person wants next, in their own words: said in a referral ask when it is a new field (#468). */
+    /**
+     * What the person wants next, in their own words: said in a referral ask when it is a new field (#468), and in a
+     * note about the search (#475).
+     */
     wants?: string
+    /** The note about the search is to a search firm or recruiter (#475). */
+    searchFirm?: boolean
   }
 ): Para[] {
-  const { target: t, records } = o
+  const { records } = o
   const byId = new Map(records.map((r) => [r.id, r]))
   const mine = card.facts.map((id) => byId.get(id)).filter((r): r is Rec => !!r)
   const sign = para(...signOff(records))
+  if (card.kind === 'search') {
+    // About no one job (#475): what the person is looking for, in their own words, a summary from confirmed facts,
+    // and one ask for a conversation.
+    const wants = o.wants?.trim().replace(/[.\s]+$/, '')
+    const summary: FactPart[] = []
+    const role = mine.find((r) => r.kind === 'position')
+    if (role?.kind === 'position')
+      summary.push(factOf([role.id], `${SUMMARY_ROLE}${article(role.title)} at ${role.organization}`, [], '.'))
+    for (const a of mine)
+      if (a.kind === 'achievement') summary.push(factOf([a.id], sentence(a.text), a.positionId ? [a.positionId] : []))
+    return [
+      para(...greet(o.to?.name)),
+      para(
+        { kind: 'text', text: SEARCH_OPEN },
+        wants ? { kind: 'own', text: `${wants}.` } : { kind: 'fill', text: FILL_WANTS }
+      ),
+      { kind: 'summary', parts: summary },
+      para({ kind: 'text', text: o.searchFirm ? SEARCH_ASK_FIRM : SEARCH_ASK_PERSON }),
+      para({ kind: 'text', text: REFERRAL_NO }),
+      sign
+    ]
+  }
+  const t = o.target
+  if (!t) return []
   switch (card.kind) {
     case 'who':
       return [
@@ -367,7 +408,7 @@ export function checkEdit(
   edited: string,
   built: string,
   rests: Rec[],
-  o: { target: Target; to: Recipient | null; records: Rec[] }
+  o: { target?: Target; to: Recipient | null; records: Rec[] }
 ): EditProblem | undefined {
   const { target, records } = o
   const byId = new Map(records.map((r) => [r.id, r]))
@@ -381,21 +422,23 @@ export function checkEdit(
   })
   // The job's link and place are not the person's figures, so no digit in them counts as evidence (#425).
   const noUrl = (t: string) => t.replace(URL_IN_TEXT, ' ')
-  const place = (target.location ?? '').replace(/\d/g, ' ')
+  const place = (target?.location ?? '').replace(/\d/g, ' ')
+  const theirs = [o.to?.name ?? '', o.to?.company ?? '']
   const confirmed = rests.filter((r) => r.prov.review === 'confirmed')
   const evidence = [
     ...confirmed,
     words('draft:built', noUrl(built)),
-    words('draft:job', [target.company, target.role, place, o.to?.name ?? ''].join('\n'))
+    words('draft:job', [target?.company ?? '', target?.role ?? '', place, ...theirs].join('\n'))
   ]
   // A sentence that says the person holds a role may take role words only from their facts, never from the job's
   // title, whichever employer it names (#425): the job's title is left out of the job's words and the built draft.
-  const titles = [target.role, target.role.split(/\s*(?:[,(]|\s[-–—|·]\s)/)[0]].filter((t) => t.trim())
+  const role = target?.role ?? ''
+  const titles = [role, role.split(/\s*(?:[,(]|\s[-–—|·]\s)/)[0]].filter((t) => t.trim())
   const noTitle = (t: string) => titles.reduce((acc, ti) => acc.split(ti).join(' '), t)
   const asHolder = [
     ...confirmed,
     words('draft:built', noTitle(noUrl(built))),
-    words('draft:job', [target.company, place, o.to?.name ?? ''].join('\n'))
+    words('draft:job', [target?.company ?? '', place, ...theirs].join('\n'))
   ]
   const lines = edited
     .split(/\n+/)
@@ -408,7 +451,7 @@ export function checkEdit(
     .map((s) => s.trim())
     .filter((s) => s && !says(built, s))
   for (const s of sentences) {
-    if (claimsTargetJob(s, target, records)) return 'claims-target-job'
+    if (target && claimsTargetJob(s, target, records)) return 'claims-target-job'
     const problem = checkProse(noUrl(s), holdsARole(s) ? asHolder : evidence, lineContext(byId))
     if (problem) return problem.problem
   }
@@ -431,49 +474,55 @@ export function draftRules(
   card: DraftCard,
   text: string,
   r: Resolved,
-  o: { target: Target; to: Recipient | null; editProblem?: EditProblem | 'none' }
+  o: { target?: Target; to: Recipient | null; editProblem?: EditProblem | 'none' }
 ): DraftRule[] {
   const t = o.target
   const out: DraftRule[] = []
+  if (card.kind === 'search')
+    out.push(
+      ok(!says(text, `[${FILL_WANTS}]`), SAYS_WANTS, NEEDS_WANTS),
+      ok(asksForConversation(text) && easyNo(text), ASKS_CONVERSATION, NEEDS_CONVERSATION)
+    )
   const limit = card.kind === 'referral' || card.kind === 'follow-up' ? DRAFT_LIMITS[card.kind] : undefined
   if (limit) {
     const n = wordCount(text)
     out.push({ state: n <= limit ? 'ok' : 'waiting', text: n <= limit ? ruleWords(n, limit) : tooManyWords(n, limit) })
   }
-  switch (card.kind) {
-    case 'who':
-    case 'school':
-      out.push(
-        ok(says(text, t.company) && says(text, t.role), NAMES_COMPANY_ROLE, NO_COMPANY_ROLE),
-        ok(asksOnlyForName(text, t.role), ONLY_A_NAME, MORE_THAN_A_NAME)
-      )
-      if (!card.edited) out.push({ state: 'ok', text: NO_FACTS_USED })
-      break
-    case 'informational':
-      out.push(ok(asksAboutTheirWork(text, t.role), ABOUT_THEIR_WORK, ASKS_FOR_JOB))
-      if (!card.edited) out.push({ state: 'ok', text: NO_FACTS_USED })
-      break
-    case 'referral':
-      out.push(
-        ok(hasJobLink(text, t.url), HAS_LINK, NO_LINK_YET),
-        ok(hasSummary(text), forwardable(o.to ? first(o.to.name) : 'they'), NO_SUMMARY),
-        ok(asksToRefer(text) && easyNo(text), ONE_ASK, NO_CLEAR_ASK)
-      )
-      break
-    case 'follow-up': {
-      const asked = r.paras.flatMap((p) => p.parts).filter((p) => p.kind === 'ask')
-      out.push(
-        ok(
-          says(text, t.role) && !asked.some((p) => p.kind === 'ask' && p.ask === 'applied'),
-          NAMES_ROLE_DATE,
-          NEEDS_ROLE_DATE
-        ),
-        ok(!asked.some((p) => p.kind === 'ask' && p.ask === 'new-thing'), ONE_NEW_THING, NEEDS_NEW_THING)
-      )
-      break
+  if (t)
+    switch (card.kind) {
+      case 'who':
+      case 'school':
+        out.push(
+          ok(says(text, t.company) && says(text, t.role), NAMES_COMPANY_ROLE, NO_COMPANY_ROLE),
+          ok(asksOnlyForName(text, t.role), ONLY_A_NAME, MORE_THAN_A_NAME)
+        )
+        if (!card.edited) out.push({ state: 'ok', text: NO_FACTS_USED })
+        break
+      case 'informational':
+        out.push(ok(asksAboutTheirWork(text, t.role), ABOUT_THEIR_WORK, ASKS_FOR_JOB))
+        if (!card.edited) out.push({ state: 'ok', text: NO_FACTS_USED })
+        break
+      case 'referral':
+        out.push(
+          ok(hasJobLink(text, t.url), HAS_LINK, NO_LINK_YET),
+          ok(hasSummary(text), forwardable(o.to ? first(o.to.name) : 'they'), NO_SUMMARY),
+          ok(asksToRefer(text) && easyNo(text), ONE_ASK, NO_CLEAR_ASK)
+        )
+        break
+      case 'follow-up': {
+        const asked = r.paras.flatMap((p) => p.parts).filter((p) => p.kind === 'ask')
+        out.push(
+          ok(
+            says(text, t.role) && !asked.some((p) => p.kind === 'ask' && p.ask === 'applied'),
+            NAMES_ROLE_DATE,
+            NEEDS_ROLE_DATE
+          ),
+          ok(!asked.some((p) => p.kind === 'ask' && p.ask === 'new-thing'), ONE_NEW_THING, NEEDS_NEW_THING)
+        )
+        break
+      }
     }
-  }
-  if (card.kind === 'referral' || card.kind === 'follow-up')
+  if (card.kind === 'referral' || card.kind === 'follow-up' || card.kind === 'search')
     out.push(
       r.confirming ? { state: 'waiting', text: waitsOnYou(r.confirming) } : { state: 'ok', text: CONFIRMED_ONLY }
     )

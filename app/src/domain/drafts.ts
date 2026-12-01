@@ -32,12 +32,13 @@ export function strongest(records: Rec[], n: number, skip: Id[] = []): Achieveme
 /**
  * The records a new draft rests on, chosen once, when it is made, so it stays the same draft: for a referral ask the
  * most recent role and the two strongest achievements. A follow-up uses none: an achievement is on the resume already,
- * so the person is asked for a real update since they applied (#446). The others use no facts either.
+ * so the person is asked for a real update since they applied (#446). A note about the search (#475) rests on the most
+ * recent role and the strongest achievement. The others use no facts either.
  */
 export function draftFacts(kind: DraftKind, records: Rec[]): Id[] {
-  if (kind === 'referral') {
+  if (kind === 'referral' || kind === 'search') {
     const role = currentRole(records)
-    return [...(role ? [role.id] : []), ...strongest(records, 2).map((a) => a.id)]
+    return [...(role ? [role.id] : []), ...strongest(records, kind === 'search' ? 1 : 2).map((a) => a.id)]
   }
   return []
 }
