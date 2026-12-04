@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerOS 2.5 · Coaches tab</title>
+<link rel="stylesheet" href="../../../app/src/ui/fonts.css">
+<link rel="stylesheet" href="../../../app/src/ui/tokens.css">
+<link rel="stylesheet" href="../../../app/src/ui/base.css">
+<link rel="stylesheet" href="../../../app/src/ui/coach.css">
+<link rel="stylesheet" href="../../../app/src/ui/AppShell.css">
+<link rel="stylesheet" href="../../../app/src/ui/Rail.css">
+<link rel="stylesheet" href="../../../app/src/ui/TabBar.css">
+<link rel="stylesheet" href="../../../app/src/ui/PageHeader.css">
+<link rel="stylesheet" href="../../../app/src/ui/Button.css">
+<link rel="stylesheet" href="../../../app/src/ui/Avatar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Switch.css">
+<link rel="stylesheet" href="../../../app/src/ui/Tag.css">
+<link rel="stylesheet" href="../../../app/src/ui/Card.css">
+<link rel="stylesheet" href="../../../app/src/ui/Replies.css">
+<link rel="stylesheet" href="../../../app/src/ui/Entry.css">
+<link rel="stylesheet" href="../../../app/src/ui/Empty.css">
+<link rel="stylesheet" href="../../../app/src/ui/Banner.css">
+<link rel="stylesheet" href="../../../app/src/ui/StatusLine.css">
+<link rel="stylesheet" href="../../../app/src/ui/Toast.css">
+<link rel="stylesheet" href="../../../app/src/shell.css">
+<style>
+/* ───────── the design board (not app UI): captions and fixed-size frames */
+body.board { background: var(--sunk); padding: var(--space-7) 40px var(--space-8); }
+.board-head { max-width: 1200px; margin: 0 auto var(--space-7); }
+.board-head h1 { margin: 0; font-size: var(--text-3xl); }
+.board-head p { margin: var(--space-2) 0 0; color: var(--text-2); max-width: 80ch; }
+.board-row { display: flex; flex-wrap: wrap; gap: var(--space-7) var(--space-6); max-width: 1200px; margin: 0 auto var(--space-8); align-items: flex-start; }
+.board-group { max-width: 1200px; margin: 0 auto var(--space-4); font-size: var(--text-2xl); }
+.frame-wrap { display: grid; gap: var(--space-3); min-width: 0; }
+.frame-wrap.fluid { width: min(760px, 100%); }
+.frame-cap { margin: 0; font-size: var(--text-sm); color: var(--text-2); max-width: 64ch; }
+.frame-cap b { display: block; color: var(--text); font-size: var(--text-md); }
+.frame { position: relative; overflow: hidden; border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--shadow-2); transform: translateZ(0); }
+.frame.desk { width: 1200px; height: 760px; }
+.frame.phone { width: 390px; height: 844px; }
+.frame.auto { width: 100%; }
+.frame .ui-shell { height: 100%; }
+.frame.auto > .shell-content { overflow: visible; }
+/* Phone frames copy the app's own under-768px rules, so they read right in the desktop shots too. */
+.frame.phone .page { padding: 20px 16px 96px; }
+.frame.phone .ui-page-header-title { font-size: var(--text-2xl); }
+.frame.phone .ui-card { padding: 14px; }
+.frame.auto .page { padding-bottom: var(--space-7); }
+/* A drawn keyboard focus, so the ring shows in a still picture. */
+.frame .toast { animation: none; }
+.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) {
+  body.board { padding: var(--space-5) 0 var(--space-8); }
+  .board-head, .board-group, .frame-cap { padding: 0 var(--space-4); }
+  .board-row { gap: var(--space-7); }
+  .board-row.desk-only, .desk-only-title { display: none; }
+  .frame.phone, .frame.auto { border-radius: 0; border-inline: 0; }
+}
+
+/* ───────── new for 2.5: the Coaches list */
+.coaches { display: grid; gap: var(--space-7); align-content: start; }
+.coaches-section { display: grid; gap: var(--space-3); }
+.coaches-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.coaches-section-head .type-display { margin: 0; font-size: var(--text-xl); line-height: var(--leading-tight); }
+.coaches-section-head p { margin: 0; flex: 1 1 auto; font-size: var(--text-sm); color: var(--text-2); }
+.coach-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.coach-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-1) var(--space-4); align-items: start; padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+.coach-row .ui-avatar { margin-top: 2px; }
+.coach-row-name { display: inline-flex; align-items: center; min-height: var(--target-min); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 500; line-height: var(--leading-tight); color: var(--text); text-decoration: none; }
+.coach-row-name:hover { color: var(--accent); text-decoration: underline; }
+.coach-row-purpose { margin: 2px 0 0; color: var(--text-2); }
+.coach-row-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--text-2); }
+.coach-row-meta > span { display: inline-flex; align-items: center; gap: 6px; }
+.coach-row-meta .quiet { color: var(--text-3); }
+.coach-row-meta svg { flex: none; }
+.coach-row .switch { min-height: var(--target); align-items: center; gap: var(--space-2); }
+.coach-row .switch-word { margin-left: 0; min-width: 2em; text-align: left; }
+.coach-always { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--text-sm); font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.coach-new-limit { font-size: var(--text-sm); color: var(--text-2); }
+
+/* ───────── new for 2.5: a coach's page */
+.coach-page { display: grid; gap: var(--space-6); align-content: start; }
+.coach-back { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target); margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-1)); padding: 0 var(--space-1); border-radius: var(--r-sm); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+.coach-back:hover { text-decoration: underline; }
+.coach-head { display: flex; gap: var(--space-4); align-items: center; }
+.coach-head .ui-avatar.lg { width: 56px; height: 56px; font-size: var(--text-2xl); }
+.coach-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 var(--space-5); margin: 0; border-top: 1px solid var(--rule); }
+.coach-facts dt, .coach-facts dd { margin: 0; padding: var(--space-2) 0; border-bottom: 1px solid var(--rule); min-height: var(--target); display: flex; align-items: center; }
+.coach-facts dt { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.coach-facts dd .switch { align-items: center; flex: 1; }
+.coach-facts dd .switch-word { margin-left: 0; text-align: left; }
+.coach-facts dd .hint { margin-left: var(--space-3); }
+.briefing-part { display: grid; gap: var(--space-1); }
+.briefing-part ul { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.briefing-source { font-size: var(--text-sm); color: var(--text-3); }
+.coach-page .entries { border-top: 1px solid var(--rule); }
+.coach-page .entry-meta { font-size: var(--text-sm); }
+@media (max-width: 600px) {
+  .coach-facts { grid-template-columns: minmax(0, 1fr); }
+  .coach-facts dt { border-bottom: 0; padding-bottom: 0; min-height: 0; }
+}
+.frame.phone .coach-facts { grid-template-columns: minmax(0, 1fr); }
+.frame.phone .coach-facts dt { border-bottom: 0; padding-bottom: 0; min-height: 0; }
+.frame.phone .coach-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); }
+</style>
+</head>
+<body class="board">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-today" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+    <symbol id="i-jobs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-learn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-coaches" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+    <symbol id="i-profile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M16 13h-2"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  </defs>
+</svg>
+
+<header class="board-head">
+  <h1 class="type-display">Coaches tab: the list and a coach's page</h1>
+  <p>Design 2.5-04 (issue #494, PRD 2.5 section 6.1). The five built-in coaches and the person's own, each with an on/off switch, its schedule and its last briefing. A coach's page holds its briefings and conversations. Built on the real tokens and component CSS; new pieces are noted in each caption.</p>
+</header>
+
+<!-- ═════════════ Desktop ═════════════ -->
+<h2 class="board-group type-display desk-only-title">Desktop</h2>
+<div class="board-row desk-only">
+  <div class="frame-wrap">
+    <p class="frame-cap"><b>1. The list, filled</b>Five built-in coaches, then "Your coaches" (2 of 10). The Career coach reads "Always on" where the switch would be, and says why. Each row: name (a link to its page), what it's for, its schedule and its last briefing. The switch says On or Off in words.</p>
+    <div class="frame desk" style="height: 1200px">
+      <div class="ui-shell" data-layout="wide">
+        <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail="coaches"></aside>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page coaches">
+              <header class="ui-page-header">
+                <div class="ui-page-header-text">
+                  <h1 class="ui-page-header-title type-display">Coaches</h1>
+                  <p>Each coach helps with one part of your search. Turn a coach off to stop it being offered. Schedule one to get a briefing from it.</p>
+                </div>
+              </header>
+
+              <section class="coaches-section" aria-labelledby="bi-1">
+                <div class="coaches-section-head"><h2 id="bi-1" class="type-display">Built-in coaches</h2></div>
+                <ul class="coach-list" data-list="builtin"></ul>
+              </section>
+
+              <section class="coaches-section" aria-labelledby="yc-1">
+                <div class="coaches-section-head">
+                  <h2 id="yc-1" class="type-display">Your coaches</h2>
+                  <p>2 of 10</p>
+                  <button type="button" class="btn primary"><svg width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>New coach</button>
+                </div>
+                <ul class="coach-list" data-list="own"></ul>
+              </section>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame-wrap">
+    <p class="frame-cap"><b>2. A coach's page: the Networking coach</b>Start a conversation and Edit lead. Then its status, schedule, tools and what it reads at a glance, its latest briefing in full (its next steps are buttons), older briefings, and its conversations. The briefing says who wrote it, as every coach message does.</p>
+    <div class="frame desk" style="height: 1340px">
+      <div class="ui-shell" data-layout="wide">
+        <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail="coaches"></aside>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page coach-page" data-coach="networking" data-page="networking"></main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame-wrap">
+    <p class="frame-cap"><b>3. No coaches of your own yet, and a coach turned off</b>"Your coaches" is empty, with New coach as its one next step. The Offer coach was just turned off: its row says Off in words and what that means, and a toast offers Undo (it stays until the person's next action).</p>
+    <div class="frame desk" style="height: 1270px">
+      <div class="ui-shell" data-layout="wide">
+        <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail="coaches"></aside>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page coaches">
+              <header class="ui-page-header">
+                <div class="ui-page-header-text">
+                  <h1 class="ui-page-header-title type-display">Coaches</h1>
+                  <p>Each coach helps with one part of your search. Turn a coach off to stop it being offered. Schedule one to get a briefing from it.</p>
+                </div>
+              </header>
+              <section class="coaches-section" aria-labelledby="bi-3">
+                <div class="coaches-section-head"><h2 id="bi-3" class="type-display">Built-in coaches</h2></div>
+                <ul class="coach-list" data-list="builtin-off"></ul>
+              </section>
+              <section class="coaches-section" aria-labelledby="yc-3">
+                <div class="coaches-section-head"><h2 id="yc-3" class="type-display">Your coaches</h2></div>
+                <div class="empty">
+                  <p class="empty-title">No coaches of your own yet</p>
+                  <p class="empty-body">Make a coach for one part of your search, such as system design practice or levels and pay. Start from a template or a blank page.</p>
+                  <button type="button" class="btn primary lg"><svg width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>New coach</button>
+                </div>
+              </section>
+            </main>
+          </div>
+          <div class="toast-host" role="status" aria-live="polite">
+            <div class="toast"><span>Offer coach is off. It won't be offered in conversations, and it has no schedule.</span><button type="button" class="toast-action">Undo</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════ States ═════════════ -->
+<h2 class="board-group type-display">States</h2>
+<div class="board-row">
+  <div class="frame-wrap fluid">
+    <p class="frame-cap"><b>4. Loading</b>The status line names the step. Nothing else draws until the coaches are read, so rows don't jump.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page coaches">
+      <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Coaches</h1><p>Each coach helps with one part of your search. Turn a coach off to stop it being offered. Schedule one to get a briefing from it.</p></div></header>
+      <div class="ui-status" role="status"><span class="ui-status-dot" aria-hidden="true"></span><span class="ui-status-text">Reading your coaches…</span></div>
+    </main></div></div>
+  </div>
+
+  <div class="frame-wrap fluid">
+    <p class="frame-cap"><b>5. Couldn't read the coaches</b>An error banner says what happened and what to do, with Try again. The built-in coaches still work in conversations.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page coaches">
+      <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Coaches</h1><p>Each coach helps with one part of your search. Turn a coach off to stop it being offered. Schedule one to get a briefing from it.</p></div></header>
+      <div class="banner error" role="alert"><svg width="16" height="16" aria-hidden="true"><use href="#i-alert"/></svg><div>Couldn't read your coaches just now. Nothing was lost, and the built-in coaches still answer in conversations.<div class="ui-actions" style="margin-top: var(--space-2)"><button type="button" class="btn">Try again</button></div></div></div>
+    </main></div></div>
+  </div>
+
+  <div class="frame-wrap fluid">
+    <p class="frame-cap"><b>6. A scheduled briefing didn't run</b>On the coach's page (and on Today), with the reason the task left. The schedule itself stays; Edit leads to its Schedule section.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page coach-page" data-coach="networking">
+      <div class="coach-head"><span class="ui-avatar lg" aria-hidden="true">N</span><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Networking coach</h1><p>Outreach plans, contacts, drafts</p></div></div>
+      <div class="banner error" role="alert"><svg width="16" height="16" aria-hidden="true"><use href="#i-alert"/></svg><div><b>Your Monday briefing didn't run.</b> The schedule couldn't read your CareerOS data: "Artifact not found in this account." It will try again next Monday at 9:00.<div class="ui-actions" style="margin-top: var(--space-2)"><button type="button" class="btn">Check the schedule</button><button type="button" class="btn ghost">Got it</button></div></div></div>
+    </main></div></div>
+  </div>
+
+  <div class="frame-wrap fluid">
+    <p class="frame-cap"><b>7. A new coach of your own, nothing yet</b>No briefings and no conversations: each section says so in one line and offers its next step.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page coach-page">
+      <a class="coach-back" href="#"><svg width="16" height="16" aria-hidden="true"><use href="#i-back"/></svg>All coaches</a>
+      <div class="coach-head"><span class="ui-avatar lg" aria-hidden="true">C</span><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Comp and levels</h1><p>Explains levels and total compensation, and what to ask. Figures only from you and the posting.</p></div></div>
+      <div class="ui-actions"><button type="button" class="btn primary lg"><svg width="16" height="16" aria-hidden="true"><use href="#i-chat"/></svg>Start a conversation</button><button type="button" class="btn lg"><svg width="16" height="16" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button></div>
+      <section class="coaches-section" aria-labelledby="e7b"><div class="coaches-section-head"><h2 id="e7b" class="type-display">Briefings</h2></div>
+        <p class="hint" style="margin:0">No briefings yet. A coach leaves one when it runs on a schedule. <a href="#">Set a schedule</a></p></section>
+      <section class="coaches-section" aria-labelledby="e7c"><div class="coaches-section-head"><h2 id="e7c" class="type-display">Conversations</h2></div>
+        <p class="hint" style="margin:0">No conversations with this coach yet.</p></section>
+    </main></div></div>
+  </div>
+</div>
+
+<!-- ═════════════ Phone ═════════════ -->
+<h2 class="board-group type-display">Phone, 390 wide</h2>
+<div class="board-row">
+  <div class="frame-wrap">
+    <p class="frame-cap"><b>8. The list</b>Coaches lives under More. Rows keep the switch on the right; the meta line wraps.</p>
+    <div class="frame phone">
+      <div class="ui-shell" data-layout="narrow">
+        <div class="ui-shell-main">
+          <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+          <div class="shell-content">
+            <main class="page coaches">
+              <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Coaches</h1><p>Each coach helps with one part of your search.</p></div></header>
+              <section class="coaches-section" aria-labelledby="bi-8">
+                <div class="coaches-section-head"><h2 id="bi-8" class="type-display">Built-in coaches</h2></div>
+                <ul class="coach-list" data-list="builtin"></ul>
+              </section>
+              <section class="coaches-section" aria-labelledby="yc-8">
+                <div class="coaches-section-head"><h2 id="yc-8" class="type-display">Your coaches</h2><p>2 of 10</p><button type="button" class="btn primary"><svg width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>New coach</button></div>
+                <ul class="coach-list" data-list="own"></ul>
+              </section>
+            </main>
+          </div>
+        </div>
+        <div class="ui-shell-tabs" data-tabs="more"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame-wrap">
+    <p class="frame-cap"><b>9. A coach's page</b>The at-a-glance list stacks its labels over the values.</p>
+    <div class="frame phone">
+      <div class="ui-shell" data-layout="narrow">
+        <div class="ui-shell-main">
+          <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+          <div class="shell-content">
+            <main class="page coach-page" data-coach="networking" data-page="networking"></main>
+          </div>
+        </div>
+        <div class="ui-shell-tabs" data-tabs="more"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame-wrap">
+    <p class="frame-cap"><b>10. More</b>The phone's More tab: Coaches, Profile and Settings, each 44px.</p>
+    <div class="frame phone">
+      <div class="ui-shell" data-layout="narrow">
+        <div class="ui-shell-main">
+          <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+          <div class="shell-content">
+            <main class="page">
+              <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">More</h1></div></header>
+              <nav aria-label="More pages" style="margin-top: var(--space-5)">
+                <div class="ui-rail-list">
+                  <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg width="18" height="18" aria-hidden="true"><use href="#i-coaches"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span><span class="ui-rail-item-sub">7 coaches, 3 on a schedule</span></span></a>
+                  <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg width="18" height="18" aria-hidden="true"><use href="#i-profile"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span></a>
+                  <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg width="18" height="18" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span></a>
+                </div>
+              </nav>
+            </main>
+          </div>
+        </div>
+        <div class="ui-shell-tabs" data-tabs="more"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ic = (id, s = 16) => `<svg width="${s}" height="${s}" aria-hidden="true"><use href="#i-${id}"/></svg>`
+
+/* The rail, as Shell.tsx draws it, with the 2.5 pages. */
+function rail(current) {
+  const convs = [
+    ['C', 'career', 'First week after Meta', 'Career coach'],
+    ['N', 'networking', 'Referral at Stripe', 'Networking coach'],
+    ['S', '', 'Rate limiter practice', 'System design prep'],
+    ['I', 'interview', 'Datadog · Senior SWE', 'Interview coach']
+  ]
+  const pages = [['today', 'Today'], ['jobs', 'Jobs', '6'], ['network', 'Network'], ['learn', 'Learn'], ['coaches', 'Coaches'], ['profile', 'Profile'], ['settings', 'Settings']]
+  return `<div class="shell-brand type-display">CareerOS</div>
+    <button type="button" class="btn shell-new">${ic('plus')}New conversation</button>
+    <nav aria-label="Conversations" class="shell-convs"><section class="ui-rail-section"><div class="ui-rail-list">
+    ${convs.map(([i, c, t, s]) => `<a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" ${c ? `data-coach="${c}"` : ''} aria-hidden="true">${i}</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">${t}</span><span class="ui-rail-item-sub">${s}</span></span></a>`).join('')}
+    </div></section></nav>
+    <nav aria-label="Pages" class="shell-pages"><section class="ui-rail-section"><div class="ui-rail-list">
+    ${pages.map(([id, l, n]) => `<a href="#" class="ui-rail-item${n ? ' has-trailing' : ''}" ${id === current ? 'aria-current="page"' : ''}><span class="ui-rail-icon">${ic(id, 18)}</span><span class="ui-rail-text"><span class="ui-rail-item-title">${l}</span></span>${n ? `<span class="ui-rail-trailing">${n}</span>` : ''}</a>`).join('')}
+    </div></section></nav>`
+}
+function tabs(current) {
+  const t = [['today', 'Today'], ['jobs', 'Jobs'], ['network', 'Network'], ['learn', 'Learn'], ['more', 'More']]
+  return `<nav class="ui-tabs" aria-label="Tabs">${t.map(([id, l]) => `<a class="ui-tab" href="#" ${id === current ? 'aria-current="page"' : ''}>${ic(id, 20)}<span>${l}</span></a>`).join('')}</nav>`
+}
+
+/* A coach row. sched: text or null; brief: text or null; state: 'on' | 'off' | 'always' */
+function row({ id, coach, initial, name, purpose, sched, brief, state, note }) {
+  const side = state === 'always'
+    ? `<span class="coach-always">Always on</span>`
+    : `<label class="switch"><input type="checkbox" role="switch" ${state === 'on' ? 'checked' : ''}><span><span class="t sr-only">${name}</span></span><span class="switch-word" aria-hidden="true">${state === 'on' ? 'On' : 'Off'}</span></label>`
+  return `<li class="coach-row" ${coach ? `data-coach="${coach}"` : ''}>
+    <span class="ui-avatar lg" aria-hidden="true">${initial}</span>
+    <div>
+      <a class="coach-row-name" href="#">${name}</a>
+      <p class="coach-row-purpose">${purpose}</p>
+      <p class="coach-row-meta">
+        <span class="${sched ? '' : 'quiet'}">${ic('clock', 14)}${sched || 'Not scheduled'}</span>
+        <span class="${brief ? '' : 'quiet'}">${ic('brief', 14)}${brief ? 'Last briefing ' + brief : 'No briefings yet'}</span>
+        ${note ? `<span>${note}</span>` : ''}
+      </p>
+    </div>
+    ${side}
+  </li>`
+}
+const BUILTIN = [
+  { coach: 'career', initial: 'C', name: 'Career coach', purpose: 'Jobs, networking, resume, the first week', sched: null, brief: null, state: 'always', note: 'Leads when no other coach fits, so it stays on' },
+  { coach: 'skill', initial: 'S', name: 'Skill coach', purpose: 'Skills, gaps across jobs, learning plans', sched: 'Fridays 9:00', brief: 'Fri, Nov 27', state: 'on' },
+  { coach: 'interview', initial: 'I', name: 'Interview coach', purpose: 'Stories, mock interviews, prep for one job', sched: null, brief: null, state: 'on' },
+  { coach: 'networking', initial: 'N', name: 'Networking coach', purpose: 'Outreach plans, contacts, drafts', sched: 'Mondays 9:00', brief: 'Mon, Nov 30', state: 'on' },
+  { coach: 'offer', initial: 'O', name: 'Offer coach', purpose: 'Your offers, questions to ask, a counter', sched: null, brief: null, state: 'on' }
+]
+const OWN = [
+  { initial: 'S', name: 'System design prep', purpose: 'Practices system design at senior level. Asks for requirements, scale and trade-offs first.', sched: 'Thursdays 8:00', brief: 'today, 8:00', state: 'on' },
+  { initial: 'C', name: 'Comp and levels', purpose: 'Explains levels and total compensation, and what to ask. Figures only from you and the posting.', sched: null, brief: null, state: 'on' }
+]
+const lists = {
+  builtin: BUILTIN,
+  own: OWN,
+  'builtin-off': BUILTIN.map((c) => (c.coach === 'offer' ? { ...c, state: 'off', note: 'Off: not offered in conversations' } : c))
+}
+
+/* A coach's page. */
+const PAGE = `
+  <a class="coach-back" href="#">${ic('back')}All coaches</a>
+  <div class="coach-head"><span class="ui-avatar lg" aria-hidden="true">N</span><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Networking coach</h1><p>Outreach plans, contacts, drafts</p></div></div>
+  <div class="ui-actions"><button type="button" class="btn primary lg">${ic('chat')}Start a conversation</button><button type="button" class="btn lg">${ic('pencil')}Edit</button></div>
+  <dl class="coach-facts">
+    <dt>Status</dt><dd><label class="switch"><input type="checkbox" role="switch" checked><span><span class="t sr-only">Networking coach</span></span><span class="switch-word" aria-hidden="true">On</span></label></dd>
+    <dt>Schedule</dt><dd><span><span class="tag new">Scheduled</span> Mondays 9:00</span></dd>
+    <dt>Tools</dt><dd>Profile, jobs, network, drafts</dd>
+    <dt>Reads</dt><dd>Profile, jobs, network</dd>
+  </dl>
+  <section class="coaches-section" aria-labelledby="br-h">
+    <div class="coaches-section-head"><h2 id="br-h" class="type-display">Briefings</h2></div>
+    <div class="ui-card" role="group" aria-labelledby="br-1">
+      <h3 id="br-1" class="ui-card-title type-display">Monday, Nov 30, 9:00</h3>
+      <div class="briefing-part"><h4>Since last time</h4><p>You saved 3 jobs and logged 2 coffee chats.</p></div>
+      <div class="briefing-part"><h4>Due in the next 7 days</h4><ul><li>Follow up with Dana Whitfield at Datadog. No reply after 8 days.</li><li>Recruiter screen with Figma, Thursday at 1:00.</li></ul></div>
+      <div class="briefing-part"><h4>Next steps</h4>
+        <div class="ui-replies" role="group" aria-label="Next steps from this briefing">
+          <button type="button" class="ui-reply">Ask Priya Shah for a referral at Stripe</button>
+          <button type="button" class="ui-reply">Thank Marcus Lee for the Figma intro</button>
+          <button type="button" class="ui-reply">Go to the Seattle platform engineering meetup on Thursday</button>
+        </div>
+      </div>
+      <p class="briefing-source">Claude wrote this on your Monday schedule. Code checked it before it showed.</p>
+    </div>
+    <div class="entries">
+      <div class="entry"><div class="entry-row linked"><div class="entry-main"><a class="entry-title" href="#">Monday, Nov 23</a><div class="entry-meta"><span>2 next steps</span><span>1 follow-up due</span></div></div></div></div>
+      <div class="entry"><div class="entry-row linked"><div class="entry-main"><a class="entry-title" href="#">Monday, Nov 16</a><div class="entry-meta"><span>3 next steps</span></div></div></div></div>
+    </div>
+  </section>
+  <section class="coaches-section" aria-labelledby="cv-h">
+    <div class="coaches-section-head"><h2 id="cv-h" class="type-display">Conversations</h2></div>
+    <div class="entries">
+      <div class="entry"><div class="entry-row linked"><div class="entry-main"><a class="entry-title" href="#">Referral at Stripe</a><div class="entry-meta"><span>Last message Tue, Dec 1</span></div></div></div></div>
+      <div class="entry"><div class="entry-row linked"><div class="entry-main"><a class="entry-title" href="#">Who do I know at Snowflake?</a><div class="entry-meta"><span>Last message Fri, Nov 20</span></div></div></div></div>
+    </div>
+  </section>`
+
+document.querySelectorAll('[data-rail]').forEach((el) => (el.innerHTML = rail(el.dataset.rail)))
+document.querySelectorAll('[data-tabs]').forEach((el) => (el.innerHTML = tabs(el.dataset.tabs)))
+document.querySelectorAll('[data-list]').forEach((el) => (el.innerHTML = lists[el.dataset.list].map(row).join('')))
+document.querySelectorAll('[data-page]').forEach((el) => (el.innerHTML = PAGE))
+</script>
+</body>
+</html>

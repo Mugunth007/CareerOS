@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerOS 2.5 · Network events and LinkedIn import</title>
+<link rel="stylesheet" href="../../../app/src/ui/fonts.css">
+<link rel="stylesheet" href="../../../app/src/ui/tokens.css">
+<link rel="stylesheet" href="../../../app/src/ui/base.css">
+<link rel="stylesheet" href="../../../app/src/ui/coach.css">
+<link rel="stylesheet" href="../../../app/src/ui/AppShell.css">
+<link rel="stylesheet" href="../../../app/src/ui/Rail.css">
+<link rel="stylesheet" href="../../../app/src/ui/TabBar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Avatar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Button.css">
+<link rel="stylesheet" href="../../../app/src/ui/Card.css">
+<link rel="stylesheet" href="../../../app/src/ui/Tag.css">
+<link rel="stylesheet" href="../../../app/src/ui/Field.css">
+<link rel="stylesheet" href="../../../app/src/ui/Select.css">
+<link rel="stylesheet" href="../../../app/src/ui/TextArea.css">
+<link rel="stylesheet" href="../../../app/src/ui/Check.css">
+<link rel="stylesheet" href="../../../app/src/ui/Segmented.css">
+<link rel="stylesheet" href="../../../app/src/ui/PageHeader.css">
+<link rel="stylesheet" href="../../../app/src/ui/Empty.css">
+<link rel="stylesheet" href="../../../app/src/ui/Drawer.css">
+<link rel="stylesheet" href="../../../app/src/ui/Banner.css">
+<link rel="stylesheet" href="../../../app/src/ui/Menu.css">
+<link rel="stylesheet" href="../../../app/src/ui/Message.css">
+<link rel="stylesheet" href="../../../app/src/ui/StatusLine.css">
+<link rel="stylesheet" href="../../../app/src/ui/Toast.css">
+<link rel="stylesheet" href="../../../app/src/shell.css">
+<link rel="stylesheet" href="../../../app/src/features/targets/targets.css">
+<style>
+/* ───────── the design board (not app CSS) */
+body { background: var(--sunk); }
+.board { padding: var(--space-7) 40px var(--space-8); display: grid; gap: var(--space-8); }
+.board-head { max-width: 72ch; display: grid; gap: var(--space-2); }
+.board-head h1 { margin: 0; font-size: var(--text-3xl); line-height: var(--leading-tight); }
+.board-head p { margin: 0; color: var(--text-2); }
+.state { display: grid; gap: var(--space-3); justify-items: start; }
+.state-cap { display: grid; gap: var(--space-1); max-width: 1200px; }
+.state-cap h2 { margin: 0; font-size: var(--text-xl); font-weight: 500; line-height: var(--leading-tight); }
+.state-cap p { margin: 0; color: var(--text-2); font-size: var(--text-sm); max-width: 110ch; }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-6) 20px; }
+.frame { position: relative; overflow: hidden; contain: layout paint; border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--shadow-2); }
+.frame.desktop { width: 1200px; height: 760px; }
+.frame.desktop.tall { height: 1080px; }
+.frame.phone { width: 390px; height: 844px; }
+.frame.sheet { width: 1200px; padding: var(--space-6); background: var(--bg); }
+.frame .ui-shell { height: 100%; }
+.frame.phone .drawer { width: 100%; border-radius: 0; }
+.frame.phone .page { padding: 20px 16px 32px; }
+.frame.phone .ui-page-header-title { font-size: var(--text-2xl); }
+.frame.phone .ui-card { padding: 14px; }
+.frame.phone .btn { min-height: var(--target); }
+.frame.phone .ui-segmented button { min-height: var(--target); }
+/* a wrapped view switch on a phone: rounded corners, not a pill blob */
+.frame.phone .net-views .ui-segmented { border-radius: var(--r-lg); }
+
+/* ───────── 2.5: labels are sentence case (brief: no all-caps labels) */
+.ui-card-kind, .ui-rail-title, .menu .menu-label { text-transform: none; letter-spacing: 0; }
+
+/* ───────── icons: Lucide, drawn from the sprite below */
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.i.sm { width: 14px; height: 14px; }
+.i.lg { width: 20px; height: 20px; }
+.ui-rail-icon .i { width: 18px; height: 18px; }
+.ui-tab .i { width: 20px; height: 20px; }
+
+/* ───────── new for the Network tab */
+.network { display: grid; gap: var(--space-5); align-content: start; }
+.network > * { min-width: 0; }
+.net-views { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.net-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.net-toolbar .field { flex: 1 1 240px; }
+.net-toolbar .net-sort { flex: 0 1 220px; }
+.net-count { color: var(--text-2); font-size: var(--text-sm); margin: 0; }
+.net-section-title { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.net-sub { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+
+/* the Jobs table, reused for contacts: fewer columns, so no sideways minimum on a wide screen */
+.jobs-table.net { min-width: 0; }
+.jobs-table.net tbody th { min-width: 10em; }
+.jobs-table th .net-sub { font-weight: 400; }
+.jobs-table.net td .tag { white-space: nowrap; }
+
+/* The coach's This week list: one suggestion per row, its kind in words, why, then Draft and Done */
+.net-week { list-style: none; margin: 0; padding: 0; display: grid; }
+.net-week > li { display: grid; gap: var(--space-2); padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
+.net-week > li:first-child { border-top: 0; padding-top: 0; }
+.net-week-kind { display: flex; align-items: center; gap: var(--space-2); }
+.net-week-text { margin: 0; }
+.net-week-why { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+.net-week-done { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+.net-coach-head { display: flex; align-items: center; gap: var(--space-2); }
+.net-coach-head .ui-msg-who { color: var(--coach); }
+.net-seen summary { min-height: var(--target-min); cursor: pointer; color: var(--accent); font-weight: 600; font-size: var(--text-sm); }
+.net-seen p { margin: var(--space-1) 0 0; color: var(--text-2); font-size: var(--text-sm); }
+
+/* By company: the people on the left, the saved jobs at that company on the right */
+.net-company-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); }
+.net-company-col { display: grid; gap: var(--space-2); align-content: start; }
+.net-company-col h4 { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.net-plain { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.net-plain li { display: grid; gap: 2px; }
+.net-plain .net-sub { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; }
+
+/* The contact page */
+.net-back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target); font-weight: 600; text-decoration: none; }
+.net-contact { display: grid; gap: var(--space-4); }
+.net-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-5); margin: 0; }
+.net-facts dt { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; padding-top: 2px; }
+.net-facts dd { margin: 0; }
+.net-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+/* The private note: a lock, its own label, the never-sent line, then the note */
+.net-private { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--sunk); }
+.net-private-head { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+.net-private-line { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+.net-private-text { margin: 0; }
+
+/* The interactions log: newest first, the date, what happened in words, the short note */
+.net-log { list-style: none; margin: 0; padding: 0; display: grid; }
+.net-log li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-1) var(--space-3); padding: 10px 0; border-top: 1px solid var(--rule); }
+.net-log li:first-child { border-top: 0; }
+.net-log time { color: var(--text-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.net-log b { font-weight: 600; }
+.net-log p { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+
+/* Choice pills: one choice in a form, as real radio buttons drawn as 44px pills */
+.choice-pills { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-2); min-width: 0; }
+.choice-pills legend { padding: 0; margin-bottom: var(--space-1); font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.choice-pills .pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.choice-pill { position: relative; }
+.choice-pill input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choice-pill span { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target); padding: var(--space-2) var(--space-4); border: 1px solid var(--rule-strong); border-radius: var(--r-pill); background: var(--surface); font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.choice-pill input:checked + span { background: var(--accent-wash); border-color: var(--accent); color: var(--accent); }
+.choice-pill input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.form-stack { display: grid; gap: var(--space-4); padding-top: var(--space-3); }
+.form-stack p { margin: 0; }
+.form-pair { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: var(--space-3); }
+.field-problem { display: flex; align-items: center; gap: var(--space-1); margin: 0; color: var(--problem); font-size: var(--text-sm); font-weight: 600; }
+.field.has-problem .input { border-color: var(--problem); }
+.tag-input { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.tag-remove { display: inline-grid; place-items: center; width: var(--target-min); height: var(--target-min); margin: -2px -6px -2px 0; border: 0; background: none; color: inherit; border-radius: var(--r-pill); cursor: pointer; }
+
+/* Phone: the contact list is a list of links, not a table */
+.net-list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--surface); }
+.net-list li { border-top: 1px solid var(--rule); }
+.net-list li:first-child { border-top: 0; }
+.net-list a { display: grid; gap: 2px; min-height: var(--target); padding: var(--space-3) var(--space-4); color: var(--text); text-decoration: none; }
+.net-list a b { font-weight: 600; }
+.net-list .net-sub { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; }
+
+/* A still picture: no entry animations in the frames */
+.frame *, .frame *::before, .frame *::after { animation: none !important; transition: none !important; }
+
+/* The static toast in a frame */
+.frame .toast-host { position: absolute; }
+
+/* States sheet */
+.sheet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+.sheet-label { margin: 0 0 var(--space-2); color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
+
+/* ───────── phone screenshot: only the phone frames, edge to edge */
+@media (max-width: 600px) {
+  .board { padding: var(--space-5) 0 var(--space-7); gap: var(--space-7); }
+  .board-head, .state-cap { padding: 0 var(--space-4); }
+  .state.desktop-only, .board-note { display: none; }
+  .phones { gap: var(--space-7); }
+  .frame.phone { width: 100%; border-radius: 0; border-left: 0; border-right: 0; }
+}
+
+/* ───────── new for events and the LinkedIn import */
+.imp-page { display: grid; gap: var(--space-5); align-content: start; }
+.imp-page > * { min-width: 0; }
+.ev-from { display: grid; gap: var(--space-2); }
+.ev-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--text-2); font-size: var(--text-sm); margin: 0; }
+.ev-link { overflow-wrap: anywhere; }
+.ev-people { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+.jobs-table.net td .ev-people a { white-space: nowrap; }
+.ev-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+
+/* The contact picker: chosen people as tags with Remove, a search box, and the matches below it */
+.picker { display: grid; gap: var(--space-2); }
+.picker .menu { position: static; box-shadow: var(--shadow-2); min-width: 0; }
+.picker .menu [role='option'] { justify-content: space-between; }
+.picker .menu [role='option'] .net-sub { font-weight: 400; }
+
+/* The import: the lock line, the drop zone (solid: dashed means "needs your OK"), the pick table and the selection bar */
+.imp-local { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--sunk); color: var(--text); font-size: var(--text-sm); }
+.imp-local .i { margin-top: 2px; }
+.imp-steps { margin: 0; padding-left: 1.25em; display: grid; gap: var(--space-2); }
+.imp-drop { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-7) var(--space-4); border: 1px solid var(--control); border-radius: var(--r-xl); background: var(--surface); text-align: center; }
+.imp-drop p { margin: 0; color: var(--text-2); }
+.imp-drop .imp-drop-title { color: var(--text); font-weight: 600; }
+.imp-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5); }
+.imp-tools .field { flex: 1 1 260px; }
+.imp-tools .check { min-height: var(--target); font-size: var(--text-sm); font-weight: 600; }
+.imp-tools .check input { width: 20px; height: 20px; }
+.jobs-table.net .imp-pick-cell { width: 52px; padding: 0 var(--space-1); }
+.imp-pick { display: grid; place-items: center; width: var(--target); height: var(--target); cursor: pointer; }
+.imp-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.imp-pick input:disabled { cursor: not-allowed; }
+.jobs-table.net tr.is-picked > * { background: var(--accent-wash); }
+.jobs-table.net tr.is-had > * { color: var(--text-2); }
+.imp-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); color: var(--text-2); font-size: var(--text-sm); }
+.imp-bar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2); }
+.imp-bar-count { font-weight: 600; }
+.imp-bar .net-sub { flex: 1 1 220px; }
+.imp-bar .field-problem { flex: 1 1 220px; align-items: flex-start; }
+.imp-bar .field-problem .i { margin-top: 3px; }
+.imp-bar .ui-actions { margin-left: auto; }
+
+/* Phone: the pick list is labelled checkboxes, each a full-width 44px row */
+.imp-list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--surface); }
+.imp-list li { border-top: 1px solid var(--rule); }
+.imp-list li:first-child { border-top: 0; }
+.imp-list label { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--space-3); align-items: start; min-height: var(--target); padding: var(--space-3) var(--space-4); cursor: pointer; }
+.imp-list input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+.imp-list .is-picked label { background: var(--accent-wash); }
+.imp-list b { font-weight: 600; }
+.imp-list .net-sub { display: block; }
+.frame.phone .imp-bar { border-radius: 0; border-left: 0; border-right: 0; margin: 0 -16px; }
+.ev-list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--surface); }
+.ev-list li { display: grid; gap: 2px; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--rule); }
+.ev-list li:first-child { border-top: 0; }
+.ev-list a.ev-name { font-weight: 600; min-height: var(--target-min); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-today" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+  <symbol id="i-jobs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-learn" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></symbol>
+  <symbol id="i-coaches" viewBox="0 0 24 24"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+  <symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-more-v" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 12h16M4 6h16M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8M16 17H8M10 9H8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+</svg>
+
+<!-- The rail, the same in every desktop frame; data-current picks the page -->
+<template id="tpl-rail">
+  <aside class="ui-shell-rail" aria-label="Conversations and pages">
+    <div class="shell-brand type-display">CareerOS</div>
+    <button type="button" class="btn shell-new"><svg class="i"><use href="#i-plus"/></svg>New conversation</button>
+    <nav aria-label="Conversations" class="shell-convs">
+      <section class="ui-rail-section">
+        <h2 class="ui-rail-title">Topics</h2>
+        <div class="ui-rail-list">
+          <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">N</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Who to ask at Stripe</span><span class="ui-rail-item-sub">Networking coach</span></span></a>
+          <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">After the layoff</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+        </div>
+      </section>
+      <section class="ui-rail-section">
+        <h2 class="ui-rail-title">Jobs</h2>
+        <div class="ui-rail-list">
+          <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Senior Software Engineer, Payments</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+        </div>
+      </section>
+    </nav>
+    <nav aria-label="Main" class="shell-pages">
+      <section class="ui-rail-section"><div class="ui-rail-list">
+        <a href="#" class="ui-rail-item" data-page="today"><span class="ui-rail-icon"><svg class="i"><use href="#i-today"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span></a>
+        <a href="#" class="ui-rail-item has-trailing" data-page="jobs"><span class="ui-rail-icon"><svg class="i"><use href="#i-jobs"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span><span class="ui-rail-trailing">6</span></a>
+        <a href="#" class="ui-rail-item" data-page="network"><span class="ui-rail-icon"><svg class="i"><use href="#i-network"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span></a>
+        <a href="#" class="ui-rail-item" data-page="learn"><span class="ui-rail-icon"><svg class="i"><use href="#i-learn"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span></a>
+        <a href="#" class="ui-rail-item" data-page="coaches"><span class="ui-rail-icon"><svg class="i"><use href="#i-coaches"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span></a>
+        <a href="#" class="ui-rail-item" data-page="profile"><span class="ui-rail-icon"><svg class="i"><use href="#i-profile"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span></a>
+        <a href="#" class="ui-rail-item" data-page="settings"><span class="ui-rail-icon"><svg class="i"><use href="#i-settings"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span></a>
+      </div></section>
+    </nav>
+  </aside>
+</template>
+
+<!-- The phone's top bar and bottom bar -->
+<template id="tpl-bar">
+  <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations and pages" aria-expanded="false"><svg class="i lg"><use href="#i-menu"/></svg></button></div>
+</template>
+<template id="tpl-tabs">
+  <div class="ui-shell-tabs">
+    <nav class="ui-tabs" aria-label="Main">
+      <a class="ui-tab" href="#" data-page="today"><svg class="i"><use href="#i-today"/></svg><span>Today</span></a>
+      <a class="ui-tab" href="#" data-page="jobs"><svg class="i"><use href="#i-jobs"/></svg><span>Jobs</span></a>
+      <a class="ui-tab" href="#" data-page="network"><svg class="i"><use href="#i-network"/></svg><span>Network</span></a>
+      <a class="ui-tab" href="#" data-page="learn"><svg class="i"><use href="#i-learn"/></svg><span>Learn</span></a>
+      <a class="ui-tab" href="#" data-page="more"><svg class="i"><use href="#i-more"/></svg><span>More</span></a>
+    </nav>
+  </div>
+</template>
+
+<!-- The view switch, the same on each Network view; data-view picks the pressed one -->
+<template id="tpl-views">
+  <div class="ui-segmented" role="group" aria-label="Show">
+    <button type="button" data-view="due" aria-pressed="false">Due this week</button>
+    <button type="button" data-view="warm" aria-pressed="false">Warm</button>
+    <button type="button" data-view="company" aria-pressed="false">By company</button>
+    <button type="button" data-view="all" aria-pressed="false">All</button>
+    <button type="button" data-view="events" aria-pressed="false">Events</button>
+  </div>
+</template>
+
+<template id="tpl-header">
+  <header class="ui-page-header">
+    <div class="ui-page-header-text">
+      <h1 class="ui-page-header-title type-display">Network</h1>
+      <p>The people you know, and one next step with each. CareerOS keeps only the people you add.</p>
+    </div>
+    <div class="ui-actions">
+      <button type="button" class="btn primary"><svg class="i"><use href="#i-plus"/></svg>Add a contact</button>
+      <button type="button" class="btn"><svg class="i"><use href="#i-upload"/></svg>Import from LinkedIn</button>
+    </div>
+  </header>
+</template>
+
+<main class="board">
+  <header class="board-head">
+    <h1 class="type-display">Network: events and the LinkedIn import</h1>
+    <p>CareerOS 2.5, design 07 (#497). PRD 2.5 sections 7.3 and 7.4. Events and communities sit in the Network tab as the Events view. The LinkedIn import reads the person's own Connections.csv on this device, and nothing is picked until they pick it.</p>
+    <p>Today is Thursday, December 3. All people, events and dates are made up.</p>
+  </header>
+
+  <!-- ───────────────────────── 1. Events list -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">1. Events and communities, with one from Claude</h2>
+      <p>The Events view. An event Claude found in the person's Claude chat waits at the top, marked "From Claude", until they add it or dismiss it; nothing is added by itself. Then coming up (by date), communities (no date), and past events with "Went" and the people to follow up with, each a link to their contact page. Follow-ups feed the coach's This week list.</p>
+    </div>
+    <div class="frame desktop tall" style="height: 1200px">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page network">
+              <div data-header></div>
+              <div class="net-views"><div data-views="events"></div></div>
+
+              <div class="ev-head">
+                <p class="net-sub">Meetups, conferences, online communities and alumni events.</p>
+                <button type="button" class="btn"><svg class="i"><use href="#i-plus"/></svg>Add an event</button>
+              </div>
+
+              <div class="ui-card" role="group" aria-labelledby="fc1">
+                <div class="ui-card-kind"><span class="tag outline">From Claude</span></div>
+                <h2 id="fc1" class="ui-card-title type-display">Stripe Sessions community night</h2>
+                <p class="ev-meta"><span>Thursday, January 14, 6:00 pm</span><span>Meetup</span><a class="ev-link" href="#">https://stripe.com/sessions/community</a></p>
+                <p class="net-sub">Claude found this in your Claude chat on December 2. Check the date and place on the event's page before you go.</p>
+                <div class="ui-actions"><button type="button" class="btn primary">Add to my events</button><button type="button" class="btn ghost">Dismiss</button></div>
+              </div>
+
+              <div class="stack-tight">
+                <h2 class="net-section-title">Coming up</h2>
+                <div class="jobs-table-wrap">
+                  <table class="jobs-table net">
+                    <caption class="sr-only">Events coming up</caption>
+                    <thead><tr><th scope="col">Event</th><th scope="col">When</th><th scope="col">You</th><th scope="col">Follow up with</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row"><a href="#">SF Platform Engineering meetup</a><div class="net-sub">Meetup · hosted by Datadog</div></th><td>Thu, Dec 10, 6:30 pm</td><td>Going</td><td>—</td></tr>
+                      <tr><th scope="row"><a href="#">Bay Area Data Engineering night</a><div class="net-sub">Meetup · at Snowflake, San Mateo</div></th><td>Wed, Dec 16, 6:00 pm</td><td>Thinking about it</td><td>—</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="stack-tight">
+                <h2 class="net-section-title">Communities</h2>
+                <div class="jobs-table-wrap">
+                  <table class="jobs-table net">
+                    <caption class="sr-only">Communities</caption>
+                    <thead><tr><th scope="col">Community</th><th scope="col">Kind</th><th scope="col">Follow up with</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row"><a href="#">Rands Leadership Slack</a></th><td>Online community</td><td>—</td></tr>
+                      <tr><th scope="row"><a href="#">Lyft alumni</a></th><td>Online community</td><td><span class="ev-people"><a href="#">Priya Shah</a></span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="stack-tight">
+                <h2 class="net-section-title">Past</h2>
+                <div class="jobs-table-wrap">
+                  <table class="jobs-table net">
+                    <caption class="sr-only">Past events</caption>
+                    <thead><tr><th scope="col">Event</th><th scope="col">When</th><th scope="col">You</th><th scope="col">Follow up with</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row"><a href="#">Berkeley EECS alumni mixer</a><div class="net-sub">Alumni event</div></th><td>Fri, Nov 20</td><td>Went</td><td><a href="#">Daniel Okafor</a>, <a href="#">Marcus Chen</a></td></tr>
+                      <tr><th scope="row"><a href="#">KubeCon North America</a><div class="net-sub">Conference · Salt Lake City</div></th><td>Nov 10 to 13</td><td>Went</td><td><span class="ev-people"><a href="#">Ben Whitaker</a></span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 2. Add an event -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">2. Add an event, with a link problem</h2>
+      <p>Name, kind, link, date (optional for a community), whether you're going or went, and who to follow up with, picked from your contacts only. A link must start with https://, said in place. Add to my events on a From Claude item opens this same drawer, filled in, so the person checks it first.</p>
+    </div>
+    <div class="frame desktop tall">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content"><main class="page network"><div data-header></div><div class="net-views"><div data-views="events"></div></div></main></div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="ad">
+        <div class="drawer-head"><h2 id="ad">Add an event</h2><button type="button" class="icon-btn" aria-label="Close"><svg class="i lg"><use href="#i-x"/></svg></button></div>
+        <div class="drawer-body">
+          <form class="form-stack" aria-labelledby="ad">
+            <div class="field"><div class="label-row"><label for="e1">Name</label></div><input id="e1" class="input" value="Berkeley EECS alumni mixer"></div>
+            <div class="form-pair" style="grid-template-columns: 1fr 1fr">
+              <div class="field"><div class="label-row"><label for="e2">Kind</label></div><select id="e2" class="select"><option>Alumni event</option><option>Meetup</option><option>Conference</option><option>Online community</option><option>Other</option></select></div>
+              <div class="field"><div class="label-row"><label for="e3">Date</label></div><input id="e3" class="input" type="date" value="2026-11-20"></div>
+            </div>
+            <div class="field has-problem"><div class="label-row"><label for="e4">Link (optional)</label></div><input id="e4" class="input" value="alumni.berkeley.edu/events/eecs-mixer" aria-invalid="true" aria-describedby="e4p"><p class="field-problem" id="e4p" role="alert"><svg class="i sm"><use href="#i-alert"/></svg>A link needs to start with https://</p></div>
+            <fieldset class="choice-pills">
+              <legend>You</legend>
+              <div class="pills">
+                <label class="choice-pill"><input type="radio" name="g1"><span>Thinking about it</span></label>
+                <label class="choice-pill"><input type="radio" name="g1"><span>Going</span></label>
+                <label class="choice-pill"><input type="radio" name="g1" checked><span>Went</span></label>
+              </div>
+            </fieldset>
+            <div class="field picker">
+              <div class="label-row"><label for="e5">Follow up with</label></div>
+              <div class="tag-input">
+                <span class="tag">Daniel Okafor<button type="button" class="tag-remove" aria-label="Remove Daniel Okafor"><svg class="i sm"><use href="#i-x"/></svg></button></span>
+                <span class="tag">Marcus Chen<button type="button" class="tag-remove" aria-label="Remove Marcus Chen"><svg class="i sm"><use href="#i-x"/></svg></button></span>
+              </div>
+              <input id="e5" class="input" role="combobox" aria-expanded="true" aria-controls="e5l" value="L" aria-describedby="e5h">
+              <div class="menu" role="listbox" id="e5l" aria-label="Your contacts">
+                <button type="button" role="option" aria-selected="false">Lena Ortiz <span class="net-sub">Recruiter at Figma</span></button>
+                <button type="button" role="option" aria-selected="false">Hannah Kim <span class="net-sub">Engineering Director at Coinbase</span></button>
+              </div>
+              <div class="hint" id="e5h">Only people in your contacts. Met someone new? Add them as a contact first.</div>
+            </div>
+          </form>
+        </div>
+        <div class="drawer-foot"><div class="ui-actions"><button type="button" class="btn primary">Add event</button><button type="button" class="btn">Cancel</button></div></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 3. Import: choose the file -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">3. Import LinkedIn connections: choose the file</h2>
+      <p>Opened from Import from LinkedIn on the Network page. Short steps to get the file from LinkedIn, then one place to choose it (a button, or drop it on the box). The lock line says where the file is read before anything else.</p>
+    </div>
+    <div class="frame desktop">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page imp-page">
+              <a class="net-back" href="#"><svg class="i"><use href="#i-back"/></svg>Network</a>
+              <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Import LinkedIn connections</h1><p>Bring in the people you know from your own LinkedIn export, then pick the ones worth keeping.</p></div></header>
+              <p class="imp-local"><svg class="i"><use href="#i-lock"/></svg><span><b>Read on this device only.</b> The file isn't uploaded anywhere, and nothing in it is sent to Claude. Nothing is saved until you pick people and press Import. Email addresses in the file are never kept.</span></p>
+              <div class="ui-card" role="group" aria-labelledby="g1">
+                <h2 id="g1" class="ui-card-title type-display">Get the file from LinkedIn</h2>
+                <ol class="imp-steps">
+                  <li>On LinkedIn, open Settings, then Data privacy, then <b>Get a copy of your data</b>.</li>
+                  <li>Pick <b>Connections</b> only, and request the archive. LinkedIn emails you a link, usually within a few minutes.</li>
+                  <li>Download it, open the folder, and find <b>Connections.csv</b>.</li>
+                </ol>
+              </div>
+              <div class="imp-drop">
+                <svg class="i lg" aria-hidden="true"><use href="#i-file"/></svg>
+                <p class="imp-drop-title">Choose Connections.csv</p>
+                <p>Or drop it here.</p>
+                <button type="button" class="btn primary lg"><svg class="i"><use href="#i-upload"/></svg>Choose the file</button>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 4. Preview, nothing picked -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">4. Pick who to import: nothing picked to start</h2>
+      <p>Every connection in the file, none picked. A real table: the pick box is a 44px target named for the person, the name is the row header. People already in your contacts are marked and can't be picked again. Fifty at a time, with Show more. The bar at the bottom stays in view; Import is off until someone is picked, and says why.</p>
+    </div>
+    <div class="frame desktop tall">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page imp-page">
+              <a class="net-back" href="#"><svg class="i"><use href="#i-back"/></svg>Network</a>
+              <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Pick who to import</h1><p>From Connections.csv: 1,284 connections. Pick only the people you'd be glad to hear from.</p></div></header>
+              <p class="imp-local"><svg class="i"><use href="#i-lock"/></svg><span>Read on this device only. Nothing is saved until you press Import.</span></p>
+              <div class="imp-tools">
+                <div class="field"><div class="label-row"><label for="f1">Search</label></div><input id="f1" class="input" type="search" placeholder="Name, company or position"></div>
+                <label class="check"><input type="checkbox">Only companies of my saved jobs</label>
+              </div>
+              <div class="jobs-table-wrap">
+                <table class="jobs-table net">
+                  <caption class="sr-only">Connections in the file</caption>
+                  <thead><tr><th scope="col" class="imp-pick-cell"><span class="sr-only">Pick</span></th><th scope="col">Name</th><th scope="col">Company</th><th scope="col">Position</th><th scope="col">Connected</th></tr></thead>
+                  <tbody>
+                    <tr><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" aria-label="Pick Aaron Feldman, Notion"></label></td><th scope="row">Aaron Feldman</th><td>Notion</td><td>Product Designer</td><td>Oct 2025</td></tr>
+                    <tr><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" aria-label="Pick Ana Ruiz, Airbnb"></label></td><th scope="row">Ana Ruiz</th><td>Airbnb</td><td>Senior Backend Engineer</td><td>Jul 2024</td></tr>
+                    <tr class="is-had"><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" disabled aria-label="Ben Whitaker, Stripe, already a contact"></label></td><th scope="row">Ben Whitaker</th><td>Stripe</td><td>Staff SRE</td><td>Nov 2026 <span class="tag">Already a contact</span></td></tr>
+                    <tr><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" aria-label="Pick Chloe Nguyen, Datadog"></label></td><th scope="row">Chloe Nguyen</th><td>Datadog</td><td>Technical Recruiter</td><td>Sep 2026</td></tr>
+                    <tr><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" aria-label="Pick David Morales, Snowflake"></label></td><th scope="row">David Morales</th><td>Snowflake</td><td>Engineering Manager, Data Platform</td><td>Feb 2023</td></tr>
+                    <tr><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" aria-label="Pick Emily Zhang, Meta"></label></td><th scope="row">Emily Zhang</th><td>Meta</td><td>Software Engineer</td><td>Jan 2021</td></tr>
+                    <tr><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" aria-label="Pick Grace Liu, Stripe"></label></td><th scope="row">Grace Liu</th><td>Stripe</td><td>Engineering Manager, Payments</td><td>Apr 2022</td></tr>
+                    <tr><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" aria-label="Pick Jamal Brooks, Figma"></label></td><th scope="row">Jamal Brooks</th><td>Figma</td><td>Senior Software Engineer</td><td>Jun 2020</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="imp-more"><span>Showing 8 of 1,284.</span><button type="button" class="btn sm">Show 50 more</button></div>
+              <div class="imp-bar" role="region" aria-label="Import">
+                <span class="imp-bar-count" role="status">None picked</span>
+                <span class="net-sub" id="ib1">Pick people above to import them.</span>
+                <div class="ui-actions"><button type="button" class="btn primary" aria-disabled="true" aria-describedby="ib1">Import</button><button type="button" class="btn ghost">Cancel</button></div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 5. Filtered and picked -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">5. Only companies of saved jobs, three picked</h2>
+      <p>The filter keeps rows at a company of a saved job (matched the way By company matches, other spellings too) and names those companies. Picked rows take the accent wash, and the bar counts them. Imported people come in with name, company and position (as role); relationship and warmth start empty, for the person to set.</p>
+    </div>
+    <div class="frame desktop tall">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page imp-page">
+              <a class="net-back" href="#"><svg class="i"><use href="#i-back"/></svg>Network</a>
+              <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Pick who to import</h1><p>From Connections.csv: 1,284 connections. Pick only the people you'd be glad to hear from.</p></div></header>
+              <p class="imp-local"><svg class="i"><use href="#i-lock"/></svg><span>Read on this device only. Nothing is saved until you press Import.</span></p>
+              <div class="imp-tools">
+                <div class="field"><div class="label-row"><label for="f2">Search</label></div><input id="f2" class="input" type="search" placeholder="Name, company or position"></div>
+                <label class="check"><input type="checkbox" checked>Only companies of my saved jobs</label>
+              </div>
+              <p class="net-count" role="status">14 of 1,284 work at Stripe, Datadog, Figma, Snowflake or Airbnb.</p>
+              <div class="jobs-table-wrap">
+                <table class="jobs-table net">
+                  <caption class="sr-only">Connections at companies of your saved jobs</caption>
+                  <thead><tr><th scope="col" class="imp-pick-cell"><span class="sr-only">Pick</span></th><th scope="col">Name</th><th scope="col">Company</th><th scope="col">Position</th><th scope="col">Connected</th></tr></thead>
+                  <tbody>
+                    <tr><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" aria-label="Pick Ana Ruiz, Airbnb"></label></td><th scope="row">Ana Ruiz</th><td>Airbnb</td><td>Senior Backend Engineer</td><td>Jul 2024</td></tr>
+                    <tr class="is-had"><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" disabled aria-label="Ben Whitaker, Stripe, already a contact"></label></td><th scope="row">Ben Whitaker</th><td>Stripe</td><td>Staff SRE</td><td>Nov 2026 <span class="tag">Already a contact</span></td></tr>
+                    <tr class="is-picked"><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" checked aria-label="Pick Chloe Nguyen, Datadog"></label></td><th scope="row">Chloe Nguyen</th><td>Datadog</td><td>Technical Recruiter</td><td>Sep 2026</td></tr>
+                    <tr class="is-picked"><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" checked aria-label="Pick David Morales, Snowflake"></label></td><th scope="row">David Morales</th><td>Snowflake</td><td>Engineering Manager, Data Platform</td><td>Feb 2023</td></tr>
+                    <tr class="is-picked"><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" checked aria-label="Pick Grace Liu, Stripe"></label></td><th scope="row">Grace Liu</th><td>Stripe</td><td>Engineering Manager, Payments</td><td>Apr 2022</td></tr>
+                    <tr><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" aria-label="Pick Jamal Brooks, Figma"></label></td><th scope="row">Jamal Brooks</th><td>Figma</td><td>Senior Software Engineer</td><td>Jun 2020</td></tr>
+                    <tr><td class="imp-pick-cell"><label class="imp-pick"><input type="checkbox" aria-label="Pick Kevin O'Brien, Datadog"></label></td><th scope="row">Kevin O'Brien</th><td>Datadog</td><td>Staff Software Engineer</td><td>Mar 2019</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="imp-more"><span>Showing 7 of 14.</span><button type="button" class="btn sm">Show 7 more</button></div>
+              <div class="imp-bar" role="region" aria-label="Import">
+                <span class="imp-bar-count" role="status">3 picked</span>
+                <span class="net-sub">Set how you know each one afterwards, when you have a minute.</span>
+                <div class="ui-actions"><button type="button" class="btn primary">Import 3 people</button><button type="button" class="btn ghost">Cancel</button></div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 6. Result -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">6. Imported</h2>
+      <p>What was added, each a link to the new contact page, what was skipped and why, and the one useful next step. The file itself is not kept.</p>
+    </div>
+    <div class="frame desktop">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page imp-page">
+              <a class="net-back" href="#"><svg class="i"><use href="#i-back"/></svg>Network</a>
+              <div class="ui-card" role="group" aria-labelledby="r1">
+                <h1 id="r1" class="ui-card-title type-display" tabindex="-1">Added 3 people to your network</h1>
+                <ul class="net-plain">
+                  <li><a href="#">Chloe Nguyen</a><span class="net-sub">Technical Recruiter at Datadog</span></li>
+                  <li><a href="#">David Morales</a><span class="net-sub">Engineering Manager, Data Platform at Snowflake</span></li>
+                  <li><a href="#">Grace Liu</a><span class="net-sub">Engineering Manager, Payments at Stripe</span></li>
+                </ul>
+                <p class="net-sub">Not added: Ben Whitaker, already one of your contacts.</p>
+                <p>Next, set the relationship and warmth for each. The Networking coach uses them to suggest who to ask, and when.</p>
+                <p class="ui-card-reassure">Connections.csv was read on this device and isn't kept.</p>
+                <div class="ui-actions"><a class="btn primary" href="#">Open Chloe Nguyen</a><a class="btn" href="#">See all contacts</a></div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 7. Waiting and errors -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">7. Reading, the wrong file, and over the 500-contact limit</h2>
+      <p>Reading: a status line names the step, with Stop. Wrong file: said in place, in words (which columns it looked for), with the one button the advice needs. Over the limit: CareerOS keeps up to 500 contacts; the bar says how many more fit and how many to unpick, and Import stays off. Never a silent cut.</p>
+    </div>
+    <div class="frame sheet">
+      <div class="sheet-grid">
+        <div>
+          <p class="sheet-label">Reading the file</p>
+          <div class="ui-card" role="group" aria-labelledby="x1">
+            <h2 id="x1" class="ui-card-title type-display">Import LinkedIn connections</h2>
+            <div class="ui-status"><span class="ui-status-dot" aria-hidden="true"></span><span class="ui-status-text" role="status">Reading Connections.csv on this device…</span><button type="button" class="btn ghost sm ui-status-stop">Stop</button></div>
+            <p class="imp-local"><svg class="i"><use href="#i-lock"/></svg><span>Read on this device only. Nothing is sent to Claude.</span></p>
+          </div>
+        </div>
+        <div>
+          <p class="sheet-label">Not a Connections.csv</p>
+          <div class="ui-card" role="group" aria-labelledby="x2">
+            <h2 id="x2" class="ui-card-title type-display">Import LinkedIn connections</h2>
+            <div class="banner error" role="alert"><svg class="i"><use href="#i-alert"/></svg><div>Messages.csv isn't LinkedIn's connections file. CareerOS looks for the columns First Name, Last Name, Company and Position. In the LinkedIn download, it's the file named Connections.csv.</div></div>
+            <div class="ui-actions"><button type="button" class="btn primary">Choose another file</button></div>
+          </div>
+        </div>
+        <div>
+          <p class="sheet-label">Over the 500-contact limit</p>
+          <div class="imp-bar" role="region" aria-label="Import" style="position: static">
+            <span class="imp-bar-count" role="status">15 picked</span>
+            <span class="field-problem" id="ib3"><svg class="i sm"><use href="#i-alert"/></svg>You have 488 contacts, and CareerOS keeps up to 500, so 12 more fit. Unpick 3 to import.</span>
+            <div class="ui-actions"><button type="button" class="btn primary" aria-disabled="true" aria-describedby="ib3">Import</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── Phone -->
+  <section class="state">
+    <div class="state-cap">
+      <h2 class="type-display">8. Phone, 390 wide</h2>
+      <p>Events and the pick list become lists, not sideways tables. In the pick list each row is one labelled checkbox, full width and at least 44px. The selection bar sits above the bottom bar, edge to edge.</p>
+    </div>
+    <div class="phones">
+      <!-- P1 Events -->
+      <div class="frame phone">
+        <div class="ui-shell" data-layout="narrow">
+          <div class="ui-shell-main">
+            <div data-bar></div>
+            <div class="shell-content">
+              <main class="page network">
+                <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Network</h1></div></header>
+                <div class="net-views"><div data-views="events"></div></div>
+                <div class="ui-card" role="group" aria-labelledby="pf">
+                  <div class="ui-card-kind"><span class="tag outline">From Claude</span></div>
+                  <h2 id="pf" class="ui-card-title type-display">Stripe Sessions community night</h2>
+                  <p class="ev-meta"><span>Thu, Jan 14, 6:00 pm</span><span>Meetup</span></p>
+                  <p class="net-sub">Claude found this in your Claude chat. Check the details on the event's page.</p>
+                  <div class="ui-actions"><button type="button" class="btn primary">Add to my events</button><button type="button" class="btn ghost">Dismiss</button></div>
+                </div>
+                <h2 class="net-section-title">Coming up</h2>
+                <ul class="ev-list" aria-label="Events coming up">
+                  <li><a class="ev-name" href="#">SF Platform Engineering meetup</a><span class="net-sub">Thu, Dec 10, 6:30 pm · Going</span></li>
+                  <li><a class="ev-name" href="#">Bay Area Data Engineering night</a><span class="net-sub">Wed, Dec 16, 6:00 pm · Thinking about it</span></li>
+                </ul>
+                <h2 class="net-section-title">Past</h2>
+                <ul class="ev-list" aria-label="Past events">
+                  <li><a class="ev-name" href="#">Berkeley EECS alumni mixer</a><span class="net-sub">Nov 20 · Went · Follow up with <a href="#">Daniel Okafor</a>, <a href="#">Marcus Chen</a></span></li>
+                </ul>
+              </main>
+            </div>
+          </div>
+          <div data-tabs="network"></div>
+        </div>
+      </div>
+
+      <!-- P2 Pick list -->
+      <div class="frame phone">
+        <div class="ui-shell" data-layout="narrow">
+          <div class="ui-shell-main">
+            <div data-bar></div>
+            <div class="shell-content">
+              <main class="page imp-page" style="padding-bottom: 0">
+                <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Pick who to import</h1><p>1,284 connections in Connections.csv.</p></div></header>
+                <p class="imp-local"><svg class="i"><use href="#i-lock"/></svg><span>Read on this device only. Nothing is saved until you press Import.</span></p>
+                <label class="check" style="min-height: 44px; font-size: var(--text-sm); font-weight: 600"><input type="checkbox" checked style="width:20px;height:20px">Only companies of my saved jobs</label>
+                <p class="net-count" role="status">14 of 1,284.</p>
+                <ul class="imp-list" aria-label="Connections at companies of your saved jobs">
+                  <li><label><input type="checkbox"><span><b>Ana Ruiz</b><span class="net-sub">Senior Backend Engineer at Airbnb</span></span></label></li>
+                  <li class="is-picked"><label><input type="checkbox" checked><span><b>Chloe Nguyen</b><span class="net-sub">Technical Recruiter at Datadog</span></span></label></li>
+                  <li class="is-picked"><label><input type="checkbox" checked><span><b>David Morales</b><span class="net-sub">Engineering Manager, Data Platform at Snowflake</span></span></label></li>
+                  <li class="is-picked"><label><input type="checkbox" checked><span><b>Grace Liu</b><span class="net-sub">Engineering Manager, Payments at Stripe</span></span></label></li>
+                  <li><label><input type="checkbox"><span><b>Jamal Brooks</b><span class="net-sub">Senior Software Engineer at Figma</span></span></label></li>
+                </ul>
+                <div class="imp-bar" role="region" aria-label="Import">
+                  <span class="imp-bar-count" role="status">3 picked</span>
+                  <div class="ui-actions"><button type="button" class="btn primary">Import 3 people</button></div>
+                </div>
+              </main>
+            </div>
+          </div>
+          <div data-tabs="network"></div>
+        </div>
+      </div>
+
+      <!-- P3 Choose, with the wrong file -->
+      <div class="frame phone">
+        <div class="ui-shell" data-layout="narrow">
+          <div class="ui-shell-main">
+            <div data-bar></div>
+            <div class="shell-content">
+              <main class="page imp-page">
+                <a class="net-back" href="#"><svg class="i"><use href="#i-back"/></svg>Network</a>
+                <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Import LinkedIn connections</h1></div></header>
+                <p class="imp-local"><svg class="i"><use href="#i-lock"/></svg><span><b>Read on this device only.</b> The file isn't uploaded, and nothing in it is sent to Claude.</span></p>
+                <div class="banner error" role="alert"><svg class="i"><use href="#i-alert"/></svg><div>Messages.csv isn't LinkedIn's connections file. In the LinkedIn download, it's the file named Connections.csv.</div></div>
+                <div class="imp-drop">
+                  <svg class="i lg" aria-hidden="true"><use href="#i-file"/></svg>
+                  <p class="imp-drop-title">Choose Connections.csv</p>
+                  <button type="button" class="btn primary lg"><svg class="i"><use href="#i-upload"/></svg>Choose another file</button>
+                </div>
+                <details class="net-seen"><summary>How to get the file from LinkedIn</summary><p>Settings, then Data privacy, then Get a copy of your data. Pick Connections only.</p></details>
+              </main>
+            </div>
+          </div>
+          <div data-tabs="network"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="state board-note">
+    <div class="state-cap">
+      <h2 class="type-display">Notes for COMPONENTS.md</h2>
+      <p>New patterns: <b>Inbox item</b> ("From Claude" outline tag as the kicker, where it came from and when, Add or Dismiss; Add opens the normal form, filled in). <b>Contact picker</b> (chosen people as tags with Remove, a combobox over your contacts only). <b>Drop zone</b> (solid control border, a button inside; dashed stays reserved). <b>On-this-device line</b> (lock and the sentence, on a sunk wash). <b>Pick table</b> (a first column of 44px checkboxes named for the row; picked rows in the accent wash; rows already held are marked and disabled). <b>Selection bar</b> (sticky at the bottom: the count as a status, why the action is off, the action). Reuses the Events view in the Network page's view switch, Choice pills and the Field problem line from the network board.</p>
+    </div>
+  </section>
+</main>
+<script>
+// Stamps the shared rail, bars and view switch into each frame. Mockup only.
+const tpl = (id) => document.getElementById(id).content.cloneNode(true)
+document.querySelectorAll('[data-rail]').forEach((el) => {
+  const f = tpl('tpl-rail'); const cur = el.dataset.rail
+  f.querySelectorAll('[data-page]').forEach((a) => { if (a.dataset.page === cur) a.setAttribute('aria-current', 'page') })
+  el.replaceWith(f)
+})
+document.querySelectorAll('[data-bar]').forEach((el) => el.replaceWith(tpl('tpl-bar')))
+document.querySelectorAll('[data-tabs]').forEach((el) => {
+  const f = tpl('tpl-tabs'); const cur = el.dataset.tabs
+  f.querySelectorAll('[data-page]').forEach((a) => { if (a.dataset.page === cur) a.setAttribute('aria-current', 'page') })
+  el.replaceWith(f)
+})
+document.querySelectorAll('[data-header]').forEach((el) => el.replaceWith(tpl('tpl-header')))
+document.querySelectorAll('[data-views]').forEach((el) => {
+  const f = tpl('tpl-views'); const cur = el.dataset.views
+  f.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === cur)))
+  el.replaceWith(f)
+})
+</script>
+</body>
+</html>
