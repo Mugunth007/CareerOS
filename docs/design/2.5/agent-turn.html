@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent turn · CareerOS 2.5 design</title>
+<link rel="stylesheet" href="../../../app/src/ui/fonts.css">
+<link rel="stylesheet" href="../../../app/src/ui/tokens.css">
+<link rel="stylesheet" href="../../../app/src/ui/base.css">
+<link rel="stylesheet" href="../../../app/src/ui/coach.css">
+<link rel="stylesheet" href="../../../app/src/ui/AppShell.css">
+<link rel="stylesheet" href="../../../app/src/ui/Rail.css">
+<link rel="stylesheet" href="../../../app/src/ui/TabBar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Button.css">
+<link rel="stylesheet" href="../../../app/src/ui/Avatar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Message.css">
+<link rel="stylesheet" href="../../../app/src/ui/Checks.css">
+<link rel="stylesheet" href="../../../app/src/ui/Card.css">
+<link rel="stylesheet" href="../../../app/src/ui/Replies.css">
+<link rel="stylesheet" href="../../../app/src/ui/StatusLine.css">
+<link rel="stylesheet" href="../../../app/src/ui/Composer.css">
+<link rel="stylesheet" href="../../../app/src/ui/Banner.css">
+<link rel="stylesheet" href="../../../app/src/ui/Toast.css">
+<link rel="stylesheet" href="../../../app/src/ui/Tag.css">
+<link rel="stylesheet" href="../../../app/src/ui/Field.css">
+<link rel="stylesheet" href="../../../app/src/ui/Switch.css">
+<link rel="stylesheet" href="../../../app/src/shell.css">
+<link rel="stylesheet" href="../../../app/src/features/chat/chat.css">
+<style>
+/* ───────── the design board: frames and captions. Board only, never app CSS. */
+body { background: var(--sunk); }
+.board { display: grid; gap: var(--space-8); max-width: 1280px; margin: 0 auto; padding: var(--space-7) 40px var(--space-8); }
+.board-head h1 { margin: 0; font: 500 var(--text-3xl)/var(--leading-tight) var(--font-display); letter-spacing: -0.01em; }
+.board-head p { margin: var(--space-2) 0 0; max-width: 84ch; color: var(--text-2); }
+.board-section { display: grid; gap: var(--space-4); }
+.board-section > h2 { margin: 0; font: 500 var(--text-2xl)/var(--leading-tight) var(--font-display); letter-spacing: -0.01em; }
+.board-row { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
+.shot { display: grid; gap: var(--space-2); min-width: 0; }
+.shot-cap { margin: 0; max-width: 1200px; font-size: var(--text-sm); color: var(--text-2); }
+.shot-cap b { color: var(--text); }
+.phone-row .shot-cap { max-width: 390px; }
+.frame { position: relative; overflow: hidden; border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--shadow-2); container-type: inline-size; }
+.frame.desk { width: 1200px; height: 760px; }
+.frame.desk.tall { height: 900px; }
+.frame.desk.xtall { height: 1150px; }
+.frame.phone { width: 390px; height: 800px; }
+.frame.spec { width: min(1200px, 100%); padding: var(--space-6); display: grid; gap: var(--space-5); }
+.frame .ui-shell { height: 100%; }
+.frame .toast-host { position: absolute; bottom: 150px; left: var(--rail-w); }
+.frame.phone .toast-host { left: var(--space-4); bottom: 150px; }
+.frame .toast { animation: none; }
+.spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-6); align-items: start; }
+.spec-cell { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+.spec-cell > h3 { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+/* Phone frames shown on the desktop board get the app's phone rules, which the app keys to the viewport. */
+.frame.phone .ui-user-bubble { max-width: 88%; }
+.frame.phone .ui-composer-hint { visibility: hidden; }
+.frame.phone .ui-card { padding: 14px; }
+@media (max-width: 700px) {
+  .board { padding: var(--space-5) 0 var(--space-8); gap: var(--space-7); }
+  .board-head, .board-section > h2, .shot-cap { padding: 0 var(--space-4); }
+  .desk-only { display: none; }
+  .board-row { gap: var(--space-7); }
+  .shot { width: 100%; }
+  .frame.phone { width: 100%; border-radius: 0; border-inline: 0; }
+  .frame.spec { border-radius: 0; border-inline: 0; padding: var(--space-5) var(--space-4); }
+}
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.i.sm { width: 14px; height: 14px; }
+.i.lg { width: 20px; height: 20px; }
+.i.xs { width: 12px; height: 12px; }
+.i.fill { fill: currentColor; stroke: none; }
+
+/* 2.5 proposal: kickers and rail titles in sentence case, never capitals. */
+.ui-card-kind, .ui-rail-title { text-transform: none; letter-spacing: 0; }
+
+/* ───────── NEW: Next steps. The end of every coach turn: 1 to 5 steps, each a button with its one-line why. */
+.ns { container-type: inline-size; display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); border: 1px solid var(--rule); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--shadow-1); }
+.ns-title { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.ns-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); column-gap: var(--space-4); }
+.ns-step { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; row-gap: var(--space-1); padding: var(--space-2) 0; border-top: 1px solid var(--rule); }
+.ns-step:first-child { border-top: 0; padding-top: var(--space-1); }
+.ns-step .ui-reply { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); max-width: 22rem; }
+.ns-why { margin: 0; font-size: var(--text-sm); color: var(--text-2); }
+.ns.locked .ui-reply { cursor: default; opacity: 0.45; }
+.ns.locked .ui-reply[aria-pressed='true'] { opacity: 1; background: var(--coach-wash); color: var(--coach); }
+.ns-picked { font-weight: 600; color: var(--text); }
+@container (max-width: 560px) {
+  .ns-list { grid-template-columns: minmax(0, 1fr); }
+  .ns-step { align-items: start; }
+  .ns-step .ui-reply { justify-self: stretch; max-width: none; }
+}
+
+/* ───────── NEW: the working trail. What a turn has done so far, above the status line. */
+.at-work { display: grid; gap: var(--space-2); justify-items: start; }
+.at-trail { list-style: none; margin: 0; padding: 0 0 0 var(--space-4); display: grid; gap: 2px; font-size: var(--text-sm); color: var(--text-2); }
+.at-trail li { display: flex; align-items: center; gap: var(--space-2); }
+.at-trail li::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--control); }
+.at-trail-title { margin: 0 0 0 var(--space-4); font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+
+/* ───────── NEW: the limit notice. Not an error: a plain stop with Continue. */
+.at-limit { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--surface); }
+.at-limit p { margin: 0; }
+.at-limit .hint { margin: 0; }
+
+/* ───────── NEW: Do this in Claude chat. A prompt to copy, the copied state and where to paste it. */
+.at-handoff .ui-pasted { max-width: none; font-size: var(--text-md); }
+.at-paste { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.at-paste b { color: var(--text); }
+.btn.at-copied, .btn.at-copied:hover:not(:disabled) { background: var(--coach-wash); border-color: transparent; color: var(--coach); }
+.at-copied-line { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--coach); }
+
+/* ───────── NEW: the by-hand notice when Claude isn't available. */
+.at-off .banner { align-items: flex-start; }
+.at-off-why { display: block; margin-top: 2px; color: var(--text-2); }
+.at-off-why b { color: var(--text); }
+.at-still { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.reason-code { font: 500 var(--text-sm)/1.4 var(--font-mono); color: var(--text-2); }
+</style>
+</head>
+<body>
+
+<!-- Icons (Lucide shapes). Every use is aria-hidden; buttons carry their own names. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-today" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></symbol>
+  <symbol id="i-jobs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-learn" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></symbol>
+  <symbol id="i-coaches" viewBox="0 0 24 24"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+  <symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="1"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+</svg>
+
+<!-- The desktop rail: brand, New conversation, conversations, then the seven 2.5 tabs. -->
+<template id="rail">
+  <div class="shell-brand type-display">CareerOS</div>
+  <button type="button" class="btn shell-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New conversation</button>
+  <nav aria-label="Conversations" class="shell-convs">
+    <section class="ui-rail-section">
+      <h2 class="ui-rail-title">Topics</h2>
+      <div class="ui-rail-list">
+        <a href="#" class="ui-rail-item" data-conv="start"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Where do I start</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+        <a href="#" class="ui-rail-item" data-conv="which"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Which job first</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+      </div>
+    </section>
+    <section class="ui-rail-section">
+      <h2 class="ui-rail-title">Jobs</h2>
+      <div class="ui-rail-list">
+        <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Senior Backend Engineer</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+      </div>
+    </section>
+  </nav>
+  <nav aria-label="Main" class="shell-pages">
+    <section class="ui-rail-section"><div class="ui-rail-list">
+      <a href="#" class="ui-rail-item" data-nav="today"><span class="ui-rail-icon"><svg class="i lg" aria-hidden="true"><use href="#i-today"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span></a>
+      <a href="#" class="ui-rail-item has-trailing" data-nav="jobs"><span class="ui-rail-icon"><svg class="i lg" aria-hidden="true"><use href="#i-jobs"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span><span class="ui-rail-trailing">3</span></a>
+      <a href="#" class="ui-rail-item" data-nav="network"><span class="ui-rail-icon"><svg class="i lg" aria-hidden="true"><use href="#i-network"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span></a>
+      <a href="#" class="ui-rail-item" data-nav="learn"><span class="ui-rail-icon"><svg class="i lg" aria-hidden="true"><use href="#i-learn"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span></a>
+      <a href="#" class="ui-rail-item" data-nav="coaches"><span class="ui-rail-icon"><svg class="i lg" aria-hidden="true"><use href="#i-coaches"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span></a>
+      <a href="#" class="ui-rail-item" data-nav="profile"><span class="ui-rail-icon"><svg class="i lg" aria-hidden="true"><use href="#i-profile"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span></a>
+      <a href="#" class="ui-rail-item" data-nav="settings"><span class="ui-rail-icon"><svg class="i lg" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span></a>
+    </div></section>
+  </nav>
+</template>
+
+<!-- The phone's bottom bar in 2.5: Today, Jobs, Network, Learn, More. -->
+<template id="tabs">
+  <nav class="ui-tabs" aria-label="Main">
+    <a class="ui-tab" href="#" data-nav="today"><svg class="i lg" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></a>
+    <a class="ui-tab" href="#" data-nav="jobs"><svg class="i lg" aria-hidden="true"><use href="#i-jobs"/></svg><span>Jobs</span></a>
+    <a class="ui-tab" href="#" data-nav="network"><svg class="i lg" aria-hidden="true"><use href="#i-network"/></svg><span>Network</span></a>
+    <a class="ui-tab" href="#" data-nav="learn"><svg class="i lg" aria-hidden="true"><use href="#i-learn"/></svg><span>Learn</span></a>
+    <a class="ui-tab" href="#" data-nav="more"><svg class="i lg" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></a>
+  </nav>
+</template>
+
+<!-- The conversation header with Show checks and the conversation's menu. -->
+<template id="chat-head">
+  <header class="chat-head">
+    <div class="chat-title"><h1 class="type-display" data-title>Where do I start</h1><p class="chat-sub">Career coach</p></div>
+    <div class="chat-checks desk-head"><label class="switch"><input type="checkbox" role="switch"><span><span class="t">Show checks</span></span><span class="switch-word" aria-hidden="true">Off</span></label></div>
+    <button type="button" class="icon-btn" aria-label="Conversation menu"><svg class="i lg" aria-hidden="true"><use href="#i-dots"/></svg></button>
+  </header>
+</template>
+
+<main class="board">
+  <header class="board-head">
+    <h1>Agent turn</h1>
+    <p>Design 2.5-02 (#492), PRD 2.5 sections 5.1, 5.2 and 5.4 and Appendix B.1. A coach turn written by Claude ends with Next steps; while it works, the status line names each step and a trail lists what is done; at its limit it stops with Continue; a step that needs Claude chat copies a prompt; and when Claude isn't available, the coach says why and the by-hand paths stay. Built on the real tokens and component CSS. New pieces are marked NEW in the page's own style block.</p>
+  </header>
+
+  <!-- ═════════════ 1. Next steps -->
+  <section class="board-section">
+    <h2>A coach turn that ends with Next steps</h2>
+    <div class="board-row desk-only">
+      <div class="shot">
+        <p class="shot-cap"><b>Desktop, filled.</b> Claude's sentences pass the claim check one at a time; one was left out, and the left-out line stays (opened here to show the rule). Next steps closes the turn: up to five buttons, each with its why on the same row. The first is the coach's pick, filled. The why lines pass the claim check too, so a why can carry a fact tag. A step that needs Claude chat says so in its label.</p>
+        <div class="frame desk xtall">
+          <div class="ui-shell" data-layout="wide">
+            <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail data-current-conv="start"></aside>
+            <main class="ui-shell-main">
+              <div class="shell-content is-chat">
+                <div class="chat">
+                  <div data-head></div>
+                  <div class="chat-log" role="log" aria-live="polite" data-scroll="bottom">
+                    <div class="chat-col">
+                      <p class="ui-note">Today</p>
+                      <article class="ui-person-msg" aria-label="You"><div class="ui-user-msg"><div class="ui-user-bubble"><p>I got laid off on Friday. Where do I even start?</p></div></div></article>
+                      <article class="ui-coach-msg" aria-labelledby="m1-who">
+                        <span class="ui-avatar" aria-hidden="true">C</span>
+                        <div class="ui-msg-body">
+                          <div class="ui-msg-who"><span id="m1-who">Career coach</span><button type="button" class="ui-msg-info" aria-label="About the Career coach"><svg class="i sm" aria-hidden="true"><use href="#i-info"/></svg></button></div>
+                          <div class="ui-msg-content">
+                            <div class="ui-bubble"><p>
+                              <span class="ui-sentence general"><span class="ui-sentence-text">I'm sorry, that's a hard week.</span></span>
+                              <span class="ui-sentence"><span class="ui-sentence-text">Your resume shows senior backend work at Northwind <button type="button" class="ui-chip confirmed"><svg class="i xs" aria-hidden="true"><use href="#i-check"/></svg><span class="sr-only">Fact:</span> <span class="ui-chip-label">Northwind · Senior backend engineer</span></button>, including the Kafka migration you led <button type="button" class="ui-chip unconfirmed"><span class="ui-chip-label">Northwind · Kafka migration</span> <span class="ui-chip-word">· waiting for your OK</span></button>.</span></span>
+                              <span class="ui-sentence general"><span class="ui-sentence-text">You have no saved jobs yet, so the first moves are about your runway and your direction, not applications.</span></span>
+                            </p></div>
+                            <div class="ui-card" role="group" aria-labelledby="m1-card">
+                              <div class="ui-card-kind">First-week plan</div>
+                              <h3 class="ui-card-title type-display" id="m1-card">Your first week</h3>
+                              <ul class="ui-checklist" aria-label="Your first week">
+                                <li><input type="checkbox" id="fw1"><label for="fw1">Write down your severance, benefits and last-day dates</label><span class="ui-checklist-action"></span></li>
+                                <li><input type="checkbox" id="fw2"><label for="fw2">Add your resume and confirm your facts</label><span class="ui-checklist-action"></span></li>
+                                <li><input type="checkbox" id="fw3"><label for="fw3">Pick two or three kinds of role to aim for</label><span class="ui-checklist-action"></span></li>
+                              </ul>
+                            </div>
+                            <details class="ui-left-out" open><summary>Part of this was left out. See why.</summary><div class="ui-left-out-body"><ul><li>The left-out sentence gave a count or a total that your facts don’t give.</li></ul></div></details>
+                            <button type="button" class="ui-checked"><span>Checked against 2 of your facts, 1 needs your OK</span></button>
+                            <section class="ns" aria-labelledby="ns1">
+                              <h3 class="ns-title" id="ns1">Next steps</h3>
+                              <ol class="ns-list">
+                                <li class="ns-step"><button type="button" class="ui-reply primary" aria-describedby="ns1-w1">Review your first-week plan</button><p class="ns-why" id="ns1-w1">It puts your runway and your resume first, before any application.</p></li>
+                                <li class="ns-step"><button type="button" class="ui-reply" aria-describedby="ns1-w2">Tell me which roles you want next</button><p class="ns-why" id="ns1-w2">I can’t look for jobs that fit until I know your direction.</p></li>
+                                <li class="ns-step"><button type="button" class="ui-reply" aria-describedby="ns1-w3">Confirm the Kafka migration</button><p class="ns-why" id="ns1-w3">Your resume and drafts will lean on it, and it still needs your OK.</p></li>
+                                <li class="ns-step"><button type="button" class="ui-reply" aria-describedby="ns1-w4"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Find senior backend roles in Claude chat</button><p class="ns-why" id="ns1-w4">Searching job boards needs Claude chat’s web search, which this page doesn’t have.</p></li>
+                              </ol>
+                            </section>
+                          </div>
+                          <p class="ui-msg-source">Claude wrote this, and CareerOS checked it against your facts</p>
+                        </div>
+                      </article>
+                    </div>
+                  </div>
+                  <div class="chat-foot"><div class="chat-col">
+                    <form class="ui-composer"><label class="sr-only" for="c1">Message</label><textarea id="c1" rows="1" placeholder="Ask the Career coach"></textarea><div class="ui-composer-row"><span class="ui-composer-hint">Enter sends, Shift+Enter adds a line</span><button type="submit" class="ui-composer-send" aria-label="Send"><svg class="i lg" aria-hidden="true"><use href="#i-up"/></svg></button></div></form>
+                    <p class="hint">What you type here is sent to Claude to write the reply. Your answers on the deal-breaker cards never are.</p>
+                  </div></div>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="board-row phone-row">
+      <div class="shot">
+        <p class="shot-cap"><b>Phone, filled.</b> The same turn at 390 px. Each why drops under its button, and the buttons take the full width, 44 px tall.</p>
+        <div class="frame phone">
+          <div class="ui-shell" data-layout="narrow">
+            <main class="ui-shell-main">
+              <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations"><svg class="i lg" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+              <div class="shell-content is-chat">
+                <div class="chat">
+                  <div class="chat-log" role="log" data-scroll="bottom">
+                    <div class="chat-col">
+                      <article class="ui-coach-msg" aria-labelledby="p1-who">
+                        <span class="ui-avatar" aria-hidden="true">C</span>
+                        <div class="ui-msg-body">
+                          <div class="ui-msg-who"><span id="p1-who">Career coach</span></div>
+                          <div class="ui-msg-content">
+                            <div class="ui-bubble"><p>
+                              <span class="ui-sentence general"><span class="ui-sentence-text">I'm sorry, that's a hard week.</span></span>
+                              <span class="ui-sentence general"><span class="ui-sentence-text">You have no saved jobs yet, so the first moves are about your runway and your direction, not applications.</span></span>
+                            </p></div>
+                            <details class="ui-left-out"><summary>Part of this was left out. See why.</summary><div class="ui-left-out-body"><ul><li>The left-out sentence gave a count or a total that your facts don’t give.</li></ul></div></details>
+                            <button type="button" class="ui-checked"><span>Checked against 2 of your facts, 1 needs your OK</span></button>
+                            <section class="ns" aria-labelledby="pns1">
+                              <h3 class="ns-title" id="pns1">Next steps</h3>
+                              <ol class="ns-list">
+                                <li class="ns-step"><button type="button" class="ui-reply primary">Review your first-week plan</button><p class="ns-why">It puts your runway and your resume first, before any application.</p></li>
+                                <li class="ns-step"><button type="button" class="ui-reply">Tell me which roles you want next</button><p class="ns-why">I can’t look for jobs that fit until I know your direction.</p></li>
+                                <li class="ns-step"><button type="button" class="ui-reply"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Find senior backend roles in Claude chat</button><p class="ns-why">Searching job boards needs Claude chat’s web search, which this page doesn’t have.</p></li>
+                              </ol>
+                            </section>
+                          </div>
+                          <p class="ui-msg-source">Claude wrote this, and CareerOS checked it against your facts</p>
+                        </div>
+                      </article>
+                    </div>
+                  </div>
+                  <div class="chat-foot"><div class="chat-col">
+                    <form class="ui-composer"><label class="sr-only" for="pc1">Message</label><textarea id="pc1" rows="1" placeholder="Ask the Career coach"></textarea><div class="ui-composer-row"><span class="ui-composer-hint"></span><button type="submit" class="ui-composer-send" aria-label="Send"><svg class="i lg" aria-hidden="true"><use href="#i-up"/></svg></button></div></form>
+                  </div></div>
+                </div>
+              </div>
+            </main>
+            <div class="ui-shell-tabs" data-tabs></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="shot">
+      <p class="shot-cap"><b>Next steps, one to five.</b> One step and five steps; after a pick the steps lock, like quick replies: still readable and focusable, the chosen one marked. A step that names a job or contact the person doesn’t have is dropped by code before it shows; a step whose why fails the check shows without its why.</p>
+      <div class="frame spec">
+        <div class="spec-grid">
+          <div class="spec-cell">
+            <h3>One step</h3>
+            <section class="ns" aria-labelledby="s1"><h4 class="ns-title" id="s1">Next steps</h4><ol class="ns-list">
+              <li class="ns-step"><button type="button" class="ui-reply primary">Draft a follow-up to Datadog</button><p class="ns-why">Your note went on Nov 24, with no reply yet.</p></li>
+            </ol></section>
+          </div>
+          <div class="spec-cell">
+            <h3>After a pick: locked</h3>
+            <section class="ns locked" aria-labelledby="s3"><h4 class="ns-title" id="s3">Next steps</h4><ol class="ns-list">
+              <li class="ns-step"><button type="button" class="ui-reply primary" aria-pressed="false" aria-disabled="true">Review your first-week plan</button><p class="ns-why">It puts your runway and your resume first.</p></li>
+              <li class="ns-step"><button type="button" class="ui-reply" aria-pressed="true" aria-disabled="true">Tell me which roles you want next</button><p class="ns-why"><span class="ns-picked">You picked this.</span> I can’t look for jobs that fit until I know your direction.</p></li>
+            </ol></section>
+          </div>
+          <div class="spec-cell" style="grid-column: 1 / -1">
+            <h3>Five steps, the most a turn shows</h3>
+            <section class="ns" aria-labelledby="s2"><h4 class="ns-title" id="s2">Next steps</h4><ol class="ns-list">
+              <li class="ns-step"><button type="button" class="ui-reply primary">Ask Priya Shah for a referral at Stripe</button><p class="ns-why">You worked together at Northwind, and you saved the Stripe role today.</p></li>
+              <li class="ns-step"><button type="button" class="ui-reply">Prepare for the Datadog screen</button><p class="ns-why">It is on Thursday at 10:00 AM.</p></li>
+              <li class="ns-step"><button type="button" class="ui-reply">Read the Figma posting</button><p class="ns-why">You saved it, but its fit hasn’t been read yet.</p></li>
+              <li class="ns-step"><button type="button" class="ui-reply">Log this week’s learning</button><p class="ns-why">Your system design path has no hours logged this week.</p></li>
+              <li class="ns-step"><button type="button" class="ui-reply">Take a break this evening</button><p class="ns-why">You’ve done a lot today. The rest can wait until tomorrow.</p></li>
+            </ol></section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════ 2. Working -->
+  <section class="board-section">
+    <h2>While Claude works across several tools</h2>
+    <div class="board-row desk-only">
+      <div class="shot">
+        <p class="shot-cap"><b>Desktop, working.</b> Checked sentences show as they pass. Under them, a quiet trail lists what this turn has done, in the past tense, and the status line names the step in progress. Stop sits on the status line and in the composer. Nothing in the trail is a count of the limit.</p>
+        <div class="frame desk">
+          <div class="ui-shell" data-layout="wide">
+            <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail data-current-conv="which"></aside>
+            <main class="ui-shell-main">
+              <div class="shell-content is-chat">
+                <div class="chat">
+                  <div data-head data-title="Which job first"></div>
+                  <div class="chat-log" role="log" aria-live="polite" data-scroll="bottom">
+                    <div class="chat-col">
+                      <article class="ui-person-msg" aria-label="You"><div class="ui-user-msg"><div class="ui-user-bubble"><p>Which of my saved jobs should I go for first?</p></div></div></article>
+                      <article class="ui-coach-msg" aria-labelledby="m2-who">
+                        <span class="ui-avatar" aria-hidden="true">C</span>
+                        <div class="ui-msg-body">
+                          <div class="ui-msg-who"><span id="m2-who">Career coach</span></div>
+                          <div class="ui-msg-content">
+                            <div class="ui-bubble"><p>
+                              <span class="ui-sentence"><span class="ui-sentence-text">Two of your three saved jobs ask for the event pipeline work you did at Northwind <button type="button" class="ui-chip unconfirmed"><span class="ui-chip-label">Northwind · Kafka migration</span> <span class="ui-chip-word">· waiting for your OK</span></button>.</span></span>
+                            </p></div>
+                            <div class="at-work">
+                              <p class="at-trail-title" id="t2">Done so far</p>
+                              <ul class="at-trail" aria-labelledby="t2">
+                                <li>Looked at your jobs</li>
+                                <li>Read the Stripe posting</li>
+                                <li>Read the Datadog posting</li>
+                                <li>Read the Figma posting</li>
+                                <li>Read your fit for Datadog</li>
+                              </ul>
+                              <div class="ui-status"><span class="ui-status-dot" aria-hidden="true"></span><span class="ui-status-text">Checking your facts…</span><button type="button" class="btn ghost sm ui-status-stop"><svg class="i xs fill" aria-hidden="true"><use href="#i-stop"/></svg>Stop</button></div>
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    </div>
+                  </div>
+                  <div class="chat-foot"><div class="chat-col">
+                    <form class="ui-composer busy"><label class="sr-only" for="c2">Message</label><textarea id="c2" rows="1" placeholder="Ask the Career coach"></textarea><div class="ui-composer-row"><span class="ui-composer-hint">Enter sends, Shift+Enter adds a line</span><button type="button" class="ui-composer-send stop" aria-label="Stop"><svg class="i fill" aria-hidden="true"><use href="#i-stop"/></svg></button></div></form>
+                  </div></div>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="shot">
+      <p class="shot-cap"><b>The status line, step by step.</b> One line names the step in progress (StatusLine, unchanged); finished steps move into the trail. After eight seconds on one step the line adds “This can take a minute.” Screen readers hear each new step once, from the announcer, never the trail again.</p>
+      <div class="frame spec">
+        <div class="spec-grid">
+          <div class="spec-cell">
+            <h3>1. First tool</h3>
+            <div class="at-work">
+              <div class="ui-status"><span class="ui-status-dot" aria-hidden="true"></span><span class="ui-status-text">Looking at your jobs…</span><button type="button" class="btn ghost sm ui-status-stop">Stop</button></div>
+            </div>
+          </div>
+          <div class="spec-cell">
+            <h3>2. A batch tool</h3>
+            <div class="at-work">
+              <p class="at-trail-title">Done so far</p>
+              <ul class="at-trail"><li>Looked at your jobs</li></ul>
+              <div class="ui-status"><span class="ui-status-dot" aria-hidden="true"></span><span class="ui-status-text">Reading job 2 of 3…</span><button type="button" class="btn ghost sm ui-status-stop">Stop</button></div>
+            </div>
+          </div>
+          <div class="spec-cell">
+            <h3>3. Checking, slow</h3>
+            <div class="at-work">
+              <p class="at-trail-title">Done so far</p>
+              <ul class="at-trail"><li>Looked at your jobs</li><li>Read 3 jobs</li><li>Read your fit for Datadog</li></ul>
+              <div class="ui-status"><span class="ui-status-dot" aria-hidden="true"></span><span class="ui-status-text">Checking your facts…</span><span class="ui-status-slow">This can take a minute.</span><button type="button" class="btn ghost sm ui-status-stop">Stop</button></div>
+            </div>
+          </div>
+          <div class="spec-cell">
+            <h3>4. Stopped by the person</h3>
+            <div class="at-work">
+              <p class="ui-note" style="margin:0">Stopped. What showed is checked and kept.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════ 3. Limit -->
+  <section class="board-section">
+    <h2>When a turn reaches its limit</h2>
+    <div class="board-row desk-only">
+      <div class="shot">
+        <p class="shot-cap"><b>Desktop, limit reached.</b> At 12 tool calls or 16 rounds the turn writes once more with no tools and stops. Code adds a plain notice with Continue. It is not an error: no rose, no alert. A limited turn has no Next steps, because suggestNext is a tool; Continue is the one step.</p>
+        <div class="frame desk">
+          <div class="ui-shell" data-layout="wide">
+            <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail data-current-conv="which"></aside>
+            <main class="ui-shell-main">
+              <div class="shell-content is-chat">
+                <div class="chat">
+                  <div data-head data-title="Which job first"></div>
+                  <div class="chat-log" role="log" aria-live="polite" data-scroll="bottom">
+                    <div class="chat-col">
+                      <article class="ui-person-msg" aria-label="You"><div class="ui-user-msg"><div class="ui-user-bubble"><p>Compare all my saved jobs, then draft a referral note for each one.</p></div></div></article>
+                      <article class="ui-coach-msg" aria-labelledby="m3-who">
+                        <span class="ui-avatar" aria-hidden="true">C</span>
+                        <div class="ui-msg-body">
+                          <div class="ui-msg-who"><span id="m3-who">Career coach</span></div>
+                          <div class="ui-msg-content">
+                            <div class="ui-bubble"><p>
+                              <span class="ui-sentence"><span class="ui-sentence-text">Datadog is the closest fit: its platform team asks for on-call ownership, which you had at Northwind <button type="button" class="ui-chip confirmed"><svg class="i xs" aria-hidden="true"><use href="#i-check"/></svg><span class="sr-only">Fact:</span> <span class="ui-chip-label">Northwind · On-call lead, payments</span></button>.</span></span>
+                              <span class="ui-sentence general"><span class="ui-sentence-text">I drafted the Datadog note below. I didn’t get to the Stripe and Figma notes in this reply.</span></span>
+                            </p></div>
+                            <div class="ui-card" role="group" aria-labelledby="m3-card">
+                              <div class="ui-card-kind">Draft message</div>
+                              <h3 class="ui-card-title type-display" id="m3-card">A referral note to Sam Patel at Datadog</h3>
+                              <div class="ui-letter"><p>Hi Sam, I hope things are good on the platform team. I saw Datadog is hiring a Platform Engineer, and…</p></div>
+                              <div class="ui-actions"><button type="button" class="btn primary">Copy</button><button type="button" class="btn">Edit</button></div>
+                            </div>
+                            <button type="button" class="ui-checked"><span>Checked against 3 of your facts</span></button>
+                            <div class="at-limit" role="group" aria-labelledby="lim1">
+                              <p id="lim1">This reply reached the most steps one reply can take. What’s above is checked and kept.</p>
+                              <div class="ui-actions"><button type="button" class="btn primary lg">Continue</button></div>
+                              <p class="hint">Continue sends “Keep going” and picks up from here.</p>
+                            </div>
+                          </div>
+                          <p class="ui-msg-source">Claude wrote this, and CareerOS checked it against your facts</p>
+                        </div>
+                      </article>
+                    </div>
+                  </div>
+                  <div class="chat-foot"><div class="chat-col">
+                    <form class="ui-composer"><label class="sr-only" for="c3">Message</label><textarea id="c3" rows="1" placeholder="Ask the Career coach"></textarea><div class="ui-composer-row"><span class="ui-composer-hint">Enter sends, Shift+Enter adds a line</span><button type="submit" class="ui-composer-send" aria-label="Send"><svg class="i lg" aria-hidden="true"><use href="#i-up"/></svg></button></div></form>
+                  </div></div>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════ 4. Claude chat -->
+  <section class="board-section">
+    <h2>Do this in Claude chat</h2>
+    <div class="board-row desk-only">
+      <div class="shot">
+        <p class="shot-cap"><b>Desktop, copied.</b> Pressing a Claude chat step locks the steps and adds a card drawn by code: the ready prompt as quoted material, Copy the prompt, and where to paste it. After copying, the button says Copied (no check mark: a check means only “you confirmed this”), a line says what to do now, and a plain toast confirms it. The card says plainly what Claude in the chat may read.</p>
+        <div class="frame desk tall">
+          <div class="ui-shell" data-layout="wide">
+            <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail data-current-conv="start"></aside>
+            <main class="ui-shell-main">
+              <div class="shell-content is-chat">
+                <div class="chat">
+                  <div data-head></div>
+                  <div class="chat-log" role="log" aria-live="polite" data-scroll="bottom">
+                    <div class="chat-col">
+                      <article class="ui-coach-msg" aria-labelledby="m4-who">
+                        <span class="ui-avatar" aria-hidden="true">C</span>
+                        <div class="ui-msg-body">
+                          <div class="ui-msg-who"><span id="m4-who">Career coach</span></div>
+                          <div class="ui-msg-content">
+                            <section class="ns locked" aria-labelledby="ns4">
+                              <h3 class="ns-title" id="ns4">Next steps</h3>
+                              <ol class="ns-list">
+                                <li class="ns-step"><button type="button" class="ui-reply primary" aria-pressed="false" aria-disabled="true">Review your first-week plan</button><p class="ns-why">It puts your runway and your resume first, before any application.</p></li>
+                                <li class="ns-step"><button type="button" class="ui-reply" aria-pressed="false" aria-disabled="true">Tell me which roles you want next</button><p class="ns-why">I can’t look for jobs that fit until I know your direction.</p></li>
+                                <li class="ns-step"><button type="button" class="ui-reply" aria-pressed="true" aria-disabled="true"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Find senior backend roles in Claude chat</button><p class="ns-why"><span class="ns-picked">You picked this.</span> Searching job boards needs Claude chat’s web search.</p></li>
+                              </ol>
+                            </section>
+                          </div>
+                          <p class="ui-msg-source">Claude wrote this, and CareerOS checked it against your facts</p>
+                        </div>
+                      </article>
+                      <article class="ui-coach-msg" aria-labelledby="m5-who">
+                        <span class="ui-avatar" aria-hidden="true">C</span>
+                        <div class="ui-msg-body">
+                          <div class="ui-msg-who"><span id="m5-who">Career coach</span></div>
+                          <div class="ui-msg-content">
+                            <div class="ui-card at-handoff" role="group" aria-labelledby="h1">
+                              <div class="ui-card-kind"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Do this in Claude chat</div>
+                              <h3 class="ui-card-title type-display" id="h1">Find senior backend roles</h3>
+                              <p>Claude in a chat can search job boards and read postings. This page can’t, so copy this prompt into a Claude chat.</p>
+                              <div class="ui-pasted"><span class="ui-pasted-label">The prompt</span><span class="ui-pasted-text">Use CareerOS to find senior backend engineer roles posted this week, in Seattle or remote in the US.</span></div>
+                              <div class="ui-actions"><button type="button" class="btn lg at-copied" aria-live="polite"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copied</button><button type="button" class="btn lg">Edit the prompt</button></div>
+                              <p class="at-copied-line" role="status">Copied. Now paste it in a Claude chat.</p>
+                              <ol class="at-paste">
+                                <li><b>Open a Claude chat</b> in another tab or the Claude app. A new chat is fine.</li>
+                                <li><b>Paste the prompt and send it.</b> Claude uses the CareerOS skill and your chat’s web search.</li>
+                                <li><b>Come back to Today.</b> What Claude finds waits under From Claude. Nothing is saved until you accept it.</li>
+                              </ol>
+                              <p class="ui-card-reassure">Claude in your chat can read your CareerOS jobs, facts and contacts, in your own Claude account. It is told never to read your private answers and notes.</p>
+                            </div>
+                          </div>
+                          <p class="ui-msg-source">Written by CareerOS from your facts</p>
+                        </div>
+                      </article>
+                    </div>
+                  </div>
+                  <div class="chat-foot"><div class="chat-col">
+                    <form class="ui-composer"><label class="sr-only" for="c4">Message</label><textarea id="c4" rows="1" placeholder="Ask the Career coach"></textarea><div class="ui-composer-row"><span class="ui-composer-hint">Enter sends, Shift+Enter adds a line</span><button type="submit" class="ui-composer-send" aria-label="Send"><svg class="i lg" aria-hidden="true"><use href="#i-up"/></svg></button></div></form>
+                  </div></div>
+                </div>
+              </div>
+            </main>
+          </div>
+          <div class="toast-host" role="status" aria-live="polite"><div class="toast"><span>Prompt copied.</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="board-row phone-row">
+      <div class="shot">
+        <p class="shot-cap"><b>Phone, before copying.</b> The prompt wraps; Copy the prompt is the full-width primary action.</p>
+        <div class="frame phone">
+          <div class="ui-shell" data-layout="narrow">
+            <main class="ui-shell-main">
+              <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations"><svg class="i lg" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+              <div class="shell-content is-chat"><div class="chat">
+                <div class="chat-log" role="log" data-scroll="bottom"><div class="chat-col">
+                  <article class="ui-coach-msg" aria-labelledby="p4-who">
+                    <span class="ui-avatar" aria-hidden="true">C</span>
+                    <div class="ui-msg-body">
+                      <div class="ui-msg-who"><span id="p4-who">Career coach</span></div>
+                      <div class="ui-msg-content">
+                        <div class="ui-card at-handoff" role="group" aria-labelledby="ph1">
+                          <div class="ui-card-kind"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Do this in Claude chat</div>
+                          <h3 class="ui-card-title type-display" id="ph1">Find senior backend roles</h3>
+                          <p>Claude in a chat can search job boards and read postings. This page can’t, so copy this prompt into a Claude chat.</p>
+                          <div class="ui-pasted"><span class="ui-pasted-label">The prompt</span><span class="ui-pasted-text">Use CareerOS to find senior backend engineer roles posted this week, in Seattle or remote in the US.</span></div>
+                          <div class="ui-actions"><button type="button" class="btn primary lg" style="flex:1"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy the prompt</button></div>
+                          <ol class="at-paste">
+                            <li><b>Open a Claude chat</b> in another tab or the Claude app.</li>
+                            <li><b>Paste the prompt and send it.</b></li>
+                            <li><b>Come back to Today.</b> What Claude finds waits under From Claude.</li>
+                          </ol>
+                        </div>
+                      </div>
+                      <p class="ui-msg-source">Written by CareerOS from your facts</p>
+                    </div>
+                  </article>
+                </div></div>
+              </div></div>
+            </main>
+            <div class="ui-shell-tabs" data-tabs></div>
+          </div>
+        </div>
+      </div>
+      <div class="shot">
+        <p class="shot-cap"><b>Phone, copy failed.</b> Some views block the clipboard. The card says so where the button is, and the prompt text is selectable so the person can copy it by hand.</p>
+        <div class="frame phone">
+          <div class="ui-shell" data-layout="narrow">
+            <main class="ui-shell-main">
+              <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations"><svg class="i lg" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+              <div class="shell-content is-chat"><div class="chat">
+                <div class="chat-log" role="log" data-scroll="bottom"><div class="chat-col">
+                  <article class="ui-coach-msg" aria-labelledby="p5-who">
+                    <span class="ui-avatar" aria-hidden="true">C</span>
+                    <div class="ui-msg-body">
+                      <div class="ui-msg-who"><span id="p5-who">Career coach</span></div>
+                      <div class="ui-msg-content">
+                        <div class="ui-card at-handoff" role="group" aria-labelledby="ph2">
+                          <div class="ui-card-kind"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Do this in Claude chat</div>
+                          <h3 class="ui-card-title type-display" id="ph2">Find senior backend roles</h3>
+                          <div class="ui-pasted"><span class="ui-pasted-label">The prompt</span><span class="ui-pasted-text">Use CareerOS to find senior backend engineer roles posted this week, in Seattle or remote in the US.</span></div>
+                          <div class="banner error" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div>That didn’t copy. Select the prompt above and copy it yourself.</div></div>
+                          <div class="ui-actions"><button type="button" class="btn lg" style="flex:1"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Try again</button></div>
+                          <ol class="at-paste">
+                            <li><b>Open a Claude chat</b> in another tab or the Claude app.</li>
+                            <li><b>Paste the prompt and send it.</b></li>
+                            <li><b>Come back to Today.</b> What Claude finds waits under From Claude.</li>
+                          </ol>
+                        </div>
+                      </div>
+                      <p class="ui-msg-source">Written by CareerOS from your facts</p>
+                    </div>
+                  </article>
+                </div></div>
+              </div></div>
+            </main>
+            <div class="ui-shell-tabs" data-tabs></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════ 5. Fallback -->
+  <section class="board-section">
+    <h2>When Claude isn’t available here</h2>
+    <div class="board-row desk-only">
+      <div class="shot">
+        <p class="shot-cap"><b>Desktop, by hand.</b> When <code>sample</code> is missing, a quiet note (not an error) opens the conversation once: what is off, why in the diagnostics’ own words, and where to see more. The coach’s set reply offers the paths that still work, as Next steps with fixed whys, including the same task in Claude chat. The footer says CareerOS wrote it.</p>
+        <div class="frame desk">
+          <div class="ui-shell" data-layout="wide">
+            <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail data-current-conv="start"></aside>
+            <main class="ui-shell-main">
+              <div class="shell-content is-chat">
+                <div class="chat">
+                  <div data-head></div>
+                  <div class="chat-log" role="log" aria-live="polite" data-scroll="top">
+                    <div class="chat-col at-off">
+                      <div class="banner" role="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div>Claude isn’t available in this view, so the coach uses set replies and you can do things by hand. <span class="at-off-why"><b>Why:</b> this page has no access to Claude here. <a href="#">See Diagnostics in Settings</a></span></div></div>
+                      <article class="ui-person-msg" aria-label="You"><div class="ui-user-msg"><div class="ui-user-bubble"><p>I got laid off on Friday. Where do I even start?</p></div></div></article>
+                      <article class="ui-coach-msg" aria-labelledby="m6-who">
+                        <span class="ui-avatar" aria-hidden="true">C</span>
+                        <div class="ui-msg-body">
+                          <div class="ui-msg-who"><span id="m6-who">Career coach</span></div>
+                          <div class="ui-msg-content">
+                            <div class="ui-bubble"><p>I’m sorry, that’s a hard week. I can’t write a full answer in this view, but these steps work here by hand.</p></div>
+                            <section class="ns" aria-labelledby="ns6">
+                              <h3 class="ns-title" id="ns6">Next steps</h3>
+                              <ol class="ns-list">
+                                <li class="ns-step"><button type="button" class="ui-reply primary">Start your first-week plan</button><p class="ns-why">A fixed plan for the first days after a layoff. It needs no Claude.</p></li>
+                                                                <li class="ns-step"><button type="button" class="ui-reply">Add a job by its link</button><p class="ns-why">It is saved now; its fit is read when Claude is available.</p></li>
+                                <li class="ns-step"><button type="button" class="ui-reply"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Ask this in Claude chat</button><p class="ns-why">Claude in a chat can still answer, and leave what it finds on Today.</p></li>
+                              </ol>
+                            </section>
+                          </div>
+                          <p class="ui-msg-source">Written by CareerOS from your facts</p>
+                        </div>
+                      </article>
+                    </div>
+                  </div>
+                  <div class="chat-foot"><div class="chat-col">
+                    <p class="hint">Claude-written replies aren’t available here, so the coach uses set replies.</p>
+                    <form class="ui-composer"><label class="sr-only" for="c6">Message</label><textarea id="c6" rows="1" placeholder="Pick a step above, or type"></textarea><div class="ui-composer-row"><span class="ui-composer-hint">Enter sends, Shift+Enter adds a line</span><button type="submit" class="ui-composer-send" aria-label="Send"><svg class="i lg" aria-hidden="true"><use href="#i-up"/></svg></button></div></form>
+                  </div></div>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="board-row phone-row">
+      <div class="shot">
+        <p class="shot-cap"><b>Phone, by hand.</b> The same note and steps at 390 px. From Claude on Today still fills, because the host chat and schedules don’t need Claude in this page.</p>
+        <div class="frame phone">
+          <div class="ui-shell" data-layout="narrow">
+            <main class="ui-shell-main">
+              <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations"><svg class="i lg" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+              <div class="shell-content is-chat"><div class="chat">
+                <div class="chat-log" role="log"><div class="chat-col at-off">
+                  <div class="banner" role="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div>Claude isn’t available in this view, so you can do things by hand. <span class="at-off-why"><b>Why:</b> you haven’t allowed this page to use Claude. <a href="#">See Diagnostics</a></span></div></div>
+                  <article class="ui-coach-msg" aria-labelledby="p6-who">
+                    <span class="ui-avatar" aria-hidden="true">C</span>
+                    <div class="ui-msg-body">
+                      <div class="ui-msg-who"><span id="p6-who">Career coach</span></div>
+                      <div class="ui-msg-content">
+                        <div class="ui-bubble"><p>I can’t write a full answer in this view, but these steps work here by hand.</p></div>
+                        <section class="ns" aria-labelledby="pns6">
+                          <h3 class="ns-title" id="pns6">Next steps</h3>
+                          <ol class="ns-list">
+                            <li class="ns-step"><button type="button" class="ui-reply primary">Start your first-week plan</button><p class="ns-why">A fixed plan for the first days after a layoff.</p></li>
+                            <li class="ns-step"><button type="button" class="ui-reply">Add a job by its link</button><p class="ns-why">Its fit is read when Claude is available.</p></li>
+                            <li class="ns-step"><button type="button" class="ui-reply"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Ask this in Claude chat</button><p class="ns-why">What it finds waits on Today.</p></li>
+                          </ol>
+                        </section>
+                      </div>
+                      <p class="ui-msg-source">Written by CareerOS from your facts</p>
+                    </div>
+                  </article>
+                </div></div>
+                <div class="chat-foot"><div class="chat-col">
+                  <form class="ui-composer"><label class="sr-only" for="pc6">Message</label><textarea id="pc6" rows="1" placeholder="Pick a step above, or type"></textarea><div class="ui-composer-row"><span class="ui-composer-hint"></span><button type="submit" class="ui-composer-send" aria-label="Send"><svg class="i lg" aria-hidden="true"><use href="#i-up"/></svg></button></div></form>
+                </div></div>
+              </div></div>
+            </main>
+            <div class="ui-shell-tabs" data-tabs></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="shot">
+      <p class="shot-cap"><b>The reason, in the diagnostics’ words.</b> The note takes its “Why” from <code>REASON_WORDS</code> (features/settings/copy.ts). The first three exist today; the last two are proposed for 2.5. An unknown code is shown as “Claude said &lt;code&gt;”, so it can be reported.</p>
+      <div class="frame spec">
+        <div class="ui-rows" role="list" aria-label="Reasons">
+          <div class="ui-row" role="listitem"><div class="ui-row-main"><div><b>Why:</b> this page has no access to Claude here.</div><div class="ui-row-sub">A surface without <code>sample</code>, such as a shared view.</div></div><div class="ui-row-trailing"><span class="reason-code">no-sample</span></div></div>
+          <div class="ui-row" role="listitem"><div class="ui-row-main"><div><b>Why:</b> Claude here cannot write coach replies.</div><div class="ui-row-sub"><code>sample</code> is there, but not for chat turns.</div></div><div class="ui-row-trailing"><span class="reason-code">no-chat</span></div></div>
+          <div class="ui-row" role="listitem"><div class="ui-row-main"><div><b>Why:</b> coach replies are turned off in this version.</div><div class="ui-row-sub">A build with chat off.</div></div><div class="ui-row-trailing"><span class="reason-code">chat-off</span></div></div>
+          <div class="ui-row" role="listitem"><div class="ui-row-main"><div><b>Why:</b> you haven’t allowed this page to use Claude. <span class="tag">Proposed</span></div><div class="ui-row-sub">A declined permission. The note adds a “Allow Claude here” button if the platform offers one.</div></div><div class="ui-row-trailing"><span class="reason-code">not_granted</span></div></div>
+          <div class="ui-row" role="listitem"><div class="ui-row-main"><div><b>Why:</b> you’re not signed in to Claude. <span class="tag">Proposed</span></div><div class="ui-row-sub">Signed out. Your data is still here; sign in to get coach replies back.</div></div><div class="ui-row-trailing"><span class="reason-code">signed-out</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // Board helpers only: stamp the rail, header and tab bar into each frame, and show each log at its latest message.
+  const rail = document.getElementById('rail')
+  document.querySelectorAll('[data-rail]').forEach((el) => {
+    el.append(rail.content.cloneNode(true))
+    const conv = el.dataset.currentConv
+    const nav = el.dataset.currentNav
+    if (conv) el.querySelector(`[data-conv="${conv}"]`)?.setAttribute('aria-current', 'page')
+    if (nav) el.querySelector(`[data-nav="${nav}"]`)?.setAttribute('aria-current', 'page')
+  })
+  const head = document.getElementById('chat-head')
+  document.querySelectorAll('[data-head]').forEach((el) => {
+    const h = head.content.cloneNode(true)
+    if (el.dataset.title) h.querySelector('[data-title]').textContent = el.dataset.title
+    el.replaceWith(h)
+  })
+  const tabs = document.getElementById('tabs')
+  document.querySelectorAll('[data-tabs]').forEach((el) => {
+    el.append(tabs.content.cloneNode(true))
+    if (el.dataset.current) el.querySelector(`[data-nav="${el.dataset.current}"]`)?.setAttribute('aria-current', 'page')
+  })
+  document.querySelectorAll('[data-scroll="bottom"]').forEach((el) => (el.scrollTop = el.scrollHeight))
+</script>
+</body>
+</html>

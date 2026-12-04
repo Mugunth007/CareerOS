@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerOS 2.5: US tech focus</title>
+<link rel="stylesheet" href="../../../app/src/ui/fonts.css">
+<link rel="stylesheet" href="../../../app/src/ui/tokens.css">
+<link rel="stylesheet" href="../../../app/src/ui/base.css">
+<link rel="stylesheet" href="../../../app/src/ui/coach.css">
+<link rel="stylesheet" href="../../../app/src/ui/AppShell.css">
+<link rel="stylesheet" href="../../../app/src/ui/Rail.css">
+<link rel="stylesheet" href="../../../app/src/ui/TabBar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Button.css">
+<link rel="stylesheet" href="../../../app/src/ui/Avatar.css">
+<link rel="stylesheet" href="../../../app/src/ui/PageHeader.css">
+<link rel="stylesheet" href="../../../app/src/ui/Card.css">
+<link rel="stylesheet" href="../../../app/src/ui/Tag.css">
+<link rel="stylesheet" href="../../../app/src/ui/Banner.css">
+<link rel="stylesheet" href="../../../app/src/ui/Field.css">
+<link rel="stylesheet" href="../../../app/src/ui/Menu.css">
+<link rel="stylesheet" href="../../../app/src/ui/Segmented.css">
+<link rel="stylesheet" href="../../../app/src/ui/Message.css">
+<link rel="stylesheet" href="../../../app/src/ui/Replies.css">
+<link rel="stylesheet" href="../../../app/src/ui/Composer.css">
+<link rel="stylesheet" href="../../../app/src/shell.css">
+<link rel="stylesheet" href="../../../app/src/features/today/today.css">
+<link rel="stylesheet" href="../../../app/src/features/sample/sample.css">
+<link rel="stylesheet" href="../../../app/src/features/chat/chat.css">
+<style>
+/* ───── The design board itself: captions and fixed-size frames. Tokens only, no raw colours. */
+body.board { background: var(--sunk); }
+.board-wrap { display: grid; gap: var(--space-8); padding: var(--space-7) var(--space-6) var(--space-8); }
+.board-head { display: grid; gap: var(--space-2); max-width: 1200px; }
+.board-head h1 { margin: 0; font-size: var(--text-3xl); line-height: var(--leading-tight); }
+.board-head p { margin: 0; max-width: 80ch; color: var(--text-2); }
+.board-section { display: grid; gap: var(--space-4); }
+.board-section > h2 { margin: 0; font-size: var(--text-2xl); line-height: var(--leading-tight); }
+.board-section > p { margin: 0; max-width: 90ch; color: var(--text-2); }
+.frames { display: flex; flex-wrap: wrap; gap: var(--space-7); align-items: flex-end; }
+.frame-fig { margin: 0; display: grid; gap: var(--space-2); width: min-content; }
+.frame-cap { font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.frame-cap span { font-weight: 400; color: var(--text-2); }
+/* transform makes the frame the containing block for the shell's fixed parts (the phone drawer, menus). */
+.frame { position: relative; overflow: hidden; transform: translateZ(0); border: 1px solid var(--rule-strong);
+  border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--shadow-2); }
+.frame.desktop { width: 1200px; height: 760px; }
+.frame.phone { width: 390px; height: 844px; }
+.frame .ui-shell { height: 100%; }
+.frame .ui-shell[data-layout='wide'] { grid-template-rows: minmax(0, 1fr); }
+.frame .ui-shell-main { min-height: 0; }
+.board-notes { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-2); max-width: 90ch; }
+.ic { flex: none; }
+
+/* What the app's (max-width: 767px) rules do, applied by frame, since a frame is narrower than the window. */
+.frame.phone .page { padding: 20px 16px 48px; }
+.frame.phone .ui-page-header-title { font-size: var(--text-2xl); }
+.frame.phone .ui-card { padding: 14px; }
+.frame.phone .menu { min-width: 200px; }
+.frame.phone .menu button { min-height: var(--target); }
+.frame.phone .grid { grid-template-columns: 1fr; }
+.frame.phone .today .btn { min-height: var(--target); }
+.frame.phone .today .ui-row { grid-template-columns: minmax(0, 1fr); }
+.frame.phone .today .ui-row-trailing { justify-content: flex-start; text-align: left; }
+
+/* The board at phone width shows only the phone frames, full width. */
+@media (max-width: 760px) {
+  .board-wrap { padding: var(--space-5) 0 var(--space-7); gap: var(--space-7); }
+  .board-head, .board-section > h2, .board-section > p, .frame-cap, .board-notes { padding-inline: var(--space-4); }
+  .board-notes { padding-left: calc(var(--space-4) + var(--space-5)); }
+  .desktop-only, .frame-fig:has(.frame.desktop), .frame-fig:has(.frame.wide) { display: none; }
+  .frames { gap: var(--space-6); }
+  .frame-fig { width: 100%; }
+  .frame.phone { width: 100%; border-radius: 0; border-inline: 0; }
+}
+
+/* ───── New in 2.5 (proposed): the rail leads with the seven pages, then New conversation and the conversations. */
+.shell-pages-first { margin-top: 0; padding-top: 0; border-top: 0; }
+.shell-convs-block { display: grid; gap: 14px; padding-top: var(--space-3); border-top: 1px solid var(--rule); }
+/* Proposed: section titles in sentence case, not capitals (Rail.css and Card.css kickers). */
+.ui-rail-title, .ui-card-kind { text-transform: none; letter-spacing: 0; }
+
+/* ───── New in 2.5 (proposed): the count badge for new items from Claude, on Today in the rail and the bottom bar. */
+.nav-count, .tab-count {
+  display: inline-grid; place-items: center; border-radius: var(--r-pill);
+  background: var(--accent); color: var(--on-accent); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
+}
+.nav-count { min-width: var(--target-min); height: var(--target-min); padding: 0 var(--space-2); font-size: var(--text-sm); }
+.tab-icon { position: relative; display: inline-grid; place-items: center; }
+.tab-count {
+  position: absolute; top: -6px; left: 12px; min-width: 20px; height: 20px; padding: 0 5px;
+  font-size: var(--text-xs); box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* ───── New in 2.5 (proposed): More in the bottom bar is a menu button; it reads as current while one of its pages shows. */
+.ui-tabs .menu-anchor { display: grid; }
+.ui-tabs button.ui-tab { width: 100%; border: 0; background: none; font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.ui-tab.is-current, .ui-tab[aria-expanded='true'] { color: var(--accent); }
+.tab-more .menu { right: var(--space-2); }
+.menu button { color: var(--text); }
+.menu button[aria-current='page'] { color: var(--accent); font-weight: 600; }
+.menu button .ic { color: var(--text-2); }
+.menu button[aria-current='page'] .ic { color: var(--accent); }
+
+/* The phone's top bar: the menu button and the name. */
+.shell-bar-brand { font-size: var(--text-lg); }
+
+/* Feedback inside Settings: each kind is a full 44px row. */
+.settings .fb-kind { min-height: var(--target); }
+.settings .fb-kind input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.feedback-card .fb-preview h3 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 600; }
+.feedback-card .banner p { margin: 0; }
+.feedback-card .banner > div { display: grid; gap: var(--space-1); }
+
+/* Coaches, just enough to show the tab. */
+.coaches { display: grid; gap: var(--space-5); align-content: start; }
+.coach-line { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+
+/* A focus ring, drawn as it shows for a keyboard user. */
+.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.menu button.is-focus { outline-offset: -2px; background: var(--sunk); }
+
+/* Small frames. */
+.frame.rail-only { width: 272px; height: 470px; }
+.frame.rail-only .ui-shell { grid-template-columns: 272px; }
+.frame.rail-only .ui-shell-rail { border-right: 0; }
+.frame.wide.content-only { width: 588px; height: 400px; }
+.frame.content-only .ui-shell { grid-template-columns: 0 minmax(0, 1fr); }
+.frame.content-only .ui-shell-rail { visibility: hidden; padding: 0; border: 0; }
+.frame.content-only .page { padding: 28px 28px 40px; }
+.frame.content-only .banner { flex: 1 1 280px; }
+
+/* ───── The one-time US note: the info banner, with its sentence in bold and an OK. */
+.frame .page.shell-banner { padding-bottom: 0; }
+.frame .shell-banner + .shell-banner { padding-top: var(--space-3); }
+.frame .shell-banner + .page { padding-top: var(--space-5); }
+.us-note > div { display: grid; gap: var(--space-2); }
+.us-note p { margin: 0; }
+.us-note b { color: var(--text); }
+.frame.short { height: 560px; }
+
+/* ───── Samples: the picker wraps on a phone; every option is 44px. */
+.sample .ui-segmented button { min-height: var(--target); }
+.frame.phone .sample h1 { font-size: var(--text-2xl); }
+.frame.phone .sample .ui-segmented { border-radius: var(--r-lg); }
+
+/* ───── Proposed: the offer comparison as a real table, one column per offer. */
+.offer-scroll { overflow-x: auto; }
+.offer-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.offer-compare { overflow-wrap: normal; width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.offer-compare th, .offer-compare td { padding: 9px var(--space-3) 9px 0; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.offer-compare thead th, .offer-compare thead td { border-top: 0; padding-bottom: var(--space-2); }
+.offer-compare tbody th[scope='row'] { font-weight: 600; font-size: var(--text-sm); color: var(--text-2); width: 26%; }
+.offer-co { display: block; font-size: var(--text-lg); font-weight: 500; }
+.offer-meta { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--text-2); }
+.offer-group th { padding-top: var(--space-4); border-top: 0; font-size: var(--text-sm); font-weight: 700; color: var(--text); }
+.offer-sum td { font-weight: 600; }
+.offer-total th, .offer-total td { border-top: 2px solid var(--rule-strong); }
+.offer-notes { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.offer-form .grid { gap: var(--space-3) var(--space-4); }
+.offer-form .chat-offer-row { gap: var(--space-3); }
+.offer-form .chat-offer-row legend { padding: 0 0 var(--space-2); font-weight: 600; color: var(--text); font-size: var(--text-md); }
+.offer-prefix { position: relative; }
+.offer-prefix > span { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--text-2); }
+.offer-prefix .input { padding-left: 26px; }
+.offer-split { margin: 0; }
+.offer-terms summary { min-height: var(--target-min); font-weight: 600; color: var(--accent); cursor: pointer; font-size: var(--text-sm); }
+.frame.tall { height: 1760px; }
+.frame.tall-form { height: 1620px; }
+.no-rail .ui-shell { grid-template-columns: minmax(0, 1fr) !important; }
+.frame.phone .offer-compare tbody th[scope='row'] { width: 30%; }
+.frame.phone .offer-compare th, .frame.phone .offer-compare td { padding-right: var(--space-2); font-size: var(--text-sm); }
+.frame.phone .offer-co { font-size: var(--text-md); }
+.frame.phone .chat-col { padding: 0 var(--space-3); }
+.frame.phone .ui-user-bubble { max-width: 88%; }
+.frame.phone .ui-composer-hint { visibility: hidden; }
+.frame.phone.tall-phone { height: 2330px; }
+.frame.phone .ui-coach-msg { grid-template-columns: 28px minmax(0, 1fr); gap: var(--space-2); }
+
+/* Proposed: a field's own error, under it, in words, with the field marked. */
+.input.is-invalid { border-color: var(--problem); }
+.field-error { display: flex; gap: var(--space-1); align-items: flex-start; font-size: var(--text-sm); color: var(--problem); }
+.field-error .ic { margin-top: 3px; }
+.offer-form .banner.error a { color: inherit; }
+/* First run */
+.ui-replies .ui-reply { font: inherit; font-size: 14px; font-weight: 600; }
+.ui-bubble .hint { color: var(--text-2); }
+
+</style>
+</head>
+<body class="board">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-calendar-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 15 2 2 4-4"/></symbol>
+  <symbol id="i-crosshair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+  <symbol id="i-graduation-cap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></symbol>
+  <symbol id="i-messages-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></symbol>
+  <symbol id="i-user-round" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-ellipsis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-message-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-external-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-calendar-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2v3"/><path d="M17 15.5v1.7l1 .625"/><path d="M21 8.936V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h3.935"/><path d="M3 9h9.873"/><path d="M8 2v3"/><circle cx="17" cy="17" r="5"/></symbol>
+  <symbol id="i-briefcase-business" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12h.01"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M22 13a18.15 18.15 0 0 1-20 0"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol>
+</svg>
+
+<div class="board-wrap">
+  <header class="board-head">
+    <h1 class="type-display">CareerOS 2.5: US tech focus</h1>
+    <p>Design 2.5-09 (issue #499). The one-time note after the update, the three new sample people, offers with level and total compensation, and the welcome moods left after the deletions. The shell is as in nav.html.</p>
+  </header>
+
+  <section class="board-section">
+    <h2 class="type-display">1. The one-time note</h2>
+    <p>Shown once, after the update to format 4, only to someone whose answer to "Where are you searching?" was another country. It sits under the usual update notice and goes when OK is pressed. People searching in the US see only the update notice.</p>
+    <div class="frames">
+      <figure class="frame-fig"><figcaption class="frame-cap">Desktop: Today, after the update. <span>The note is a region named by its sentence; OK moves focus to the page title.</span></figcaption><div class="frame desktop short">
+  <div class="ui-shell" data-layout="wide">
+    <aside class="ui-shell-rail" aria-label="Pages and conversations">
+    <div class="shell-brand type-display">CareerOS</div>
+    <nav aria-label="Main" class="shell-pages shell-pages-first">
+      <div class="ui-rail-section"><div class="ui-rail-list">
+      <a class="ui-rail-item" href="#/today" aria-current="page">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-calendar-check"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/jobs">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-crosshair"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/network">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/learn">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/coaches">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-messages-square"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/profile">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-user-round"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/settings">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span>
+      </a>
+      </div></div>
+    </nav>
+    <div class="shell-convs-block">
+    <button type="button" class="btn shell-new"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>New conversation</button>
+    <nav aria-label="Conversations" class="shell-convs">
+      <section class="ui-rail-section"><h2 class="ui-rail-title">Topics</h2><div class="ui-rail-list">
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">My first week after the layoff</span><span class="ui-rail-item-sub">Career coach</span></span>
+        </a>
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true" data-coach="skill">S</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">What to learn for platform roles</span><span class="ui-rail-item-sub">Skill coach</span></span>
+        </a>
+      </div></section>
+      <section class="ui-rail-section"><h2 class="ui-rail-title">About a job</h2><div class="ui-rail-list">
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Staff Backend Engineer</span><span class="ui-rail-item-sub">Career coach</span></span>
+        </a>
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">I</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">Datadog · Senior Software Engineer</span><span class="ui-rail-item-sub">Interview coach</span></span>
+        </a>
+      </div></section>
+    </nav>
+    </div>
+  </aside>
+    <div class="ui-shell-main"><div class="shell-content">
+    <div class="page shell-banner" role="region" aria-label="Updated for this version">
+        <div class="banner info" role="note"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><div>We backed up your data, then updated it for this version. The backup is kept in your account, under Settings &gt; Your data. <button type="button" class="btn sm ghost">OK</button></div></div>
+      </div>
+      <div class="page shell-banner" role="region" aria-labelledby="us-d">
+        <div class="banner info us-note" role="note"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><div><p id="us-d"><b>CareerOS now focuses on tech jobs in the US. Your data is kept.</b></p>
+          <p>Your facts, jobs, contacts and plans are all here. Advice on work permits, pay and support now follows US rules.</p>
+          <div class="row-start"><button type="button" class="btn sm">OK</button></div></div></div>
+      </div><main class="page today">
+      <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Today</h1><p>What is waiting for you, from your jobs, your plans and your facts. Take it one thing at a time.</p></div></header>
+      <section class="today-section" aria-label="Coming up"><div class="ui-card" role="group" aria-label="Coming up">
+        <h2 class="ui-card-title type-display">Coming up</h2>
+        <div class="ui-rows" role="list" aria-label="Coming up">
+          <div class="ui-row" role="listitem"><div class="ui-row-main"><div><a class="today-item" href="#">Follow up on the note you sent about Datadog, if you haven't heard back</a></div></div></div>
+          <div class="ui-row" role="listitem"><div class="ui-row-main"><div><a class="today-item" href="#">Recruiter screen with Figma, tomorrow at 10:00</a></div></div></div>
+        </div></div></section>
+    </main>
+    </div></div>
+  </div>
+</div></figure>
+      <figure class="frame-fig"><figcaption class="frame-cap">Phone: the same note.</figcaption><div class="frame phone short">
+  <div class="ui-shell" data-layout="narrow">
+    <div class="ui-shell-main">
+      <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+        <span class="shell-bar-brand type-display">CareerOS</span></div>
+      <div class="shell-content">
+    <div class="page shell-banner" role="region" aria-label="Updated for this version">
+        <div class="banner info" role="note"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><div>We backed up your data, then updated it for this version. The backup is kept in your account, under Settings &gt; Your data. <button type="button" class="btn sm ghost">OK</button></div></div>
+      </div>
+      <div class="page shell-banner" role="region" aria-labelledby="us-p">
+        <div class="banner info us-note" role="note"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><div><p id="us-p"><b>CareerOS now focuses on tech jobs in the US. Your data is kept.</b></p>
+          <p>Your facts, jobs, contacts and plans are all here. Advice on work permits, pay and support now follows US rules.</p>
+          <div class="row-start"><button type="button" class="btn sm">OK</button></div></div></div>
+      </div><main class="page today">
+      <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Today</h1><p>What is waiting for you, from your jobs, your plans and your facts. Take it one thing at a time.</p></div></header>
+      <section class="today-section" aria-label="Coming up"><div class="ui-card" role="group" aria-label="Coming up">
+        <h2 class="ui-card-title type-display">Coming up</h2>
+        <div class="ui-rows" role="list" aria-label="Coming up">
+          <div class="ui-row" role="listitem"><div class="ui-row-main"><div><a class="today-item" href="#">Follow up on the note you sent about Datadog, if you haven't heard back</a></div></div></div>
+          <div class="ui-row" role="listitem"><div class="ui-row-main"><div><a class="today-item" href="#">Recruiter screen with Figma, tomorrow at 10:00</a></div></div></div>
+        </div></div></section>
+    </main>
+      </div>
+    </div>
+    <div class="ui-shell-tabs"><nav class="ui-tabs" aria-label="Main sections">
+        <a class="ui-tab" href="#/today" aria-current="page">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-calendar-check"/></svg></span>
+          <span>Today</span>
+        </a>
+        <a class="ui-tab" href="#/jobs">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-crosshair"/></svg></span>
+          <span>Jobs</span>
+        </a>
+        <a class="ui-tab" href="#/network">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></span>
+          <span>Network</span>
+        </a>
+        <a class="ui-tab" href="#/learn">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"/></svg></span>
+          <span>Learn</span>
+        </a>
+        <div class="menu-anchor tab-more">
+          <button type="button" class="ui-tab" aria-haspopup="menu" aria-expanded="false" aria-controls="more-1">
+            <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></span><span>More</span>
+          </button>
+          
+        </div>
+      </nav></div>
+  </div>
+</div></figure>
+    </div>
+  </section>
+
+  <section class="board-section">
+    <h2 class="type-display">2. See someone like me</h2>
+    <p>Three made-up people replace Jordan Rivera, the teacher, the store manager and the nurse: Jordan Lee, a senior backend engineer laid off from big tech; Maya Patel, a product manager; and Wei Chen, a new grad on OPT. Each opens on a fit read. Nothing is sent to Claude or saved.</p>
+    <div class="frames">
+      <figure class="frame-fig"><figcaption class="frame-cap">Desktop: the backend engineer, picked by default.</figcaption><div class="frame desktop ">
+  <div class="ui-shell" data-layout="wide">
+    <aside class="ui-shell-rail" aria-label="Pages and conversations">
+    <div class="shell-brand type-display">CareerOS</div>
+    <nav aria-label="Main" class="shell-pages shell-pages-first">
+      <div class="ui-rail-section"><div class="ui-rail-list">
+      <a class="ui-rail-item" href="#/today">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-calendar-check"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/jobs">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-crosshair"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/network">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/learn">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/coaches">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-messages-square"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/profile">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-user-round"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/settings">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span>
+      </a>
+      </div></div>
+    </nav>
+    <div class="shell-convs-block">
+    <button type="button" class="btn shell-new"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>New conversation</button>
+    <nav aria-label="Conversations" class="shell-convs">
+      <section class="ui-rail-section"><h2 class="ui-rail-title">Topics</h2><div class="ui-rail-list">
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">My first week after the layoff</span><span class="ui-rail-item-sub">Career coach</span></span>
+        </a>
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true" data-coach="skill">S</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">What to learn for platform roles</span><span class="ui-rail-item-sub">Skill coach</span></span>
+        </a>
+      </div></section>
+      <section class="ui-rail-section"><h2 class="ui-rail-title">About a job</h2><div class="ui-rail-list">
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Staff Backend Engineer</span><span class="ui-rail-item-sub">Career coach</span></span>
+        </a>
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">I</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">Datadog · Senior Software Engineer</span><span class="ui-rail-item-sub">Interview coach</span></span>
+        </a>
+      </div></section>
+    </nav>
+    </div>
+  </aside>
+    <div class="ui-shell-main"><div class="shell-content">
+    <main class="page sample">
+      <p><span class="tag">Sample</span></p>
+      <h1>A sample: Jordan Lee, a backend engineer, made up</h1>
+      <div class="stack">
+        <div class="ui-segmented" role="group" aria-label="See someone like me">
+          <button type="button" aria-pressed="true">A laid-off backend engineer</button>
+          <button type="button" aria-pressed="false">A product manager</button>
+          <button type="button" aria-pressed="false">A new grad on OPT</button>
+        </div>
+        <div class="banner info" role="note"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><div>This is a sample. Jordan Lee and this job are made up. Nothing here was sent to Claude, and nothing is saved.</div></div>
+        <p class="lede">Jordan was a senior backend engineer at a large tech company for eight years, and was laid off in October.</p>
+        <div class="row-start"><button type="button" class="btn primary">Start with your own resume</button></div>
+        <section class="sample-job stack" aria-label="Staff Backend Engineer, Payments at Stripe">
+          <div class="ui-card" role="group" aria-label="Staff Backend Engineer, Payments at Stripe">
+            <div class="ui-card-kind">Fit read</div>
+            <h2 class="ui-card-title type-display">Staff Backend Engineer, Payments at Stripe</h2>
+            <p class="hint">Seattle, or remote in the US</p>
+            <p><span class="ui-verdict positive">Apply, with a referral</span></p>
+            <p class="sample-reason">Jordan has run payment systems at this scale. A referral helps, since the posting asks for staff-level scope Jordan held for two years, not five.</p>
+            <h3>What the job asks for</h3>
+            <div class="ui-rows" role="list" aria-label="What the job asks for">
+              <div class="ui-row" role="listitem"><div class="ui-row-main"><div>Designed and ran high-volume payment or ledger services</div><div class="ui-row-sub">Led the ledger service rewrite, 40,000 requests a second</div></div><div class="ui-row-trailing"><span class="tag new">You have this</span></div></div>
+              <div class="ui-row" role="listitem"><div class="ui-row-main"><div>5 or more years at staff level or above</div><div class="ui-row-sub">Staff engineer since 2024</div></div><div class="ui-row-trailing"><span class="tag ">Partly</span></div></div>
+              <div class="ui-row" role="listitem"><div class="ui-row-main"><div>Go or Java in production</div><div class="ui-row-sub">Go, 6 years</div></div><div class="ui-row-trailing"><span class="tag new">You have this</span></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    </div></div>
+  </div>
+</div></figure>
+      <figure class="frame-fig"><figcaption class="frame-cap">Phone: the new grad on OPT. <span>The picker wraps; the OPT sample leads with deal-breakers and sponsorship.</span></figcaption><div class="frame phone ">
+  <div class="ui-shell" data-layout="narrow">
+    <div class="ui-shell-main">
+      <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+        <span class="shell-bar-brand type-display">CareerOS</span></div>
+      <div class="shell-content" data-scroll-end>
+    <main class="page sample">
+      <p><span class="tag">Sample</span></p>
+      <h1>A sample: Wei Chen, a new grad on OPT, made up</h1>
+      <div class="stack">
+        <div class="ui-segmented" role="group" aria-label="See someone like me">
+          <button type="button" aria-pressed="false">A laid-off backend engineer</button>
+          <button type="button" aria-pressed="false">A product manager</button>
+          <button type="button" aria-pressed="true">A new grad on OPT</button>
+        </div>
+        <div class="banner info" role="note"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><div>This is a sample. This person and this job are made up. Nothing here was sent to Claude, and nothing is saved.</div></div>
+        <div class="row-start"><button type="button" class="btn primary">Start with your own resume</button></div>
+        <section class="sample-job stack" aria-label="Data Engineer I at Datadog">
+          <div class="ui-card" role="group" aria-label="Data Engineer I at Datadog">
+            <div class="ui-card-kind">Fit read</div>
+            <h2 class="ui-card-title type-display">Data Engineer I at Datadog</h2>
+            <p class="hint">New York, hybrid</p>
+            <h3>Deal-breakers first</h3>
+            <div class="ui-rows" role="list" aria-label="Deal-breakers">
+              <div class="ui-row" role="listitem"><div class="ui-row-main"><div>Work authorisation</div><div class="ui-row-sub">On OPT now, with the STEM extension to come</div></div><div class="ui-row-trailing"><span class="tag new">Met</span></div></div>
+              <div class="ui-row" role="listitem"><div class="ui-row-main"><div>Sponsorship</div><div class="ui-row-sub">“We sponsor visas for this role.”</div></div><div class="ui-row-trailing"><span class="tag new">Sponsors</span></div></div>
+              <div class="ui-row" role="listitem"><div class="ui-row-main"><div>Location and office days</div><div class="ui-row-sub">New York, 3 days a week</div></div><div class="ui-row-trailing"><span class="tag new">Met</span></div></div>
+            </div>
+            <p><span class="ui-verdict positive">Apply</span></p>
+          </div>
+        </section>
+      </div>
+    </main>
+      </div>
+    </div>
+    <div class="ui-shell-tabs"><nav class="ui-tabs" aria-label="Main sections">
+        <a class="ui-tab" href="#/today">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-calendar-check"/></svg></span>
+          <span>Today</span>
+        </a>
+        <a class="ui-tab" href="#/jobs">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-crosshair"/></svg></span>
+          <span>Jobs</span>
+        </a>
+        <a class="ui-tab" href="#/network">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></span>
+          <span>Network</span>
+        </a>
+        <a class="ui-tab" href="#/learn">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"/></svg></span>
+          <span>Learn</span>
+        </a>
+        <div class="menu-anchor tab-more">
+          <button type="button" class="ui-tab" aria-haspopup="menu" aria-expanded="false" aria-controls="more-2">
+            <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></span><span>More</span>
+          </button>
+          
+        </div>
+      </nav></div>
+  </div>
+</div></figure>
+    </div>
+  </section>
+
+  <section class="board-section">
+    <h2 class="type-display">3. Offers: level and total compensation</h2>
+    <p>US offers only, so the currency field goes and amounts are in dollars. New: level, a bonus as a percent of base, an RSU grant with its vesting schedule, refreshers in the person's words, and sign-on set apart as a one-off. Every figure is the person's; every sum is code's. CareerOS still has no salary data.</p>
+    <div class="frames">
+      <figure class="frame-fig"><figcaption class="frame-cap">Desktop: side by side, in a conversation with the Offer coach. <span>A real table: one column per offer, figures first, then sums by year.</span></figcaption><div class="frame desktop tall">
+  <div class="ui-shell" data-layout="wide">
+    <aside class="ui-shell-rail" aria-label="Pages and conversations">
+    <div class="shell-brand type-display">CareerOS</div>
+    <nav aria-label="Main" class="shell-pages shell-pages-first">
+      <div class="ui-rail-section"><div class="ui-rail-list">
+      <a class="ui-rail-item" href="#/today">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-calendar-check"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/jobs">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-crosshair"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/network">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/learn">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/coaches">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-messages-square"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/profile">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-user-round"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/settings">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span>
+      </a>
+      </div></div>
+    </nav>
+    <div class="shell-convs-block">
+    <button type="button" class="btn shell-new"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>New conversation</button>
+    <nav aria-label="Conversations" class="shell-convs">
+      <section class="ui-rail-section"><h2 class="ui-rail-title">Topics</h2><div class="ui-rail-list">
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">My first week after the layoff</span><span class="ui-rail-item-sub">Career coach</span></span>
+        </a>
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true" data-coach="skill">S</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">What to learn for platform roles</span><span class="ui-rail-item-sub">Skill coach</span></span>
+        </a>
+      </div></section>
+      <section class="ui-rail-section"><h2 class="ui-rail-title">About a job</h2><div class="ui-rail-list">
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Staff Backend Engineer</span><span class="ui-rail-item-sub">Career coach</span></span>
+        </a>
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">I</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">Datadog · Senior Software Engineer</span><span class="ui-rail-item-sub">Interview coach</span></span>
+        </a>
+      </div></section>
+    </nav>
+    </div>
+  </aside>
+    <div class="ui-shell-main"><div class="shell-content is-chat">
+    <div class="chat">
+      <header class="chat-head"><div class="chat-title"><h1 class="type-display">Comparing my offers</h1><p class="chat-sub">Offer coach</p></div></header>
+      <div class="chat-log" role="log" aria-live="polite"><div class="chat-col">
+          <article class="ui-person-msg" aria-label="You"><div class="ui-user-msg"><div class="ui-user-bubble"><p>I have offers from Stripe and Datadog. Can you put them side by side?</p></div></div></article>
+          <article class="ui-coach-msg" aria-label="Offer coach">
+            <span class="ui-avatar sm" aria-hidden="true">O</span>
+            <div class="ui-msg-body"><div class="ui-msg-who"><span>Offer coach</span></div>
+              <div class="ui-msg-content"><div class="ui-bubble"><p>Here they are, from the figures you typed. Datadog's grant is larger, but most of it vests in years 3 and 4, so Stripe pays more in each of the first two years.</p></div>
+          <div class="ui-card" role="group" aria-labelledby="oc-d">
+        <div class="ui-card-kind">Offers</div>
+        <h3 id="oc-d" class="ui-card-title type-display">Your offers side by side</h3>
+        <div class="offer-scroll" role="region" aria-label="Your offers side by side" tabindex="0"><table class="offer-compare">
+          <caption class="sr-only">Your offers side by side. Figures are yours; sums are made from them.</caption>
+          <thead><tr><td></td><th scope="col"><span class="offer-co type-display">Stripe</span><span class="offer-meta">Staff Backend Engineer</span></th><th scope="col"><span class="offer-co type-display">Datadog</span><span class="offer-meta">Senior Software Engineer</span></th></tr></thead>
+          <tbody>
+          <tr class="offer-group"><th scope="rowgroup" colspan="3">Your figures</th></tr>
+          <tr><th scope="row">Level</th><td>L4<span class="offer-meta">As the letter says it</span></td><td>Senior II<span class="offer-meta">As the letter says it</span></td></tr>
+          <tr><th scope="row">Base pay</th><td>$235,000<span class="offer-meta">a year</span></td><td>$215,000<span class="offer-meta">a year</span></td></tr>
+          <tr><th scope="row">Bonus</th><td>10% target<span class="offer-meta">$23,500 a year at target</span></td><td>Not in this offer</td></tr>
+          <tr><th scope="row">RSU grant</th><td>$520,000<span class="offer-meta">Over 4 years, 25% each year</span></td><td>$600,000<span class="offer-meta">Over 4 years: 5%, 15%, 40%, 40%</span></td></tr>
+          <tr><th scope="row">Vesting</th><td>Every quarter, after a 1-year cliff</td><td>Every 6 months</td></tr>
+          <tr><th scope="row">Refreshers</th><td>Yearly, based on performance<span class="offer-meta">Your words</span></td><td>Not in this offer</td></tr>
+          <tr><th scope="row">Sign-on, one-off</th><td>$40,000<span class="offer-meta">Year 1 only. Paid back in full if you leave within 12 months</span></td><td>$75,000<span class="offer-meta">Year 1 only</span></td></tr>
+          </tbody>
+          <tbody>
+          <tr class="offer-group"><th scope="rowgroup" colspan="3">Sums from your figures, at target</th></tr>
+          <tr class="offer-sum"><th scope="row">Year 1</th><td>$428,500<span class="offer-meta">With $40,000 sign-on and $130,000 of RSUs</span></td><td>$320,000<span class="offer-meta">With $75,000 sign-on and $30,000 of RSUs</span></td></tr>
+          <tr class="offer-sum"><th scope="row">Year 2</th><td>$388,500</td><td>$305,000</td></tr>
+          <tr class="offer-sum"><th scope="row">Year 3</th><td>$388,500</td><td>$455,000</td></tr>
+          <tr class="offer-sum"><th scope="row">Year 4</th><td>$388,500</td><td>$455,000</td></tr>
+          <tr class="offer-sum offer-total"><th scope="row">Four years</th><td>$1,594,000</td><td>$1,535,000</td></tr>
+          <tr><th scope="row">Year 1 cash you’re promised</th><td>$275,000<span class="offer-meta">Base and sign-on</span></td><td>$290,000<span class="offer-meta">Base and sign-on</span></td></tr>
+          </tbody>
+        </table></div>
+        <div class="ui-actions"><button type="button" class="btn sm" aria-label="Edit the offer from Stripe">Edit Stripe</button><button type="button" class="btn sm" aria-label="Edit the offer from Datadog">Edit Datadog</button><button type="button" class="btn sm">Add an offer</button></div>
+        <ul class="offer-notes">
+          <li>“At target” counts a target bonus as if it pays in full. It’s a target, not a promise.</li>
+          <li>An RSU grant counts at the value the offer letter gives it. What it’s worth when it vests depends on the share price, and CareerOS doesn’t guess it.</li>
+          <li>Refreshers aren’t in any sum, since they aren’t promised. Levels differ between companies, so CareerOS doesn’t compare them.</li>
+        </ul>
+        <p class="ui-aside">CareerOS has no salary data. Every figure here is one you typed, and every sum is made from them.</p>
+      </div></div>
+              <p class="ui-msg-source">Written by CareerOS from your figures</p></div>
+          </article>
+      </div></div>
+      <div class="chat-foot"><div class="chat-col"><form class="ui-composer"><label class="sr-only" for="cmp-1">Message the Offer coach</label>
+            <textarea id="cmp-1" rows="1" placeholder="Ask about your offers"></textarea>
+            <div class="ui-composer-row"><span class="ui-composer-hint">Enter to send, Shift+Enter for a new line</span>
+              <button type="button" class="ui-composer-send" aria-label="Send"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button></div></form></div></div>
+    </div>
+    </div></div>
+  </div>
+</div></figure>
+      <figure class="frame-fig"><figcaption class="frame-cap">Desktop: adding an offer. <span>Each figure is a labelled group. The RSU split by year is drawn as the person types.</span></figcaption><div class="frame desktop tall-form">
+  <div class="ui-shell" data-layout="wide">
+    <aside class="ui-shell-rail" aria-label="Pages and conversations">
+    <div class="shell-brand type-display">CareerOS</div>
+    <nav aria-label="Main" class="shell-pages shell-pages-first">
+      <div class="ui-rail-section"><div class="ui-rail-list">
+      <a class="ui-rail-item" href="#/today">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-calendar-check"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/jobs">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-crosshair"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/network">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/learn">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/coaches">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-messages-square"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/profile">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-user-round"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/settings">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span>
+      </a>
+      </div></div>
+    </nav>
+    <div class="shell-convs-block">
+    <button type="button" class="btn shell-new"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>New conversation</button>
+    <nav aria-label="Conversations" class="shell-convs">
+      <section class="ui-rail-section"><h2 class="ui-rail-title">Topics</h2><div class="ui-rail-list">
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">My first week after the layoff</span><span class="ui-rail-item-sub">Career coach</span></span>
+        </a>
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true" data-coach="skill">S</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">What to learn for platform roles</span><span class="ui-rail-item-sub">Skill coach</span></span>
+        </a>
+      </div></section>
+      <section class="ui-rail-section"><h2 class="ui-rail-title">About a job</h2><div class="ui-rail-list">
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Staff Backend Engineer</span><span class="ui-rail-item-sub">Career coach</span></span>
+        </a>
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">I</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">Datadog · Senior Software Engineer</span><span class="ui-rail-item-sub">Interview coach</span></span>
+        </a>
+      </div></section>
+    </nav>
+    </div>
+  </aside>
+    <div class="ui-shell-main"><div class="shell-content is-chat">
+    <div class="chat">
+      <header class="chat-head"><div class="chat-title"><h1 class="type-display">Comparing my offers</h1><p class="chat-sub">Offer coach</p></div></header>
+      <div class="chat-log" role="log" aria-live="polite"><div class="chat-col">
+          <article class="ui-person-msg" aria-label="You"><div class="ui-user-msg"><div class="ui-user-bubble"><p>I got an offer from Stripe.</p></div></div></article>
+          <article class="ui-coach-msg" aria-label="Offer coach">
+            <span class="ui-avatar sm" aria-hidden="true">O</span>
+            <div class="ui-msg-body"><div class="ui-msg-who"><span>Offer coach</span></div>
+              <div class="ui-msg-content"><div class="ui-bubble"><p>Congratulations. Add the figures from the offer letter, and I'll put them next to any others.</p></div>
+          <div class="ui-card offer-form" role="group" aria-labelledby="of-f">
+        <h3 id="of-f" class="ui-card-kind">Add an offer</h3>
+        <div class="grid">
+          <div class="field"><div class="label-row"><label for="co-f">Company</label></div>
+            <input id="co-f" class="input" value="Stripe">
+            </div>
+          <div class="field"><div class="label-row"><label for="ro-f">Role</label></div>
+            <input id="ro-f" class="input" value="Staff Backend Engineer">
+            </div>
+          <div class="field"><div class="label-row"><label for="lv-f">Level (optional)</label></div>
+            <input id="lv-f" class="input" value="L4" aria-describedby="lv-f-h">
+            <div class="hint" id="lv-f-h">As the offer letter says it, such as L5 or Senior II.</div></div>
+          <div class="field"><label for="jb-f">For a saved job (optional)</label><select id="jb-f" class="select"><option>Staff Backend Engineer at Stripe</option></select></div>
+        </div>
+        <fieldset class="chat-offer-row"><legend class="chat-meta">Base pay</legend><div class="grid">
+          <div class="field"><div class="label-row"><label for="bp-f">Amount a year</label></div>
+            <div class="offer-prefix"><span aria-hidden="true">$</span><input id="bp-f" class="input" value="235,000" aria-label="Amount a year, in US dollars"></div>
+            </div>
+        </div></fieldset>
+        <fieldset class="chat-offer-row"><legend class="chat-meta">Bonus</legend><div class="grid">
+          <div class="field"><label for="bk-f">What kind</label><select id="bk-f" class="select"><option>A target, as a percent of base</option></select></div>
+          <div class="field"><div class="label-row"><label for="bpct-f">Percent of base</label></div>
+            <input id="bpct-f" class="input" value="10" aria-describedby="bpct-f-h">
+            <div class="hint" id="bpct-f-h">$23,500 a year at target, from your figures.</div></div>
+        </div></fieldset>
+        <fieldset class="chat-offer-row"><legend class="chat-meta">RSU grant</legend><div class="grid">
+          <div class="field"><div class="label-row"><label for="rsu-f">Grant value, as the letter says it</label></div>
+            <div class="offer-prefix"><span aria-hidden="true">$</span><input id="rsu-f" class="input" value="520,000" aria-label="Grant value, as the letter says it, in US dollars"></div>
+            </div>
+          <div class="field"><label for="vs-f">Vesting schedule</label><select id="vs-f" class="select"><option>Over 4 years, 25% each year</option></select></div>
+          <div class="field"><label for="vf-f">How often it vests</label><select id="vf-f" class="select"><option>Every quarter</option></select></div>
+          <div class="field"><div class="label-row"><label for="cl-f">Cliff (optional)</label></div>
+            <input id="cl-f" class="input" value="1 year">
+            </div>
+          <p class="hint span2 offer-split">Year 1 $130,000 · Year 2 $130,000 · Year 3 $130,000 · Year 4 $130,000, at the grant's value.</p>
+          <div class="field span2"><div class="label-row"><label for="rf-f">Refreshers, in your words (optional)</label></div>
+            <input id="rf-f" class="input" value="Yearly, based on performance" aria-describedby="rf-f-h">
+            <div class="hint" id="rf-f-h">Shown as you typed it, never added to a sum.</div></div>
+        </div></fieldset>
+        <fieldset class="chat-offer-row"><legend class="chat-meta">Sign-on, paid once</legend><div class="grid">
+          <div class="field"><div class="label-row"><label for="so-f">Amount</label></div>
+            <div class="offer-prefix"><span aria-hidden="true">$</span><input id="so-f" class="input" value="40,000" aria-label="Amount, in US dollars"></div>
+            </div>
+          <div class="field"><div class="label-row"><label for="sb-f">Paid back if you leave, in your words (optional)</label></div>
+            <input id="sb-f" class="input" value="In full within 12 months">
+            </div>
+        </div></fieldset>
+        <div class="ui-actions"><button type="button" class="btn sm">Add another figure</button></div>
+        <details class="offer-terms"><summary>Other terms (optional)</summary></details>
+        
+        <div class="ui-actions"><button type="button" class="btn primary">Save offer</button><button type="button" class="btn ghost">Cancel</button></div>
+      </div></div>
+              <p class="ui-msg-source">Written by CareerOS</p></div>
+          </article>
+      </div></div>
+      <div class="chat-foot"><div class="chat-col"><form class="ui-composer"><label class="sr-only" for="cmp-2">Message the Offer coach</label>
+            <textarea id="cmp-2" rows="1" placeholder="Ask about your offers"></textarea>
+            <div class="ui-composer-row"><span class="ui-composer-hint">Enter to send, Shift+Enter for a new line</span>
+              <button type="button" class="ui-composer-send" aria-label="Send"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button></div></form></div></div>
+    </div>
+    </div></div>
+  </div>
+</div></figure>
+      <figure class="frame-fig"><figcaption class="frame-cap">Empty: no offers yet.</figcaption><div class="frame wide content-only no-rail"><div class="ui-shell" data-layout="wide">
+  <div class="ui-shell-main"><div class="shell-content"><main class="page"><div class="ui-card" role="group" aria-labelledby="oc-e">
+        <div class="ui-card-kind">Offers</div>
+        <h3 id="oc-e" class="ui-card-title type-display">Your offers side by side</h3>
+        <p>No offers yet. Add one with the figures from the offer letter.</p>
+        <div class="ui-actions"><button type="button" class="btn">Add an offer</button></div>
+      </div></main></div></div></div></div></figure>
+    </div>
+  </section>
+
+  <section class="board-section">
+    <h2 class="type-display">4. First run: the welcome moods left</h2>
+    <p>"Changing fields", "Coming back after a break" and "Leaving the military" are deleted. Five are left. "Where are you searching?" is no longer asked. "Laid off or made redundant" becomes "Laid off", and "new to the country" becomes "new to the US".</p>
+    <div class="frames">
+      <figure class="frame-fig"><figcaption class="frame-cap">Desktop: the first screen, nothing picked.</figcaption><div class="frame desktop ">
+  <div class="ui-shell" data-layout="wide">
+    <aside class="ui-shell-rail" aria-label="Pages and conversations">
+    <div class="shell-brand type-display">CareerOS</div>
+    <nav aria-label="Main" class="shell-pages shell-pages-first">
+      <div class="ui-rail-section"><div class="ui-rail-list">
+      <a class="ui-rail-item" href="#/today">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-calendar-check"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/jobs">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-crosshair"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/network">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/learn">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/coaches">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-messages-square"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/profile">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-user-round"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span>
+      </a>
+      <a class="ui-rail-item" href="#/settings">
+        <span class="ui-rail-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></span>
+        <span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span>
+      </a>
+      </div></div>
+    </nav>
+    <div class="shell-convs-block">
+    <button type="button" class="btn shell-new"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>New conversation</button>
+    <nav aria-label="Conversations" class="shell-convs">
+      <section class="ui-rail-section"><h2 class="ui-rail-title">Topics</h2><div class="ui-rail-list">
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">My first week after the layoff</span><span class="ui-rail-item-sub">Career coach</span></span>
+        </a>
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true" data-coach="skill">S</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">What to learn for platform roles</span><span class="ui-rail-item-sub">Skill coach</span></span>
+        </a>
+      </div></section>
+      <section class="ui-rail-section"><h2 class="ui-rail-title">About a job</h2><div class="ui-rail-list">
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Staff Backend Engineer</span><span class="ui-rail-item-sub">Career coach</span></span>
+        </a>
+        <a class="ui-rail-item" href="#/c/1">
+          <span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">I</span></span>
+          <span class="ui-rail-text"><span class="ui-rail-item-title">Datadog · Senior Software Engineer</span><span class="ui-rail-item-sub">Interview coach</span></span>
+        </a>
+      </div></section>
+    </nav>
+    </div>
+  </aside>
+    <div class="ui-shell-main"><div class="shell-content is-chat">
+    <div class="chat">
+      <header class="chat-head"><div class="chat-title"><h1 class="type-display">Getting started</h1><p class="chat-sub">Career coach</p></div></header>
+      <div class="chat-log" role="log" aria-live="polite"><div class="chat-col">
+          <article class="ui-coach-msg" aria-label="Career coach"><span class="ui-avatar sm" aria-hidden="true">C</span>
+            <div class="ui-msg-body"><div class="ui-msg-who"><span>Career coach</span></div><div class="ui-msg-content"><div class="ui-bubble"><p>I’m the Career coach.</p><p class="hint">What you choose here stays in your Claude account.</p>
+              <p>Unlike a general chat, CareerOS shows where each fact came from, checks what it says against them, says plainly when to skip, and keeps your jobs and plans in one place.</p></div>
+            <div class="ui-bubble" id="how-q0"><p>Before anything else, how are things right now?</p></div>
+            <div class="ui-replies" role="group" aria-label="How are things right now?">
+              <button type="button" class="ui-reply">Laid off</button>
+              <button type="button" class="ui-reply">Still working and looking</button>
+              <button type="button" class="ui-reply">New graduate, or new to the US</button>
+              <button type="button" class="ui-reply">Something else</button>
+              <button type="button" class="ui-reply">It’s been hard</button>
+            </div></div><p class="ui-msg-source">Written by CareerOS</p></div></article>
+          
+      </div></div>
+      <div class="chat-foot"><div class="chat-col"><form class="ui-composer"><label class="sr-only" for="cmp-3">Message the Career coach</label>
+            <textarea id="cmp-3" rows="1" placeholder="Or tell me in your own words"></textarea>
+            <div class="ui-composer-row"><span class="ui-composer-hint">Enter to send, Shift+Enter for a new line</span>
+              <button type="button" class="ui-composer-send" aria-label="Send"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button></div></form></div></div>
+    </div>
+    </div></div>
+  </div>
+</div></figure>
+    </div>
+  </section>
+
+  <section class="board-section">
+    <h2 class="type-display">Phone</h2>
+    <div class="frames">
+      <figure class="frame-fig"><figcaption class="frame-cap">Phone: offers side by side. <span>The table scrolls sideways in its own box if it must.</span></figcaption><div class="frame phone tall-phone">
+  <div class="ui-shell" data-layout="narrow">
+    <div class="ui-shell-main">
+      <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+        <span class="shell-bar-brand type-display">CareerOS</span></div>
+      <div class="shell-content is-chat">
+    <div class="chat">
+      <header class="chat-head"><div class="chat-title"><h1 class="type-display">Comparing my offers</h1><p class="chat-sub">Offer coach</p></div></header>
+      <div class="chat-log" role="log" aria-live="polite"><div class="chat-col">
+          <article class="ui-person-msg" aria-label="You"><div class="ui-user-msg"><div class="ui-user-bubble"><p>I have offers from Stripe and Datadog. Can you put them side by side?</p></div></div></article>
+          <article class="ui-coach-msg" aria-label="Offer coach">
+            <span class="ui-avatar sm" aria-hidden="true">O</span>
+            <div class="ui-msg-body"><div class="ui-msg-who"><span>Offer coach</span></div>
+              <div class="ui-msg-content"><div class="ui-bubble"><p>Here they are, from the figures you typed. Datadog's grant is larger, but most of it vests in years 3 and 4, so Stripe pays more in each of the first two years.</p></div>
+          <div class="ui-card" role="group" aria-labelledby="oc-p">
+        <div class="ui-card-kind">Offers</div>
+        <h3 id="oc-p" class="ui-card-title type-display">Your offers side by side</h3>
+        <div class="offer-scroll" role="region" aria-label="Your offers side by side" tabindex="0"><table class="offer-compare">
+          <caption class="sr-only">Your offers side by side. Figures are yours; sums are made from them.</caption>
+          <thead><tr><td></td><th scope="col"><span class="offer-co type-display">Stripe</span><span class="offer-meta">Staff Backend Engineer</span></th><th scope="col"><span class="offer-co type-display">Datadog</span><span class="offer-meta">Senior Software Engineer</span></th></tr></thead>
+          <tbody>
+          <tr class="offer-group"><th scope="rowgroup" colspan="3">Your figures</th></tr>
+          <tr><th scope="row">Level</th><td>L4</td><td>Senior II</td></tr>
+          <tr><th scope="row">Base pay</th><td>$235,000<span class="offer-meta">a year</span></td><td>$215,000<span class="offer-meta">a year</span></td></tr>
+          <tr><th scope="row">Bonus</th><td>10% target<span class="offer-meta">$23,500 a year at target</span></td><td>Not in this offer</td></tr>
+          <tr><th scope="row">RSU grant</th><td>$520,000<span class="offer-meta">Over 4 years, 25% each year</span></td><td>$600,000<span class="offer-meta">Over 4 years: 5%, 15%, 40%, 40%</span></td></tr>
+          <tr><th scope="row">Vesting</th><td>Every quarter, after a 1-year cliff</td><td>Every 6 months</td></tr>
+          <tr><th scope="row">Refreshers</th><td>Yearly, based on performance<span class="offer-meta">Your words</span></td><td>Not in this offer</td></tr>
+          <tr><th scope="row">Sign-on, one-off</th><td>$40,000<span class="offer-meta">Year 1 only. Paid back in full if you leave within 12 months</span></td><td>$75,000<span class="offer-meta">Year 1 only</span></td></tr>
+          </tbody>
+          <tbody>
+          <tr class="offer-group"><th scope="rowgroup" colspan="3">Sums from your figures, at target</th></tr>
+          <tr class="offer-sum"><th scope="row">Year 1</th><td>$428,500<span class="offer-meta">With sign-on</span></td><td>$320,000<span class="offer-meta">With sign-on</span></td></tr>
+          <tr class="offer-sum"><th scope="row">Year 2</th><td>$388,500</td><td>$305,000</td></tr>
+          <tr class="offer-sum"><th scope="row">Year 3</th><td>$388,500</td><td>$455,000</td></tr>
+          <tr class="offer-sum"><th scope="row">Year 4</th><td>$388,500</td><td>$455,000</td></tr>
+          <tr class="offer-sum offer-total"><th scope="row">Four years</th><td>$1,594,000</td><td>$1,535,000</td></tr>
+          <tr><th scope="row">Year 1 cash you’re promised</th><td>$275,000<span class="offer-meta">Base and sign-on</span></td><td>$290,000<span class="offer-meta">Base and sign-on</span></td></tr>
+          </tbody>
+        </table></div>
+        <div class="ui-actions"><button type="button" class="btn sm" aria-label="Edit the offer from Stripe">Edit Stripe</button><button type="button" class="btn sm" aria-label="Edit the offer from Datadog">Edit Datadog</button><button type="button" class="btn sm">Add an offer</button></div>
+        <ul class="offer-notes">
+          <li>“At target” counts a target bonus as if it pays in full. It’s a target, not a promise.</li>
+          <li>An RSU grant counts at the value the offer letter gives it. What it’s worth when it vests depends on the share price, and CareerOS doesn’t guess it.</li>
+          <li>Refreshers aren’t in any sum, since they aren’t promised. Levels differ between companies, so CareerOS doesn’t compare them.</li>
+        </ul>
+        <p class="ui-aside">CareerOS has no salary data. Every figure here is one you typed, and every sum is made from them.</p>
+      </div></div>
+              <p class="ui-msg-source">Written by CareerOS from your figures</p></div>
+          </article>
+      </div></div>
+      <div class="chat-foot"><div class="chat-col"><form class="ui-composer"><label class="sr-only" for="cmp-4">Message the Offer coach</label>
+            <textarea id="cmp-4" rows="1" placeholder="Ask about your offers"></textarea>
+            <div class="ui-composer-row"><span class="ui-composer-hint">Enter to send, Shift+Enter for a new line</span>
+              <button type="button" class="ui-composer-send" aria-label="Send"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button></div></form></div></div>
+    </div>
+      </div>
+    </div>
+    <div class="ui-shell-tabs"><nav class="ui-tabs" aria-label="Main sections">
+        <a class="ui-tab" href="#/today">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-calendar-check"/></svg></span>
+          <span>Today</span>
+        </a>
+        <a class="ui-tab" href="#/jobs">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-crosshair"/></svg></span>
+          <span>Jobs</span>
+        </a>
+        <a class="ui-tab" href="#/network">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></span>
+          <span>Network</span>
+        </a>
+        <a class="ui-tab" href="#/learn">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"/></svg></span>
+          <span>Learn</span>
+        </a>
+        <div class="menu-anchor tab-more">
+          <button type="button" class="ui-tab" aria-haspopup="menu" aria-expanded="false" aria-controls="more-3">
+            <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></span><span>More</span>
+          </button>
+          
+        </div>
+      </nav></div>
+  </div>
+</div></figure>
+      <figure class="frame-fig"><figcaption class="frame-cap">Phone: an amount that isn’t a number. <span>The field says what to fix; the alert by Save links to it.</span></figcaption><div class="frame phone ">
+  <div class="ui-shell" data-layout="narrow">
+    <div class="ui-shell-main">
+      <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+        <span class="shell-bar-brand type-display">CareerOS</span></div>
+      <div class="shell-content is-chat">
+    <div class="chat">
+      <header class="chat-head"><div class="chat-title"><h1 class="type-display">Comparing my offers</h1><p class="chat-sub">Offer coach</p></div></header>
+      <div class="chat-log" data-scroll-to="bp-e-wrap" role="log" aria-live="polite"><div class="chat-col">
+          <article class="ui-person-msg" aria-label="You"><div class="ui-user-msg"><div class="ui-user-bubble"><p>I got an offer from Stripe.</p></div></div></article>
+          <article class="ui-coach-msg" aria-label="Offer coach">
+            <span class="ui-avatar sm" aria-hidden="true">O</span>
+            <div class="ui-msg-body"><div class="ui-msg-who"><span>Offer coach</span></div>
+              <div class="ui-msg-content"><div class="ui-bubble"><p>Congratulations. Add the figures from the offer letter, and I'll put them next to any others.</p></div>
+          <div class="ui-card offer-form" role="group" aria-labelledby="of-e">
+        <h3 id="of-e" class="ui-card-kind">Add an offer</h3>
+        <div class="grid">
+          <div class="field"><div class="label-row"><label for="co-e">Company</label></div>
+            <input id="co-e" class="input" value="Stripe">
+            </div>
+          <div class="field"><div class="label-row"><label for="ro-e">Role</label></div>
+            <input id="ro-e" class="input" value="Staff Backend Engineer">
+            </div>
+          <div class="field"><div class="label-row"><label for="lv-e">Level (optional)</label></div>
+            <input id="lv-e" class="input" value="L4" aria-describedby="lv-e-h">
+            <div class="hint" id="lv-e-h">As the offer letter says it, such as L5 or Senior II.</div></div>
+          <div class="field"><label for="jb-e">For a saved job (optional)</label><select id="jb-e" class="select"><option>Staff Backend Engineer at Stripe</option></select></div>
+        </div>
+        <fieldset class="chat-offer-row"><legend class="chat-meta">Base pay</legend><div class="grid">
+          <div class="field" id="bp-e-wrap"><div class="label-row"><label for="bp-e">Amount a year</label></div>
+            <div class="offer-prefix"><span aria-hidden="true">$</span><input id="bp-e" class="input is-invalid" value="235k" aria-invalid="true" aria-describedby="bp-e-e" aria-label="Amount a year, in US dollars"></div>
+            <div class="field-error" id="bp-e-e"><svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Write the amount as a number, such as 235000.</div></div>
+        </div></fieldset>
+        <fieldset class="chat-offer-row"><legend class="chat-meta">Bonus</legend><div class="grid">
+          <div class="field"><label for="bk-e">What kind</label><select id="bk-e" class="select"><option>A target, as a percent of base</option></select></div>
+          <div class="field"><div class="label-row"><label for="bpct-e">Percent of base</label></div>
+            <input id="bpct-e" class="input" value="10">
+            </div>
+        </div></fieldset>
+        <fieldset class="chat-offer-row"><legend class="chat-meta">RSU grant</legend><div class="grid">
+          <div class="field"><div class="label-row"><label for="rsu-e">Grant value, as the letter says it</label></div>
+            <div class="offer-prefix"><span aria-hidden="true">$</span><input id="rsu-e" class="input" value="520,000" aria-label="Grant value, as the letter says it, in US dollars"></div>
+            </div>
+          <div class="field"><label for="vs-e">Vesting schedule</label><select id="vs-e" class="select"><option>Over 4 years, 25% each year</option></select></div>
+          <div class="field"><label for="vf-e">How often it vests</label><select id="vf-e" class="select"><option>Every quarter</option></select></div>
+          <div class="field"><div class="label-row"><label for="cl-e">Cliff (optional)</label></div>
+            <input id="cl-e" class="input" value="1 year">
+            </div>
+          <p class="hint span2 offer-split">Year 1 $130,000 · Year 2 $130,000 · Year 3 $130,000 · Year 4 $130,000, at the grant's value.</p>
+          <div class="field span2"><div class="label-row"><label for="rf-e">Refreshers, in your words (optional)</label></div>
+            <input id="rf-e" class="input" value="Yearly, based on performance" aria-describedby="rf-e-h">
+            <div class="hint" id="rf-e-h">Shown as you typed it, never added to a sum.</div></div>
+        </div></fieldset>
+        <fieldset class="chat-offer-row"><legend class="chat-meta">Sign-on, paid once</legend><div class="grid">
+          <div class="field"><div class="label-row"><label for="so-e">Amount</label></div>
+            <div class="offer-prefix"><span aria-hidden="true">$</span><input id="so-e" class="input" value="40,000" aria-label="Amount, in US dollars"></div>
+            </div>
+          <div class="field"><div class="label-row"><label for="sb-e">Paid back if you leave, in your words (optional)</label></div>
+            <input id="sb-e" class="input" value="In full within 12 months">
+            </div>
+        </div></fieldset>
+        <div class="ui-actions"><button type="button" class="btn sm">Add another figure</button></div>
+        <details class="offer-terms"><summary>Other terms (optional)</summary></details>
+        <div class="banner error" role="alert"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg><div>One figure needs a fix before saving: <a href="#bp-e">Base pay</a>.</div></div>
+        <div class="ui-actions"><button type="button" class="btn primary">Save offer</button><button type="button" class="btn ghost">Cancel</button></div>
+      </div></div>
+              <p class="ui-msg-source">Written by CareerOS</p></div>
+          </article>
+      </div></div>
+      <div class="chat-foot"><div class="chat-col"><form class="ui-composer"><label class="sr-only" for="cmp-5">Message the Offer coach</label>
+            <textarea id="cmp-5" rows="1" placeholder="Ask about your offers"></textarea>
+            <div class="ui-composer-row"><span class="ui-composer-hint">Enter to send, Shift+Enter for a new line</span>
+              <button type="button" class="ui-composer-send" aria-label="Send"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button></div></form></div></div>
+    </div>
+      </div>
+    </div>
+    <div class="ui-shell-tabs"><nav class="ui-tabs" aria-label="Main sections">
+        <a class="ui-tab" href="#/today">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-calendar-check"/></svg></span>
+          <span>Today</span>
+        </a>
+        <a class="ui-tab" href="#/jobs">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-crosshair"/></svg></span>
+          <span>Jobs</span>
+        </a>
+        <a class="ui-tab" href="#/network">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></span>
+          <span>Network</span>
+        </a>
+        <a class="ui-tab" href="#/learn">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"/></svg></span>
+          <span>Learn</span>
+        </a>
+        <div class="menu-anchor tab-more">
+          <button type="button" class="ui-tab" aria-haspopup="menu" aria-expanded="false" aria-controls="more-4">
+            <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></span><span>More</span>
+          </button>
+          
+        </div>
+      </nav></div>
+  </div>
+</div></figure>
+      <figure class="frame-fig"><figcaption class="frame-cap">Phone: after "Laid off". <span>The other moods lock; the first-week plan follows, with US items.</span></figcaption><div class="frame phone ">
+  <div class="ui-shell" data-layout="narrow">
+    <div class="ui-shell-main">
+      <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+        <span class="shell-bar-brand type-display">CareerOS</span></div>
+      <div class="shell-content is-chat">
+    <div class="chat">
+      <header class="chat-head"><div class="chat-title"><h1 class="type-display">Getting started</h1><p class="chat-sub">Career coach</p></div></header>
+      <div class="chat-log" data-scroll-to="how-q" role="log" aria-live="polite"><div class="chat-col">
+          <article class="ui-coach-msg" aria-label="Career coach"><span class="ui-avatar sm" aria-hidden="true">C</span>
+            <div class="ui-msg-body"><div class="ui-msg-who"><span>Career coach</span></div><div class="ui-msg-content"><div class="ui-bubble"><p>I’m the Career coach.</p><p class="hint">What you choose here stays in your Claude account.</p>
+              <p>Unlike a general chat, CareerOS shows where each fact came from, checks what it says against them, says plainly when to skip, and keeps your jobs and plans in one place.</p></div>
+            <div class="ui-bubble" id="how-q"><p>Before anything else, how are things right now?</p></div>
+            <div class="ui-replies locked" role="group" aria-label="How are things right now?">
+              <button type="button" class="ui-reply" aria-pressed="true" aria-disabled="true">Laid off</button>
+              <button type="button" class="ui-reply" aria-pressed="false" aria-disabled="true">Still working and looking</button>
+              <button type="button" class="ui-reply" aria-pressed="false" aria-disabled="true">New graduate, or new to the US</button>
+              <button type="button" class="ui-reply" aria-pressed="false" aria-disabled="true">Something else</button>
+              <button type="button" class="ui-reply" aria-pressed="false" aria-disabled="true">It’s been hard</button>
+            </div></div><p class="ui-msg-source">Written by CareerOS</p></div></article>
+          <article class="ui-person-msg" aria-label="You"><div class="ui-user-msg"><div class="ui-user-bubble"><p>Laid off</p></div></div></article>
+          <article class="ui-coach-msg" aria-label="Career coach"><span class="ui-avatar sm" aria-hidden="true">C</span>
+            <div class="ui-msg-body"><div class="ui-msg-who"><span>Career coach</span></div><div class="ui-msg-content"><div class="ui-bubble"><p>I’m sorry. A layoff is a lot to take in, and it’s fine to take this week slowly.</p></div>
+            <div class="ui-card" role="group" aria-labelledby="fw"><div class="ui-card-kind">First-week plan</div><h3 id="fw" class="ui-card-title type-display">Your first week</h3>
+              <ul class="ui-checklist" aria-label="Your first week">
+                <li><input type="checkbox" id="fw1"><label for="fw1">Add your resume</label><span></span></li>
+                <li><input type="checkbox" id="fw2"><label for="fw2">Read your severance agreement before you sign it</label><span></span></li>
+                <li><input type="checkbox" id="fw3"><label for="fw3">Apply for unemployment insurance in your state</label><span></span></li>
+                <li><input type="checkbox" id="fw4"><label for="fw4">Look at COBRA and your other health cover options</label><span></span></li>
+              </ul></div></div><p class="ui-msg-source">Written by CareerOS</p></div></article>
+      </div></div>
+      <div class="chat-foot"><div class="chat-col"><form class="ui-composer"><label class="sr-only" for="cmp-6">Message the Career coach</label>
+            <textarea id="cmp-6" rows="1" placeholder="Or tell me in your own words"></textarea>
+            <div class="ui-composer-row"><span class="ui-composer-hint">Enter to send, Shift+Enter for a new line</span>
+              <button type="button" class="ui-composer-send" aria-label="Send"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button></div></form></div></div>
+    </div>
+      </div>
+    </div>
+    <div class="ui-shell-tabs"><nav class="ui-tabs" aria-label="Main sections">
+        <a class="ui-tab" href="#/today">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-calendar-check"/></svg></span>
+          <span>Today</span>
+        </a>
+        <a class="ui-tab" href="#/jobs">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-crosshair"/></svg></span>
+          <span>Jobs</span>
+        </a>
+        <a class="ui-tab" href="#/network">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-users"/></svg></span>
+          <span>Network</span>
+        </a>
+        <a class="ui-tab" href="#/learn">
+          <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-graduation-cap"/></svg></span>
+          <span>Learn</span>
+        </a>
+        <div class="menu-anchor tab-more">
+          <button type="button" class="ui-tab" aria-haspopup="menu" aria-expanded="false" aria-controls="more-5">
+            <span class="tab-icon"><svg class="ic" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></span><span>More</span>
+          </button>
+          
+        </div>
+      </nav></div>
+  </div>
+</div></figure>
+    </div>
+  </section>
+
+  <section class="board-section">
+    <h2 class="type-display">Notes for the build</h2>
+    <ul class="board-notes">
+      <li><b>Offer kinds.</b> Add <code>rsu</code> (a grant value in dollars, a schedule, how often, a cliff) and <code>refresher</code> (words only). The bonus can be a percent of base, which code turns into dollars. <code>level</code> is a short optional string on the offer. Currency is always USD.</li>
+      <li><b>Schedules.</b> A fixed list: 25% each year; 5, 15, 40, 40; 33, 33, 22, 12; and "Other, in your words". A schedule in words isn't split by year, so it stays out of the yearly sums and the card says so.</li>
+      <li><b>Sums.</b> "At target" = base + target bonus + the year's RSU vest at the grant value + sign-on in year 1. "Year 1 cash you're promised" = base + sign-on, as before. Refreshers and a schedule in words are never summed.</li>
+      <li><b>Private companies.</b> Options or units with no dollar value are shown as typed and left out of the sums, as equity is today.</li>
+      <li><b>Samples.</b> <code>PEOPLE</code> keeps three: <code>eng</code> (default), <code>pm</code>, <code>opt</code>. The PM can reuse Jordan Rivera's data under a new name, so there's one Jordan.</li>
+      <li><b>Accessibility.</b> The table has a caption and row and column headers; its box is focusable and named when it scrolls. Each picker option and reply is 44px.</li>
+    </ul>
+  </section>
+</div>
+<script>
+  // Phone frames shown scrolled to the end of the conversation, as after the last step.
+  document.querySelectorAll('[data-scroll-end]').forEach((log) => { log.scrollTop = log.scrollHeight })
+  document.querySelectorAll('[data-scroll-to]').forEach((box) => {
+    const t = document.getElementById(box.dataset.scrollTo)
+    if (t) box.scrollTop = t.getBoundingClientRect().top - box.getBoundingClientRect().top - 64
+  })
+</script>
+</body>
+</html>

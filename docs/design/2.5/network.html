@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerOS 2.5 · Network tab</title>
+<link rel="stylesheet" href="../../../app/src/ui/fonts.css">
+<link rel="stylesheet" href="../../../app/src/ui/tokens.css">
+<link rel="stylesheet" href="../../../app/src/ui/base.css">
+<link rel="stylesheet" href="../../../app/src/ui/coach.css">
+<link rel="stylesheet" href="../../../app/src/ui/AppShell.css">
+<link rel="stylesheet" href="../../../app/src/ui/Rail.css">
+<link rel="stylesheet" href="../../../app/src/ui/TabBar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Avatar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Button.css">
+<link rel="stylesheet" href="../../../app/src/ui/Card.css">
+<link rel="stylesheet" href="../../../app/src/ui/Tag.css">
+<link rel="stylesheet" href="../../../app/src/ui/Field.css">
+<link rel="stylesheet" href="../../../app/src/ui/Select.css">
+<link rel="stylesheet" href="../../../app/src/ui/TextArea.css">
+<link rel="stylesheet" href="../../../app/src/ui/Check.css">
+<link rel="stylesheet" href="../../../app/src/ui/Segmented.css">
+<link rel="stylesheet" href="../../../app/src/ui/PageHeader.css">
+<link rel="stylesheet" href="../../../app/src/ui/Empty.css">
+<link rel="stylesheet" href="../../../app/src/ui/Drawer.css">
+<link rel="stylesheet" href="../../../app/src/ui/Banner.css">
+<link rel="stylesheet" href="../../../app/src/ui/Menu.css">
+<link rel="stylesheet" href="../../../app/src/ui/Message.css">
+<link rel="stylesheet" href="../../../app/src/ui/StatusLine.css">
+<link rel="stylesheet" href="../../../app/src/ui/Toast.css">
+<link rel="stylesheet" href="../../../app/src/shell.css">
+<link rel="stylesheet" href="../../../app/src/features/targets/targets.css">
+<style>
+/* ───────── the design board (not app CSS) */
+body { background: var(--sunk); }
+.board { padding: var(--space-7) 40px var(--space-8); display: grid; gap: var(--space-8); }
+.board-head { max-width: 72ch; display: grid; gap: var(--space-2); }
+.board-head h1 { margin: 0; font-size: var(--text-3xl); line-height: var(--leading-tight); }
+.board-head p { margin: 0; color: var(--text-2); }
+.state { display: grid; gap: var(--space-3); justify-items: start; }
+.state-cap { display: grid; gap: var(--space-1); max-width: 1200px; }
+.state-cap h2 { margin: 0; font-size: var(--text-xl); font-weight: 500; line-height: var(--leading-tight); }
+.state-cap p { margin: 0; color: var(--text-2); font-size: var(--text-sm); max-width: 110ch; }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-6) 20px; }
+.frame { position: relative; overflow: hidden; contain: layout paint; border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--shadow-2); }
+.frame.desktop { width: 1200px; height: 760px; }
+.frame.desktop.tall { height: 1080px; }
+.frame.phone { width: 390px; height: 844px; }
+.frame.sheet { width: 1200px; padding: var(--space-6); background: var(--bg); }
+.frame .ui-shell { height: 100%; }
+.frame.phone .drawer { width: 100%; border-radius: 0; }
+.frame.phone .page { padding: 20px 16px 32px; }
+.frame.phone .ui-page-header-title { font-size: var(--text-2xl); }
+.frame.phone .ui-card { padding: 14px; }
+.frame.phone .btn { min-height: var(--target); }
+.frame.phone .ui-segmented button { min-height: var(--target); }
+/* a wrapped view switch on a phone: rounded corners, not a pill blob */
+.frame.phone .net-views .ui-segmented { border-radius: var(--r-lg); }
+
+/* ───────── 2.5: labels are sentence case (brief: no all-caps labels) */
+.ui-card-kind, .ui-rail-title, .menu .menu-label { text-transform: none; letter-spacing: 0; }
+
+/* ───────── icons: Lucide, drawn from the sprite below */
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.i.sm { width: 14px; height: 14px; }
+.i.lg { width: 20px; height: 20px; }
+.ui-rail-icon .i { width: 18px; height: 18px; }
+.ui-tab .i { width: 20px; height: 20px; }
+
+/* ───────── new for the Network tab */
+.network { display: grid; gap: var(--space-5); align-content: start; }
+.network > * { min-width: 0; }
+.net-views { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.net-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.net-toolbar .field { flex: 1 1 240px; }
+.net-toolbar .net-sort { flex: 0 1 220px; }
+.net-count { color: var(--text-2); font-size: var(--text-sm); margin: 0; }
+.net-section-title { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.net-sub { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+
+/* the Jobs table, reused for contacts: fewer columns, so no sideways minimum on a wide screen */
+.jobs-table.net { min-width: 0; }
+.jobs-table.net tbody th { min-width: 10em; }
+.jobs-table th .net-sub { font-weight: 400; }
+.jobs-table.net td .tag { white-space: nowrap; }
+
+/* The coach's This week list: one suggestion per row, its kind in words, why, then Draft and Done */
+.net-week { list-style: none; margin: 0; padding: 0; display: grid; }
+.net-week > li { display: grid; gap: var(--space-2); padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
+.net-week > li:first-child { border-top: 0; padding-top: 0; }
+.net-week-kind { display: flex; align-items: center; gap: var(--space-2); }
+.net-week-text { margin: 0; }
+.net-week-why { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+.net-week-done { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+.net-coach-head { display: flex; align-items: center; gap: var(--space-2); }
+.net-coach-head .ui-msg-who { color: var(--coach); }
+.net-seen summary { min-height: var(--target-min); cursor: pointer; color: var(--accent); font-weight: 600; font-size: var(--text-sm); }
+.net-seen p { margin: var(--space-1) 0 0; color: var(--text-2); font-size: var(--text-sm); }
+
+/* By company: the people on the left, the saved jobs at that company on the right */
+.net-company-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); }
+.net-company-col { display: grid; gap: var(--space-2); align-content: start; }
+.net-company-col h4 { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.net-plain { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.net-plain li { display: grid; gap: 2px; }
+.net-plain .net-sub { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; }
+
+/* The contact page */
+.net-back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target); font-weight: 600; text-decoration: none; }
+.net-contact { display: grid; gap: var(--space-4); }
+.net-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-5); margin: 0; }
+.net-facts dt { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; padding-top: 2px; }
+.net-facts dd { margin: 0; }
+.net-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+/* The private note: a lock, its own label, the never-sent line, then the note */
+.net-private { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--sunk); }
+.net-private-head { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+.net-private-line { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+.net-private-text { margin: 0; }
+
+/* The interactions log: newest first, the date, what happened in words, the short note */
+.net-log { list-style: none; margin: 0; padding: 0; display: grid; }
+.net-log li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-1) var(--space-3); padding: 10px 0; border-top: 1px solid var(--rule); }
+.net-log li:first-child { border-top: 0; }
+.net-log time { color: var(--text-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.net-log b { font-weight: 600; }
+.net-log p { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
+
+/* Choice pills: one choice in a form, as real radio buttons drawn as 44px pills */
+.choice-pills { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-2); min-width: 0; }
+.choice-pills legend { padding: 0; margin-bottom: var(--space-1); font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.choice-pills .pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.choice-pill { position: relative; }
+.choice-pill input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choice-pill span { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target); padding: var(--space-2) var(--space-4); border: 1px solid var(--rule-strong); border-radius: var(--r-pill); background: var(--surface); font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.choice-pill input:checked + span { background: var(--accent-wash); border-color: var(--accent); color: var(--accent); }
+.choice-pill input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.form-stack { display: grid; gap: var(--space-4); padding-top: var(--space-3); }
+.form-stack p { margin: 0; }
+.form-pair { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: var(--space-3); }
+.field-problem { display: flex; align-items: center; gap: var(--space-1); margin: 0; color: var(--problem); font-size: var(--text-sm); font-weight: 600; }
+.field.has-problem .input { border-color: var(--problem); }
+.tag-input { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.tag-remove { display: inline-grid; place-items: center; width: var(--target-min); height: var(--target-min); margin: -2px -6px -2px 0; border: 0; background: none; color: inherit; border-radius: var(--r-pill); cursor: pointer; }
+
+/* Phone: the contact list is a list of links, not a table */
+.net-list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--surface); }
+.net-list li { border-top: 1px solid var(--rule); }
+.net-list li:first-child { border-top: 0; }
+.net-list a { display: grid; gap: 2px; min-height: var(--target); padding: var(--space-3) var(--space-4); color: var(--text); text-decoration: none; }
+.net-list a b { font-weight: 600; }
+.net-list .net-sub { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; }
+
+/* A still picture: no entry animations in the frames */
+.frame *, .frame *::before, .frame *::after { animation: none !important; transition: none !important; }
+
+/* The static toast in a frame */
+.frame .toast-host { position: absolute; }
+
+/* States sheet */
+.sheet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+.sheet-label { margin: 0 0 var(--space-2); color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
+
+/* ───────── phone screenshot: only the phone frames, edge to edge */
+@media (max-width: 600px) {
+  .board { padding: var(--space-5) 0 var(--space-7); gap: var(--space-7); }
+  .board-head, .state-cap { padding: 0 var(--space-4); }
+  .state.desktop-only, .board-note { display: none; }
+  .phones { gap: var(--space-7); }
+  .frame.phone { width: 100%; border-radius: 0; border-left: 0; border-right: 0; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-today" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+  <symbol id="i-jobs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-learn" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></symbol>
+  <symbol id="i-coaches" viewBox="0 0 24 24"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+  <symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-more-v" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 12h16M4 6h16M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+</svg>
+
+<!-- The rail, the same in every desktop frame; data-current picks the page -->
+<template id="tpl-rail">
+  <aside class="ui-shell-rail" aria-label="Conversations and pages">
+    <div class="shell-brand type-display">CareerOS</div>
+    <button type="button" class="btn shell-new"><svg class="i"><use href="#i-plus"/></svg>New conversation</button>
+    <nav aria-label="Conversations" class="shell-convs">
+      <section class="ui-rail-section">
+        <h2 class="ui-rail-title">Topics</h2>
+        <div class="ui-rail-list">
+          <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">N</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Who to ask at Stripe</span><span class="ui-rail-item-sub">Networking coach</span></span></a>
+          <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">After the layoff</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+        </div>
+      </section>
+      <section class="ui-rail-section">
+        <h2 class="ui-rail-title">Jobs</h2>
+        <div class="ui-rail-list">
+          <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Senior Software Engineer, Payments</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+        </div>
+      </section>
+    </nav>
+    <nav aria-label="Main" class="shell-pages">
+      <section class="ui-rail-section"><div class="ui-rail-list">
+        <a href="#" class="ui-rail-item" data-page="today"><span class="ui-rail-icon"><svg class="i"><use href="#i-today"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span></a>
+        <a href="#" class="ui-rail-item has-trailing" data-page="jobs"><span class="ui-rail-icon"><svg class="i"><use href="#i-jobs"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span><span class="ui-rail-trailing">6</span></a>
+        <a href="#" class="ui-rail-item" data-page="network"><span class="ui-rail-icon"><svg class="i"><use href="#i-network"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span></a>
+        <a href="#" class="ui-rail-item" data-page="learn"><span class="ui-rail-icon"><svg class="i"><use href="#i-learn"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span></a>
+        <a href="#" class="ui-rail-item" data-page="coaches"><span class="ui-rail-icon"><svg class="i"><use href="#i-coaches"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span></a>
+        <a href="#" class="ui-rail-item" data-page="profile"><span class="ui-rail-icon"><svg class="i"><use href="#i-profile"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span></a>
+        <a href="#" class="ui-rail-item" data-page="settings"><span class="ui-rail-icon"><svg class="i"><use href="#i-settings"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span></a>
+      </div></section>
+    </nav>
+  </aside>
+</template>
+
+<!-- The phone's top bar and bottom bar -->
+<template id="tpl-bar">
+  <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations and pages" aria-expanded="false"><svg class="i lg"><use href="#i-menu"/></svg></button></div>
+</template>
+<template id="tpl-tabs">
+  <div class="ui-shell-tabs">
+    <nav class="ui-tabs" aria-label="Main">
+      <a class="ui-tab" href="#" data-page="today"><svg class="i"><use href="#i-today"/></svg><span>Today</span></a>
+      <a class="ui-tab" href="#" data-page="jobs"><svg class="i"><use href="#i-jobs"/></svg><span>Jobs</span></a>
+      <a class="ui-tab" href="#" data-page="network"><svg class="i"><use href="#i-network"/></svg><span>Network</span></a>
+      <a class="ui-tab" href="#" data-page="learn"><svg class="i"><use href="#i-learn"/></svg><span>Learn</span></a>
+      <a class="ui-tab" href="#" data-page="more"><svg class="i"><use href="#i-more"/></svg><span>More</span></a>
+    </nav>
+  </div>
+</template>
+
+<!-- The view switch, the same on each Network view; data-view picks the pressed one -->
+<template id="tpl-views">
+  <div class="ui-segmented" role="group" aria-label="Show">
+    <button type="button" data-view="due" aria-pressed="false">Due this week</button>
+    <button type="button" data-view="warm" aria-pressed="false">Warm</button>
+    <button type="button" data-view="company" aria-pressed="false">By company</button>
+    <button type="button" data-view="all" aria-pressed="false">All</button>
+    <button type="button" data-view="events" aria-pressed="false">Events</button>
+  </div>
+</template>
+
+<template id="tpl-header">
+  <header class="ui-page-header">
+    <div class="ui-page-header-text">
+      <h1 class="ui-page-header-title type-display">Network</h1>
+      <p>The people you know, and one next step with each. CareerOS keeps only the people you add.</p>
+    </div>
+    <div class="ui-actions">
+      <button type="button" class="btn primary"><svg class="i"><use href="#i-plus"/></svg>Add a contact</button>
+      <button type="button" class="btn"><svg class="i"><use href="#i-upload"/></svg>Import from LinkedIn</button>
+    </div>
+  </header>
+</template>
+
+<main class="board">
+  <header class="board-head">
+    <h1 class="type-display">Network tab</h1>
+    <p>CareerOS 2.5, design 06 (#496). PRD 2.5 sections 7.1, 7.2, 7.4 and 7.5. Contacts move out of Profile into their own tab. Four views of the same people, a contact page with an interactions log, and the Networking coach's This week list. Events and the LinkedIn import are in the network-import board.</p>
+    <p>Today is Thursday, December 3. All people and dates are made up.</p>
+  </header>
+
+  <!-- ───────────────────────── 1. Due this week -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">1. Due this week, with the coach's This week list</h2>
+      <p>The default view once there is a contact. The Networking coach's list leads: code picks the candidates, Claude orders and words them, code checks each line. Each has Draft (opens the existing draft template in a conversation) and Done (logs the interaction, with Undo). An event step has Open the event instead of Draft. Below it, the next steps the person set, due by Sunday. No counts to hit, no quota.</p>
+    </div>
+    <div class="frame desktop tall">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page network">
+              <div data-header></div>
+              <div class="net-views"><div data-views="due"></div></div>
+
+              <div class="ui-card" role="group" aria-labelledby="w1">
+                <div class="net-coach-head"><span class="ui-avatar sm" aria-hidden="true">N</span><span class="ui-msg-who">Networking coach</span></div>
+                <h2 id="w1" class="ui-card-title type-display">This week</h2>
+                <p class="net-sub">A few steps worth taking, one at a time. Do any of them, or none.</p>
+                <ul class="net-week" aria-label="This week's steps">
+                  <li>
+                    <div class="net-week-kind"><span class="tag coach">Ask for a referral</span></div>
+                    <p class="net-week-text">Ask Priya Shah at Stripe for an introduction, or a conversation about the Senior Software Engineer, Payments role.</p>
+                    <p class="net-week-why">You know Priya well, and this job is one you saved.</p>
+                    <div class="ui-actions">
+                      <button type="button" class="btn sm primary" aria-label="Draft a referral ask to Priya Shah">Draft</button>
+                      <button type="button" class="btn sm" aria-label="Done: asked Priya Shah for a referral">Done</button>
+                    </div>
+                  </li>
+                  <li>
+                    <div class="net-week-kind"><span class="tag coach">Follow up</span></div>
+                    <p class="net-week-text">Follow up with Marcus Chen at Datadog. You messaged him on November 19 and haven't logged a reply.</p>
+                    <div class="ui-actions">
+                      <button type="button" class="btn sm primary" aria-label="Draft a follow-up to Marcus Chen">Draft</button>
+                      <button type="button" class="btn sm" aria-label="Done: followed up with Marcus Chen">Done</button>
+                    </div>
+                  </li>
+                  <li>
+                    <div class="net-week-kind"><span class="tag coach">Thank</span></div>
+                    <p class="net-week-text">Thank Daniel Okafor for the introduction to the Snowflake data platform team on November 24.</p>
+                    <div class="ui-actions">
+                      <button type="button" class="btn sm primary" aria-label="Draft a thank-you to Daniel Okafor">Draft</button>
+                      <button type="button" class="btn sm" aria-label="Done: thanked Daniel Okafor">Done</button>
+                    </div>
+                  </li>
+                </ul>
+                <details class="net-seen">
+                  <summary>What did Claude see?</summary>
+                  <p>Each contact as a number, with relationship, warmth, dates and which saved jobs they're at. Never a name, company, role or note. CareerOS puts the names back on this screen.</p>
+                </details>
+                <p class="ui-msg-source">Picked by CareerOS from your contacts and jobs. Claude put them in order and worded them, then code checked it.</p>
+              </div>
+
+              <div class="stack-tight">
+                <h2 class="net-section-title">Next steps you set</h2>
+                <div class="jobs-table-wrap">
+                  <table class="jobs-table net">
+                    <caption class="sr-only">Next steps due this week</caption>
+                    <thead><tr><th scope="col">Contact</th><th scope="col">Next step</th><th scope="col">By</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row"><a href="#">Lena Ortiz</a><div class="net-sub">Recruiter at Figma</div></th><td>Send the two case studies she asked for</td><td>Today</td><td><button type="button" class="btn sm" aria-label="Log an interaction with Lena Ortiz">Log it</button></td></tr>
+                      <tr><th scope="row"><a href="#">Priya Shah</a><div class="net-sub">Staff Engineer at Stripe</div></th><td>Ask about the Payments role</td><td>Sat, Dec 5</td><td><button type="button" class="btn sm" aria-label="Log an interaction with Priya Shah">Log it</button></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 2. Warm -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">2. Warm</h2>
+      <p>Close and know-well contacts, the longest since last contact first, so the people worth a reconnect rise to the top. Warmth is always a word; no colour scale.</p>
+    </div>
+    <div class="frame desktop">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page network">
+              <div data-header></div>
+              <div class="net-views"><div data-views="warm"></div></div>
+              <p class="net-count">5 people you're close to or know well, longest since you were in touch first.</p>
+              <div class="jobs-table-wrap">
+                <table class="jobs-table net">
+                  <caption class="sr-only">Warm contacts</caption>
+                  <thead><tr><th scope="col">Name</th><th scope="col">Relationship</th><th scope="col">Warmth</th><th scope="col">Last contact</th><th scope="col">Next step</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><a href="#">Sofia Alvarez</a><div class="net-sub">Principal Engineer at Datadog</div></th><td>Former manager</td><td><span class="tag">Close</span></td><td>Aug 30</td><td>—</td></tr>
+                    <tr><th scope="row"><a href="#">Priya Shah</a><div class="net-sub">Staff Engineer at Stripe</div></th><td>Former colleague</td><td><span class="tag">Know well</span></td><td>Oct 2</td><td>Ask about the Payments role, by Dec 5</td></tr>
+                    <tr><th scope="row"><a href="#">Daniel Okafor</a><div class="net-sub">Senior Product Manager at Snowflake</div></th><td>Alumni</td><td><span class="tag">Know well</span></td><td>Nov 24</td><td>—</td></tr>
+                    <tr><th scope="row"><a href="#">Raj Patel</a><div class="net-sub">Design Engineer at Figma</div></th><td>Referrer</td><td><span class="tag">Know well</span></td><td>Nov 21</td><td>—</td></tr>
+                    <tr><th scope="row"><a href="#">Hannah Kim</a><div class="net-sub">Engineering Director at Coinbase</div></th><td>Mentor</td><td><span class="tag">Close</span></td><td>Nov 30</td><td>Monthly call, by Dec 28</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 3. By company -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">3. By company, with the saved jobs at each</h2>
+      <p>One card per company: the people there on the left, the saved jobs there on the right (verdict and stage in words). Companies match the way they do today (`sameCompany`, other spellings). Saved jobs where you know no one yet are listed last, with the next ways in.</p>
+    </div>
+    <div class="frame desktop tall">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page network">
+              <div data-header></div>
+              <div class="net-views"><div data-views="company"></div></div>
+
+              <div class="ui-card" role="group" aria-labelledby="co1">
+                <h2 id="co1" class="ui-card-title type-display">Stripe</h2>
+                <div class="net-company-grid">
+                  <div class="net-company-col">
+                    <h4>People</h4>
+                    <ul class="net-plain">
+                      <li><a href="#">Priya Shah</a><span class="net-sub">Staff Engineer · Former colleague <span class="tag">Know well</span></span></li>
+                      <li><a href="#">Ben Whitaker</a><span class="net-sub">Staff SRE · Peer <span class="tag">Met once</span></span></li>
+                    </ul>
+                  </div>
+                  <div class="net-company-col">
+                    <h4>Saved jobs</h4>
+                    <ul class="net-plain">
+                      <li><a href="#">Senior Software Engineer, Payments</a><span class="net-sub"><span class="tag new">Apply with a referral</span> Interested</span></li>
+                      <li><a href="#">Staff Engineer, Link</a><span class="net-sub"><span class="tag new">Apply</span> Interested</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ui-card" role="group" aria-labelledby="co2">
+                <h2 id="co2" class="ui-card-title type-display">Datadog</h2>
+                <div class="net-company-grid">
+                  <div class="net-company-col">
+                    <h4>People</h4>
+                    <ul class="net-plain">
+                      <li><a href="#">Sofia Alvarez</a><span class="net-sub">Principal Engineer · Former manager <span class="tag">Close</span></span></li>
+                      <li><a href="#">Marcus Chen</a><span class="net-sub">Engineering Manager · Hiring manager <span class="tag">Met once</span></span></li>
+                    </ul>
+                  </div>
+                  <div class="net-company-col">
+                    <h4>Saved jobs</h4>
+                    <ul class="net-plain">
+                      <li><a href="#">Senior SRE, Observability Platform</a><span class="net-sub"><span class="tag new">Apply with a referral</span> Applied Nov 19</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ui-card" role="group" aria-labelledby="co3">
+                <h2 id="co3" class="ui-card-title type-display">Figma</h2>
+                <div class="net-company-grid">
+                  <div class="net-company-col">
+                    <h4>People</h4>
+                    <ul class="net-plain">
+                      <li><a href="#">Raj Patel</a><span class="net-sub">Design Engineer · Referrer <span class="tag">Know well</span></span></li>
+                      <li><a href="#">Lena Ortiz</a><span class="net-sub">Recruiter <span class="tag">Met once</span></span></li>
+                    </ul>
+                  </div>
+                  <div class="net-company-col">
+                    <h4>Saved jobs</h4>
+                    <ul class="net-plain">
+                      <li><a href="#">Software Engineer, Editor Infrastructure</a><span class="net-sub"><span class="tag new">Apply</span> Recruiter screen</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ui-card" role="group" aria-labelledby="co4">
+                <h2 id="co4" class="ui-card-title type-display">Coinbase</h2>
+                <div class="net-company-grid">
+                  <div class="net-company-col">
+                    <h4>People</h4>
+                    <ul class="net-plain">
+                      <li><a href="#">Hannah Kim</a><span class="net-sub">Engineering Director · Mentor <span class="tag">Close</span></span></li>
+                    </ul>
+                  </div>
+                  <div class="net-company-col">
+                    <h4>Saved jobs</h4>
+                    <p class="net-sub">No saved jobs at Coinbase.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stack-tight">
+                <h2 class="net-section-title">Saved jobs where you don't know anyone yet</h2>
+                <p class="net-sub">Snowflake · Staff Data Engineer, and Airbnb · Senior Backend Engineer. Ask the people you know who has worked there, or ask for an informational interview.</p>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 4. All -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">4. All, with search and sort</h2>
+      <p>Search matches name, company, role and tags, on this device. Sort by last contact (default), name, company or next step date. The count says how many match. A real table: the name is the row header and a link to the contact page.</p>
+    </div>
+    <div class="frame desktop">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page network">
+              <div data-header></div>
+              <div class="net-views"><div data-views="all"></div></div>
+              <div class="net-toolbar">
+                <div class="field"><div class="label-row"><label for="q1">Search contacts</label></div><input id="q1" class="input" type="search" value="stripe"></div>
+                <div class="field net-sort"><div class="label-row"><label for="s1">Sort by</label></div><select id="s1" class="select"><option>Last contact</option><option>Name</option><option>Company</option><option>Next step date</option></select></div>
+              </div>
+              <p class="net-count" role="status">2 of 8 contacts match "stripe".</p>
+              <div class="jobs-table-wrap">
+                <table class="jobs-table net">
+                  <caption class="sr-only">Contacts matching stripe</caption>
+                  <thead><tr><th scope="col">Name</th><th scope="col">Company and role</th><th scope="col">Relationship</th><th scope="col">Warmth</th><th scope="col">Last contact</th><th scope="col">Tags</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><a href="#">Priya Shah</a></th><td>Stripe · Staff Engineer</td><td>Former colleague</td><td><span class="tag">Know well</span></td><td>Oct 2</td><td>payments, ex-Lyft</td></tr>
+                    <tr><th scope="row"><a href="#">Ben Whitaker</a></th><td>Stripe · Staff SRE</td><td>Peer</td><td><span class="tag">Met once</span></td><td>Sep 18</td><td>KubeCon</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 5. Contact page -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">5. A contact's page</h2>
+      <p>Everything about one person: who they are, how you know them, relationship and warmth (fixed lists), last contact (set by the log), the next step and its date, linked saved jobs, up to five tags, the private note (marked, and kept in the private collection), and the interactions log, newest first. Log an interaction is the main action. Remove is in the menu, with Undo.</p>
+    </div>
+    <div class="frame desktop tall">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page network">
+              <a class="net-back" href="#"><svg class="i"><use href="#i-back"/></svg>Network</a>
+              <header class="ui-page-header">
+                <div class="ui-page-header-text">
+                  <h1 class="ui-page-header-title type-display">Priya Shah</h1>
+                  <p>Staff Engineer at Stripe</p>
+                </div>
+                <div class="ui-actions">
+                  <button type="button" class="btn primary">Log an interaction</button>
+                  <button type="button" class="btn">Draft a note</button>
+                  <button type="button" class="btn">Edit</button>
+                  <div class="menu-anchor"><button type="button" class="icon-btn" aria-label="More for Priya Shah" aria-haspopup="menu"><svg class="i lg"><use href="#i-more-v"/></svg></button></div>
+                </div>
+              </header>
+
+              <div class="ui-card" role="group" aria-labelledby="c1">
+                <h2 id="c1" class="ui-card-title type-display">About Priya</h2>
+                <dl class="net-facts">
+                  <dt>How you know them</dt><dd>Worked together</dd>
+                  <dt>Relationship</dt><dd>Former colleague</dd>
+                  <dt>Warmth</dt><dd><span class="tag">Know well</span></dd>
+                  <dt>Last contact</dt><dd>Friday, October 2 · Call or coffee</dd>
+                  <dt>Next step</dt><dd>Ask about the Payments role, by Saturday, December 5</dd>
+                  <dt>Tags</dt><dd><span class="net-tags"><span class="tag">payments</span><span class="tag">ex-Lyft</span></span></dd>
+                </dl>
+                <div class="net-private" role="group" aria-labelledby="pn1">
+                  <div class="net-private-head" id="pn1"><svg class="i"><use href="#i-lock"/></svg>Private note</div>
+                  <p class="net-private-line">Never sent to Claude, and never put in a draft.</p>
+                  <p class="net-private-text">Prefers email to LinkedIn messages.</p>
+                </div>
+              </div>
+
+              <div class="ui-card" role="group" aria-labelledby="c2">
+                <h2 id="c2" class="ui-card-title type-display">Saved jobs at Stripe</h2>
+                <ul class="net-plain">
+                  <li><a href="#">Senior Software Engineer, Payments</a><span class="net-sub"><span class="tag new">Apply with a referral</span> Interested</span></li>
+                  <li><a href="#">Staff Engineer, Link</a><span class="net-sub"><span class="tag new">Apply</span> Interested</span></li>
+                </ul>
+                <div class="ui-actions"><button type="button" class="btn sm">Link another saved job</button></div>
+              </div>
+
+              <div class="ui-card" role="group" aria-labelledby="c3">
+                <h2 id="c3" class="ui-card-title type-display">Interactions</h2>
+                <ol class="net-log" reversed>
+                  <li><time datetime="2026-10-02">Oct 2</time><div><b>Call or coffee</b><p>Coffee near the Stripe office. She said the Payments team is hiring in Q1.</p></div></li>
+                  <li><time datetime="2026-09-14">Sep 14</time><div><b>They replied</b></div></li>
+                  <li><time datetime="2026-09-10">Sep 10</time><div><b>Messaged</b><p>Told her about the layoff, asked to catch up.</p></div></li>
+                  <li><time datetime="2026-06-03">Jun 3</time><div><b>Thank-you sent</b><p>For the reference check at Lyft.</p></div></li>
+                </ol>
+              </div>
+              <p class="ui-msg-source">Claude sees Priya only as a contact number with her relationship, warmth, dates and saved jobs. Never her name, company, role, tags or note.</p>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 6. Log an interaction -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">6. Log an interaction</h2>
+      <p>A drawer over the contact page. What happened is one choice from six, as radio pills (44px). The date starts at today. The short note is optional, kept with the log and never sent to Claude. Saving updates Last contact, and can change the next step while you're here. The same drawer opens from Done on a This week step, with the kind already picked.</p>
+    </div>
+    <div class="frame desktop">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page network">
+              <a class="net-back" href="#"><svg class="i"><use href="#i-back"/></svg>Network</a>
+              <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Priya Shah</h1><p>Staff Engineer at Stripe</p></div></header>
+            </main>
+          </div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="d1">
+        <div class="drawer-head"><h2 id="d1">Log an interaction with Priya Shah</h2><button type="button" class="icon-btn" aria-label="Close"><svg class="i lg"><use href="#i-x"/></svg></button></div>
+        <div class="drawer-body">
+          <form class="form-stack" aria-labelledby="d1">
+            <fieldset class="choice-pills">
+              <legend>What happened</legend>
+              <div class="pills">
+                <label class="choice-pill"><input type="radio" name="k1"><span>Messaged</span></label>
+                <label class="choice-pill"><input type="radio" name="k1"><span>They replied</span></label>
+                <label class="choice-pill"><input type="radio" name="k1" checked><span>Call or coffee</span></label>
+                <label class="choice-pill"><input type="radio" name="k1"><span>Intro made</span></label>
+                <label class="choice-pill"><input type="radio" name="k1"><span>Referral submitted</span></label>
+                <label class="choice-pill"><input type="radio" name="k1"><span>Thank-you sent</span></label>
+              </div>
+            </fieldset>
+            <div class="field"><div class="label-row"><label for="dt1">When</label></div><input id="dt1" class="input" type="date" value="2026-12-03"></div>
+            <div class="field"><div class="label-row"><label for="n1">Short note (optional)</label><span class="meta">41 / 280</span></div><textarea id="n1" class="textarea" rows="2" aria-describedby="n1h">Video call. She'll ask her manager on Monday.</textarea><div class="hint" id="n1h">Kept with the log. Never sent to Claude.</div></div>
+            <div class="form-pair">
+              <div class="field"><div class="label-row"><label for="ns1">Next step (optional)</label></div><input id="ns1" class="input" value="Check in after she talks to her manager"></div>
+              <div class="field"><div class="label-row"><label for="nd1">By</label></div><input id="nd1" class="input" type="date" value="2026-12-09"></div>
+            </div>
+          </form>
+        </div>
+        <div class="drawer-foot">
+          <p class="net-sub">Saving sets Priya's last contact to December 3.</p>
+          <div class="ui-actions"><button type="button" class="btn primary">Save to the log</button><button type="button" class="btn">Cancel</button></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 7. Add a contact, with an error -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">7. Add a contact (and Edit), with a problem</h2>
+      <p>Every field from PRD 7.1. Name and company are required; a missing one is said in place, in words, with the field marked. Linked jobs list the saved jobs at the typed company only. Tags are free, up to five. The privacy line from PRIVACY.md sits at the top. At the contact limit (500), Add a contact is off and says why.</p>
+    </div>
+    <div class="frame desktop tall">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content"><main class="page network"><div data-header></div><div class="net-views"><div data-views="all"></div></div></main></div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="d2">
+        <div class="drawer-head"><h2 id="d2">Add a contact</h2><button type="button" class="icon-btn" aria-label="Close"><svg class="i lg"><use href="#i-x"/></svg></button></div>
+        <div class="drawer-body">
+          <form class="form-stack" aria-labelledby="d2">
+            <p class="net-sub">Add only what they'd expect you to keep. Claude never sees their name, company, role or note.</p>
+            <div class="field"><div class="label-row"><label for="a1">Name</label></div><input id="a1" class="input" value="Ben Whitaker"></div>
+            <div class="field has-problem"><div class="label-row"><label for="a2">Company</label></div><input id="a2" class="input" value="" aria-invalid="true" aria-describedby="a2p"><p class="field-problem" id="a2p" role="alert"><svg class="i sm"><use href="#i-alert"/></svg>A contact needs a company. Add where Ben works.</p></div>
+            <div class="field"><div class="label-row"><label for="a3">Role</label></div><input id="a3" class="input" value="Staff SRE"></div>
+            <div class="form-pair" style="grid-template-columns: 1fr 1fr">
+              <div class="field"><div class="label-row"><label for="a4">How you know them</label></div><select id="a4" class="select"><option>Met at an event</option></select></div>
+              <div class="field"><div class="label-row"><label for="a5">Relationship</label></div><select id="a5" class="select"><option>Peer</option><option>Recruiter</option><option>Hiring manager</option><option>Referrer</option><option>Former colleague</option><option>Alumni</option><option>Manager</option><option>Mentor</option><option>Other</option></select></div>
+            </div>
+            <fieldset class="choice-pills">
+              <legend>Warmth</legend>
+              <div class="pills">
+                <label class="choice-pill"><input type="radio" name="w2"><span>Close</span></label>
+                <label class="choice-pill"><input type="radio" name="w2"><span>Know well</span></label>
+                <label class="choice-pill"><input type="radio" name="w2" checked><span>Met once</span></label>
+                <label class="choice-pill"><input type="radio" name="w2"><span>Not yet met</span></label>
+              </div>
+            </fieldset>
+            <div class="form-pair">
+              <div class="field"><div class="label-row"><label for="a6">Next step (optional)</label></div><input id="a6" class="input" placeholder="Such as: ask about the SRE team"></div>
+              <div class="field"><div class="label-row"><label for="a7">By</label></div><input id="a7" class="input" type="date"></div>
+            </div>
+            <div class="field"><span class="flabel">Linked saved jobs</span><p class="hint">Add a company to link the saved jobs there.</p></div>
+            <div class="field"><div class="label-row"><label for="a8">Tags (up to 5)</label><span class="meta">1 / 5</span></div>
+              <div class="tag-input"><span class="tag">KubeCon<button type="button" class="tag-remove" aria-label="Remove the tag KubeCon"><svg class="i sm"><use href="#i-x"/></svg></button></span></div>
+              <input id="a8" class="input" placeholder="Type a tag and press Enter"></div>
+            <div class="field"><div class="label-row"><label for="a9">Private note</label></div><textarea id="a9" class="textarea" rows="2" aria-describedby="a9h">Met at KubeCon in Salt Lake City.</textarea><div class="hint" id="a9h">Never sent to Claude, and never put in a draft.</div></div>
+          </form>
+        </div>
+        <div class="drawer-foot"><div class="ui-actions"><button type="button" class="btn primary">Add contact</button><button type="button" class="btn">Cancel</button></div></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 8. Empty -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">8. Empty network</h2>
+      <p>No views and no This week list until there is someone. Three ways to start: add one person, import LinkedIn connections (picking who), or tell the Networking coach in your own words. The privacy line says what CareerOS keeps.</p>
+    </div>
+    <div class="frame desktop">
+      <div class="ui-shell" data-layout="wide">
+        <div data-rail="network"></div>
+        <div class="ui-shell-main">
+          <div class="shell-content">
+            <main class="page network">
+              <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Network</h1><p>The people you know, and one next step with each. CareerOS keeps only the people you add.</p></div></header>
+              <div class="empty">
+                <p class="empty-title">No one here yet</p>
+                <p class="empty-body">Most jobs are found through someone. Start with a few people you'd be glad to hear from: a former colleague, a manager, a friend from school.</p>
+                <div class="ui-actions" style="justify-content:center">
+                  <button type="button" class="btn primary lg"><svg class="i"><use href="#i-plus"/></svg>Add a contact</button>
+                  <button type="button" class="btn lg"><svg class="i"><use href="#i-upload"/></svg>Import from LinkedIn</button>
+                </div>
+              </div>
+              <p class="net-sub">Or <a href="#">tell the Networking coach</a> about someone, in your own words, and it offers to save them. Claude never sees a contact's name, company, role or note.</p>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── 9. This week: other states -->
+  <section class="state desktop-only">
+    <div class="state-cap">
+      <h2 class="type-display">9. This week: waiting, without Claude, after Done, and a save that failed</h2>
+      <p>Waiting: the code-picked steps show at once, in date order, while Claude orders and words them; the status line names the step. Without Claude: the same steps in CareerOS's own words, and why. After Done: the step becomes a quiet logged line with Undo (no timer). A failed save says so in place with Try again. When nothing is left: one calm line, no count.</p>
+    </div>
+    <div class="frame sheet">
+      <div class="sheet-grid">
+        <div>
+          <p class="sheet-label">Waiting on Claude</p>
+          <div class="ui-card" role="group" aria-labelledby="s1t">
+            <div class="net-coach-head"><span class="ui-avatar sm" aria-hidden="true">N</span><span class="ui-msg-who">Networking coach</span></div>
+            <h2 id="s1t" class="ui-card-title type-display">This week</h2>
+            <div class="ui-status"><span class="ui-status-dot" aria-hidden="true"></span><span class="ui-status-text" role="status">Putting this week's steps in order…</span></div>
+            <ul class="net-week" aria-label="This week's steps">
+              <li><div class="net-week-kind"><span class="tag">Follow up</span></div><p class="net-week-text">Marcus Chen at Datadog: messaged November 19, no reply logged.</p><div class="ui-actions"><button type="button" class="btn sm primary" aria-label="Draft a follow-up to Marcus Chen">Draft</button><button type="button" class="btn sm" aria-label="Done: followed up with Marcus Chen">Done</button></div></li>
+              <li><div class="net-week-kind"><span class="tag">Thank</span></div><p class="net-week-text">Daniel Okafor at Snowflake: intro made November 24, no thank-you logged.</p><div class="ui-actions"><button type="button" class="btn sm primary" aria-label="Draft a thank-you to Daniel Okafor">Draft</button><button type="button" class="btn sm" aria-label="Done: thanked Daniel Okafor">Done</button></div></li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <p class="sheet-label">Claude isn't available</p>
+          <div class="ui-card" role="group" aria-labelledby="s2t">
+            <div class="net-coach-head"><span class="ui-avatar sm" aria-hidden="true">N</span><span class="ui-msg-who">Networking coach</span></div>
+            <h2 id="s2t" class="ui-card-title type-display">This week</h2>
+            <div class="banner info" role="note"><svg class="i"><use href="#i-info"/></svg><div>Claude isn't available because you're signed out of Claude. These are in date order, in CareerOS's own words.</div></div>
+            <ul class="net-week" aria-label="This week's steps">
+              <li><div class="net-week-kind"><span class="tag">Reconnect</span></div><p class="net-week-text">Sofia Alvarez at Datadog: last contact August 30.</p><div class="ui-actions"><button type="button" class="btn sm primary" aria-label="Draft a note to Sofia Alvarez">Draft</button><button type="button" class="btn sm" aria-label="Done: reconnected with Sofia Alvarez">Done</button></div></li>
+              <li><div class="net-week-kind"><span class="tag">Go to an event</span></div><p class="net-week-text">SF Platform Engineering meetup, Thursday, December 10. Datadog is hosting.</p><div class="ui-actions"><a class="btn sm" href="#">Open the event</a><button type="button" class="btn sm" aria-label="Done: going to SF Platform Engineering meetup">Done</button></div></li>
+            </ul>
+            <p class="ui-msg-source">Written by CareerOS from your contacts and jobs.</p>
+          </div>
+        </div>
+        <div class="stack">
+          <div>
+            <p class="sheet-label">After Done, and a failed save</p>
+            <div class="ui-card" role="group" aria-labelledby="s3t">
+              <h2 id="s3t" class="ui-card-title type-display">This week</h2>
+              <ul class="net-week" aria-label="This week's steps">
+                <li><p class="net-week-done"><span>Logged: thank-you sent to Daniel Okafor, December 3.</span><button type="button" class="btn sm ghost" aria-label="Undo the thank-you logged for Daniel Okafor">Undo</button></p></li>
+                <li><div class="net-week-kind"><span class="tag coach">Follow up</span></div><p class="net-week-text">Follow up with Marcus Chen at Datadog.</p>
+                  <div class="banner error" role="alert"><svg class="i"><use href="#i-alert"/></svg><div>Couldn't save that to the log. Nothing changed. <button type="button" class="btn sm">Try again</button></div></div>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div>
+            <p class="sheet-label">Nothing left this week</p>
+            <div class="ui-card" role="group" aria-labelledby="s4t">
+              <h2 id="s4t" class="ui-card-title type-display">This week</h2>
+              <p>Nothing else for this week. New steps come up as dates come round.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── Phone -->
+  <section class="state">
+    <div class="state-cap">
+      <h2 class="type-display">10. Phone, 390 wide</h2>
+      <p>Bottom bar: Today, Jobs, Network, Learn, More. The view switch wraps; buttons are 44px. On a phone, contact lists are lists of links (name, company and role, warmth), not sideways-scrolling tables. The contact page stacks; Log an interaction is a full-height sheet.</p>
+    </div>
+    <div class="phones">
+      <!-- P1 Due this week -->
+      <div class="frame phone">
+        <div class="ui-shell" data-layout="narrow">
+          <div class="ui-shell-main">
+            <div data-bar></div>
+            <div class="shell-content">
+              <main class="page network">
+                <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Network</h1><p>The people you know, and one next step with each.</p></div>
+                  <div class="ui-actions"><button type="button" class="btn primary"><svg class="i"><use href="#i-plus"/></svg>Add a contact</button><button type="button" class="btn"><svg class="i"><use href="#i-upload"/></svg>Import</button></div></header>
+                <div class="net-views"><div data-views="due"></div></div>
+                <div class="ui-card" role="group" aria-labelledby="p1t">
+                  <div class="net-coach-head"><span class="ui-avatar sm" aria-hidden="true">N</span><span class="ui-msg-who">Networking coach</span></div>
+                  <h2 id="p1t" class="ui-card-title type-display">This week</h2>
+                  <ul class="net-week" aria-label="This week's steps">
+                    <li><div class="net-week-kind"><span class="tag coach">Ask for a referral</span></div><p class="net-week-text">Ask Priya Shah at Stripe for an introduction, or a conversation about the Senior Software Engineer, Payments role.</p><div class="ui-actions"><button type="button" class="btn sm primary" aria-label="Draft a referral ask to Priya Shah">Draft</button><button type="button" class="btn sm" aria-label="Done: asked Priya Shah for a referral">Done</button></div></li>
+                    <li><div class="net-week-kind"><span class="tag coach">Follow up</span></div><p class="net-week-text">Follow up with Marcus Chen at Datadog. You messaged him on November 19.</p><div class="ui-actions"><button type="button" class="btn sm primary" aria-label="Draft a follow-up to Marcus Chen">Draft</button><button type="button" class="btn sm" aria-label="Done: followed up with Marcus Chen">Done</button></div></li>
+                  </ul>
+                </div>
+              </main>
+            </div>
+          </div>
+          <div data-tabs="network"></div>
+        </div>
+      </div>
+
+      <!-- P2 All -->
+      <div class="frame phone">
+        <div class="ui-shell" data-layout="narrow">
+          <div class="ui-shell-main">
+            <div data-bar></div>
+            <div class="shell-content">
+              <main class="page network">
+                <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Network</h1></div></header>
+                <div class="net-views"><div data-views="all"></div></div>
+                <div class="net-toolbar">
+                  <div class="field"><div class="label-row"><label for="pq">Search contacts</label></div><input id="pq" class="input" type="search" placeholder="Name, company, role or tag"></div>
+                  <div class="field net-sort"><div class="label-row"><label for="ps">Sort by</label></div><select id="ps" class="select"><option>Last contact</option></select></div>
+                </div>
+                <p class="net-count">8 contacts</p>
+                <ul class="net-list" aria-label="Contacts">
+                  <li><a href="#"><b>Hannah Kim</b><span class="net-sub">Coinbase · Engineering Director <span class="tag">Close</span></span></a></li>
+                  <li><a href="#"><b>Daniel Okafor</b><span class="net-sub">Snowflake · Senior Product Manager <span class="tag">Know well</span></span></a></li>
+                  <li><a href="#"><b>Raj Patel</b><span class="net-sub">Figma · Design Engineer <span class="tag">Know well</span></span></a></li>
+                  <li><a href="#"><b>Marcus Chen</b><span class="net-sub">Datadog · Engineering Manager <span class="tag">Met once</span></span></a></li>
+                  <li><a href="#"><b>Lena Ortiz</b><span class="net-sub">Figma · Recruiter <span class="tag">Met once</span></span></a></li>
+                </ul>
+              </main>
+            </div>
+          </div>
+          <div data-tabs="network"></div>
+        </div>
+      </div>
+
+      <!-- P3 Contact page -->
+      <div class="frame phone">
+        <div class="ui-shell" data-layout="narrow">
+          <div class="ui-shell-main">
+            <div data-bar></div>
+            <div class="shell-content">
+              <main class="page network">
+                <a class="net-back" href="#"><svg class="i"><use href="#i-back"/></svg>Network</a>
+                <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Priya Shah</h1><p>Staff Engineer at Stripe</p></div>
+                  <div class="ui-actions"><button type="button" class="btn primary">Log an interaction</button><button type="button" class="btn">Draft a note</button><div class="menu-anchor"><button type="button" class="icon-btn" aria-label="More for Priya Shah" aria-haspopup="menu"><svg class="i lg"><use href="#i-more-v"/></svg></button></div></div></header>
+                <div class="ui-card" role="group" aria-labelledby="p3c">
+                  <h2 id="p3c" class="ui-card-title type-display">About Priya</h2>
+                  <dl class="net-facts">
+                    <dt>Relationship</dt><dd>Former colleague</dd>
+                    <dt>Warmth</dt><dd><span class="tag">Know well</span></dd>
+                    <dt>Last contact</dt><dd>Oct 2 · Call or coffee</dd>
+                    <dt>Next step</dt><dd>Ask about the Payments role, by Dec 5</dd>
+                  </dl>
+                  <div class="net-private" role="group" aria-labelledby="p3n">
+                    <div class="net-private-head" id="p3n"><svg class="i"><use href="#i-lock"/></svg>Private note</div>
+                    <p class="net-private-line">Never sent to Claude, and never put in a draft.</p>
+                    <p class="net-private-text">Prefers email to LinkedIn messages.</p>
+                  </div>
+                </div>
+              </main>
+            </div>
+          </div>
+          <div data-tabs="network"></div>
+        </div>
+      </div>
+
+      <!-- P4 Log an interaction sheet -->
+      <div class="frame phone">
+        <div class="ui-shell" data-layout="narrow">
+          <div class="ui-shell-main"><div data-bar></div><div class="shell-content"><main class="page network"></main></div></div>
+          <div data-tabs="network"></div>
+        </div>
+        <div class="scrim"></div>
+        <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="pd">
+          <div class="drawer-head"><h2 id="pd">Log an interaction with Marcus Chen</h2><button type="button" class="icon-btn" aria-label="Close"><svg class="i lg"><use href="#i-x"/></svg></button></div>
+          <div class="drawer-body">
+            <form class="form-stack" aria-labelledby="pd">
+              <fieldset class="choice-pills">
+                <legend>What happened</legend>
+                <div class="pills">
+                  <label class="choice-pill"><input type="radio" name="pk" checked><span>Messaged</span></label>
+                  <label class="choice-pill"><input type="radio" name="pk"><span>They replied</span></label>
+                  <label class="choice-pill"><input type="radio" name="pk"><span>Call or coffee</span></label>
+                  <label class="choice-pill"><input type="radio" name="pk"><span>Intro made</span></label>
+                  <label class="choice-pill"><input type="radio" name="pk"><span>Referral submitted</span></label>
+                  <label class="choice-pill"><input type="radio" name="pk"><span>Thank-you sent</span></label>
+                </div>
+              </fieldset>
+              <div class="field"><div class="label-row"><label for="pdt">When</label></div><input id="pdt" class="input" type="date" value="2026-12-03"></div>
+              <div class="field"><div class="label-row"><label for="pn">Short note (optional)</label></div><textarea id="pn" class="textarea" rows="2" aria-describedby="pnh">Followed up on the SRE role.</textarea><div class="hint" id="pnh">Kept with the log. Never sent to Claude.</div></div>
+            </form>
+          </div>
+          <div class="drawer-foot"><div class="ui-actions"><button type="button" class="btn primary">Save to the log</button><button type="button" class="btn">Cancel</button></div></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="state board-note">
+    <div class="state-cap">
+      <h2 class="type-display">Notes for COMPONENTS.md</h2>
+      <p>New patterns: <b>Choice pills</b> (one choice in a form: real radios drawn as 44px pills; Segmented stays for filters). <b>Private note block</b> (lock, "Private note", the never-sent line, then the text; reused for any field in the private collection). <b>Interactions log</b> (date column and what happened in words, newest first). <b>This week list</b> (a coach suggestion row: kind tag, sentence, optional why, Draft and Done; becomes a logged line with Undo). <b>Field problem line</b> (rose text with an icon under the field, the input's border in --problem, aria-invalid). <b>Contact list</b> on a phone (links, not a sideways table). The contacts table reuses the Jobs table classes without its 860px minimum. Kickers and rail titles are sentence case in 2.5. The Networking coach has no colour tokens yet, so it uses the default accent here.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+// Stamps the shared rail, bars and view switch into each frame. Mockup only.
+const tpl = (id) => document.getElementById(id).content.cloneNode(true)
+document.querySelectorAll('[data-rail]').forEach((el) => {
+  const f = tpl('tpl-rail'); const cur = el.dataset.rail
+  f.querySelectorAll('[data-page]').forEach((a) => { if (a.dataset.page === cur) a.setAttribute('aria-current', 'page') })
+  el.replaceWith(f)
+})
+document.querySelectorAll('[data-bar]').forEach((el) => el.replaceWith(tpl('tpl-bar')))
+document.querySelectorAll('[data-tabs]').forEach((el) => {
+  const f = tpl('tpl-tabs'); const cur = el.dataset.tabs
+  f.querySelectorAll('[data-page]').forEach((a) => { if (a.dataset.page === cur) a.setAttribute('aria-current', 'page') })
+  el.replaceWith(f)
+})
+document.querySelectorAll('[data-header]').forEach((el) => el.replaceWith(tpl('tpl-header')))
+document.querySelectorAll('[data-views]').forEach((el) => {
+  const f = tpl('tpl-views'); const cur = el.dataset.views
+  f.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === cur)))
+  el.replaceWith(f)
+})
+</script>
+</body>
+</html>

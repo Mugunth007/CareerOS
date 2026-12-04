@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerOS 2.5 · Learn</title>
+<!-- Design mockup for #498 (Design 2.5-08). Real tokens and component CSS; the <style> below holds only the board and the new Learn pieces. -->
+<link rel="stylesheet" href="../../../app/src/ui/fonts.css">
+<link rel="stylesheet" href="../../../app/src/ui/tokens.css">
+<link rel="stylesheet" href="../../../app/src/ui/base.css">
+<link rel="stylesheet" href="../../../app/src/ui/coach.css">
+<link rel="stylesheet" href="../../../app/src/ui/AppShell.css">
+<link rel="stylesheet" href="../../../app/src/ui/Rail.css">
+<link rel="stylesheet" href="../../../app/src/ui/TabBar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Avatar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Button.css">
+<link rel="stylesheet" href="../../../app/src/ui/Tag.css">
+<link rel="stylesheet" href="../../../app/src/ui/Card.css">
+<link rel="stylesheet" href="../../../app/src/ui/Checks.css">
+<link rel="stylesheet" href="../../../app/src/ui/Check.css">
+<link rel="stylesheet" href="../../../app/src/ui/Field.css">
+<link rel="stylesheet" href="../../../app/src/ui/TextArea.css">
+<link rel="stylesheet" href="../../../app/src/ui/Select.css">
+<link rel="stylesheet" href="../../../app/src/ui/PageHeader.css">
+<link rel="stylesheet" href="../../../app/src/ui/Banner.css">
+<link rel="stylesheet" href="../../../app/src/ui/Empty.css">
+<link rel="stylesheet" href="../../../app/src/ui/StatusLine.css">
+<link rel="stylesheet" href="../../../app/src/ui/Canvas.css">
+<link rel="stylesheet" href="../../../app/src/shell.css">
+<style>
+/* ───────── the design board (mockup only) */
+.board { display: grid; gap: var(--space-8); max-width: 1200px; margin: 0 auto; padding: var(--space-7) 0 var(--space-8); }
+.board-head h1 { margin: 0; font-size: var(--text-3xl); line-height: var(--leading-tight); }
+.board-head p { margin: var(--space-2) 0 0; max-width: 80ch; color: var(--text-2); }
+.board-group { display: grid; gap: var(--space-7); }
+.board-group > h2 { margin: 0; font-size: var(--text-2xl); }
+.shot { display: grid; gap: var(--space-2); justify-items: start; }
+.shot-cap { margin: 0; font-size: var(--text-sm); color: var(--text-2); max-width: 100%; }
+.shot-cap b { color: var(--text); }
+.frame { position: relative; overflow: hidden; border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--shadow-2); }
+.frame.desk { width: 1200px; height: 760px; }
+.frame.phone { width: 390px; height: 844px; }
+.frame .ui-shell { height: 100%; }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-7) var(--space-6); }
+.board-notes { display: grid; gap: var(--space-2); max-width: 80ch; color: var(--text-2); }
+.board-notes h2 { margin: 0; font-size: var(--text-2xl); color: var(--text); }
+.board-notes ul { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+/* A focus ring drawn as the app draws it, to show focus in a still picture */
+.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The phone's media queries, applied to a 390px frame on a wide board (the same values as base.css, Card.css, PageHeader.css) */
+.phone .page { padding: 20px 16px 32px; }
+.phone .ui-page-header-title { font-size: var(--text-2xl); }
+.phone .ui-card { padding: 14px; }
+.phone .learn .btn { min-height: var(--target); }
+.mock-sheet { position: absolute; inset: 0; z-index: 2; }
+@media (max-width: 700px) {
+  .board { padding: var(--space-5) 0; gap: var(--space-6); }
+  .board-head, .board-group > h2, .shot-cap, .board-notes { padding: 0 var(--space-4); }
+  .board-desk, .board-notes { display: none; }
+  .frame.phone { border-radius: 0; border-inline: 0; box-shadow: none; }
+}
+
+/* ───────── new: the Learn page */
+.learn { display: grid; gap: var(--space-5); align-content: start; container: learn / inline-size; }
+.learn > * { min-width: 0; }
+.learn .ui-card h2, .learn .ui-card h3 { margin: 0; }
+.learn-back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target); margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-2)); font-size: var(--text-sm); font-weight: 600; text-decoration: none; justify-self: start; }
+.learn-back:hover { text-decoration: underline; }
+.learn-sub { margin: 0; font-size: var(--text-sm); color: var(--text-2); }
+.learn-coach { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--coach); }
+.learn-foot { margin: 0; font-size: var(--text-sm); color: var(--text-3); }
+
+/* What to learn next: three topics, each with its reasons in words */
+.learn-topics { list-style: none; margin: 0; padding: 0; display: grid; }
+.learn-topic { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--space-2) var(--space-3); padding: var(--space-4) 0; border-top: 1px solid var(--rule); }
+.learn-topic:first-child { border-top: 0; padding-top: var(--space-1); }
+.learn-topic > :not(.learn-rank) { grid-column: 2; }
+.learn-rank { grid-row: 1 / span 4; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--coach); color: var(--coach); font: 600 var(--text-md)/1 var(--font-display); }
+.learn-topic-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.learn-topic-title { margin: 0; font-size: var(--text-lg); line-height: var(--leading-tight); font-weight: 500; }
+.learn-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); margin: 0; }
+.learn-why div { min-width: 0; }
+.learn-why dt { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.learn-why dd { margin: 0; font-size: var(--text-sm); color: var(--text); }
+.learn-say { margin: 0; padding-left: var(--space-3); border-left: 3px solid var(--coach); }
+.learn-say.waiting { border-left-color: var(--rule); color: var(--text-3); }
+@container learn (max-width: 560px) { .learn-why { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } .learn-why div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-2); } }
+
+/* A path's progress: a bar, and always the same thing in words beside it */
+.learn-progress { display: grid; gap: var(--space-1); }
+.learn-bar { height: 10px; border-radius: var(--r-pill); background: var(--sunk); border: 1px solid var(--control); overflow: hidden; }
+.learn-bar > span { display: block; height: 100%; background: var(--coach); border-radius: var(--r-pill); }
+.learn-progress-words { font-size: var(--text-sm); color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Paths in progress */
+.learn-paths { list-style: none; margin: 0; padding: 0; display: grid; }
+.learn-path { display: grid; gap: var(--space-2); padding: var(--space-4) 0; border-top: 1px solid var(--rule); }
+.learn-path:first-child { border-top: 0; padding-top: 0; }
+.learn-path:last-child { padding-bottom: 0; }
+.learn-path-title { margin: 0; font-size: var(--text-lg); font-weight: 500; line-height: var(--leading-tight); }
+.learn-path-title a { color: var(--text); text-decoration: none; }
+.learn-path-title a:hover { color: var(--accent); text-decoration: underline; }
+.learn-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; font-size: var(--text-sm); color: var(--text-2); }
+
+/* The search step: always beside the learning, in the Career coach's colour and named in words */
+.learn-search { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3) 14px; border-radius: var(--r-md); background: var(--coach-wash); }
+.learn-search-label { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--coach); }
+.learn-search.inline { grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+.learn-search.inline p { margin: 0; font-size: var(--text-sm); }
+.learn-search.inline svg { margin-top: 3px; color: var(--coach); }
+
+/* Path page: summary figures, goal, weeks of steps */
+.learn-figures { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: var(--space-4); }
+.learn-figure { display: grid; gap: var(--space-1); align-content: start; min-width: 0; }
+.learn-figure-label { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.learn-figure-value { font: 500 var(--text-xl)/var(--leading-tight) var(--font-display); }
+.learn-figure .btn { justify-self: start; }
+@container learn (max-width: 560px) { .learn-figures { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .learn-figure:first-child { grid-column: 1 / -1; } }
+.learn-jobs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.learn-jobs a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); padding: var(--space-1) var(--space-3); border: 1px solid var(--rule-strong); border-radius: var(--r-pill); color: var(--text); text-decoration: none; font-size: var(--text-sm); font-weight: 600; }
+.learn-jobs a:hover { border-color: var(--control); background: var(--sunk); }
+.learn-week { display: grid; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--rule); }
+.learn-week:first-of-type { border-top: 0; padding-top: 0; }
+.learn-week-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.learn-week-head h3 { margin: 0; font-size: var(--text-md); font-weight: 700; }
+.learn-week-body { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: var(--space-3); align-items: start; }
+@container learn (max-width: 560px) { .learn-week-body { grid-template-columns: minmax(0, 1fr); } }
+.learn-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.learn-step { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: var(--space-2); align-items: start; min-height: var(--target); padding: 10px 0; cursor: pointer; }
+.learn-steps .learn-step + .learn-step, .learn-steps li + li .learn-step { border-top: 1px solid var(--rule); }
+.learn-step input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--coach); cursor: pointer; }
+.learn-step-hours { font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.learn-step.done .learn-step-text { color: var(--text-2); }
+.learn-search .learn-step { grid-template-columns: 24px minmax(0, 1fr); padding: var(--space-1) 0; }
+
+/* Resources: a link, its address, and the page's own words. Never a rating. */
+.learn-resources { list-style: none; margin: 0; padding: 0; display: grid; }
+.learn-resource { display: grid; gap: var(--space-1); padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
+.learn-resource:first-child { border-top: 0; padding-top: 0; }
+.learn-resource-title { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; min-height: var(--target-min); font-weight: 600; }
+.learn-url { font-size: var(--text-sm); color: var(--text-2); overflow-wrap: anywhere; }
+.learn-quote { margin: var(--space-1) 0 0; padding-left: var(--space-3); border-left: 2px solid var(--rule); color: var(--text-2); }
+.learn-quote-label { display: block; font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.learn-from { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+
+/* The learning log */
+.learn-log { list-style: none; margin: 0; padding: 0; display: grid; }
+.learn-log-item { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
+.learn-log-item:first-child { border-top: 0; padding-top: 0; }
+.learn-log-when { display: grid; align-content: start; font-size: var(--text-sm); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.learn-log-when time { font-weight: 600; color: var(--text); }
+.learn-log-main { display: grid; gap: var(--space-2); min-width: 0; }
+.learn-log-main p { margin: 0; }
+.learn-proposed-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+.learn .ui-confirm-first .ui-actions .btn { min-height: 36px; }
+@container learn (max-width: 560px) { .learn-log-item { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } .learn-log-when { display: flex; gap: var(--space-2); } }
+
+/* Add to the log */
+.learn-form { display: grid; gap: var(--space-4); }
+.learn-form-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: var(--space-3); }
+.learn .check, .ui-canvas .check { min-height: var(--target); font-size: var(--text-md); align-items: flex-start; padding-top: 10px; }
+.ui-canvas .check input { margin-top: 4px; }
+.learn-field-error { color: var(--problem); font-size: var(--text-sm); font-weight: 600; }
+.input[aria-invalid='true'] { border-color: var(--problem); }
+.select { appearance: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-today" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+    <symbol id="i-jobs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-learn" viewBox="0 0 24 24"><path d="M21.42 10.92a1 1 0 0 0-.02-1.84L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></symbol>
+    <symbol id="i-coaches" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+<style>svg.i { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }</style>
+
+<div class="board">
+  <header class="board-head">
+    <h1 class="type-display">CareerOS 2.5 · Learn</h1>
+    <p>Design 2.5-08 (#498), PRD 2.5 section 8. Jordan Lee, a senior backend engineer aiming at staff roles, has 7 saved jobs with fit reads (Stripe at Interviewing; Datadog and Snowflake applied). Learning is the Skill coach's (moss); every search step is the Career coach's (harbour blue) and is named in words, so neither colour carries meaning alone.</p>
+  </header>
+
+  <!-- ═════════════════════════ DESKTOP ═════════════════════════ -->
+  <section class="board-group board-desk" aria-label="Desktop">
+    <h2 class="type-display">Desktop, 1200 wide</h2>
+
+    <!-- D1: Learn home -->
+    <div class="shot">
+      <p class="shot-cap"><b>1. Learn home.</b> What to learn next: three topics ranked by code, each with its reasons in words, and Claude’s why under them. Focus shown on “Make a path for Kubernetes”.</p>
+      <div class="frame desk" id="f-home">
+        <div class="ui-shell" data-layout="wide">
+          <aside class="ui-shell-rail" aria-label="Conversations and pages">
+            <div class="shell-brand type-display">CareerOS</div>
+            <button type="button" class="btn shell-new"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>New conversation</button>
+            <nav aria-label="Conversations" class="shell-convs">
+              <section class="ui-rail-section"><div class="ui-rail-list">
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" data-coach="skill" aria-hidden="true">S</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">What should I learn for staff roles?</span><span class="ui-rail-item-sub">Skill coach</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Staff Software Engineer</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Staff roles in Seattle or remote</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+              </div></section>
+            </nav>
+            <nav aria-label="Pages" class="shell-pages">
+              <section class="ui-rail-section"><div class="ui-rail-list">
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-today"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span></a>
+                <a href="#" class="ui-rail-item has-trailing"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-jobs"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span><span class="ui-rail-trailing">7</span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-network"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span></a>
+                <a href="#" class="ui-rail-item" aria-current="page"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-learn"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-coaches"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-profile"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span></a>
+              </div></section>
+            </nav>
+          </aside>
+          <div class="ui-shell-main">
+            <div class="shell-content">
+              <main class="page learn">
+                <header class="ui-page-header">
+                  <div class="ui-page-header-text">
+                    <h1 class="ui-page-header-title type-display">Learn</h1>
+                    <p>What your jobs ask for that you could learn in weeks, your paths, and what you’ve learned so far.</p>
+                  </div>
+                  <div class="ui-actions"><button type="button" class="btn"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Add to the log</button></div>
+                </header>
+
+                <div class="ui-card" data-coach="skill" role="group" aria-labelledby="d1-next">
+                  <div class="learn-coach"><span class="ui-avatar sm" aria-hidden="true">S</span>Skill coach</div>
+                  <h2 id="d1-next" class="ui-card-title type-display">What to learn next</h2>
+                  <p class="learn-sub">Ranked from your 7 saved jobs: how many ask for it (a job at Interviewing counts more), how big the gap is, and how long it takes at your 6 hours a week.</p>
+                  <ol class="learn-topics">
+                    <li class="learn-topic">
+                      <span class="learn-rank" aria-hidden="true">1</span>
+                      <div class="learn-topic-head"><h3 class="learn-topic-title type-display">System design at staff level</h3><span class="tag coach">Path in progress</span></div>
+                      <dl class="learn-why">
+                        <div><dt>Jobs asking</dt><dd>Must-have in 5 of 7, with Stripe at Interviewing</dd></div>
+                        <div><dt>Gap</dt><dd>Partly met in 5 fit reads</dd></div>
+                        <div><dt>Time to learn</dt><dd>About 30 hours: 5 weeks at 6 a week</dd></div>
+                      </dl>
+                      <p class="learn-say">It’s the ask your jobs share most, and Stripe is the nearest: their loop has a design round.</p>
+                      <div class="ui-actions"><a href="#" class="btn sm">Open the path</a></div>
+                    </li>
+                    <li class="learn-topic">
+                      <span class="learn-rank" aria-hidden="true">2</span>
+                      <div class="learn-topic-head"><h3 class="learn-topic-title type-display">Kubernetes</h3><span class="tag">Learnable in weeks</span></div>
+                      <dl class="learn-why">
+                        <div><dt>Jobs asking</dt><dd>Must-have in 3 of 7, nice to have in 2</dd></div>
+                        <div><dt>Gap</dt><dd>New to you in 3 fit reads, partly met in 2</dd></div>
+                        <div><dt>Time to learn</dt><dd>About 24 hours: 4 weeks at 6 a week</dd></div>
+                      </dl>
+                      <p class="learn-say">Datadog and Snowflake both list it as a must-have. Running one service of your own on it covers most of what they ask.</p>
+                      <div class="ui-actions"><button type="button" class="btn sm primary is-focus" aria-label="Make a path for Kubernetes">Make a path</button><button type="button" class="btn sm ghost" aria-label="Not now: Kubernetes">Not now</button></div>
+                    </li>
+                    <li class="learn-topic">
+                      <span class="learn-rank" aria-hidden="true">3</span>
+                      <div class="learn-topic-head"><h3 class="learn-topic-title type-display">LLM application patterns</h3><span class="tag">Learnable in weeks</span></div>
+                      <dl class="learn-why">
+                        <div><dt>Jobs asking</dt><dd>Nice to have in 4 of 7</dd></div>
+                        <div><dt>Gap</dt><dd>New to you in 4 fit reads</dd></div>
+                        <div><dt>Time to learn</dt><dd>About 18 hours: 3 weeks at 6 a week</dd></div>
+                      </dl>
+                      <p class="learn-say">Only a nice-to-have, but it’s the quickest of the three, and Datadog, Snowflake, Airtable and Plaid mention it.</p>
+                      <div class="ui-actions"><button type="button" class="btn sm" aria-label="Make a path for LLM application patterns">Make a path</button><button type="button" class="btn sm ghost" aria-label="Not now: LLM application patterns">Not now</button></div>
+                    </li>
+                  </ol>
+                  <p class="ui-card-reassure">A gap is about the postings’ wording, not about your worth. Topics only: courses and links come from you, or from Claude chat with a link.</p>
+                  <p class="learn-foot">Code ranked these from your jobs’ fit reads. Claude wrote the why, then code checked it.</p>
+                </div>
+
+                <div class="ui-card" data-coach="skill" role="group" aria-labelledby="d1-paths" data-anchor="paths">
+                  <h2 id="d1-paths" class="ui-card-title type-display">Paths in progress</h2>
+                  <ul class="learn-paths">
+                    <li class="learn-path">
+                      <h3 class="learn-path-title type-display"><a href="#">System design at staff level</a></h3>
+                      <p class="learn-meta"><span>For Stripe, Datadog and 3 more</span><span>6 hours a week</span><span>Target Dec 24</span></p>
+                      <div class="learn-progress"><div class="learn-bar" role="progressbar" aria-label="Hours done" aria-valuemin="0" aria-valuemax="30" aria-valuenow="12"><span style="width:40%"></span></div><span class="learn-progress-words">12 of 30 hours · 4 of 9 steps done</span></div>
+                      <div class="learn-search inline" data-coach="career"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><p><b>Search step this week:</b> ask Priya Shah, the contact you added, about Stripe.</p></div>
+                    </li>
+                    <li class="learn-path">
+                      <h3 class="learn-path-title type-display"><a href="#">Coding interview patterns</a></h3>
+                      <p class="learn-meta"><span>For Stripe, Snowflake and 4 more</span><span>4 hours a week</span><span>Target Dec 10</span></p>
+                      <div class="learn-progress"><div class="learn-bar" role="progressbar" aria-label="Hours done" aria-valuemin="0" aria-valuemax="16" aria-valuenow="14"><span style="width:87.5%"></span></div><span class="learn-progress-words">14 of 16 hours · 7 of 8 steps done</span></div>
+                      <div class="learn-search inline" data-coach="career"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><p><b>Search step this week:</b> follow up on Snowflake if you haven’t heard back.</p></div>
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="ui-card" role="group" aria-labelledby="d2-inbox" data-anchor="inbox">
+                  <h2 id="d2-inbox" class="ui-card-title type-display">From Claude</h2>
+                  <p class="learn-sub">Found in your Claude chat. Nothing here changes a path until you add it.</p>
+                  <ul class="learn-resources">
+                    <li class="learn-resource">
+                      <a class="learn-resource-title" href="#">Designing a metrics pipeline: ingestion, rollups and retention <svg class="i" width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg><span class="sr-only">(opens a new tab)</span></a>
+                      <span class="learn-url">https://observability-notes.dev/metrics-pipeline</span>
+                      <blockquote class="learn-quote"><span class="learn-quote-label">The page says</span>“A long read on building a metrics ingestion pipeline: write paths, pre-aggregation, rollups, and how long to keep raw points.”</blockquote>
+                      <p class="learn-from"><span>Found with web search in your Claude chat, Dec 3</span><span aria-hidden="true">·</span><span>For System design at staff level, week 3</span></p>
+                      <div class="ui-actions"><button type="button" class="btn sm primary" aria-label="Add Designing a metrics pipeline to the path">Add to the path</button><button type="button" class="btn sm ghost" aria-label="Dismiss Designing a metrics pipeline">Dismiss</button></div>
+                    </li>
+                  </ul>
+                  <p class="ui-card-reassure">The words in quotes are the page’s own. CareerOS doesn’t rate resources; open it and decide.</p>
+                </div>
+
+                <div class="ui-card" role="group" aria-labelledby="d2-log" data-anchor="log">
+                  <div class="learn-week-head" style="justify-content:space-between">
+                    <h2 id="d2-log" class="ui-card-title type-display">Your learning log</h2>
+                    <button type="button" class="btn sm"><svg class="i" width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg>Add to the log</button>
+                  </div>
+                  <p class="learn-sub">What you learned or built: 11 hours since Nov 20.</p>
+                  <ol class="learn-log">
+                    <li class="learn-log-item">
+                      <div class="learn-log-when"><time datetime="2026-12-02">Dec 2</time><span>2.5 hours</span></div>
+                      <div class="learn-log-main">
+                        <p>Designed a rate limiter for a multi-region payments API and wrote up the trade-offs.</p>
+                        <p class="learn-from"><a href="#">github.com/jordan-lee/ratelimiter-notes</a><span aria-hidden="true">·</span><span>System design at staff level</span></p>
+                        <div class="ui-confirm-first" role="group" aria-label="Offered as a fact, needs your OK">
+                          <div class="learn-proposed-head"><span class="ui-fact-status unconfirmed">Needs your OK</span><span>Offered as a fact for your profile</span></div>
+                          <p class="ui-confirm-first-text">Designed a rate limiter for a multi-region payments API and wrote up the trade-offs (side project, December 2026).</p>
+                          <p style="margin:0;font-size:var(--text-sm)">Until you confirm it, it’s never used in a resume or a claim.</p>
+                          <div class="ui-actions"><button type="button" class="btn sm primary">Confirm the fact</button><button type="button" class="btn sm">Edit the words</button><button type="button" class="btn sm ghost">Keep it in the log only</button></div>
+                        </div>
+                      </div>
+                    </li>
+                    <li class="learn-log-item">
+                      <div class="learn-log-when"><time datetime="2026-11-29">Nov 29</time><span>3 hours</span></div>
+                      <div class="learn-log-main">
+                        <p>Went over caches, queues, sharding and consensus; one page of notes.</p>
+                        <p class="learn-from"><span>System design at staff level</span></p>
+                      </div>
+                    </li>
+                    <li class="learn-log-item">
+                      <div class="learn-log-when"><time datetime="2026-11-27">Nov 27</time><span>1.5 hours</span></div>
+                      <div class="learn-log-main">
+                        <p>Six sliding-window and two-pointer problems, timed.</p>
+                        <p class="learn-from"><span>Coding interview patterns</span></p>
+                      </div>
+                    </li>
+                    <li class="learn-log-item">
+                      <div class="learn-log-when"><time datetime="2026-11-20">Nov 20</time><span>4 hours</span></div>
+                      <div class="learn-log-main">
+                        <p>Passed the AWS Certified Solutions Architect – Associate exam.</p>
+                        <p class="learn-from"><a href="#">credly.com/badges/…/jordan-lee</a><span aria-hidden="true">·</span><span class="ui-fact-status confirmed" data-coach="career"><svg class="i" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>Confirmed</span><span>On your profile</span></p>
+                      </div>
+                    </li>
+                  </ol>
+                </div>
+              
+              </main>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="shot">
+      <p class="shot-cap"><b>2. Learn home, scrolled.</b> Paths in progress, each with this week’s search step, and a resource from Claude chat waiting in “From Claude”: a link, the page’s own words, never a rating.</p>
+      <div data-clone="f-home" data-scroll-to="[data-anchor=paths]"></div>
+    </div>
+
+    <div class="shot">
+      <p class="shot-cap"><b>3. Learn home, the log.</b> An entry offered as a fact waits for Jordan’s OK in the dashed needs-your-OK style; a confirmed one is shown below it for contrast.</p>
+      <div data-clone="f-home" data-scroll-to="[data-anchor=log]"></div>
+    </div>
+
+    <!-- D3: a path -->
+    <div class="shot">
+      <p class="shot-cap"><b>4. A path.</b> Hours a week and the target date worked out from them, then steps by week with hour estimates and ticks. The search step sits beside every week: learning never replaces the search.</p>
+      <div class="frame desk" id="f-path">
+        <div class="ui-shell" data-layout="wide">
+          <aside class="ui-shell-rail" aria-label="Conversations and pages">
+            <div class="shell-brand type-display">CareerOS</div>
+            <button type="button" class="btn shell-new"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>New conversation</button>
+            <nav aria-label="Conversations" class="shell-convs">
+              <section class="ui-rail-section"><div class="ui-rail-list">
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" data-coach="skill" aria-hidden="true">S</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">What should I learn for staff roles?</span><span class="ui-rail-item-sub">Skill coach</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Staff Software Engineer</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Staff roles in Seattle or remote</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+              </div></section>
+            </nav>
+            <nav aria-label="Pages" class="shell-pages">
+              <section class="ui-rail-section"><div class="ui-rail-list">
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-today"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span></a>
+                <a href="#" class="ui-rail-item has-trailing"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-jobs"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span><span class="ui-rail-trailing">7</span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-network"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span></a>
+                <a href="#" class="ui-rail-item" aria-current="page"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-learn"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-coaches"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-profile"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span></a>
+              </div></section>
+            </nav>
+          </aside>
+          <div class="ui-shell-main">
+            <div class="shell-content">
+              <main class="page learn" data-coach="skill">
+                <a class="learn-back" href="#"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-back"/></svg>Learn</a>
+                <header class="ui-page-header">
+                  <div class="ui-page-header-text">
+                    <h1 class="ui-page-header-title type-display">System design at staff level</h1>
+                    <p>Toward “Lead the design of large-scale distributed systems”, a must-have in 5 of your 7 jobs.</p>
+                  </div>
+                  <div class="ui-actions"><button type="button" class="btn"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Add to the log</button></div>
+                </header>
+
+                <div class="ui-card" role="group" aria-label="Where this path stands">
+                  <div class="learn-figures">
+                    <div class="learn-figure">
+                      <span class="learn-figure-label">Done so far</span>
+                      <div class="learn-progress"><div class="learn-bar" role="progressbar" aria-label="Hours done" aria-valuemin="0" aria-valuemax="30" aria-valuenow="12"><span style="width:40%"></span></div><span class="learn-progress-words">12 of 30 hours · 4 of 9 steps</span></div>
+                    </div>
+                    <div class="learn-figure">
+                      <span class="learn-figure-label">Hours a week</span>
+                      <span class="learn-figure-value type-display">6</span>
+                      <button type="button" class="btn sm" aria-label="Change hours a week">Change</button>
+                    </div>
+                    <div class="learn-figure">
+                      <span class="learn-figure-label">Target date</span>
+                      <span class="learn-figure-value type-display">Dec 24</span>
+                      <span class="learn-sub">18 hours left at 6 a week</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ui-card" role="group" aria-labelledby="d3-steps">
+                  <h2 id="d3-steps" class="ui-card-title type-display">Steps, week by week</h2>
+                  <p class="learn-sub">Each week keeps one search step. Learning never replaces the search.</p>
+                  <section class="learn-week" aria-labelledby="d3-w2">
+                    <div class="learn-week-head"><h3 id="d3-w2">Week 2, this week</h3><span class="learn-sub">Nov 30 to Dec 6 · 7 hours</span></div>
+                    <div class="learn-week-body">
+                      <ul class="learn-steps">
+                        <li><label class="learn-step done"><input type="checkbox" checked><span class="learn-step-text">Design a rate limiter for a multi-region API, and write up the trade-offs.</span><span class="learn-step-hours">4 hours</span></label></li>
+                        <li><label class="learn-step"><input type="checkbox"><span class="learn-step-text">Talk through one 45-minute design out loud, with a timer, then note what you skipped.</span><span class="learn-step-hours">3 hours</span></label></li>
+                      </ul>
+                      <div class="learn-search" data-coach="career">
+                        <p class="learn-search-label"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg>Search step</p>
+                        <label class="learn-step"><input type="checkbox"><span>Ask Priya Shah, the contact you added, about Stripe.</span></label>
+                      </div>
+                    </div>
+                  </section>
+                  <section class="learn-week" aria-labelledby="d3-w3">
+                    <div class="learn-week-head"><h3 id="d3-w3">Week 3</h3><span class="learn-sub">Dec 7 to 13 · 8 hours</span></div>
+                    <div class="learn-week-body">
+                      <ul class="learn-steps">
+                        <li><label class="learn-step"><input type="checkbox"><span class="learn-step-text">Design a metrics ingestion pipeline, the way Datadog’s posting describes the work.</span><span class="learn-step-hours">5 hours</span></label></li>
+                        <li><label class="learn-step"><input type="checkbox"><span class="learn-step-text">Write a one-page design doc and ask a peer to review it.</span><span class="learn-step-hours">3 hours</span></label></li>
+                      </ul>
+                      <div class="learn-search" data-coach="career">
+                        <p class="learn-search-label"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg>Search step</p>
+                        <label class="learn-step"><input type="checkbox"><span>Follow up on Datadog if you haven’t heard back.</span></label>
+                      </div>
+                    </div>
+                  </section>
+                  <details class="ui-card-explain"><summary>Week 1 (done) and week 4</summary></details>
+                </div>
+
+                <div class="ui-card" role="group" aria-labelledby="d3-goal" data-anchor="goal">
+                  <h2 id="d3-goal" class="ui-card-title type-display">What it’s for</h2>
+                  <div class="ui-rows" role="list" aria-label="The gap this path closes">
+                    <div class="ui-row" role="listitem"><div class="ui-row-main"><div>“Lead the design of large-scale distributed systems”</div><div class="ui-row-sub">Must-have in 5 of 7 jobs. Your fit reads found it partly met.</div></div><div class="ui-row-trailing"><span class="tag">Learnable in weeks</span></div></div>
+                  </div>
+                  <ul class="learn-jobs" aria-label="The jobs that ask for it">
+                    <li><a href="#">Stripe <span class="tag new">Interviewing</span></a></li>
+                    <li><a href="#">Datadog <span class="tag">Applied</span></a></li>
+                    <li><a href="#">Snowflake <span class="tag">Applied</span></a></li>
+                    <li><a href="#">Plaid <span class="tag">Interested</span></a></li>
+                    <li><a href="#">Cloudflare <span class="tag">Interested</span></a></li>
+                  </ul>
+                </div>
+
+                <div class="ui-card" role="group" aria-labelledby="d3-res">
+                  <div class="learn-week-head" style="justify-content:space-between"><h2 id="d3-res" class="ui-card-title type-display">Resources</h2><button type="button" class="btn sm"><svg class="i" width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg>Add a link</button></div>
+                  <ul class="learn-resources">
+                    <li class="learn-resource">
+                      <p class="learn-from"><span class="tag">Not added yet</span><span>From Claude chat, Dec 3</span></p>
+                      <a class="learn-resource-title" href="#">Designing a metrics pipeline: ingestion, rollups and retention <svg class="i" width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg><span class="sr-only">(opens a new tab)</span></a>
+                      <span class="learn-url">https://observability-notes.dev/metrics-pipeline</span>
+                      <blockquote class="learn-quote"><span class="learn-quote-label">The page says</span>“A long read on building a metrics ingestion pipeline: write paths, pre-aggregation, rollups, and how long to keep raw points.”</blockquote>
+                      <div class="ui-actions"><button type="button" class="btn sm primary" aria-label="Add Designing a metrics pipeline to the path">Add to the path</button><button type="button" class="btn sm ghost" aria-label="Dismiss Designing a metrics pipeline">Dismiss</button></div>
+                    </li>
+                    <li class="learn-resource">
+                      <a class="learn-resource-title" href="#">Rate limiting across regions: token buckets and where they stop working <svg class="i" width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg><span class="sr-only">(opens a new tab)</span></a>
+                      <span class="learn-url">https://distributed-notes.dev/rate-limiting-across-regions</span>
+                      <blockquote class="learn-quote"><span class="learn-quote-label">The page says</span>“Token-bucket and sliding-window limiters, and what changes when one limit has to hold across three regions.”</blockquote>
+                      <p class="learn-from"><span>From Claude chat, Dec 1</span><span aria-hidden="true">·</span><span>You added it to this path</span></p>
+                    </li>
+                    <li class="learn-resource">
+                      <a class="learn-resource-title" href="#">My rate limiter notes <svg class="i" width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg><span class="sr-only">(opens a new tab)</span></a>
+                      <span class="learn-url">https://github.com/jordan-lee/ratelimiter-notes</span>
+                      <p class="learn-from"><span>Added by you, Dec 2</span></p>
+                    </li>
+                  </ul>
+                  <p class="ui-card-reassure">Links you added, or that came from Claude chat with the page’s own words. CareerOS doesn’t rate them.</p>
+                </div>
+              </main>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+        <div class="shot">
+      <p class="shot-cap"><b>5. A path, scrolled.</b> What it’s for: the gap and the jobs that ask for it, with their stages. Resources: one waiting from Claude chat (its link and the page’s own words, never a rating), one already added, one Jordan added.</p>
+      <div data-clone="f-path" data-scroll-to="[data-anchor=goal]"></div>
+    </div>
+
+    <!-- D4: add to the log -->
+    <div class="shot">
+      <p class="shot-cap"><b>6. Add to the log.</b> Opens in Details. Date, hours, what, an optional link and the path it belongs to; a finished outcome can be offered as a fact, which then waits for Jordan’s OK (frame 3).</p>
+      <div class="frame desk">
+        <div class="ui-shell has-canvas" data-layout="wide">
+          <aside class="ui-shell-rail" aria-label="Conversations and pages">
+            <div class="shell-brand type-display">CareerOS</div>
+            <button type="button" class="btn shell-new"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>New conversation</button>
+            <nav aria-label="Conversations" class="shell-convs">
+              <section class="ui-rail-section"><div class="ui-rail-list">
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" data-coach="skill" aria-hidden="true">S</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">What should I learn for staff roles?</span><span class="ui-rail-item-sub">Skill coach</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" aria-hidden="true">C</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">Stripe · Staff Software Engineer</span><span class="ui-rail-item-sub">Career coach</span></span></a>
+              </div></section>
+            </nav>
+            <nav aria-label="Pages" class="shell-pages">
+              <section class="ui-rail-section"><div class="ui-rail-list">
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-today"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span></a>
+                <a href="#" class="ui-rail-item has-trailing"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-jobs"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span><span class="ui-rail-trailing">7</span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-network"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span></a>
+                <a href="#" class="ui-rail-item" aria-current="page"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-learn"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-coaches"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-profile"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span></a>
+              </div></section>
+            </nav>
+          </aside>
+          <div class="ui-shell-main">
+            <div class="shell-content">
+              <main class="page learn">
+                <header class="ui-page-header">
+                  <div class="ui-page-header-text">
+                    <h1 class="ui-page-header-title type-display">Learn</h1>
+                    <p>What your jobs ask for that you could learn in weeks, your paths, and what you’ve learned so far.</p>
+                  </div>
+                </header>
+                <div class="ui-card" data-coach="skill" role="group" aria-labelledby="d4-paths">
+                  <h2 id="d4-paths" class="ui-card-title type-display">Paths in progress</h2>
+                  <ul class="learn-paths">
+                    <li class="learn-path">
+                      <h3 class="learn-path-title type-display"><a href="#">System design at staff level</a></h3>
+                      <div class="learn-progress"><div class="learn-bar" role="progressbar" aria-label="Hours done" aria-valuemin="0" aria-valuemax="30" aria-valuenow="12"><span style="width:40%"></span></div><span class="learn-progress-words">12 of 30 hours · 4 of 9 steps done</span></div>
+                    </li>
+                    <li class="learn-path">
+                      <h3 class="learn-path-title type-display"><a href="#">Coding interview patterns</a></h3>
+                      <div class="learn-progress"><div class="learn-bar" role="progressbar" aria-label="Hours done" aria-valuemin="0" aria-valuemax="16" aria-valuenow="14"><span style="width:87.5%"></span></div><span class="learn-progress-words">14 of 16 hours · 7 of 8 steps done</span></div>
+                    </li>
+                  </ul>
+                </div>
+              </main>
+            </div>
+          </div>
+          <aside class="ui-canvas column" aria-labelledby="d4-title">
+            <header class="ui-canvas-head">
+              <h2 id="d4-title" class="ui-canvas-title type-display">Add to the log</h2>
+              <button type="button" class="icon-btn" aria-label="Close Details"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg></button>
+            </header>
+            <div class="ui-canvas-body">
+              <form class="learn-form" onsubmit="return false">
+                <div class="learn-form-row">
+                  <div class="field"><div class="label-row"><label for="d4-date">Date</label></div><input id="d4-date" class="input" type="date" value="2026-12-03"></div>
+                  <div class="field"><div class="label-row"><label for="d4-hours">Hours</label></div><input id="d4-hours" class="input" inputmode="decimal" value="3"></div>
+                </div>
+                <div class="field"><div class="label-row"><label for="d4-what">What you learned or built</label><span class="meta"><span>96</span></span></div><textarea id="d4-what" class="textarea prose" rows="3">Deployed my side project’s API to a small Kubernetes cluster, with readiness probes and a rolling update.</textarea></div>
+                <div class="field"><div class="label-row"><label for="d4-link">Link (optional)</label></div><input id="d4-link" class="input" value="https://github.com/jordan-lee/k8s-side-project" aria-describedby="d4-link-hint"><div class="hint" id="d4-link-hint">A repo, a write-up or a certificate. It starts with https://</div></div>
+                <div class="field"><div class="label-row"><label for="d4-path">Path</label></div><select id="d4-path" class="select"><option>None</option><option>System design at staff level</option><option>Coding interview patterns</option></select><div class="hint">No Kubernetes path yet. You can make one from What to learn next.</div></div>
+                <div class="field"><label class="check"><input type="checkbox" checked aria-describedby="d4-fact-hint"><span>It’s a finished outcome: offer it as a fact for my profile</span></label><div class="hint" id="d4-fact-hint">A finished project, a passed exam or a certificate. You confirm the words next; until then it’s never used in a resume or a claim.</div></div>
+                <div class="ui-actions"><button type="submit" class="btn lg primary">Save to the log</button><button type="button" class="btn lg ghost">Cancel</button></div>
+              </form>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- D5: waiting -->
+    <div class="shot">
+      <p class="shot-cap"><b>7. Waiting.</b> Code has ranked the three and drawn their reasons; Claude is still writing the why. The rows are usable now.</p>
+      <div class="frame desk">
+        <div class="ui-shell" data-layout="wide">
+          <aside class="ui-shell-rail" aria-label="Conversations and pages">
+            <div class="shell-brand type-display">CareerOS</div>
+            <button type="button" class="btn shell-new"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>New conversation</button>
+            <nav aria-label="Pages" class="shell-pages">
+              <section class="ui-rail-section"><div class="ui-rail-list">
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-today"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span></a>
+                <a href="#" class="ui-rail-item has-trailing"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-jobs"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span><span class="ui-rail-trailing">7</span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-network"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span></a>
+                <a href="#" class="ui-rail-item" aria-current="page"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-learn"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-coaches"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-profile"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span></a>
+              </div></section>
+            </nav>
+          </aside>
+          <div class="ui-shell-main">
+            <div class="shell-content">
+              <main class="page learn">
+                <header class="ui-page-header">
+                  <div class="ui-page-header-text">
+                    <h1 class="ui-page-header-title type-display">Learn</h1>
+                    <p>What your jobs ask for that you could learn in weeks, your paths, and what you’ve learned so far.</p>
+                  </div>
+                </header>
+                <div class="ui-card" data-coach="skill" role="group" aria-labelledby="d5-next">
+                  <div class="learn-coach"><span class="ui-avatar sm" aria-hidden="true">S</span>Skill coach</div>
+                  <h2 id="d5-next" class="ui-card-title type-display">What to learn next</h2>
+                  <div class="ui-status"><span class="ui-status-dot" aria-hidden="true"></span><span class="ui-status-text" role="status">Putting the top three in plain words…</span><button type="button" class="btn ghost sm"><svg class="i" width="12" height="12" aria-hidden="true"><use href="#i-stop"/></svg>Stop</button></div>
+                  <ol class="learn-topics">
+                    <li class="learn-topic">
+                      <span class="learn-rank" aria-hidden="true">1</span>
+                      <div class="learn-topic-head"><h3 class="learn-topic-title type-display">System design at staff level</h3><span class="tag coach">Path in progress</span></div>
+                      <dl class="learn-why">
+                        <div><dt>Jobs asking</dt><dd>Must-have in 5 of 7, with Stripe at Interviewing</dd></div>
+                        <div><dt>Gap</dt><dd>Partly met in 5 fit reads</dd></div>
+                        <div><dt>Time to learn</dt><dd>About 30 hours: 5 weeks at 6 a week</dd></div>
+                      </dl>
+                      <p class="learn-say waiting">The why is on its way.</p>
+                      <div class="ui-actions"><a href="#" class="btn sm">Open the path</a></div>
+                    </li>
+                    <li class="learn-topic">
+                      <span class="learn-rank" aria-hidden="true">2</span>
+                      <div class="learn-topic-head"><h3 class="learn-topic-title type-display">Kubernetes</h3><span class="tag">Learnable in weeks</span></div>
+                      <dl class="learn-why">
+                        <div><dt>Jobs asking</dt><dd>Must-have in 3 of 7, nice to have in 2</dd></div>
+                        <div><dt>Gap</dt><dd>New to you in 3 fit reads, partly met in 2</dd></div>
+                        <div><dt>Time to learn</dt><dd>About 24 hours: 4 weeks at 6 a week</dd></div>
+                      </dl>
+                      <p class="learn-say waiting">The why is on its way.</p>
+                      <div class="ui-actions"><button type="button" class="btn sm primary" aria-label="Make a path for Kubernetes">Make a path</button><button type="button" class="btn sm ghost" aria-label="Not now: Kubernetes">Not now</button></div>
+                    </li>
+                  </ol>
+                </div>
+              </main>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- D6: empty -->
+    <div class="shot">
+      <p class="shot-cap"><b>8. Empty.</b> No fit reads, no paths and nothing logged yet. One next step (Open Jobs); adding to the log works from the start.</p>
+      <div class="frame desk">
+        <div class="ui-shell" data-layout="wide">
+          <aside class="ui-shell-rail" aria-label="Conversations and pages">
+            <div class="shell-brand type-display">CareerOS</div>
+            <button type="button" class="btn shell-new"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>New conversation</button>
+            <nav aria-label="Pages" class="shell-pages">
+              <section class="ui-rail-section"><div class="ui-rail-list">
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-today"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Today</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-jobs"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Jobs</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-network"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Network</span></span></a>
+                <a href="#" class="ui-rail-item" aria-current="page"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-learn"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Learn</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-coaches"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Coaches</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-profile"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Profile</span></span></a>
+                <a href="#" class="ui-rail-item"><span class="ui-rail-icon"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="ui-rail-text"><span class="ui-rail-item-title">Settings</span></span></a>
+              </div></section>
+            </nav>
+          </aside>
+          <div class="ui-shell-main">
+            <div class="shell-content">
+              <main class="page learn">
+                <header class="ui-page-header">
+                  <div class="ui-page-header-text">
+                    <h1 class="ui-page-header-title type-display">Learn</h1>
+                    <p>What your jobs ask for that you could learn in weeks, your paths, and what you’ve learned so far.</p>
+                  </div>
+                  <div class="ui-actions"><button type="button" class="btn"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Add to the log</button></div>
+                </header>
+                <div class="empty">
+                  <p class="empty-title">Learning starts from your jobs</p>
+                  <p class="empty-body">Once a few saved jobs have a fit read, the Skill coach shows what they ask for that you could learn in weeks, and how long each would take.</p>
+                  <a href="#" class="btn lg primary">Open Jobs</a>
+                </div>
+                <p class="learn-sub">Learned or built something already? Add it to the log. A finished project or a passed exam can become a fact on your profile, once you confirm it.</p>
+              </main>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════════════════ PHONE ═════════════════════════ -->
+  <section class="board-group" aria-label="Phone">
+    <h2 class="type-display">Phone, 390 wide</h2>
+    <div class="phones">
+
+      <!-- P1 -->
+      <div class="shot">
+        <p class="shot-cap"><b>9. Learn home.</b> The reasons stack as label and value.</p>
+        <div class="frame phone">
+          <div class="ui-shell" data-layout="narrow">
+            <div class="ui-shell-main">
+              <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Menu" aria-expanded="false"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+              <div class="shell-content">
+                <main class="page learn">
+                  <header class="ui-page-header">
+                    <div class="ui-page-header-text">
+                      <h1 class="ui-page-header-title type-display">Learn</h1>
+                      <p>What your jobs ask for that you could learn in weeks, your paths, and what you’ve learned so far.</p>
+                    </div>
+                    <div class="ui-actions"><button type="button" class="btn"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Add to the log</button></div>
+                  </header>
+                  <div class="ui-card" data-coach="skill" role="group" aria-labelledby="p1-next">
+                    <div class="learn-coach"><span class="ui-avatar sm" aria-hidden="true">S</span>Skill coach</div>
+                    <h2 id="p1-next" class="ui-card-title type-display">What to learn next</h2>
+                    <ol class="learn-topics">
+                      <li class="learn-topic">
+                        <span class="learn-rank" aria-hidden="true">1</span>
+                        <div class="learn-topic-head"><h3 class="learn-topic-title type-display">System design at staff level</h3><span class="tag coach">Path in progress</span></div>
+                        <dl class="learn-why">
+                          <div><dt>Jobs asking</dt><dd>Must-have in 5 of 7, with Stripe at Interviewing</dd></div>
+                          <div><dt>Gap</dt><dd>Partly met in 5 fit reads</dd></div>
+                          <div><dt>Time to learn</dt><dd>About 30 hours: 5 weeks at 6 a week</dd></div>
+                        </dl>
+                        <p class="learn-say">It’s the ask your jobs share most, and Stripe is the nearest: their loop has a design round.</p>
+                        <div class="ui-actions"><a href="#" class="btn sm">Open the path</a></div>
+                      </li>
+                      <li class="learn-topic">
+                        <span class="learn-rank" aria-hidden="true">2</span>
+                        <div class="learn-topic-head"><h3 class="learn-topic-title type-display">Kubernetes</h3><span class="tag">Learnable in weeks</span></div>
+                        <dl class="learn-why">
+                          <div><dt>Jobs asking</dt><dd>Must-have in 3 of 7, nice to have in 2</dd></div>
+                          <div><dt>Gap</dt><dd>New to you in 3, partly met in 2</dd></div>
+                          <div><dt>Time to learn</dt><dd>About 24 hours: 4 weeks at 6 a week</dd></div>
+                        </dl>
+                        <p class="learn-say">Datadog and Snowflake both list it as a must-have.</p>
+                        <div class="ui-actions"><button type="button" class="btn sm primary" aria-label="Make a path for Kubernetes">Make a path</button><button type="button" class="btn sm ghost" aria-label="Not now: Kubernetes">Not now</button></div>
+                      </li>
+                    </ol>
+                  </div>
+                </main>
+              </div>
+            </div>
+            <div class="ui-shell-tabs">
+              <nav class="ui-tabs" aria-label="Pages">
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></a>
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-jobs"/></svg><span>Jobs</span></a>
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-network"/></svg><span>Network</span></a>
+                <a class="ui-tab" href="#" aria-current="page"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-learn"/></svg><span>Learn</span></a>
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></a>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P2 -->
+      <div class="shot">
+        <p class="shot-cap"><b>10. A path, this week.</b> The search step sits under the week’s learning steps.</p>
+        <div class="frame phone">
+          <div class="ui-shell" data-layout="narrow">
+            <div class="ui-shell-main">
+              <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Menu" aria-expanded="false"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+              <div class="shell-content">
+                <main class="page learn" data-coach="skill">
+                  <a class="learn-back" href="#"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-back"/></svg>Learn</a>
+                  <header class="ui-page-header">
+                    <div class="ui-page-header-text">
+                      <h1 class="ui-page-header-title type-display">System design at staff level</h1>
+                    </div>
+                  </header>
+                  <div class="ui-card" role="group" aria-label="Where this path stands">
+                    <div class="learn-figures">
+                      <div class="learn-figure">
+                        <span class="learn-figure-label">Done so far</span>
+                        <div class="learn-progress"><div class="learn-bar" role="progressbar" aria-label="Hours done" aria-valuemin="0" aria-valuemax="30" aria-valuenow="12"><span style="width:40%"></span></div><span class="learn-progress-words">12 of 30 hours · 4 of 9 steps</span></div>
+                      </div>
+                      <div class="learn-figure"><span class="learn-figure-label">Hours a week</span><span class="learn-figure-value type-display">6</span><button type="button" class="btn sm" aria-label="Change hours a week">Change</button></div>
+                      <div class="learn-figure"><span class="learn-figure-label">Target date</span><span class="learn-figure-value type-display">Dec 24</span><span class="learn-sub">18 hours left</span></div>
+                    </div>
+                  </div>
+                  <div class="ui-card" role="group" aria-labelledby="p2-steps">
+                    <h2 id="p2-steps" class="ui-card-title type-display">Steps, week by week</h2>
+                    <section class="learn-week" aria-labelledby="p2-w2">
+                      <div class="learn-week-head"><h3 id="p2-w2">Week 2, this week</h3><span class="learn-sub">Nov 30 to Dec 6 · 7 hours</span></div>
+                      <div class="learn-week-body">
+                        <ul class="learn-steps">
+                          <li><label class="learn-step done"><input type="checkbox" checked><span class="learn-step-text">Design a rate limiter for a multi-region API, and write up the trade-offs.</span><span class="learn-step-hours">4 hours</span></label></li>
+                          <li><label class="learn-step"><input type="checkbox"><span class="learn-step-text">Talk through one 45-minute design out loud, with a timer.</span><span class="learn-step-hours">3 hours</span></label></li>
+                        </ul>
+                        <div class="learn-search" data-coach="career">
+                          <p class="learn-search-label"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg>Search step</p>
+                          <label class="learn-step"><input type="checkbox"><span>Ask Priya Shah, the contact you added, about Stripe.</span></label>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </main>
+              </div>
+            </div>
+            <div class="ui-shell-tabs">
+              <nav class="ui-tabs" aria-label="Pages">
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></a>
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-jobs"/></svg><span>Jobs</span></a>
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-network"/></svg><span>Network</span></a>
+                <a class="ui-tab" href="#" aria-current="page"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-learn"/></svg><span>Learn</span></a>
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></a>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P3 -->
+      <div class="shot">
+        <p class="shot-cap"><b>11. Add to the log, with an error.</b> Details is a full-height sheet. The link is checked in place; nothing typed is lost.</p>
+        <div class="frame phone">
+          <aside class="ui-canvas mock-sheet" aria-labelledby="p3-title">
+            <header class="ui-canvas-head">
+              <h2 id="p3-title" class="ui-canvas-title type-display">Add to the log</h2>
+              <button type="button" class="icon-btn" aria-label="Close Details"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg></button>
+            </header>
+            <div class="ui-canvas-body" style="padding-inline:var(--space-4)">
+              <div class="banner error" role="alert"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-alert"/></svg><div>Not saved yet: the link needs a fix. Everything else is kept.</div></div>
+              <form class="learn-form" onsubmit="return false">
+                <div class="learn-form-row">
+                  <div class="field"><div class="label-row"><label for="p3-date">Date</label></div><input id="p3-date" class="input" type="date" value="2026-12-03"></div>
+                  <div class="field"><div class="label-row"><label for="p3-hours">Hours</label></div><input id="p3-hours" class="input" inputmode="decimal" value="3"></div>
+                </div>
+                <div class="field"><div class="label-row"><label for="p3-what">What you learned or built</label></div><textarea id="p3-what" class="textarea prose" rows="3">Deployed my side project’s API to a small Kubernetes cluster, with readiness probes and a rolling update.</textarea></div>
+                <div class="field"><div class="label-row"><label for="p3-link">Link (optional)</label></div><input id="p3-link" class="input" value="github.com/jordan-lee/k8s-side-project" aria-invalid="true" aria-describedby="p3-link-err"><div class="learn-field-error" id="p3-link-err">A link needs to start with https://</div></div>
+                <div class="field"><label class="check"><input type="checkbox" checked><span>It’s a finished outcome: offer it as a fact for my profile</span></label></div>
+                <div class="ui-actions"><button type="submit" class="btn lg primary">Save to the log</button><button type="button" class="btn lg ghost">Cancel</button></div>
+              </form>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- P4 -->
+      <div class="shot">
+        <p class="shot-cap"><b>12. Empty.</b> The same one next step at phone width.</p>
+        <div class="frame phone">
+          <div class="ui-shell" data-layout="narrow">
+            <div class="ui-shell-main">
+              <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Menu" aria-expanded="false"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+              <div class="shell-content">
+                <main class="page learn">
+                  <header class="ui-page-header">
+                    <div class="ui-page-header-text">
+                      <h1 class="ui-page-header-title type-display">Learn</h1>
+                      <p>What your jobs ask for that you could learn in weeks, your paths, and what you’ve learned so far.</p>
+                    </div>
+                    <div class="ui-actions"><button type="button" class="btn"><svg class="i" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Add to the log</button></div>
+                  </header>
+                  <div class="empty">
+                    <p class="empty-title">Learning starts from your jobs</p>
+                    <p class="empty-body">Once a few saved jobs have a fit read, the Skill coach shows what they ask for that you could learn in weeks, and how long each would take.</p>
+                    <a href="#" class="btn lg primary">Open Jobs</a>
+                  </div>
+                </main>
+              </div>
+            </div>
+            <div class="ui-shell-tabs">
+              <nav class="ui-tabs" aria-label="Pages">
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></a>
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-jobs"/></svg><span>Jobs</span></a>
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-network"/></svg><span>Network</span></a>
+                <a class="ui-tab" href="#" aria-current="page"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-learn"/></svg><span>Learn</span></a>
+                <a class="ui-tab" href="#"><svg class="i" width="20" height="20" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></a>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="board-notes" aria-label="Notes">
+    <h2 class="type-display">Notes for COMPONENTS.md</h2>
+    <ul>
+      <li><b>Progress</b> (new, ui/): a bar with a 3:1 control border and the same fact in words beside it (“12 of 30 hours · 4 of 9 steps”). The words carry it; the bar repeats it.</li>
+      <li><b>Search step</b> (feature): the Career coach’s wash beside each week, labelled “Search step” in words. Never hidden while a learning step shows.</li>
+      <li><b>Reasons list</b> (feature): a ranked topic with its reasons as a definition list (Jobs asking, Gap, Time to learn), drawn by code; Claude’s why sits under it with the coach rule.</li>
+      <li><b>Resource</b> (feature): link, full address, “The page says” quote and where it came from. No stars, scores or ratings, ever.</li>
+      <li><b>Proposed fact</b>: reuses ConfirmFirst + FactStatus “Needs your OK”, with Confirm the fact, Edit the words and Keep it in the log only.</li>
+      <li><b>Field error</b>: Field needs an error state (problem ink, aria-invalid, the message as its description).</li>
+    </ul>
+  </section>
+</div>
+<script>
+// Board only: a "scrolled" frame is a copy of another frame with its main area scrolled to a section.
+document.querySelectorAll('[data-clone]').forEach((slot, n) => {
+  const copy = document.getElementById(slot.dataset.clone).cloneNode(true)
+  copy.removeAttribute('id')
+  copy.querySelectorAll('[id]').forEach((el) => (el.id += '-' + n))
+  copy.querySelectorAll('[aria-labelledby]').forEach((el) => el.setAttribute('aria-labelledby', el.getAttribute('aria-labelledby') + '-' + n))
+  copy.querySelectorAll('.is-focus').forEach((el) => el.classList.remove('is-focus'))
+  slot.replaceWith(copy)
+  const main = copy.querySelector('.shell-content')
+  const to = copy.querySelector(slot.dataset.scrollTo)
+  main.scrollTop = to.getBoundingClientRect().top - main.getBoundingClientRect().top - 24
+})
+</script>
+</body>
+</html>

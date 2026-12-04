@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerOS 2.5 · Coach editor</title>
+<link rel="stylesheet" href="../../../app/src/ui/fonts.css">
+<link rel="stylesheet" href="../../../app/src/ui/tokens.css">
+<link rel="stylesheet" href="../../../app/src/ui/base.css">
+<link rel="stylesheet" href="../../../app/src/ui/coach.css">
+<link rel="stylesheet" href="../../../app/src/ui/AppShell.css">
+<link rel="stylesheet" href="../../../app/src/ui/Rail.css">
+<link rel="stylesheet" href="../../../app/src/ui/TabBar.css">
+<link rel="stylesheet" href="../../../app/src/ui/PageHeader.css">
+<link rel="stylesheet" href="../../../app/src/ui/Button.css">
+<link rel="stylesheet" href="../../../app/src/ui/Avatar.css">
+<link rel="stylesheet" href="../../../app/src/ui/Tag.css">
+<link rel="stylesheet" href="../../../app/src/ui/Card.css">
+<link rel="stylesheet" href="../../../app/src/ui/Field.css">
+<link rel="stylesheet" href="../../../app/src/ui/TextArea.css">
+<link rel="stylesheet" href="../../../app/src/ui/Select.css">
+<link rel="stylesheet" href="../../../app/src/ui/Segmented.css">
+<link rel="stylesheet" href="../../../app/src/ui/Banner.css">
+<link rel="stylesheet" href="../../../app/src/ui/StatusLine.css">
+<link rel="stylesheet" href="../../../app/src/shell.css">
+<link rel="stylesheet" href="../../../app/src/features/settings/settings.css">
+<style>
+/* ───────── the design board (not app UI): captions and fixed-size frames */
+body.board { background: var(--sunk); padding: var(--space-7) 40px var(--space-8); }
+.board-head { max-width: 1200px; margin: 0 auto var(--space-7); }
+.board-head h1 { margin: 0; font-size: var(--text-3xl); }
+.board-head p { margin: var(--space-2) 0 0; color: var(--text-2); max-width: 80ch; }
+.board-row { display: flex; flex-wrap: wrap; gap: var(--space-7) var(--space-6); max-width: 1200px; margin: 0 auto var(--space-8); align-items: flex-start; }
+.board-group { max-width: 1200px; margin: 0 auto var(--space-4); font-size: var(--text-2xl); }
+.frame-wrap { display: grid; gap: var(--space-3); min-width: 0; }
+.frame-wrap.fluid { width: min(760px, 100%); }
+.frame-cap { margin: 0; font-size: var(--text-sm); color: var(--text-2); max-width: 64ch; }
+.frame-cap b { display: block; color: var(--text); font-size: var(--text-md); }
+.frame { position: relative; overflow: hidden; border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--shadow-2); transform: translateZ(0); }
+.frame.desk { width: 1200px; height: 760px; }
+.frame.phone { width: 390px; height: 844px; }
+.frame.auto { width: 100%; }
+.frame .ui-shell { height: 100%; }
+.frame.auto > .shell-content { overflow: visible; }
+.frame.auto .page { padding-bottom: var(--space-7); }
+/* Phone frames copy the app's own under-768px rules, so they read right in the desktop shots too. */
+.frame.phone .page { padding: 20px 16px 96px; }
+.frame.phone .ui-page-header-title { font-size: var(--text-2xl); }
+.frame.phone .ui-card { padding: 14px; }
+.frame.phone .grid { grid-template-columns: 1fr; }
+.frame.phone .coach-groups, .frame.phone .template-picker { grid-template-columns: minmax(0, 1fr); }
+/* A drawn keyboard focus, so the ring shows in a still picture. */
+.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) {
+  body.board { padding: var(--space-5) 0 var(--space-8); }
+  .board-head, .board-group, .frame-cap { padding: 0 var(--space-4); }
+  .board-row.desk-only, .desk-only-title { display: none; }
+  .frame.phone, .frame.auto { border-radius: 0; border-inline: 0; }
+}
+
+/* ───────── new for 2.5: the editor page (a settings-style page: one card per part) */
+.coach-editor .coach-back { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target); margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-1)); padding: 0 var(--space-1); border-radius: var(--r-sm); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+.coach-editor .ui-card > .hint { margin: 0; }
+.coach-editor .ui-card-title + .hint { margin-top: calc(-1 * var(--space-1)); }
+.editor-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
+.editor-head .ui-page-header-text { flex: 1 1 300px; }
+.editor-head .ui-page-header-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.coach-editor .ui-segmented { align-self: flex-start; }
+.coach-editor .ui-segmented button { padding-inline: var(--space-3); }
+.editor-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-top: var(--space-2); }
+.editor-bar .push { margin-left: auto; }
+
+/* a field in error: the problem ink on the border and a line under it, said by aria-describedby */
+.field .input[aria-invalid='true'], .field .textarea[aria-invalid='true'] { border-color: var(--problem); }
+.field-error { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); font-weight: 600; color: var(--problem); }
+.field-error svg { flex: none; margin-top: 2px; }
+.banner.error a { color: var(--problem); font-weight: 600; }
+.banner ul { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
+
+/* the template picker: radio cards */
+.template-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.template-card { display: grid; grid-template-columns: var(--target-min) minmax(0, 1fr); gap: var(--space-3); align-items: start; min-height: var(--target); padding: var(--space-4); border: 1px solid var(--rule-strong); border-radius: var(--r-xl); background: var(--surface); cursor: pointer; transition: border-color var(--dur-fast) var(--ease-out); }
+.template-card:hover { border-color: var(--control); }
+.template-card input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
+.template-card input:focus-visible { outline: none; }
+.template-card:has(input:focus-visible), .template-card.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.template-card:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-wash); }
+.template-card:has(input:disabled) { cursor: default; background: var(--bg); }
+.template-card:has(input:disabled) .template-card-title, .template-card:has(input:disabled) .template-card-desc { color: var(--text-2); }
+.template-card-body { display: grid; gap: var(--space-1); min-width: 0; }
+.template-card-title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 500; line-height: var(--leading-tight); }
+.template-card-desc { color: var(--text-2); }
+.template-card-meta { font-size: var(--text-sm); color: var(--text-2); }
+
+/* tool groups and what it may read: the checklist, in two columns when there is room */
+.coach-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); row-gap: var(--space-3); }
+.coach-groups label { font-weight: 600; font-size: var(--text-sm); }
+.coach-groups .ui-checklist-meanwhile { font-weight: 400; }
+.never-read { display: flex; gap: var(--space-3); align-items: flex-start; margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--sunk); color: var(--text-2); font-size: var(--text-sm); }
+.never-read svg { flex: none; margin-top: 2px; }
+.never-read b { color: var(--text); }
+
+/* schedule */
+.schedule-when { display: grid; grid-template-columns: repeat(2, minmax(0, 200px)); gap: var(--space-4); }
+.schedule-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0; font-weight: 600; }
+.schedule-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+
+/* the copyable request for Claude chat */
+.copy-request { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--bg); }
+.copy-request > p { margin: 0; }
+.copy-request-box { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-left: 3px solid var(--accent); border-radius: var(--r-md); background: var(--surface); }
+.copy-request-text { flex: 1 1 240px; margin: 0; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.copy-request-box .btn { min-height: var(--target); }
+.copy-request-steps { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.copy-done { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--accent); }
+
+/* the in-page confirm */
+.inline-confirm { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--rule-strong); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-1); }
+.inline-confirm p { margin: 0; }
+.inline-confirm .lead { font-weight: 600; }
+@media (max-width: 600px) {
+  .template-picker, .coach-groups { grid-template-columns: minmax(0, 1fr); }
+  .schedule-when { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body class="board">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-today" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+    <symbol id="i-jobs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-learn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-coaches" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+    <symbol id="i-profile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  </defs>
+</svg>
+
+<header class="board-head">
+  <h1 class="type-display">Coach editor, templates and scheduling</h1>
+  <p>Design 2.5-05 (issue #495, PRD 2.5 sections 6.2, 6.3, 9.1 and 9.5). New coach from a template or blank; the editor's fields and their limits; validation and the 10-coach limit; a built-in coach with Reset to default; and every step of Schedule, including the fallback when Claude can't run a schedule.</p>
+</header>
+
+<!-- ═════════════ Desktop ═════════════ -->
+<h2 class="board-group type-display desk-only-title">Desktop</h2>
+<div class="board-row desk-only">
+  <div class="frame-wrap">
+    <p class="frame-cap"><b>1. New coach: pick a starting point</b>Four US tech templates and Blank, as radio cards (one group, arrow keys move). Each says what the coach does, and which tools and data it starts with. The count says how many of the 10 are used.</p>
+    <div class="frame desk" style="height: 1010px">
+      <div class="ui-shell" data-layout="wide">
+        <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail="coaches"></aside>
+        <div class="ui-shell-main"><div class="shell-content"><main class="page settings coach-editor" data-tpl="pick"></main></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame-wrap">
+    <p class="frame-cap"><b>2. The editor: a coach from the System design prep template</b>One card per part, as in Settings. The charter shows its count and, under it, what a charter can't change. Tool groups and what it may read are real checkboxes with a line each; the private fields are named as never read. Schedule is Weekly, so the request to copy shows.</p>
+    <div class="frame desk" style="height: 2760px">
+      <div class="ui-shell" data-layout="wide">
+        <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail="coaches"></aside>
+        <div class="ui-shell-main"><div class="shell-content"><main class="page settings coach-editor" data-editor="custom"></main></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame-wrap">
+    <p class="frame-cap"><b>3. A built-in coach, edited, with Reset to default</b>The Networking coach carries a "Built-in" tag. Its charter was changed, so the field has the margin mark and Undo edit. Reset to default opens a confirm in the page, not a browser dialog; focus moves to "Keep my changes", the safe choice. It says what goes back and what stays.</p>
+    <div class="frame desk" style="height: 1180px">
+      <div class="ui-shell" data-layout="wide">
+        <aside class="ui-shell-rail" aria-label="Conversations and pages" data-rail="coaches"></aside>
+        <div class="ui-shell-main"><div class="shell-content"><main class="page settings coach-editor" data-coach="networking" data-editor="builtin"></main></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════ States ═════════════ -->
+<h2 class="board-group type-display">Validation and limits</h2>
+<div class="board-row">
+  <div class="frame-wrap fluid">
+    <p class="frame-cap"><b>4. Save with problems</b>A summary at the top links to each field. Each field says what to fix in words, with the problem colour on its border. The counter turns to the problem colour over the limit. Nothing is saved until all are fixed.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page settings coach-editor" data-editor="errors"></main></div></div>
+  </div>
+
+  <div class="frame-wrap fluid">
+    <p class="frame-cap"><b>5. The 10-coach limit</b>New coach still opens, but says why it can't make one, and how to make room. The templates are shown but can't be picked.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page settings coach-editor" data-tpl="full"></main></div></div>
+  </div>
+</div>
+
+<h2 class="board-group type-display">Schedule, step by step</h2>
+<div class="board-row">
+  <div class="frame-wrap fluid"><p class="frame-cap"><b>6. Off</b>What a schedule gives, in one line. Off, Daily and Weekly are one segmented choice.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page settings coach-editor" data-schedule="off"></main></div></div></div>
+  <div class="frame-wrap fluid"><p class="frame-cap"><b>7. Weekly picked: the request to give Claude</b>The app can't make a schedule itself. The exact words to paste into a Claude chat, with Copy, and three steps. Changing the day or time rewrites the request.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page settings coach-editor" data-schedule="ask"></main></div></div></div>
+  <div class="frame-wrap fluid"><p class="frame-cap"><b>8. Copied, waiting for Claude</b>Copy becomes "Copied" with a check (and is announced). The status line waits until Claude writes the schedule back to the coach. "Keep it off" goes back to Off.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page settings coach-editor" data-schedule="copied"></main></div></div></div>
+  <div class="frame-wrap fluid"><p class="frame-cap"><b>9. Scheduled</b>The state in words, the last briefing and the next run. Stop schedule is the one action.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page settings coach-editor" data-schedule="on"></main></div></div></div>
+  <div class="frame-wrap fluid"><p class="frame-cap"><b>10. Stop schedule</b>Stopping works the same way: a request to copy. The schedule shows as running until Claude has removed it.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page settings coach-editor" data-schedule="stop"></main></div></div></div>
+  <div class="frame-wrap fluid"><p class="frame-cap"><b>11. Fallback: runs when you open CareerOS</b>If Claude can't run CareerOS on a schedule (PRD 9.5), there is nothing to copy. The choice saves at once, and the state says when the briefing is really made.</p>
+    <div class="frame auto"><div class="shell-content"><main class="page settings coach-editor" data-schedule="fallback"></main></div></div></div>
+</div>
+
+<!-- ═════════════ Phone ═════════════ -->
+<h2 class="board-group type-display">Phone, 390 wide</h2>
+<div class="board-row">
+  <div class="frame-wrap"><p class="frame-cap"><b>12. New coach</b>Template cards stack.</p>
+    <div class="frame phone"><div class="ui-shell" data-layout="narrow"><div class="ui-shell-main">
+      <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+      <div class="shell-content"><main class="page settings coach-editor" data-tpl="pick"></main></div></div><div class="ui-shell-tabs" data-tabs="more"></div></div></div></div>
+  <div class="frame-wrap"><p class="frame-cap"><b>13. The editor</b>Fields go full width; the four voice presets still fit on one row.</p>
+    <div class="frame phone"><div class="ui-shell" data-layout="narrow"><div class="ui-shell-main">
+      <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+      <div class="shell-content"><main class="page settings coach-editor" data-editor="custom"></main></div></div><div class="ui-shell-tabs" data-tabs="more"></div></div></div></div>
+  <div class="frame-wrap"><p class="frame-cap"><b>14. Schedule, scrolled to</b>The request wraps; Copy drops under it at full reach.</p>
+    <div class="frame phone"><div class="ui-shell" data-layout="narrow"><div class="ui-shell-main">
+      <div class="ui-shell-bar"><button type="button" class="icon-btn ui-shell-menu" aria-label="Open conversations" aria-expanded="false"><svg width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+      <div class="shell-content"><main class="page settings coach-editor" data-schedule="ask"></main></div></div><div class="ui-shell-tabs" data-tabs="more"></div></div></div></div>
+</div>
+
+<script>
+const ic = (id, s = 16) => `<svg width="${s}" height="${s}" aria-hidden="true"><use href="#i-${id}"/></svg>`
+let uid = 0
+const nid = (p) => `${p}-${++uid}`
+
+function rail(current) {
+  const convs = [
+    ['C', 'career', 'First week after Meta', 'Career coach'],
+    ['N', 'networking', 'Referral at Stripe', 'Networking coach'],
+    ['S', '', 'Rate limiter practice', 'System design prep'],
+    ['I', 'interview', 'Datadog · Senior SWE', 'Interview coach']
+  ]
+  const pages = [['today', 'Today'], ['jobs', 'Jobs', '6'], ['network', 'Network'], ['learn', 'Learn'], ['coaches', 'Coaches'], ['profile', 'Profile'], ['settings', 'Settings']]
+  return `<div class="shell-brand type-display">CareerOS</div>
+    <button type="button" class="btn shell-new">${ic('plus')}New conversation</button>
+    <nav aria-label="Conversations" class="shell-convs"><section class="ui-rail-section"><div class="ui-rail-list">
+    ${convs.map(([i, c, t, s]) => `<a href="#" class="ui-rail-item"><span class="ui-rail-icon"><span class="ui-avatar sm" ${c ? `data-coach="${c}"` : ''} aria-hidden="true">${i}</span></span><span class="ui-rail-text"><span class="ui-rail-item-title">${t}</span><span class="ui-rail-item-sub">${s}</span></span></a>`).join('')}
+    </div></section></nav>
+    <nav aria-label="Pages" class="shell-pages"><section class="ui-rail-section"><div class="ui-rail-list">
+    ${pages.map(([id, l, n]) => `<a href="#" class="ui-rail-item${n ? ' has-trailing' : ''}" ${id === current ? 'aria-current="page"' : ''}><span class="ui-rail-icon">${ic(id, 18)}</span><span class="ui-rail-text"><span class="ui-rail-item-title">${l}</span></span>${n ? `<span class="ui-rail-trailing">${n}</span>` : ''}</a>`).join('')}
+    </div></section></nav>`
+}
+function tabs(current) {
+  const t = [['today', 'Today'], ['jobs', 'Jobs'], ['network', 'Network'], ['learn', 'Learn'], ['more', 'More']]
+  return `<nav class="ui-tabs" aria-label="Tabs">${t.map(([id, l]) => `<a class="ui-tab" href="#" ${id === current ? 'aria-current="page"' : ''}>${ic(id, 20)}<span>${l}</span></a>`).join('')}</nav>`
+}
+
+/* ───── form pieces, in the markup of Field, TextArea, Select and Segmented */
+const counter = (n, max) => (n < max * 0.7 ? `<span>${n.toLocaleString('en-US')}</span>` : `<span class="${n > max ? 'over' : ''}">${n.toLocaleString('en-US')} / ${max.toLocaleString('en-US')}</span>`)
+function field({ label, value = '', max, hint, error, placeholder = '', area, rows = 3, modified }) {
+  const id = nid('f')
+  const desc = [hint && `${id}-hint`, error && `${id}-err`].filter(Boolean).join(' ')
+  const extra = `${modified ? `<button type="button" class="revert">${ic('reset', 11)} Undo edit</button>` : ''}${max ? counter(value.length, max) : ''}`
+  const control = area
+    ? `<textarea id="${id}" rows="${rows}" class="textarea" ${error ? 'aria-invalid="true"' : ''} ${desc ? `aria-describedby="${desc}"` : ''} placeholder="${placeholder}">${value}</textarea>`
+    : `<input id="${id}" class="input" value="${value.replace(/"/g, '&quot;')}" ${error ? 'aria-invalid="true"' : ''} ${desc ? `aria-describedby="${desc}"` : ''} placeholder="${placeholder}">`
+  return `<div class="field${modified ? ' marked' : ''}"><div class="label-row"><label for="${id}">${label}</label><span class="meta">${extra}</span></div>${control}
+    ${error ? `<div class="field-error" id="${id}-err">${ic('alert', 14)}<span>${error}</span></div>` : ''}${hint ? `<div class="hint" id="${id}-hint">${hint}</div>` : ''}</div>`
+}
+const select = (label, value, options) => { const id = nid('s'); return `<div class="field"><div class="label-row"><label for="${id}">${label}</label></div><select id="${id}" class="select">${options.map((o) => `<option ${o === value ? 'selected' : ''}>${o}</option>`).join('')}</select></div>` }
+const segmented = (label, options, value) => `<div class="stack-tight"><p class="settings-label" style="margin:0">${label}</p><div class="ui-segmented" role="group" aria-label="${label}">${options.map((o) => `<button type="button" aria-pressed="${o === value}">${o}</button>`).join('')}</div></div>`
+const card = (title, body) => { const id = nid('c'); return `<section class="ui-card" role="group" aria-labelledby="${id}"><h2 id="${id}" class="ui-card-title type-display">${title}</h2>${body}</section>` }
+const checklist = (label, items, cls = '') => { const b = nid('k'); return `<ul class="ui-checklist ${cls}" aria-label="${label}">${items.map(([l, d, on], i) => `<li><input type="checkbox" id="${b}-${i}" ${on ? 'checked' : ''}><label for="${b}-${i}">${l}${d ? `<span class="ui-checklist-meanwhile">${d}</span>` : ''}</label><span class="ui-checklist-action"></span></li>`).join('')}</ul>` }
+
+/* ───── templates */
+const TEMPLATES = [
+  ['System design prep', 'Practices system design questions at your target level. Asks for requirements, scale and trade-offs first.', 'Tools: interview, learn, jobs. Reads: profile, jobs, learning.'],
+  ['Coding interview prep', 'Plans practice by topic and logs it in Learn. Never says you solved something you didn’t log.', 'Tools: interview, learn, plans. Reads: profile, learning.'],
+  ['Comp and levels', 'Explains levels and total compensation: base, bonus, RSU vesting, refreshers, and what to ask. Figures only from you and the posting.', 'Tools: offers, jobs. Reads: profile, jobs, offers.'],
+  ['Recruiter screen', 'Practices the recruiter call: your pitch, why this company, timeline, work authorization, and pay without naming a number first.', 'Tools: interview, jobs, drafts. Reads: profile, jobs.'],
+  ['Blank', 'Start from nothing. You write the charter and pick the tools.', 'No tools picked yet.']
+]
+function picker(full) {
+  const tplName = nid("tpl")
+  return `<a class="coach-back" href="#">${ic('back')}All coaches</a>
+    <header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">New coach</h1><p>Start from a template for a US tech search, or a blank one. You can change everything after.</p></div></header>
+    ${full
+      ? `<div class="banner" role="note">${ic('info')}<div><b>You have 10 coaches of your own, the most CareerOS keeps.</b> To add another, delete one you no longer use, from its Edit page.</div></div>`
+      : `<p class="hint" style="margin:0">You have 2 of 10 coaches of your own.</p>`}
+    <fieldset class="template-picker" ${full ? 'disabled' : ''}><legend class="sr-only">Start from</legend>
+      ${TEMPLATES.map(([t, d, m], i) => `<label class="template-card"><input type="radio" name="${tplName}" ${!full && i === 0 ? 'checked' : ''}><span class="template-card-body"><span class="template-card-title">${t}</span><span class="template-card-desc">${d}</span><span class="template-card-meta">${m}</span></span></label>`).join('')}
+    </fieldset>
+    <div class="editor-bar"><button type="button" class="btn primary lg" ${full ? 'aria-disabled="true"' : ''}>${full ? 'Start from a template' : 'Start from System design prep'}</button><button type="button" class="btn ghost lg">Cancel</button></div>`
+}
+
+/* ───── the editor */
+const SD_CHARTER = `Help me practice system design interviews for senior backend roles (L5 or E5). Start every question by asking me for the requirements: who uses it, how many, read or write heavy, and what can fail. Make me state scale numbers before I draw anything. Push on trade-offs: consistency against latency, cost against simplicity, build against buy. When I skip a step, say which one and let me try again. Use the kinds of systems in my saved postings at Stripe, Datadog and Snowflake. After each practice, name two things that went well and one to work on, and offer to log the practice in Learn. One question per session. Never tell me I'd pass or fail a real interview.`
+const NW_CHARTER = `A search run as a pipeline: every lead has a status and a next step with a date. Relationships and introductions over cold applications. Follow-up discipline: most lost chances are lost to silence. Talk in pipelines, numbers and dates, and ask what the next step is, and when. Friendly, but brief.
+
+My own notes: I'm aiming for senior backend roles at Stripe, Datadog, Snowflake and Figma, remote in the US or in Seattle. I have former colleagues at Stripe and Datadog from my Meta years, so start with them before anyone new. Suggest one new person at a time; I'd rather write fewer, better notes. When I meet someone at an event, remind me within two days to thank them. A warm intro from someone I've worked with beats a referral from someone I barely know. Don't suggest LinkedIn posts; I don't post. If a contact hasn't replied in eight days, suggest one short follow-up, then let it go. Keep weekends free of outreach unless I ask. Before a coffee chat, give me three questions about their team, drawn from the posting and what I know of them, and remind me to ask who else I should talk to.`
+const GROUPS = [
+  ['Profile', 'Your facts, and suggesting new ones'], ['Jobs', 'Your saved jobs and their stages'], ['Fit', 'Reading a job against your facts'],
+  ['Resume', 'Tailoring a resume for one job'], ['Interview', 'Stories, mock interviews, prep for a job'], ['Network', 'Contacts, interactions, outreach plans'],
+  ['Learn', 'Learning paths and the learning log'], ['Offers', 'Your offers and questions to ask'], ['Plans', 'Weekly and first-week plans'],
+  ['Drafts', 'Notes and messages, from templates'], ['Browser', 'Reading a page you point it to']
+]
+const READS = [['Profile', 'Facts, roles, skills, credentials'], ['Jobs', 'Saved jobs, stages, fit reads'], ['Network', 'Contacts, interactions, events'], ['Learning', 'Learning paths and the log'], ['Offers', 'Offers and what you asked']]
+const NEVER = `<p class="never-read">${ic('lock')}<span><b>Never read, by any coach:</b> your deal-breaker and must-have answers, your notice period, private notes on contacts, and the reason for a career break.</span></p>`
+const CANT = `<p class="ui-aside">A charter can't turn off the checks. Every sentence about you is still checked against your facts, drafts still wait for facts you've confirmed, the wellbeing check still runs, and the coach can use only the tools you tick below. Those are code, not words.</p>`
+
+function editor(kind) {
+  const custom = kind === 'custom', builtin = kind === 'builtin', errors = kind === 'errors'
+  const name = builtin ? 'Networking coach' : errors ? 'Comp and levels' : 'System design prep'
+  const purpose = builtin ? 'Outreach plans, contacts, drafts'
+    : errors ? 'Practices system design at senior level, asks for requirements, scale and trade-offs first, and logs every session in Learn for me'
+    : 'Practices system design at senior level. Asks for requirements, scale and trade-offs first.'
+  const on = builtin ? ['Profile', 'Jobs', 'Network', 'Drafts'] : errors ? [] : ['Profile', 'Jobs', 'Interview', 'Learn']
+  const reads = builtin ? ['Profile', 'Jobs', 'Network'] : ['Profile', 'Jobs', 'Learning']
+  const head = builtin
+    ? `<div class="editor-head"><span class="ui-avatar lg" aria-hidden="true">N</span><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">Networking coach <span class="tag">Built-in</span></h1><p>Changes here change how it coaches you. Its schedule, briefings and conversations stay.</p></div><button type="button" class="btn lg" aria-expanded="true">${ic('reset')}Reset to default</button></div>
+       <div class="inline-confirm" role="group" aria-labelledby="rc-lead"><p><span class="lead" id="rc-lead">Reset the Networking coach to how CareerOS ships it?</span> Its name, what it's for, voice, charter, tools and what it reads go back to the default, and your changes to them are gone. Its schedule, briefings and conversations stay.</p>
+       <div class="row-start"><button type="button" class="btn danger">Reset to default</button><button type="button" class="btn ghost is-focus">Keep my changes</button></div></div>`
+    : `<header class="ui-page-header"><div class="ui-page-header-text"><h1 class="ui-page-header-title type-display">${errors ? 'New coach' : 'System design prep'}</h1><p>${errors ? 'From the System design prep template.' : 'Your coach, from the System design prep template. Saved Thu, Dec 3.'}</p></div></header>`
+  const summary = errors ? `<div class="banner error" role="alert">${ic('alert')}<div><b>Fix 3 things before saving:</b><ul><li><a href="#">Name</a>: you already have a coach called that</li><li><a href="#">What it's for</a>: over 120 characters</li><li><a href="#">Tools it may use</a>: none picked</li></ul></div></div>` : ''
+  const about = card('About this coach', `
+    ${field({ label: 'Name', value: name, max: 40, error: errors ? 'You already have a coach called Comp and levels. Pick another name.' : '', hint: errors ? '' : '2 to 40 characters.' })}
+    ${field({ label: "What it's for", value: purpose, max: 120, area: true, rows: 2, error: errors ? 'Keep it to one line, up to 120 characters.' : '', hint: errors ? '' : 'One line. It shows on the Coaches list and is sent to Claude.' })}`)
+  const tools = card('Tools it may use', `<p class="hint">A tool can look things up or suggest a card. Nothing is saved until you accept the card.</p>
+    ${errors ? `<div class="field-error" id="tools-err">${ic('alert', 14)}<span>Pick at least one tool group.</span></div>` : ''}
+    ${checklist('Tools it may use', GROUPS.map(([l, d]) => [l, d, on.includes(l)]), 'coach-groups')}`)
+  if (errors) return head + summary + about + tools + `<div class="editor-bar"><button type="button" class="btn primary lg">Save coach</button><button type="button" class="btn ghost lg">Cancel</button></div>`
+  const voice = card('Voice', `${segmented('Preset', ['Warm', 'Direct', 'Peer', 'Senior leader'], builtin ? 'Direct' : 'Peer')}
+    <p class="hint">${builtin ? 'Direct: short and plain. Says what to do first.' : 'Peer: like a colleague a level up. Casual, and straight about trade-offs.'}</p>
+    ${field({ label: 'In your own words (optional)', value: builtin ? '' : 'Talk to me like a staff engineer doing a mock loop, not a teacher.', max: 300, area: true, rows: 2, placeholder: 'For example: no pep talks, just the next thing to fix.' })}`)
+  const charter = card('Charter', `<p class="hint">What this coach cares about and how it works, in your words. Up to 1,500 characters.</p>
+    ${field({ label: 'Charter', value: builtin ? NW_CHARTER : SD_CHARTER, max: 1500, area: true, rows: 8, modified: builtin })}${CANT}`)
+  const readsCard = card('What it may read', `<p class="hint">What this coach sees of your CareerOS data, here and when it runs on a schedule.</p>
+    ${checklist('What it may read', READS.map(([l, d]) => [l, d, reads.includes(l)]), 'coach-groups')}${NEVER}`)
+  const sched = custom ? scheduleCard('ask', 'System design prep', 'Thursday', '8:00') : ''
+  const bar = builtin ? '' : `<div class="editor-bar"><button type="button" class="btn primary lg">Save coach</button><button type="button" class="btn ghost lg">Cancel</button><button type="button" class="btn danger lg push">Delete coach</button></div>`
+  return `<a class="coach-back" href="#">${ic('back')}${builtin ? 'Networking coach' : 'All coaches'}</a>${head}${builtin ? charter + about + voice : about + voice + charter + tools + readsCard + sched + bar}`
+}
+
+/* ───── schedule */
+function scheduleCard(state, coach = 'Networking', day = 'Monday', time = '9:00') {
+  const full = coach.endsWith('prep') ? coach : coach
+  const ask = `Schedule my CareerOS ${full} coach every ${day} at ${time}`
+  const stop = `Stop my CareerOS ${full} coach schedule`
+  const intro = `<p class="hint">A scheduled coach leaves you a briefing: what changed, what's due, and up to five next steps. It never acts for you.</p>`
+  const how = segmented('How often', ['Off', 'Daily', 'Weekly'], state === 'off' ? 'Off' : 'Weekly')
+  const when = `<div class="schedule-when">${select('Day', day, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])}${select('Time', time, ['7:00', '8:00', '9:00', '12:00', '17:00', '19:00'])}</div>`
+  const request = (text, lead, after, copied, extra = '') => `<div class="copy-request" role="group" aria-label="Request to give Claude">
+      <p>${lead}</p>
+      <div class="copy-request-box"><p class="copy-request-text">“${text}”</p>${copied
+        ? `<button type="button" class="btn">${ic('check')}Copied</button>`
+        : `<button type="button" class="btn primary">${ic('copy')}Copy</button>`}</div>
+      ${copied ? `<div class="ui-status" role="status"><span class="ui-status-dot" aria-hidden="true"></span><span class="ui-status-text">Copied. Waiting for Claude to set it up…</span></div>` : ''}
+      <ol class="copy-request-steps">${after}</ol>${extra}</div>`
+  const steps = `<li>Copy the request.</li><li>Paste it into a chat with Claude, signed in to this same account.</li><li>Come back here. This shows Scheduled once Claude has set it up.</li>`
+  const scheduled = `<p class="schedule-state"><span class="tag new">Scheduled</span> ${day}s ${time}</p>
+    <ul class="schedule-lines"><li>Last briefing: Mon, Nov 30, 9:00</li><li>Next: Mon, Dec 7, 9:00</li><li>To change the day or time, stop this schedule, then set a new one.</li></ul>`
+  let body
+  if (state === 'off') body = intro + how + `<p class="hint">Not scheduled.</p>`
+  else if (state === 'ask') body = intro + how + when + request(ask, `CareerOS can't set up a schedule by itself. To run the ${full} coach every ${day} at ${time}, ask Claude in a chat:`, steps, false)
+  else if (state === 'copied') body = intro + how + when + request(ask, `CareerOS can't set up a schedule by itself. To run the ${full} coach every ${day} at ${time}, ask Claude in a chat:`, steps, true, `<div class="row-start"><button type="button" class="btn ghost">Keep it off</button></div>`)
+  else if (state === 'on') body = intro + scheduled + `<div class="row-start"><button type="button" class="btn">Stop schedule</button></div>`
+  else if (state === 'stop') body = intro + scheduled + request(stop, 'To stop it, ask Claude in a chat:', `<li>Copy the request and paste it into a chat with Claude.</li><li>This shows Not scheduled once Claude has removed it. Until then, it may still run.</li>`, false, `<div class="row-start"><button type="button" class="btn ghost">Keep the schedule</button></div>`)
+  else if (state === 'fallback') body = intro + how + when + `<p class="schedule-state"><span class="tag">Runs when you open CareerOS</span> ${day}s ${time}</p>
+    <ul class="schedule-lines"><li>Claude can't run CareerOS on a schedule in your account yet. So this coach writes its briefing the first time you open CareerOS after ${time} on ${day}.</li><li>Last briefing: Mon, Nov 30, at 11:42, when you opened CareerOS.</li></ul>`
+  return card('Schedule', body)
+}
+
+document.querySelectorAll('[data-rail]').forEach((el) => (el.innerHTML = rail(el.dataset.rail)))
+document.querySelectorAll('[data-tabs]').forEach((el) => (el.innerHTML = tabs(el.dataset.tabs)))
+document.querySelectorAll('[data-tpl]').forEach((el) => (el.innerHTML = picker(el.dataset.tpl === 'full')))
+document.querySelectorAll('[data-editor]').forEach((el) => (el.innerHTML = editor(el.dataset.editor)))
+document.querySelectorAll('[data-schedule]').forEach((el) => (el.innerHTML = scheduleCard(el.dataset.schedule)))
+/* TextArea grows to fit its text, as the component does. */
+document.querySelectorAll('textarea').forEach((t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px' })
+</script>
+</body>
+</html>
